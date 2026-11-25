@@ -9,7 +9,7 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 PAGE_CARD = {
-    "index.html": "index", "hunters.html": "hunters", "leaderboards.html": "leaderboards",
+    "index.html": "index", "hunters.html": "hunters", "leaderboards.html": "leaderboards", "achievements.html": "achievements",
     "worlds.html": "worlds", "quests.html": "quests", "quest.html": "quest", "item.html": "item",
     "quest-editor.html": "quest-editor",
     "monsters.html": "monsters", "monster.html": "monsters", "guilds.html": "guilds",

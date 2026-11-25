@@ -50,6 +50,7 @@
   {"page": "skill.html", "group": "Database", "label": "Skill", "title": "Skill · Hunsterverse", "current": "/skills.html", "trail": [["Skills", "/skills.html"]], "item": true},
   {"page": "source.html", "group": "Database", "label": "Source", "title": "Source · Hunsterverse", "current": "/sources.html", "trail": [["Sources", "/sources.html"]], "item": true},
   {"page": "leaderboards.html", "group": "Community", "label": "Leaderboards", "title": "Leaderboards · Hunsterverse", "current": "/leaderboards.html"},
+  {"page": "achievements.html", "group": "Community", "label": "Achievement board", "title": "Achievement board · Hunsterverse", "current": "/achievements.html"},
   {"page": "monster.html", "group": "Database", "label": "Monster", "title": "Monster · Hunsterverse", "current": "/monsters.html", "trail": [["Monsters", "/monsters.html"]], "item": true},
   {"page": "monsters.html", "group": "Database", "label": "Monsters", "title": "Monsters · Hunsterverse", "current": "/monsters.html"},
   {"page": "play.html", "group": "Guides", "label": "Play", "title": "Play on Hunsterverse · Hunsterverse", "current": "/play.html"},

@@ -1,0 +1,114 @@
+/* Bounties and badges (js/badges.js, js/account-bounties.js, js/achievements.js, js/hunters.js, js/admin-bounties.js).
+   Loaded by account.html, achievements.html, hunters.html and admin.html only. */
+
+/* ---- a badge: the tier frame with its art, icon or mark ---- */
+.hvb{--t-base:#6e4122;--t-light:#d8a06a;--t-ring:#e9b885;--t-ink:#fff2e2;--hvb:48px;
+  position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;
+  width:var(--hvb);height:var(--hvb);border-radius:50%;box-sizing:border-box;
+  background:radial-gradient(circle at 34% 30%,var(--t-light),var(--t-base) 72%);
+  border:3px solid var(--t-ring);box-shadow:inset 0 0 0 2px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.35);overflow:hidden}
+.hvb-t2{--t-base:#4c545c;--t-light:#dfe6ec;--t-ring:#eef3f7;--t-ink:#fff}
+.hvb-t3{--t-base:#7d5a12;--t-light:#ffd66a;--t-ring:#ffe7a0;--t-ink:#fff8dc}
+.hvb-t4{--t-base:#24184f;--t-light:#74e0cf;--t-ring:#c39bff;--t-ink:#f4eeff;
+  background:radial-gradient(circle at 34% 30%,#74e0cf,#5a3fb8 55%,#24184f 85%);border-color:#c39bff;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.28),0 0 10px rgba(195,155,255,.55)}
+.hvb-sm{--hvb:32px;border-width:2px}
+.hvb-md{--hvb:48px}
+.hvb-lg{--hvb:72px;border-width:4px}
+.hvb.has-art{background:none;border:0;box-shadow:none;border-radius:0}
+.hvb-art{width:100%;height:100%;object-fit:contain}
+.hvb-icon{width:62%;height:62%;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.hvb-mark{font:800 calc(var(--hvb) * .3)/1 var(--font-ui);color:var(--t-ink);letter-spacing:-.02em;
+  text-shadow:0 1px 2px rgba(0,0,0,.65);white-space:nowrap}
+.hvb-mark.is-long{font-size:calc(var(--hvb) * .24)}
+.hvb.is-locked{filter:grayscale(1) brightness(.75);opacity:.75}
+
+/* ---- the account page's Bounties panel ---- */
+.bounty-head-line{margin:0 0 12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.bounty-section{margin:0 0 18px}
+.bounty-section > h3{margin:0 0 8px;font:700 .8rem/1.2 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.bounty-section-note{margin:-4px 0 10px;color:var(--ink-soft);font-size:.92rem;overflow-wrap:anywhere}
+.bounty-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.bounty{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:3px;padding:10px 12px;
+  background:rgba(255,255,255,.35);display:flex;flex-direction:column;gap:6px;min-width:0}
+.bounty.is-daily{border-left-color:var(--blue)}
+.bounty.is-done{border-left-color:var(--teal);background:rgba(46,91,78,.08)}
+.bounty.is-expired{opacity:.65;border-left-color:var(--line)}
+.bounty-top{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.bounty-title{margin:0;font-weight:700;overflow-wrap:anywhere}
+.bounty-size{font:700 .62rem/1.2 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--gold-ink)}
+.bounty-bar{position:relative;height:10px;border-radius:5px;background:rgba(43,33,24,.12);overflow:hidden}
+.bounty-bar > span{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--gold),var(--gold-bright));border-radius:5px}
+.bounty.is-done .bounty-bar > span{background:linear-gradient(90deg,#2e5b4e,#4f9a82)}
+.bounty-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font:600 .8rem/1.3 var(--font-ui);color:var(--ink-soft)}
+.bounty-reward{margin:0;font-size:.9rem;color:var(--ink);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;overflow-wrap:anywhere}
+.bounty-reward .gi{vertical-align:middle}
+.bounty-reward-label{font:700 .66rem/1.2 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.bounty-reward-item{display:inline-flex;align-items:center;gap:4px}
+.bounty-state{margin:0;font-size:.86rem;color:var(--teal);font-weight:600;overflow-wrap:anywhere}
+.bounty-state.is-held{color:var(--ink-soft)}
+.bounty-actions{display:flex;gap:6px;flex-wrap:wrap}
+.bounty-actions button{min-height:36px}
+.bounty-ok{margin:0 0 10px;color:var(--teal);font-weight:600}
+.bounty-milestones{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.bounty-milestones li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.bounty-milestones .bounty-bar{grid-column:1 / -1}
+.bounty-ms-title{overflow-wrap:anywhere}
+.bounty-ms-count{font:700 .82rem/1 var(--font-ui);font-variant-numeric:tabular-nums}
+
+/* badges earned and the picker */
+.badge-shelf{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px;padding:0;list-style:none}
+.badge-pick{display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;padding:8px 4px;border:1px solid var(--line);
+  border-radius:4px;background:rgba(255,255,255,.3);cursor:pointer;font:600 .72rem/1.2 var(--font-ui);color:var(--ink);text-align:center;position:relative}
+.badge-pick:hover{border-color:var(--gold)}
+.badge-pick[aria-pressed="true"]{border-color:var(--gold-ink);background:rgba(183,138,51,.18);box-shadow:inset 0 0 0 1px var(--gold-ink)}
+.badge-pick-name{overflow-wrap:anywhere}
+.badge-pick-slot{position:absolute;top:4px;right:4px;min-width:18px;height:18px;border-radius:9px;background:var(--gold-ink);color:#fff;
+  font:700 .7rem/18px var(--font-ui)}
+.badge-shown-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+
+/* ---- the achievement board ---- */
+.ach-totals{margin-bottom:18px}
+.ach-filters{display:flex;flex-wrap:wrap;gap:0 18px;align-items:flex-start}
+.ach-filters .chips{margin-bottom:12px}
+.ach-grid{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.ach-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:14px;border:1px solid var(--line);border-radius:4px;
+  background:rgba(255,255,255,.35);align-items:start;scroll-margin-top:calc(var(--nav-h) + 70px)}
+.ach-card:target,.ach-card.is-target{box-shadow:0 0 0 3px var(--gold);background:rgba(183,138,51,.12)}
+.ach-card .hvb{grid-row:1 / span 2;align-self:center}
+.ach-card h2{margin:0;font-size:1.08rem;overflow-wrap:anywhere;align-self:end}
+.ach-card h2 a{color:inherit;text-decoration:none}
+.ach-tier{font:700 .66rem/1.2 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--gold-ink);align-self:start}
+.ach-how{grid-column:1 / -1;margin:8px 0 0;overflow-wrap:anywhere}
+.ach-stats{grid-column:1 / -1;margin:6px 0 0;font:600 .82rem/1.3 var(--font-ui);color:var(--ink-soft)}
+.ach-rarity{grid-column:1 / -1;height:6px;border-radius:3px;background:rgba(43,33,24,.12);overflow:hidden}
+.ach-rarity > span{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-bright))}
+.ach-earners{grid-column:1 / -1;margin:2px 0 0;font-size:.88rem;overflow-wrap:anywhere}
+.ach-earners ol{margin:2px 0 0;padding-left:1.3em}
+.ach-more{grid-column:1 / -1;justify-self:start}
+.ach-mine{grid-column:1 / -1;margin:0;font-weight:700;color:var(--teal)}
+.ach-card.is-unearned .hvb{filter:grayscale(.85);opacity:.7}
+.ach-top{margin:0;padding-left:1.4em}
+.ach-top li{margin:0 0 4px}
+.ach-empty{padding:18px;text-align:center;color:var(--ink-soft)}
+
+/* ---- the hunter page ---- */
+.hunter-badges{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0 0}
+.hunter-badge{display:inline-flex;align-items:center;gap:8px;color:var(--text-light);text-decoration:none;font:600 .86rem/1.2 var(--font-ui)}
+.hunter-badge:hover .hunter-badge-name{text-decoration:underline}
+.hunter-badge-count{font:600 .82rem/1.2 var(--font-ui)}
+
+/* ---- the admin tab ---- */
+.bt-status{margin-bottom:14px}
+.bt-table td,.bt-table th{vertical-align:top}
+.bt-table code{white-space:pre-wrap;word-break:break-word;font-size:.78rem}
+.bt-edit textarea{width:100%;min-height:110px;font:.82rem/1.35 var(--font-mono);box-sizing:border-box}
+.bt-edit input[type="text"]{width:100%;box-sizing:border-box}
+.bt-weight{width:4.5em}
+.bt-filters{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:10px}
+
+@media (max-width:600px){
+  .bounty-list{grid-template-columns:minmax(0,1fr)}
+  .ach-grid{grid-template-columns:minmax(0,1fr)}
+  .badge-pick{width:84px}
+}

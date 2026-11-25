@@ -163,6 +163,36 @@
     return bits.join(" · ");
   }
 
+  /* ---------- badges (js/badges.js; API README "Bounties") ---------- */
+
+  // GET /api/public/hunters/{id}/badges: {shown (the picked ones, else the 3 rarest), badges, count, total}, or null
+  // when the API has no bounties (404), they are off, or the call fails: then nothing about badges shows.
+  var badgesCache = {};
+  function hunterBadges(id) {
+    if (!badgesCache[id]) {
+      badgesCache[id] = window.HvBadges ? request("/api/public/hunters/" + encodeURIComponent(id) + "/badges")
+        .then(function (d) { return d && Array.isArray(d.shown) ? d : null; }, function () { return null; })
+        : Promise.resolve(null);
+    }
+    return badgesCache[id];
+  }
+
+  // Under the name: the shown badges (each linking to its place on the achievement board) and "Badges: 12 / 29".
+  function badgeRow(row, data) {
+    if (!data) return;
+    (data.shown || []).slice(0, 3).forEach(function (b) {
+      var link = el("a", "hunter-badge");
+      link.href = "/achievements.html#" + encodeURIComponent(b.code);
+      link.appendChild(HvBadges.node(b, "sm"));
+      link.appendChild(el("span", "hunter-badge-name", b.name || b.code));
+      row.appendChild(link);
+    });
+    var count = el("a", "badge hunter-badge-count", "Badges: " + num(data.count) + " / " + num(data.total));
+    count.href = "/achievements.html?hunter=" + encodeURIComponent(data.characterId);
+    row.appendChild(count);
+    row.hidden = false;
+  }
+
   /* ---------- hunter card: a 1200 x 820 PNG drawn on a canvas ---------- */
 
   // Card frames. Each one is a palette plus a border painter; the rest of the card reads only the
@@ -477,6 +507,27 @@
       tile(60 + i * (bwid + bgap), 730, bwid, 128, b[0], b[1], b[2], f.second);
     });
 
+    // Badges: up to 3 (the picked ones, else the rarest), each its tier frame and name; nothing without any.
+    var shownBadges = extras.badges && extras.badges.shown ? extras.badges.shown.slice(0, 3) : [];
+    if (shownBadges.length && window.HvBadges) {
+      ctx.fillStyle = f.heading;
+      ctx.font = "700 16px " + sans;
+      ctx.fillText("BADGES", 60, 902);
+      var bx = 60 + ctx.measureText("BADGES").width + 22;
+      shownBadges.forEach(function (b, i) {
+        HvBadges.draw(ctx, b, bx, 872, 48, extras.badges.images[i], sans);
+        ctx.fillStyle = f.text;
+        var bs = fitText(ctx, b.name || "", 230, 18, sans, "700");
+        ctx.font = "700 " + bs + "px " + sans;
+        var nameWidth = ctx.measureText(b.name || "").width;
+        ctx.fillText(b.name || "", bx + 58, 894);
+        ctx.fillStyle = f.soft;
+        ctx.font = "500 14px " + sans;
+        ctx.fillText(HvBadges.tierName(b), bx + 58, 914);
+        bx += 58 + Math.max(nameWidth, 70) + 34;
+      });
+    }
+
     ctx.fillStyle = f.label;
     ctx.font = "500 17px " + sans;
     ctx.fillText("frontier.hunsterverse.net/hunters.html?id=" + hunter.id, 60, H - 62);
@@ -578,6 +629,13 @@
   // list hunters by name), and how many quest runs the server has tracked. Each calls back once, null when
   // there is nothing or the request failed.
   function cardExtras(hunter, done) {
+    hunterBadges(hunter.id).then(function (data) {
+      var shown = data ? data.shown.slice(0, 3) : [];
+      return Promise.all(shown.map(function (b) {
+        var src = HvBadges.pictureFor(b);
+        return src ? loadImage(src) : null;
+      })).then(function (images) { done("badges", shown.length ? { shown: shown, images: images } : null); });
+    });
     request("/api/public/sky/hunter/" + encodeURIComponent(hunter.id))
       .then(function (sky) { done("sky", sky && sky.tracking ? sky : null); }, function () { done("sky", null); });
     request("/api/public/quests/hunter/" + encodeURIComponent(hunter.id) + "?page=0&size=1")
@@ -692,6 +750,10 @@
       badges.appendChild(guildBadge);
     }
     head.appendChild(badges);
+    var earned = el("div", "hunter-badges");
+    earned.hidden = true;
+    head.appendChild(earned);
+    hunterBadges(hunter.id).then(function (data) { badgeRow(earned, data); });
     view.appendChild(head);
 
     var actions = el("div", "badge-row hunter-actions");

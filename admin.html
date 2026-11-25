@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="/css/community-sets.css?v=1" />
     <link rel="stylesheet" href="/css/admin-reports.css?v=1" />
     <link rel="stylesheet" href="/css/admin-streamers.css?v=1" />
+    <link rel="stylesheet" href="/css/bounties.css?v=1" />
     <script src="/js/nav.js?v=2" defer></script>
     <script src="/js/tablesort.js" defer></script>
     <script src="/js/background.js" defer></script>
@@ -111,6 +112,7 @@
               <a class="navlink" href="/hunters.html">Hunters</a>
               <a class="navlink" href="/guilds.html">Guilds</a>
               <a class="navlink" href="/leaderboards.html">Leaderboards</a>
+              <a class="navlink" href="/achievements.html">Achievements</a>
               <a class="navlink" href="https://discord.gg/NQrvRdRwU8">Discord</a>
             </div>
           </div>
@@ -153,6 +155,7 @@
         <a class="tab" id="tab-sets" role="tab" aria-controls="panel-sets" aria-selected="false" href="#sets">Community sets <span class="fl-badge" id="count-sets" hidden></span></a>
         <a class="tab" id="tab-reports" role="tab" aria-controls="panel-reports" aria-selected="false" href="#reports">Page reports <span class="fl-badge" id="count-reports" hidden></span></a>
         <a class="tab" id="tab-streamers" role="tab" aria-controls="panel-streamers" aria-selected="false" href="#streamers">Streamers</a>
+        <a class="tab" id="tab-bounties" role="tab" aria-controls="panel-bounties" aria-selected="false" href="#bounties">Bounties</a>
         <a class="tab" id="tab-diagnostics" role="tab" aria-controls="panel-diagnostics" aria-selected="false" href="#diagnostics">Diagnostics</a>
         <a class="tab" id="tab-server" role="tab" aria-controls="panel-server" aria-selected="false" href="#server">Server</a>
         <a class="tab" id="tab-audit" role="tab" aria-controls="panel-audit" aria-selected="false" href="#audit">Audit</a>
@@ -921,6 +924,57 @@
       </section>
       </div>
 
+      <!-- Bounties: js/admin-bounties.js (/api/admin/bounties/**); tool key "bounties": view reads, act changes -->
+      <div class="tab-panel" id="panel-bounties" hidden>
+      <section class="panel" id="bounties-admin">
+        <div class="panel-head"><h2>Bounties</h2><span class="panel-note">weekly sets, the daily, milestones and badges</span></div>
+        <p class="form-alert" id="bt-alert" hidden></p>
+        <p class="road-ok" id="bt-ok" hidden></p>
+        <p class="note-text" id="bt-missing" hidden></p>
+        <div id="bt-main" hidden>
+          <p class="note-text">Bounties and payout are switched in the API's config (hvmhfz.bounties.enabled, hvmhfz.bounties.payout). With bounties on, a template is drawn only once it is enabled here; with payout off, finished bounties give their badge but hold the reward, and a held reward is never paid later.</p>
+          <div class="stat-grid bt-status" id="bt-status"></div>
+          <p class="note-text" id="bt-lastrun"></p>
+          <div class="table-wrap" id="bt-cursors-wrap" hidden>
+            <table class="data-table">
+              <thead><tr><th>Source</th><th class="num">Last row</th><th>Updated</th></tr></thead>
+              <tbody id="bt-cursors"></tbody>
+            </table>
+          </div>
+          <div class="badge-row">
+            <button type="button" class="btn btn-small" id="bt-run" hidden>Run the job now</button>
+            <button type="button" class="ghost-btn small" id="bt-refresh">Refresh</button>
+          </div>
+          <div id="bt-lists" hidden>
+            <div class="bt-filters">
+              <div class="chips" id="bt-cadence" role="group" aria-label="Cadence">
+                <button type="button" class="chip" data-cadence="all" aria-pressed="true">All</button>
+                <button type="button" class="chip" data-cadence="weekly" aria-pressed="false">Weekly and daily</button>
+                <button type="button" class="chip" data-cadence="milestone" aria-pressed="false">Milestones</button>
+              </div>
+              <div class="field"><label for="bt-stage">Stage</label><select id="bt-stage"><option value="">Every stage</option></select></div>
+            </div>
+            <h3>Templates <span class="panel-note" id="bt-templates-note"></span></h3>
+            <p class="note-text">The weekly pools (S, M and the open slot) and the milestones. The daily bounty is drawn from the S templates of the character's stage. Weight: how often a template is drawn against the others of its stage and size.</p>
+            <div class="table-wrap">
+              <table class="data-table bt-table">
+                <thead><tr><th>Code</th><th>Cadence</th><th>Stages</th><th>Size</th><th>Title and objective</th><th class="num">Weight</th><th>Reward</th><th>Badge</th><th class="num">Assigned</th><th>Enabled</th></tr></thead>
+                <tbody id="bt-templates"></tbody>
+              </table>
+            </div>
+            <h3>Rewards <span class="panel-note" id="bt-rewards-note"></span></h3>
+            <p class="note-text">One gift per stage and kind (daily, small, medium, open, set bonus) and one per milestone, sent to Claim Items in game. The API refuses anything the design rules out (decorations, gems, rank skips, account currencies outside the set bonus) and says why.</p>
+            <div class="table-wrap">
+              <table class="data-table bt-table">
+                <thead><tr><th>Code</th><th>Stage</th><th>Kind</th><th>Label</th><th>Items</th><th></th></tr></thead>
+                <tbody id="bt-rewards"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+      </div>
+
       <!-- Flags: js/admin-flags.js (/api/admin/flags/**); admins write, moderators read -->
       <div class="tab-panel" id="panel-flags" hidden>
       <section class="panel" id="flags-panel">
@@ -1209,9 +1263,11 @@
     <script src="/js/admin-sets.js?v=1"></script>
     <script src="/js/admin-reports.js?v=1"></script>
     <script src="/js/admin-streamers.js?v=1"></script>
+    <script src="/js/badges.js?v=1"></script>
+    <script src="/js/admin-bounties.js?v=1"></script>
     <script src="/js/admin-permissions.js?v=1"></script>
     <script src="/js/hr.js?v=1"></script>
-    <script src="/js/admin.js?v=15"></script>
+    <script src="/js/admin.js?v=16"></script>
     <script src="/js/search.js?v=8" defer></script>
   </body>
 </html>

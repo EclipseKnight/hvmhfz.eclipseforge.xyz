@@ -46,6 +46,7 @@ PAGES = {
     "index": ("Hunsterverse", "Monster Hunter Frontier Z, live"),
     "hunters": ("Hunters", "Profiles, playtime, weapons and Road placings"),
     "leaderboards": ("Leaderboards", "Monster slays, Road clears and weapon usage"),
+    "achievements": ("Achievement board", "Every badge, how to earn it and who holds it"),
     "worlds": ("Worlds", "Who is online, what they hunt, how many play"),
     "quests": ("Quest catalog", "Every quest on the server, searchable"),
     "quest": ("Quest", "Objective, area, monsters and rewards"),
