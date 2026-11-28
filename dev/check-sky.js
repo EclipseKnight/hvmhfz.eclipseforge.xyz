@@ -182,7 +182,7 @@ async function samplePage(browser, base) {
   check("sample: kills chip shown", !(await hidden(page, '#sky-board-chips [data-board="kills"]')));
   check("sample: floors board second column is kills", (await text(page, "#sky-board thead th:nth-child(4)")) === "Duremudira kills"
     && (await text(page, "#sky-board tbody tr:nth-child(1) td:nth-child(4)")) === "2");
-  check("sample: district 3 not in town", (await text(page, "#sky-districts .sky-district:nth-child(3)")).includes("Not shown in town"));
+  check("sample: district 3 on District Progress", (await text(page, "#sky-districts .sky-district:nth-child(3)")).includes("On District Progress"));
   const card3 = await text(page, "#sky-districts .sky-district:nth-child(3)");
   check("sample: district 3 runs and clears", card3.includes("1 hunter · 5 party runs · 5 tower clears · last clear"), card3);
   check("sample: district 3 board link", (await page.getAttribute("#sky-districts .sky-district:nth-child(3) a", "href")) === "#district-3");

@@ -69,7 +69,7 @@
       var card = el("div", "sky-district");
       var head = el("div", "sky-district-head");
       head.appendChild(el("h3", null, S.districtName(d.district)));
-      head.appendChild(el("span", "badge" + (d.shownInGame ? " good" : ""), d.shownInGame ? "Shown in town" : "Not shown in town"));
+      head.appendChild(el("span", "badge" + (d.shownInGame ? " good" : ""), d.shownInGame ? "Shown in town" : "On District Progress"));
       card.appendChild(head);
       var bars = el("ol", "weapon-bars sky-bars");
       if (tracked) {
