@@ -404,7 +404,7 @@
           "how": "Sky Corridor daily rewards",
           "amount": "5 Tower Medals a day, claimed in the counter's Tower menu under Daily Rewards.",
           "limit": "Once a day; the day starts at 00:00 UTC.",
-          "basis": "live config SkyCorridor.DailyRewards true, DailyRewardItems unset -> sys_tower_daily.go towerDailyDefault 11167 x5; client menu issue: hvmhfz_re docs/progress.md part 205 (v1.30, fix not live)"
+          "basis": "live config SkyCorridor.DailyRewards true, DailyRewardItems unset -> sys_tower_daily.go towerDailyDefault 11167 x5; client menu fixed in v1.32 (stable 28 Nov; notes-1.32-pre2: Contribution Rewards and Daily Rewards each open Check / Claim)"
         },
         {
           "how": "Sky Corridor daily tasks",
@@ -442,8 +442,7 @@
         "sky_corridor.present_box",
         "config SkyCorridor.DailyRewards / DailyChallenges / DailyRewardItems",
         "campaigns.enabled"
-      ],
-      "note": "In client patch v1.30 the Tower menu's Contribution Rewards and Daily Rewards rows open an empty window (the cursor still works); a fix is ready for the next client patch."
+      ]
     },
     {
       "id": "souls",

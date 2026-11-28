@@ -11,7 +11,8 @@ Two steps, so a lead can rerun the second anywhere:
         hvmhfz_re tools/quest/menu_lists.py), dat/mhfpac.bin (the menu labels, the client's own English text) and
         dat/mhfinf.bin + dat/mhfdat.bin (the built-in quest lists; decoded with hvmhfz_re build/unpack_cli). Which
         data each built-in list number reads: the list builder 0x1037c730 (LIST_SOURCES below).
-        Defaults: the stable v1.30 zip and the v1.32-pre18 zip on mhfz-dev (STABLE_ZIP, PRE_ZIP).
+        Defaults: the stable v1.32 zip on mhfz-dev for both (STABLE_ZIP, PRE_ZIP; v1.32 has pre21's content and no
+        pre-release is newer).
       - live (ssh hvmhfz-db, SELECT only): event_quests (what Erupe's ENUMERATE_QUEST serves), tournament_quests
         (Speedrun Cup), vs_bracket_quests (VS Bracket), scenario_counter (the Series Quest Counter) with hvmhfz_re
         data/series_quests.tsv (the quests each series' steps offer).
@@ -49,8 +50,8 @@ INPUTS = ROOT / "dev" / "quest-where-inputs.json"
 OUT = ROOT / "data" / "quest-where.json"
 QUESTS = ROOT / "data" / "quests.json"
 RE_DIR = pathlib.Path("/root/mhfz/hvmhfz_re")
-STABLE_ZIP = pathlib.Path("/root/work/client-patch-stamp/v1.30/Frontier_Patch.zip")
-PRE_ZIP = pathlib.Path("/root/work/v132pre19/stamped/Frontier_Patch-v1.32-pre18.zip")
+STABLE_ZIP = pathlib.Path("/root/work/client-patch-stamp/v1.32/Frontier_Patch.zip")
+PRE_ZIP = STABLE_ZIP
 
 # ---------------------------------------------------------------------------------------------------------------
 # Collect: the client's counters (hvmhfz_re docs/progression.md 3, docs/tower-npc.md, decompiles of 0x103714a0,
@@ -85,8 +86,9 @@ SPLIT_PATCH_AT = 0x1037E60B       # kind 0x43's switch index: 0x50 in the client
 TOWER_TEST_IDS = {0x54E3} | set(range(0x54F2, 0x54F9))   # the counter tower test (0x101cfd60, part 106)
 RAVIENTE_TYPES = (22, 40, 50, 51)
 # Tune 1158 (isDelivery_venom_ult_quest) as Erupe sends it: 1, but 0 for sessions at SkyCorridor.Endless.MinimumPatch
-# (v1.32-pre9) or later while Endless is on (live config 2026-11-25: on), i.e. the pre-release (Erupe sky_endless.go).
-TUNE_1158 = {"stable": 1, "pre": 0}
+# (v1.32-pre9) or later while Endless is on (live config 2026-11-25: on; Erupe sky_endless.go). The stable patch is v1.32
+# since 28 Nov 2026 (later than pre9, config/patch_gate.go PatchBuildAtLeast), so both keys get 0; 1 was v1.30's.
+TUNE_1158 = {"stable": 0, "pre": 0}
 
 # TALK_LISTS (talk_lists()): quest lists the counter frame 0x10370030 (state 7) shows instead of a root menu, for
 # one NPC kind or one game state (dev/quest-where.md "Lists opened by NPC talk and game states"; hvmhfz_re
@@ -641,9 +643,9 @@ def main(argv):
     ap.add_argument("--collect", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--stable", default=str(STABLE_ZIP))
-    ap.add_argument("--stable-version", default="1.30")
+    ap.add_argument("--stable-version", default="1.32")
     ap.add_argument("--pre", default=str(PRE_ZIP))
-    ap.add_argument("--pre-version", default="1.32-pre18")
+    ap.add_argument("--pre-version", default="1.32")
     ap.add_argument("--re", default=str(RE_DIR))
     ap.add_argument("--no-live", action="store_true", help="--collect: keep the live part of the old inputs")
     args = ap.parse_args(argv)

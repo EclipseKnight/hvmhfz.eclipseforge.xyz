@@ -8,11 +8,11 @@
      tree, a patch of both / stable / pre, and sure only as false; "hidden" only on a quest that is not offered;
      the counts add up; every live event quest the site has (dev/quest-where-inputs.json) is offered; a hand-checked
      table (the G Deco Quests and Special Material files not offered, a Key, an Urgent, a G★1, the G Urgent, the Road
-     and a Sky Corridor quest of v1.30 only; the Guild Master's Goocoo Quests with their garden conditions, the GR 0
+     and a Sky Corridor short map v1.32 took off the counter (not offered); the Guild Master's Goocoo Quests with their garden conditions, the GR 0
      Clan Request, the opening quest and a story chapter's gate unconfirmed);
    - in headless Chromium at 375 and 1280 px, with every request leaving the machine aborted: quest.html shows
      "Where to take it on Hunsterverse" with the counter path (22030), "Not offered on Hunsterverse" and the hidden
-     G Deco Quests tab (21691), the Guild Master's Goocoo Quests with its "needs" condition (26590), "pre-release patch (Test land) only" (an SR Guide quest) and an "Unconfirmed:" line;
+     G Deco Quests tab (21691), the Guild Master's Goocoo Quests with its "needs" condition (26590), an SR Guide quest with no patch label (live since v1.32) and an "Unconfirmed:" line;
      no sideways scrolling, no page errors.
    SHOTS=<folder> also saves the quest pages.
 
@@ -103,7 +103,7 @@ function staticChecks() {
     22013: ["General Quest Counter > Hunter Quests > ★1|both"],
     23253: ["G Rank Quest Counter > G Hunter Quests > G★1 Quests|both"],
     23527: ["H.Road/Sky Corridor > Hunting Road > Hunting Road Quests|both"],
-    21731: ["H.Road/Sky Corridor > Hunting Road > Hunting Road Quests|stable"],
+    21731: [],
   };
   for (const [id, want] of Object.entries(expect)) {
     check(JSON.stringify(places(id)) === JSON.stringify(want), "quest " + id + ": " + JSON.stringify(places(id)));
@@ -124,14 +124,17 @@ function staticChecks() {
   for (const id of [26687, 26688]) check(unsurePlace(id, "New character's opening (Mezeporta) > Hunter Quests"), "quest " + id + ": " + JSON.stringify(w[id]));
   check(w[21122].places.some((p) => p.path === "General Quest Counter > Diva Story" && p.sure === false && /chapter 3/.test(p.note)), "21122: no Diva Story gate");
   check(w["21731"].places.every((p) => !p.path.includes("General Quest Counter")), "the Road list under the General Quest Counter");
+  check(w["21731"].status === "not-offered", "21731: the Sky Corridor short map is still offered: " + w["21731"].status);
+  check(where.counts["pre-only"] === 0 && !Object.values(w).some((e) => e.places.some((p) => p.patch !== "both")),
+    "a place only on one patch, though v1.32 is the stable patch and no pre-release is newer");
 }
 
 async function main() {
   staticChecks();
   const w = where.quests;
-  const preOnly = Object.keys(w).find((id) => w[id].places.some((p) => p.path.includes("SR Guide") && p.patch === "pre"));
+  const srGuide = Object.keys(w).find((id) => w[id].places.some((p) => p.path.includes("SR Guide") && p.patch === "both"));
   const unsure = Object.keys(w).find((id) => w[id].status === "unconfirmed");
-  check(preOnly && unsure, "no pre-release-only or unconfirmed quest to show");
+  check(srGuide && unsure, "no SR Guide or unconfirmed quest to show");
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = "http://127.0.0.1:" + server.address().port;
   const browser = await chromium.launch();
@@ -160,8 +163,8 @@ async function main() {
     check(text.includes("Not offered on Hunsterverse") && text.includes("Order Quests > G Deco Quests"), tag + ": 21691: " + text);
     text = await line(26590);
     check(text.includes("Guild Master (Mezeporta) > Goocoo Quests (needs HR 2+, and say yes to the Felyne Caretaker in your own My Garden"), tag + ": 26590: " + text);
-    text = await line(preOnly);
-    check(text.includes("SR Guide Quests") && text.includes("pre-release patch (Test land) only"), tag + ": " + preOnly + ": " + text);
+    text = await line(srGuide);
+    check(text.includes("SR Guide Quests") && !/patch|Test land/.test(text), tag + ": " + srGuide + ": " + text);
     text = await line(unsure);
     check(/^Unconfirmed: /m.test(text), tag + ": " + unsure + ": " + text);
     check(errors.length === 0, tag + ": page errors: " + errors.join(" | "));

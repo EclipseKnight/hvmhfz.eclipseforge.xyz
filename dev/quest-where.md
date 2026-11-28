@@ -4,7 +4,9 @@ Data: `data/quest-where.json` (and each quest's copy in `data/quests/pieces/`), 
 "Where to take it on Hunsterverse". Generator: `dev/make-quest-where.py`; check: `dev/check-quest-where.js`.
 Written 2026-11-25 against the stable patch **v1.30** and the pre-release **v1.32-pre18** (the Test land), live
 Erupe `4495146` and the live database; the lists opened by NPC talk and game states and the audit below added
-2026-11-28.
+2026-11-28. Collected again 2026-11-28 from the stable patch **v1.32** (released 23:15 UTC, sha256 `2d1537f5…`;
+the same menus as pre18, whose later builds changed no counter) for both patch keys, with tune 1158 at 0 for both,
+the live part kept (`--no-live`): every place is now "both".
 
 Menu words below are our client's own labels (the patch's `mhfpac.bin`, slot 0x108c), with full-width letters
 written in ASCII (★１ -> ★1). Cite these, not the community guide's tab names.
@@ -174,6 +176,8 @@ Open (not in the script):
 
 ## Counts (2026-11-28)
 
+Since v1.32 is stable (28 Nov): 1,946 offered (the 37 SR Guide Quests for everyone; the 6 Sky Corridor short maps
+are off the counter, not offered), 110 unconfirmed, 7,096 not offered. Before, against v1.30 and pre18:
 9,152 quests on the site: 1,952 offered (37 of them only on the pre-release / Test land: SR Guide Quests; 6 only
 on v1.30: the Sky Corridor short maps pre18 drops), 110 unconfirmed, 7,090 not offered (5,773 of those are
 event-range files that are not in the live `event_quests`; 380 are in a client list no counter shows; the 2026-11-25

@@ -330,7 +330,8 @@ function pageChecks() {
   check(read("sky-corridor.html").includes('href="/tower-weapons.html">Tower weapons</a> page'), "page: the Sky Corridor page does not link it");
   const html = read("tower-weapons.html");
   check(html.includes('href="https://tenrouz.github.io/">tenrouz\'s tool</a>'), "page: no credit line to tenrouz's tool");
-  check(/Testers only, not on the live server/.test(html), "page: the Test land note is not marked as testers only");
+  check(!/Test land|pre-release|not on the live server/i.test(html), "page: still calls the v1.32 changes Test land only");
+  check(/Since client patch v1\.32 \(28 Nov\):<\/strong> the shop prices/.test(html), "page: no note that the shop prices predate v1.32");
 }
 
 async function browserChecks() {
