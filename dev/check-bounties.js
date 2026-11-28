@@ -20,6 +20,14 @@
    - admin.html#bounties (js/admin-bounties.js): status and last run, Run now, templates enable and weight (PUT
      bodies), a reward edit refused with the API's message, then saved; view-only staff get no controls; an API
      without the routes hides the tab;
+   - picking on (the answer's "picking": true, API branch bounty-picking-api BountyViews.slots): the daily's 2
+     offers, this week's 4 slots and last week's open slot, each offer's progress and reward, the current pick
+     pressed, a locked slot with its pick and dropped offers and no buttons, a done slot's reward state; a pick by
+     keyboard (POST .../bounties/pick {cadence, period, slot, offerId}) with no layout jump and the focus kept;
+     every refusal answer (rate 429, expired, disabled, no_reroll nothing fits and used, changed with the card got
+     again, locked) as its short line in the slot; the slot reroll (two clicks, POST .../bounties/reroll {period,
+     slot}, new offers, "used"); "picking": false keeps the one-per-slot view; at 375 px every Pick button fits its
+     offer and the panel's screenshot is no wider than the page (SHOTS= saves account-bounties-picking-<width>.png);
    - every page at 375 and 1280 px: no sideways scroll, no page errors.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-bounties.js
@@ -112,6 +120,46 @@ function rerolled(id, name) {
   a.weekly[0].bounties[0] = bounty({ id: 105, slot: 1, title: "Hunt 2 Yian Kut-Ku", progress: 0, goal: 2 });
   return a;
 }
+/* Picking on (API branch bounty-picking-api, BountyViews.slots): "picking" true and "slots": this week's 4, last
+   week's open one, today's daily. Slot 1 unpicked with shadow progress on an offer, slot 2 picked by the player with
+   no progress, slot 3 locked (progress, the others dropped), slot 4 done; last week's slot 4 unpicked; the daily's 2. */
+const offer = (offerId, offerNo, title, progress, goal, state, reward) => ({ offerId, offerNo, title, progress, goal,
+  reward: reward === undefined ? SMALL.label : reward, state: state || "offered" });
+const pickOf = (o, bountyId, extra) => Object.assign({ bountyId, offerId: o.offerId, offerNo: o.offerNo, pickedBy: "player", title: o.title,
+  progress: o.progress, goal: o.goal, reward: o.reward, rewardState: null }, extra || {});
+const slot = (o) => Object.assign({ cadence: "weekly", period: "2026-11-23", current: true, slot: 1, size: "S",
+  expiresAt: iso(NOW + 10 * DAY + 3 * 3600000), state: "unpicked", locked: false, pick: null, offers: [] }, o);
+function pickingAccount(id, name) {
+  const a = account(id, name);
+  a.picking = true;
+  const s2 = [offer(811, 1, "Hunt 2 Yian Kut-Ku", 0, 2, "picked"), offer(812, 2, "Hunt 1 Basarios", 0, 1), offer(813, 3, "Hunt 1 Gravios", 0, 1)];
+  const s3 = [offer(821, 1, "Clear 2 G Rank quests solo", 1, 2, "picked", MEDIUM.label), offer(822, 2, "Clear a quest under 10 minutes", 0, 1, "dropped", MEDIUM.label),
+    offer(823, 3, "Hunt 2 Tigrex", 0, 2, "dropped", MEDIUM.label)];
+  const s4 = [offer(831, 1, "Reach Road floor 20", 20, 20, "picked"), offer(832, 2, "Slay Duremudira", 0, 1, "dropped"), offer(833, 3, "Clear 5 quests", 2, 5, "dropped")];
+  a.slots = [
+    slot({ slot: 1, offers: [offer(801, 1, "Hunt 2 <b>Espinas</b>", 1, 2), offer(802, 2, "Hunt 1 Rathalos", 0, 1), offer(803, 3, "Clear 3 G Rank quests", 0, 3)] }),
+    slot({ slot: 2, state: "open", pick: pickOf(s2[0], 120), offers: s2 }),
+    slot({ slot: 3, size: "M", state: "open", locked: true, pick: pickOf(s3[0], 121, { pickedBy: "auto" }), offers: s3 }),
+    slot({ slot: 4, size: "open", state: "done", locked: true, pick: pickOf(s4[0], 122, { rewardState: "paid" }), offers: s4 }),
+    slot({ period: "2026-11-16", current: false, slot: 4, size: "open", expiresAt: iso(NOW + 3 * DAY + 2 * 3600000),
+      offers: [offer(841, 1, "Slay Duremudira", 0, 1), offer(842, 2, "Reach Road floor 30", 0, 30), offer(843, 3, "Hunt 3 Shogun Ceanataur", 0, 3)] }),
+    slot({ cadence: "daily", period: "2026-11-25", current: true, slot: 1, expiresAt: iso(NOW + 5 * 3600000 + 20 * 60000),
+      offers: [offer(851, 1, "Hunt 1 Gypceros", 0, 1, "offered", DAILY.label), offer(852, 2, "Hunt 1 Congalala", 0, 1, "offered", DAILY.label)] })
+  ];
+  return a;
+}
+// the API's refusals of a pick or reroll (BountyJob.Refused): 409 {message, answer}, 429 for "rate"
+const REFUSED = {
+  locked: "Has progress, locked for the week.",
+  no_reroll: "No other bounty can take its place.",
+  used: "This character's reroll for this week is used.",
+  expired: "That set is over.",
+  rate: "Too many changes: at most 10 a minute.",
+  changed: "That offer is no longer offered; the menu shows the new ones.",
+  disabled: "Picking bounties is not on."
+};
+const findSlot = (a, b) => a.slots.find((s) => s.cadence === (b.cadence || "weekly") && s.period === b.period && s.slot === b.slot);
+
 const hunterView = (id, badges) => {
   const shown = badges.filter((b) => b.shownSlot).sort((a, b) => a.shownSlot - b.shownSlot);
   return { characterId: id, shown: shown.length ? shown : badges.slice().sort((a, b) => a.holders - b.holders).slice(0, 3),
@@ -207,6 +255,31 @@ function fakeApi(page, api) {
       if (api.off || id === 12) return reply(404, OFF);
       if (id === 13) return reply(503, { message: "Bounties are not set up yet." });
       return reply(200, api.chars[id]);
+    }
+    if ((m = p.match(/^\/api\/account\/characters\/(\d+)\/bounties\/(pick|reroll)$/)) && req.method() === "POST") {
+      const id = Number(m[1]);
+      const a = api.chars[id];
+      const s = sent && findSlot(a, sent);
+      if (!s || (m[2] === "pick" && !sent.offerId)) return reply(400, { message: "Send {cadence: weekly|daily, period, slot} and, to pick, offerId or offerNo." });
+      const code = api.next;
+      api.next = null;
+      if (code) {
+        if (code === "changed") s.offers = s.offers.map((o) => offer(o.offerId + 2, o.offerNo, "New " + o.title, 0, o.goal, "offered", o.reward));
+        const answer = code === "used" ? "no_reroll" : code;
+        return reply(code === "rate" ? 429 : 409, { message: REFUSED[code], answer });
+      }
+      if (m[2] === "pick") {
+        const o = s.offers.find((x) => x.offerId === sent.offerId);
+        s.offers.forEach((x) => { x.state = x === o ? "picked" : "offered"; });
+        s.state = "open";
+        s.pick = pickOf(o, 130 + s.slot);
+      } else {
+        s.offers = [offer(861, 1, "Hunt 1 Lavasioth", 0, 1), offer(862, 2, "Hunt 1 Akantor", 0, 1), offer(863, 3, "Clear 2 quests", 0, 2)];
+        s.state = "unpicked";
+        s.pick = null;
+        a.rerollsLeft = 0;
+      }
+      return reply(200, a);
     }
     if ((m = p.match(/^\/api\/account\/characters\/(\d+)\/bounties\/(\d+)\/reroll$/))) {
       const id = Number(m[1]);
@@ -412,6 +485,186 @@ async function accountPage(browser, width) {
   check(width + " px account off: panel hidden", (await panel(o.page)).hidden);
   check(width + " px account off: no page errors", o.errors.length === 0, o.errors.join("; "));
   await o.ctx.close();
+}
+
+/* ---------- the account page with picking on ---------- */
+
+const slotsView = (page) => page.evaluate(() => {
+  const p = document.getElementById("bounties-panel");
+  const all = (root, sel) => Array.from(root.querySelectorAll(sel)).map((n) => n.textContent);
+  return {
+    hidden: p.hidden,
+    sections: all(p, ".bounty-section > h3"),
+    sectionNotes: all(p, ".bounty-section-note"),
+    reroll: all(p, ".bounty-rerolls")[0] || "",
+    rerolls: Array.from(p.querySelectorAll("[data-slot-reroll]")).map((b) => b.getAttribute("data-slot-reroll")),
+    html: p.innerHTML,
+    slots: Array.from(p.querySelectorAll(".bounty-slot")).map((c) => ({
+      key: c.getAttribute("data-slot"),
+      name: c.querySelector(".slot-name").textContent,
+      tag: c.querySelector(".slot-state").textContent,
+      msg: c.querySelector(".slot-msg").textContent,
+      msgClass: c.querySelector(".slot-msg").className,
+      offers: Array.from(c.querySelectorAll(".offer")).map((o) => ({
+        id: o.getAttribute("data-offer"),
+        title: o.querySelector(".offer-title").textContent,
+        count: o.querySelector(".bounty-count").textContent,
+        reward: (o.querySelector(".offer-reward") || {}).textContent || "",
+        button: o.querySelector(".offer-pick") ? o.querySelector(".offer-pick").textContent + (o.querySelector(".offer-pick").getAttribute("aria-pressed") === "true" ? "*" : "") : null,
+        tag: (o.querySelector(".offer-tag") || {}).textContent || null
+      }))
+    }))
+  };
+});
+const slotOf = (v, key) => v.slots.find((s) => s.key === key) || { offers: [], msg: "" };
+const box = (page, sel) => page.evaluate((s) => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect();
+  return { x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height }; }, sel);
+const waitMsg = (page, key, re) => page.waitForFunction(([k, src]) => {
+  const c = document.querySelector('#bounties-panel [data-slot="' + k + '"] .slot-msg');
+  return c && new RegExp(src).test(c.textContent);
+}, [key, re.source], { timeout: 5000 }).catch(() => {});
+
+async function openPicking(browser, width, api) {
+  const s = await newPage(browser, width, true);
+  await fakeApi(s.page, api);
+  await s.page.goto(base() + "/account.html#characters");
+  await waitNote(s.page, "Aldra");
+  await s.page.waitForSelector("#bounties-panel .bounty-slot", { timeout: 5000 }).catch(() => {});
+  return s;
+}
+
+async function pickingPage(browser, width) {
+  const L = width + " px picking: ";
+  const W1 = "weekly 2026-11-23 1", W2 = "weekly 2026-11-23 2", W3 = "weekly 2026-11-23 3", W4 = "weekly 2026-11-23 4";
+  const LW = "weekly 2026-11-16 4", D = "daily 2026-11-25 1";
+  const api = newApi();
+  api.chars[10] = pickingAccount(10, "Aldra");
+  // Bexo: "picking" false with slots filled in: the one-per-slot view, no offers
+  api.chars[11] = Object.assign(account(11, "Bexo"), { picking: false, slots: pickingAccount(11, "Bexo").slots });
+  const s = await openPicking(browser, width, api);
+  let v = await slotsView(s.page);
+  check(L + "panel shows", !v.hidden);
+  check(L + "sections", JSON.stringify(v.sections) === JSON.stringify(["Today's bounty", "This week's bounties", "Last week's bounties", "Milestones", "Badges"]), JSON.stringify(v.sections));
+  check(L + "slots in order", JSON.stringify(v.slots.map((x) => x.key)) === JSON.stringify([D, W1, W2, W3, W4, LW]), JSON.stringify(v.slots.map((x) => x.key)));
+  check(L + "slot names", JSON.stringify(v.slots.map((x) => x.name)) === JSON.stringify(["Daily", "Slot 1 · Small", "Slot 2 · Small", "Slot 3 · Medium", "Slot 4 · Open", "Slot 4 · Open"]),
+    JSON.stringify(v.slots.map((x) => x.name)));
+  check(L + "slot states", JSON.stringify(v.slots.map((x) => x.tag)) === JSON.stringify(["Pick one", "Pick one", "Picked", "Locked", "Done", "Pick one"]), JSON.stringify(v.slots.map((x) => x.tag)));
+  check(L + "set notes", v.sectionNotes.some((t) => /^1 of 4 done\. Pick one offer in each slot/.test(t)) && v.sectionNotes.some((t) => /^0 of 1 done\. Still open: 3d (1|2)h left\./.test(t)),
+    JSON.stringify(v.sectionNotes));
+  const w1 = slotOf(v, W1);
+  check(L + "offers with progress", JSON.stringify(w1.offers.map((o) => [o.id, o.count, o.button])) === JSON.stringify([["801", "1 / 2", "Pick"], ["802", "0 / 1", "Pick"], ["803", "0 / 3", "Pick"]]),
+    JSON.stringify(w1.offers));
+  check(L + "offer titles as text", w1.offers[0].title === "Hunt 2 <b>Espinas</b>" && !/<b>Espinas/.test(v.html.replace(/&lt;b&gt;/g, "")), w1.offers[0].title);
+  check(L + "offer reward", w1.offers[0].reward === "Reward: " + SMALL.label, w1.offers[0].reward);
+  check(L + "current pick pressed", JSON.stringify(slotOf(v, W2).offers.map((o) => o.button)) === JSON.stringify(["Picked*", "Pick", "Pick"]), JSON.stringify(slotOf(v, W2).offers));
+  check(L + "locked slot: no buttons, pick and dropped", JSON.stringify(slotOf(v, W3).offers.map((o) => [o.button, o.tag, o.count])) === JSON.stringify([[null, "Picked", "1 / 2"], [null, "Dropped", "0 / 1"], [null, "Dropped", "0 / 2"]])
+    && /^Locked/.test(slotOf(v, W3).msg), JSON.stringify(slotOf(v, W3)));
+  check(L + "done slot: reward state", slotOf(v, W4).offers.every((o) => o.button === null) && /^Reward waiting in Claim Items/.test(slotOf(v, W4).msg), slotOf(v, W4).msg);
+  check(L + "daily: 2 offers", JSON.stringify(slotOf(v, D).offers.map((o) => o.id + " " + o.button)) === JSON.stringify(["851 Pick", "852 Pick"]), JSON.stringify(slotOf(v, D).offers));
+  check(L + "last week's slot: 3 offers", slotOf(v, LW).offers.length === 3);
+  check(L + "slot reroll on unlocked weekly slots only", JSON.stringify(v.rerolls) === JSON.stringify([W1, W2, LW]), JSON.stringify(v.rerolls));
+  check(L + "rerolls left", v.reroll === "1 slot reroll left this week", v.reroll);
+  check(L + "no sideways scroll", (await sideways(s.page)) <= 0, String(await sideways(s.page)));
+  // every Pick button inside its offer, big enough to tap
+  const fit = await s.page.$$eval("#bounties-panel .offer", (rows) => rows.filter((o) => {
+    const b = o.querySelector(".offer-pick, .offer-tag"), r = o.getBoundingClientRect(), q = b.getBoundingClientRect();
+    return q.left < r.left || q.right > r.right + 0.5 || q.height < 40 || o.querySelector(".offer-progress").getBoundingClientRect().right > q.left;
+  }).map((o) => o.getAttribute("data-offer")));
+  check(L + "buttons fit their offers", fit.length === 0, fit.join(","));
+  // the screenshot check: the panel drawn at the viewport's width (no part sticking out), saved with SHOTS=
+  const png = await s.page.locator("#bounties-panel").screenshot();
+  const pngWidth = png.readUInt32BE(16) / (width < 600 ? 2 : 1);
+  const panelBox = await box(s.page, "#bounties-panel");
+  check(L + "panel screenshot within the page", png.length > 1000 && pngWidth <= width && panelBox.x >= 0 && panelBox.x + panelBox.w <= width + 0.5,
+    pngWidth + " px at x " + panelBox.x);
+  // saved as a clip of the whole page, so the fixed nav bar (at the page's top) does not cover the panel
+  if (process.env.SHOTS) {
+    // the fixed and sticky nav bars hidden for the shot only, so they do not cover the panel
+    await s.page.evaluate(() => Array.from(document.querySelectorAll("body *")).forEach((n) => {
+      if (/fixed|sticky/.test(getComputedStyle(n).position)) { n.setAttribute("data-shot-hidden", ""); n.style.visibility = "hidden"; }
+    }));
+    await s.page.screenshot({ path: path.join(process.env.SHOTS, "account-bounties-picking-" + width + ".png"), fullPage: true,
+      clip: { x: panelBox.x, y: panelBox.y, width: panelBox.w, height: panelBox.h } });
+    await s.page.evaluate(() => document.querySelectorAll("[data-shot-hidden]").forEach((n) => { n.style.visibility = ""; n.removeAttribute("data-shot-hidden"); }));
+  }
+
+  // a pick by keyboard: focus, Enter; the POST body; nothing moves; the focus stays on the button, now "Picked"
+  const sel802 = '[data-pick="802"]';
+  const before = { button: await box(s.page, sel802), card: await box(s.page, '[data-slot="' + W1 + '"]'), next: await box(s.page, '[data-slot="' + W2 + '"]') };
+  await s.page.focus(sel802);
+  await s.page.keyboard.press("Enter");
+  await waitMsg(s.page, W1, /^Picked: /);
+  v = await slotsView(s.page);
+  const pickPost = api.calls.filter((c) => c.method === "POST" && c.path === "/api/account/characters/10/bounties/pick").pop();
+  check(L + "pick POST body", pickPost && JSON.stringify(pickPost.body) === JSON.stringify({ cadence: "weekly", period: "2026-11-23", slot: 1, offerId: 802 }), JSON.stringify(pickPost && pickPost.body));
+  check(L + "pick drawn", slotOf(v, W1).msg === "Picked: Hunt 1 Rathalos." && /is-ok/.test(slotOf(v, W1).msgClass) && slotOf(v, W1).tag === "Picked"
+    && JSON.stringify(slotOf(v, W1).offers.map((o) => o.button)) === JSON.stringify(["Pick", "Picked*", "Pick"]), JSON.stringify(slotOf(v, W1)));
+  const after = { button: await box(s.page, sel802), card: await box(s.page, '[data-slot="' + W1 + '"]'), next: await box(s.page, '[data-slot="' + W2 + '"]') };
+  const same = (a, b) => a && b && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.h - b.h) < 0.5;
+  check(L + "no layout jump on pick", same(before.button, after.button) && same(before.card, after.card) && same(before.next, after.next),
+    JSON.stringify([before, after]));
+  check(L + "focus kept on the picked offer", await s.page.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-pick")) === "802");
+  await s.page.click(sel802);
+  check(L + "the picked offer sends nothing again", api.calls.filter((c) => /\/bounties\/pick$/.test(c.path)).length === 1);
+
+  // every refusal answer as a short plain line in its slot
+  const refuse = async (code, sel, key, expect, label) => {
+    api.next = code;
+    if (sel.startsWith("[data-slot-reroll")) await s.page.click(sel);
+    await s.page.click(sel);
+    await waitMsg(s.page, key, new RegExp("^" + expect.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"));
+    const got = slotOf(await slotsView(s.page), key);
+    check(L + label, got.msg === expect && /is-refused/.test(got.msgClass), got.msg);
+  };
+  await refuse("rate", '[data-pick="801"]', W1, "Too many changes. Wait a minute and try again.", "rate (429)");
+  await refuse("expired", '[data-pick="801"]', W1, "This set has ended, so it cannot change.", "expired");
+  await refuse("disabled", '[data-pick="803"]', W1, "Picking is switched off right now.", "disabled");
+  await refuse("no_reroll", '[data-slot-reroll="' + W2 + '"]', W2, "No other offers can take this slot's place.", "no_reroll (nothing fits)");
+  check(L + "a reroll refused keeps the reroll", (await slotsView(s.page)).reroll === "1 slot reroll left this week");
+  const gets = api.calls.filter((c) => c.method === "GET" && /\/characters\/10\/bounties$/.test(c.path)).length;
+  await refuse("changed", '[data-pick="851"]', D, "This slot changed elsewhere. Here it is as it is now.", "changed");
+  v = await slotsView(s.page);
+  check(L + "changed: card got again", api.calls.filter((c) => c.method === "GET" && /\/characters\/10\/bounties$/.test(c.path)).length === gets + 1
+    && JSON.stringify(slotOf(v, D).offers.map((o) => o.id)) === JSON.stringify(["853", "854"]), JSON.stringify(slotOf(v, D).offers.map((o) => o.id)));
+  await refuse("locked", '[data-pick="842"]', LW, "Locked: this slot has progress, so it stays for this set.", "locked");
+  v = await slotsView(s.page);
+  check(L + "locked: its buttons go", slotOf(v, LW).offers.every((o) => o.button === null) && v.rerolls.indexOf(LW) < 0, JSON.stringify(slotOf(v, LW)));
+  await refuse("used", '[data-slot-reroll="' + W1 + '"]', W1, "Your slot reroll for this week is used.", "no_reroll (used)");
+  v = await slotsView(s.page);
+  check(L + "used: no reroll buttons, says so", v.rerolls.length === 0 && /^Slot reroll used this week/.test(v.reroll), v.reroll);
+  const sent = api.calls.filter((c) => c.method === "POST" && /\/bounties\/(pick|reroll)$/.test(c.path));
+  check(L + "reroll body", sent.some((c) => /reroll$/.test(c.path) && JSON.stringify(c.body) === JSON.stringify({ period: "2026-11-23", slot: 2 })),
+    JSON.stringify(sent.map((c) => c.body)));
+  check(L + "no sideways scroll after the answers", (await sideways(s.page)) <= 0, String(await sideways(s.page)));
+  check(L + "no page errors", s.errors.length === 0, s.errors.join("; "));
+
+  // picking off: the one-per-slot view as before, even with slots in the answer
+  await s.page.selectOption("#details-character", "11");
+  await waitNote(s.page, "Bexo");
+  const off = await panel(s.page);
+  check(L + "picking false: the old view", !off.hidden && off.titles[1] === "Hunt 2 <b>Espinas</b>" && JSON.stringify(off.rerolls) === JSON.stringify(["101", "103", "104", "92"])
+    && off.reroll === "1 reroll left this week" && !/class="offer/.test(off.html) && !/data-slot/.test(off.html), JSON.stringify([off.titles, off.rerolls, off.reroll]));
+  await s.ctx.close();
+
+  // a slot reroll that works: two clicks, new offers, the reroll used
+  const api2 = newApi();
+  api2.chars[10] = pickingAccount(10, "Aldra");
+  const r = await openPicking(browser, width, api2);
+  await r.page.click('[data-slot-reroll="' + W2 + '"]');
+  check(L + "reroll asks first", (await r.page.textContent('[data-slot-reroll="' + W2 + '"]')) === "New offers? Click again"
+    && !api2.calls.some((c) => /reroll/.test(c.path)));
+  await r.page.click('[data-slot-reroll="' + W2 + '"]');
+  await waitMsg(r.page, W2, /^New offers/);
+  v = await slotsView(r.page);
+  const rp = api2.calls.filter((c) => c.method === "POST" && c.path === "/api/account/characters/10/bounties/reroll").pop();
+  check(L + "reroll POST body", rp && JSON.stringify(rp.body) === JSON.stringify({ period: "2026-11-23", slot: 2 }), JSON.stringify(rp && rp.body));
+  check(L + "rerolled offers drawn", JSON.stringify(slotOf(v, W2).offers.map((o) => o.id + " " + o.button)) === JSON.stringify(["861 Pick", "862 Pick", "863 Pick"])
+    && slotOf(v, W2).tag === "Pick one" && slotOf(v, W2).msg === "New offers for this slot. Pick one.", JSON.stringify(slotOf(v, W2)));
+  check(L + "reroll used", v.rerolls.length === 0 && /^Slot reroll used this week/.test(v.reroll), v.reroll);
+  check(L + "focus on the slot after reroll", await r.page.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-slot")) === W2);
+  if (width > 600) await shot(r.page, "account-picking-page-" + width + ".png");
+  check(L + "reroll: no page errors", r.errors.length === 0, r.errors.join("; "));
+  await r.ctx.close();
 }
 
 /* ---------- the achievement board ---------- */
@@ -686,6 +939,7 @@ async function run() {
   try {
     for (const width of [1280, 375]) {
       await accountPage(browser, width);
+      await pickingPage(browser, width);
       await achievements(browser, width);
       await hunterPage(browser, width);
       await adminPage(browser, width);

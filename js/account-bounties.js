@@ -6,6 +6,14 @@
    POST /api/account/characters/{id}/bounties/{b}/reroll one reroll a character and week (409 {message} when refused)
    PUT  /api/account/characters/{id}/badges              {"shown": [codes]}: up to 3 earned badges for the hunter page
 
+   With picking on (the answer's "picking": true; design mhfz docs/bounty-ingame.md 3.3, hvmhfz_re docs/bounties.md
+   8.3) the daily and weekly parts are drawn from "slots" instead: each slot's offers with their progress, the pick,
+   the lock, and
+   POST /api/account/characters/{id}/bounties/pick   {cadence, period, slot, offerId}
+   POST /api/account/characters/{id}/bounties/reroll {period, slot}: one slot reroll a character and week
+   Both answer the bounties (200) or a refusal 409 {message, answer} (429 for "rate"); the answer shows as a short
+   line in that slot, and "changed" gets the card again. With picking off the one-bounty-per-slot view is as before.
+
    While the API has no bounties (an older API, or bounties not switched on: 404) or their tables are missing (503)
    the panel stays hidden. Every word from the API is text (textContent). Badges are drawn by js/badges.js. */
 (function () {
@@ -26,6 +34,7 @@
   var data = null;
   var picked = null;     // the codes picked in the badge picker (null: not changed yet)
   var message = null;    // {ok|error, text} shown at the top once
+  var slotMsg = null;    // picking: {key, ok, text}, the answer of the last pick or reroll, shown in that slot
 
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
 
@@ -149,9 +158,19 @@
       stage.appendChild(link);
       head.appendChild(stage);
     }
-    head.appendChild(el("span", "bounty-rerolls", (d.rerollsLeft > 0 ? "1 reroll left this week" : "Reroll used this week")));
+    var picking = d.picking === true && Array.isArray(d.slots);
+    head.appendChild(el("span", "bounty-rerolls", picking
+      ? (d.rerollsLeft > 0 ? d.rerollsLeft + " slot reroll left this week" : "Slot reroll used this week (a new one on Monday)")
+      : (d.rerollsLeft > 0 ? "1 reroll left this week" : "Reroll used this week")));
     body.appendChild(head);
 
+    if (picking) renderSlots(d);
+    else renderSets(d);
+    renderRest(d);
+  }
+
+  // Without picking: the daily and the weekly sets, one bounty per slot.
+  function renderSets(d) {
     // today's daily
     var daily = section("Today's bounty", "A new one every day at 00:00 UTC. Daily bounties cannot be rerolled.");
     var dl = el("ul", "bounty-list");
@@ -182,7 +201,146 @@
       body.appendChild(el("p", "note-text", "One free reroll per character each week swaps any open weekly bounty for another of the same size. "
         + "Each set stays open for 14 days. Progress updates every few minutes after a quest."));
     }
+  }
 
+  // ---- picking (API "picking": true; design mhfz docs/bounty-ingame.md 3.3): each slot's offers, pick, lock, reroll ----
+
+  function slotKey(s) { return s.cadence + " " + s.period + " " + s.slot; }
+
+  // the slot's line under its offers: the answer of the last pick or reroll there, else what the slot's state means
+  function slotHint(s) {
+    if (s.state === "done") return B.rewardState({ state: "done", rewardState: s.pick && s.pick.rewardState, claimed: false }) || "Done";
+    if (s.state === "expired") return "Expired.";
+    if (s.locked) return "Locked: it has progress.";
+    if (!s.pick) return "No pick yet: progress on an offer picks it.";
+    return s.pick.pickedBy === "auto" ? "Picked by your progress. Change it until it has progress." : "Change it until it has progress.";
+  }
+
+  function offerRow(s, o, canPick) {
+    var picked = o.state === "picked" || (s.pick && s.pick.offerId === o.offerId);
+    var li = el("li", "offer" + (picked ? " is-picked" : "") + (o.state === "dropped" ? " is-dropped" : ""));
+    li.setAttribute("data-offer", String(o.offerId));
+    li.appendChild(el("p", "offer-title", o.title || "Bounty"));
+    // a pick carries the real progress; an offer's own is the shadow count since the period began
+    var p = picked && s.pick ? s.pick.progress : o.progress;
+    var goal = picked && s.pick ? s.pick.goal : o.goal;
+    var prog = el("div", "offer-progress");
+    prog.appendChild(bar(p, goal, o.title));
+    prog.appendChild(el("span", "bounty-count", B.progress(p, goal).text));
+    li.appendChild(prog);
+    if (o.reward) li.appendChild(el("p", "offer-reward", "Reward: " + o.reward));
+    if (canPick) {
+      var button = el("button", "ghost-btn small offer-pick", picked ? "Picked" : "Pick");
+      button.type = "button";
+      button.setAttribute("data-pick", String(o.offerId));
+      button.setAttribute("aria-pressed", picked ? "true" : "false");
+      button.setAttribute("aria-label", (picked ? "Picked: " : "Pick: ") + (o.title || "this offer"));
+      button.addEventListener("click", function () { if (!picked) pick(s, o, button); });
+      li.appendChild(button);
+    } else {
+      // the same box as the button, so a slot that locks keeps its shape
+      li.appendChild(el("span", "offer-tag", picked ? "Picked" : o.state === "dropped" ? "Dropped" : ""));
+    }
+    return li;
+  }
+
+  function slotCard(s, rerollsLeft) {
+    var key = slotKey(s);
+    var card = el("li", "bounty bounty-slot" + (s.cadence === "daily" ? " is-daily" : "") + (s.state === "done" ? " is-done" : "")
+      + (s.state === "expired" ? " is-expired" : "") + (s.locked ? " is-locked" : ""));
+    card.setAttribute("data-slot", key);
+    card.tabIndex = -1;
+    var top = el("div", "bounty-top");
+    var name = s.cadence === "daily" ? "Daily" : "Slot " + s.slot + " · " + B.sizeName(s.size);
+    top.appendChild(el("p", "bounty-title slot-name", name));
+    var tag = s.state === "done" ? "Done" : s.state === "expired" ? "Expired" : s.locked ? "Locked" : s.pick ? "Picked" : "Pick one";
+    top.appendChild(el("span", "bounty-size slot-state", tag));
+    card.appendChild(top);
+    var open = !s.locked && (s.state === "unpicked" || s.state === "open");
+    var offers = Array.isArray(s.offers) ? s.offers : [];
+    var list = el("ul", "offer-list");
+    list.setAttribute("aria-label", name + " offers");
+    offers.forEach(function (o) { list.appendChild(offerRow(s, o, open)); });
+    // a set made before picking: its one bounty, no offers
+    if (!offers.length && s.pick) {
+      list.appendChild(offerRow(s, { offerId: s.pick.offerId, title: s.pick.title, progress: s.pick.progress, goal: s.pick.goal,
+        reward: s.pick.reward, state: "picked" }, false));
+    }
+    card.appendChild(list);
+    var foot = el("div", "slot-foot");
+    if (s.state === "open" || s.state === "unpicked") {
+      foot.appendChild(el("span", "bounty-left", B.timeLeft(s.expiresAt)));
+    }
+    var msg = slotMsg && slotMsg.key === key ? slotMsg : null;
+    var line = el("p", "slot-msg" + (msg ? (msg.ok ? " is-ok" : " is-refused") : ""), msg ? msg.text : slotHint(s));
+    line.setAttribute("aria-live", "polite");
+    foot.appendChild(line);
+    card.appendChild(foot);
+    if (s.cadence === "weekly" && open && rerollsLeft > 0) {
+      var actions = el("div", "bounty-actions");
+      var button = el("button", "ghost-btn small", "Reroll offers");
+      button.type = "button";
+      button.setAttribute("data-slot-reroll", key);
+      button.title = "Swap this slot's offers for new ones of the same size (one slot reroll a week)";
+      var armed = false, timer = null;
+      button.addEventListener("click", function () {
+        if (!armed) {
+          armed = true;
+          button.textContent = "New offers? Click again";
+          timer = setTimeout(function () { armed = false; button.textContent = "Reroll offers"; }, 5000);
+          return;
+        }
+        clearTimeout(timer);
+        rerollSlot(s, button);
+      });
+      actions.appendChild(button);
+      card.appendChild(actions);
+    }
+    return card;
+  }
+
+  function renderSlots(d) {
+    var slots = d.slots;
+    var daily = slots.filter(function (s) { return s.cadence === "daily"; });
+    var thisWeek = slots.filter(function (s) { return s.cadence === "weekly" && s.current; });
+    var lastWeek = slots.filter(function (s) { return s.cadence === "weekly" && !s.current; });
+    var done = function (list) { return list.filter(function (s) { return s.state === "done"; }).length; };
+
+    var ds = section("Today's bounty", "Pick one of two. A new pair every day at 00:00 UTC. Daily bounties cannot be rerolled.");
+    if (daily.length) {
+      var dl = el("ul", "bounty-list slot-list");
+      daily.forEach(function (s) { dl.appendChild(slotCard(s, 0)); });
+      ds.appendChild(dl);
+    } else ds.appendChild(el("p", "note-text", "Your daily offers appear after your next login or quest today."));
+    body.appendChild(ds);
+
+    var ws = section("This week's bounties", thisWeek.length
+      ? done(thisWeek) + " of " + thisWeek.length + " done. Pick one offer in each slot; finish all four for the weekly set bonus (once per account)."
+      : null);
+    ws.setAttribute("data-period", String(d.week || ""));
+    if (thisWeek.length) {
+      var wl = el("ul", "bounty-list slot-list");
+      thisWeek.forEach(function (s) { wl.appendChild(slotCard(s, d.rerollsLeft)); });
+      ws.appendChild(wl);
+    } else ws.appendChild(el("p", "note-text", "Your offers for this week appear after your next login or quest. A new set starts every Monday at 00:00 UTC."));
+    body.appendChild(ws);
+
+    if (lastWeek.length) {
+      var ls = section("Last week's bounties", done(lastWeek) + " of " + lastWeek.length + " done. Still open: "
+        + B.timeLeft(lastWeek[0].expiresAt) + ". The same rules apply until it ends.");
+      ls.setAttribute("data-period", String(lastWeek[0].period || ""));
+      var ll = el("ul", "bounty-list slot-list");
+      lastWeek.forEach(function (s) { ll.appendChild(slotCard(s, d.rerollsLeft)); });
+      ls.appendChild(ll);
+      body.appendChild(ls);
+    }
+    body.appendChild(el("p", "note-text", "Pick or change an offer until your pick has progress; then the slot locks for that set. "
+      + "Progress on any offer counts from the start of the week, so picking one you already played takes its progress. "
+      + "One slot reroll per character each week swaps an unlocked slot's offers for new ones. Progress updates every few minutes after a quest."));
+  }
+
+  // Milestones and badges: the same with or without picking.
+  function renderRest(d) {
     // milestones
     var ms = d.milestones || {};
     var msSec = section("Milestones", (Number(ms.done) || 0) + " / " + (Number(ms.total) || 0)
@@ -321,6 +479,81 @@
       });
   }
 
+  // A refusal of a pick or reroll (409 {message, answer}, 429 for "rate") as one short plain line.
+  function refusal(r) {
+    var answer = r.data && r.data.answer;
+    var said = (r.data && r.data.message) || "";
+    if (answer === "locked") return "Locked: this slot has progress, so it stays for this set.";
+    if (answer === "no_reroll") {
+      if (/used/i.test(said)) return "Your slot reroll for this week is used.";
+      if (/daily/i.test(said)) return "Daily bounties cannot be rerolled.";
+      return "No other offers can take this slot's place.";
+    }
+    if (answer === "expired") return "This set has ended, so it cannot change.";
+    if (answer === "rate" || r.status === 429) return "Too many changes. Wait a minute and try again.";
+    if (answer === "changed") return "This slot changed elsewhere. Here it is as it is now.";
+    if (answer === "disabled") return "Picking is switched off right now.";
+    return said || "Could not save that right now. Try again in a moment.";
+  }
+
+  // Draws the answer and puts the keyboard focus back where it was: the offer's button, else the slot.
+  function redraw(key, focusSel) {
+    render();
+    var card = body.querySelector('[data-slot="' + key + '"]');
+    var target = card && focusSel ? card.querySelector(focusSel) : null;
+    if (target) target.focus({ preventScroll: true });
+    else if (card) card.focus({ preventScroll: true });
+  }
+
+  // "changed": the card is out of date; get it again without the loading skeleton (no jump), then say so.
+  function refresh(key, text) {
+    var id = currentId;
+    request("/api/account/characters/" + encodeURIComponent(id) + "/bounties").then(function (r) {
+      if (id !== currentId) return;
+      if (r.ok && r.data) data = r.data;
+      slotMsg = { key: key, ok: false, text: text };
+      redraw(key, null);
+    }).catch(function () {
+      slotMsg = { key: key, ok: false, text: "This slot changed elsewhere. Reload the page to see it." };
+      redraw(key, null);
+    });
+  }
+
+  // POST .../bounties/pick and .../bounties/reroll: 200 the bounties, else a refusal.
+  function slotAction(s, path, payload, button, busy, done) {
+    var id = currentId, key = slotKey(s);
+    var card = button.closest(".bounty-slot");
+    if (card) Array.prototype.forEach.call(card.querySelectorAll("button"), function (b) { b.disabled = true; });
+    button.textContent = busy;
+    request("/api/account/characters/" + encodeURIComponent(id) + "/bounties/" + path, "POST", payload).then(function (r) {
+      if (id !== currentId) return;
+      if (r.ok && r.data) {
+        data = r.data;
+        slotMsg = { key: key, ok: true, text: done };
+        redraw(key, payload.offerId ? '[data-pick="' + payload.offerId + '"]' : null);
+        return;
+      }
+      var text = refusal(r);
+      if (r.data && r.data.answer === "changed") { refresh(key, text); return; }
+      if (r.data && r.data.answer === "no_reroll" && /used/i.test(r.data.message || "") && data) data.rerollsLeft = 0;
+      if (r.data && r.data.answer === "locked" && data) s.locked = true;
+      slotMsg = { key: key, ok: false, text: text };
+      redraw(key, payload.offerId ? '[data-pick="' + payload.offerId + '"]' : null);
+    }).catch(function () {
+      slotMsg = { key: key, ok: false, text: "Could not save that right now. Try again in a moment." };
+      redraw(key, payload.offerId ? '[data-pick="' + payload.offerId + '"]' : null);
+    });
+  }
+
+  function pick(s, o, button) {
+    slotAction(s, "pick", { cadence: s.cadence, period: s.period, slot: s.slot, offerId: o.offerId }, button, "Saving",
+      "Picked: " + (o.title || "this offer") + ".");
+  }
+
+  function rerollSlot(s, button) {
+    slotAction(s, "reroll", { period: s.period, slot: s.slot }, button, "Rerolling", "New offers for this slot. Pick one.");
+  }
+
   function failed(text, retry) {
     clear(body);
     note.textContent = "";
@@ -336,7 +569,7 @@
   function load(id) {
     if (!id || !token()) return;
     var ticket = ++loading;
-    if (String(id) !== currentId) { picked = null; message = null; }
+    if (String(id) !== currentId) { picked = null; message = null; slotMsg = null; }
     currentId = String(id);
     note.textContent = "loading";
     clear(body);
