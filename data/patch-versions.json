@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.32",
+      "published": "2026-11-28T23:15Z",
+      "sha256": "2d1537f5183360612b0dbd332409af4a9010181ee5088da1cc423a3470153112",
+      "size": 73805745,
+      "files": 111,
+      "changes": "Smooth camera and World-style keyboard and mouse, the in-game guide window, the Sky Corridor endless climb with District Progress, the weapon changes, and bounties with badges in game.",
+      "changelog": "/changelog.html#d-2026-11-28-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.32/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.30",
       "published": "2026-11-16T12:54Z",
       "sha256": "68084e7e8d62cab12babc9ca7f3f7bcf50896e840d5943ac53f365cd315c8009",
@@ -11,7 +22,7 @@
       "changes": "Armour and weapon names in English: about 10,700 armour pieces and 131 weapons that still showed Japanese names now match the website.",
       "changelog": "/changelog.html#d-2026-11-16-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.30/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.29",

@@ -58,7 +58,8 @@ def problems(doc, changelog_ids, backups=None):
                 out.append(where + ": not older than the entry above (newest first)")
             if str(p["published"]) > prev[1]:
                 out.append(where + ": published after the entry above")
-            if key[0] == prev[0][0] and key[1] != prev[0][1] - 1:
+            # v1.31 was only ever a pre-release line: v1.30 -> v1.32 is the one allowed gap (28 Nov 2026)
+            if key[0] == prev[0][0] and key[1] != prev[0][1] - 1 and (key, prev[0]) != ((1, 30), (1, 32)):
                 out.append(where + ": a version is skipped (v%d.%d above)" % prev[0])
         prev = (key, str(p["published"]))
         if not re.match(r"^[0-9a-f]{64}$", str(p["sha256"])):
