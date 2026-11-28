@@ -3,6 +3,7 @@
    (js/guilds.js) in headless Chromium against a fake API with the shapes of the API README "Guild management":
 
    - account roster: Sub-leader rank, HR, GR, weapon, an "online now" dot and "Online now", "You" on own hunters,
+     a TR (Tower Rank) column only when the API's members send towerRank,
      "N of LIMIT members" and "You: <role>" badges;
    - a leader sees the Manage part: the recruiting switch PUTs {recruiting}, the comment box counts Shift-JIS bytes,
      disables Save over 96 and PUTs {comment}; the applications table (HR, GR, weapon, applied) with Accept/Deny that
@@ -128,6 +129,19 @@ async function run(browser, base) {
     const second = await texts(page, ".guild-card .member-table tbody tr:nth-child(2) td");
     check("sub-leader row", second[1] === "Sub-leader" && second[5] === "Lance" && second[4] === "200" && second[9] === "Online now", J(second));
     check("online dot on the online member only", (await page.$$(".guild-card .member-table .online-dot")).length === 1);
+    // members with towerRank (the API change asked for): a TR column after GR, "-" for null
+    const trMembers = MEMBERS.map((m, i) => Object.assign({ towerRank: [57, null, 3][i] }, m));
+    st.guilds = () => [guild("Leader", { members: trMembers })];
+    await page.reload();
+    await page.waitForSelector(".guild-card .member-table tbody tr");
+    const trHeads = await texts(page, ".guild-card .member-table thead th");
+    check("roster TR column", J(trHeads.slice(3, 7)) === J(["HR", "GR", "TR", "Weapon"]), J(trHeads));
+    const trSecond = await texts(page, ".guild-card .member-table tbody tr:nth-child(2) td");
+    const trFirst = await texts(page, ".guild-card .member-table tbody tr:nth-child(1) td");
+    check("roster TR cells", trFirst[5] === "57" && trSecond[5] === "-" && trSecond[6] === "Lance", J(trFirst) + J(trSecond));
+    st.guilds = () => [guild("Leader")];
+    await page.reload();
+    await page.waitForSelector(".guild-card .member-table tbody tr");
     check("You badge on own hunter", (await page.textContent(".guild-card .member-table tbody tr:first-child td")).includes("You"));
     const badges = await texts(page, ".guild-card .guild-head .badge");
     check("badges", badges.includes("3 of 30 members") && badges.includes("You: Leader"), J(badges));
@@ -270,7 +284,7 @@ async function run(browser, base) {
     const heads = await texts(page, "#detail-view thead th");
     check("public roster columns", J(heads) === J(["Hunter", "Rank", "HR", "GR", "Weapon", "Joined", "RP today", "RP yesterday", "Last seen"]), J(heads));
     const row = await texts(page, "#detail-view tbody tr:nth-child(2) td");
-    check("public sub-leader row", row[1] === "Sub-leader" && row[2] === "700" && row[4] === "Lance" && row[8] === "Online now", J(row));
+    check("public sub-leader row", row[1] === "Sub-leader" && row[2] === "HR700 (HR5)" && row[4] === "Lance" && row[8] === "Online now", J(row));
     check("public online dot", (await page.$$("#detail-view .online-dot")).length === 1);
     const scout = await page.textContent("#detail-view tbody tr:nth-child(3) td");
     check("no doubled Recruiter badge", (scout.match(/Recruiter/g) || []).length === 0, scout);

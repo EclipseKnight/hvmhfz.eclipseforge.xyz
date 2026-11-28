@@ -7,7 +7,10 @@
      Tower Points), shows the empty state for no entries and for tracking: false, and an error line
      when the API fails; its chips switch to the Duremudira kills, floors or tower clears board for all
      districts or one (#tower-kills-3, #tower-floors-2; /api/public/sky/leaderboard);
-   - sky-corridor.html: the "How tower points work" note, linking to the board.
+   - sky-corridor.html: the "How tower points work" note, linking to the board;
+   - the hunter list (hunters.html) and a guild's roster (guilds.html?id=): a TR (Tower Rank) column only when
+     the API's rows send towerRank ("-" for null), each value under its head; the roster's HR as the game
+     shows it ("HR999 (HR7)").
 
    Set SHOTS=/some/folder to also save screenshots there (site-*.png).
 
@@ -54,6 +57,19 @@ const ENTRIES = [
   { rank: 3, charId: 16, name: "Third", guildId: 102, guildName: "Sky Guild", towerRank: null, towerPoints: 500 }
 ];
 
+// list and roster rows; withTr false = today's API without towerRank
+let withTr = true;
+const trOf = (row, tr) => (withTr ? Object.assign({ towerRank: tr }, row) : row);
+const listAnswer = () => ({ page: 0, size: 25, total: 2, items: [
+  trOf({ id: 1, name: "Climber", hr: 999, gr: 120, weapon: "Bow", female: false, lastLogin: null, guildName: "Sky Guild" }, 57),
+  trOf({ id: 2, name: "Newbie", hr: 7, gr: 0, weapon: "Lance", female: false, lastLogin: null, guildName: null }, null)] });
+const guildAnswer = () => ({ id: 102, name: "Sky Guild", leader: "Climber", comment: "", rankRp: 10, eventRp: 0, towerRp: 0,
+  roomRp: 0, recruiting: false, createdAt: null, roomExpiry: null, members: 2, posts: [], roster: [
+    trOf({ characterId: 1, name: "Climber", rank: "Leader", recruiter: false, joinedAt: null, lastLogin: null, rpToday: 0,
+      rpYesterday: 0, hr: 999, gr: 120, weapon: "Bow", online: false }, 57),
+    trOf({ characterId: 2, name: "Newbie", rank: "Member", recruiter: false, joinedAt: null, lastLogin: null, rpToday: 0,
+      rpYesterday: 0, hr: 7, gr: 0, weapon: "Lance", online: false }, null)] });
+
 let towerAnswer = { tracking: true, hunters: 3, entries: ENTRIES };
 let towerStatus = 200;
 // /api/public/sky/leaderboard: two hunters, except District 3 (nobody yet)
@@ -82,6 +98,8 @@ async function main() {
       return json(route, skyBoardAnswer(url.searchParams));
     }
     if (url.pathname.indexOf("/api/public/sky/") === 0) return json(route, {}, 404);
+    if (url.pathname === "/api/public/hunters") return json(route, listAnswer());
+    if (url.pathname === "/api/public/guilds/102") return json(route, guildAnswer());
     return json(route, {});
   });
   const shot = async (page, name) => { if (shots) await page.screenshot({ path: path.join(shots, name), fullPage: true }); };
@@ -184,6 +202,32 @@ async function main() {
   page = await board();
   check("error line", /Could not load this leaderboard/.test(await page.textContent("#board-body")));
   await page.close();
+
+  // TR column: hunter list and guild roster, with and without towerRank in the API's rows
+  const column = (pg, rowSel) => pg.$$eval(rowSel, (rows) => rows.map((r) => {
+    const heads = Array.from(r.closest("table").querySelectorAll("thead th"));
+    const i = heads.findIndex((th) => th.textContent === "TR" && !th.hidden);
+    return i < 0 ? "none" : r.cells[i].textContent + "/" + heads[i + 1].textContent + ":" + r.cells[i + 1].textContent;
+  }));
+  for (const tr of [true, false]) {
+    withTr = tr;
+    const L = tr ? "" : "no towerRank: ";
+    page = await context.newPage();
+    await page.goto(base + "/hunters.html");
+    await page.waitForSelector('#hunter-body a[href="/hunters.html?id=2"]', { timeout: 5000 });
+    let cells = await column(page, "#hunter-body tr");
+    check(L + "hunter list TR column", cells.join() === (tr ? "57/Weapon:Bow,-/Weapon:Lance" : "none,none"), cells.join());
+    await page.close();
+    page = await context.newPage();
+    await page.goto(base + "/guilds.html?id=102");
+    await page.waitForSelector('a[href="/hunters.html?id=2"]', { timeout: 5000 });
+    cells = await column(page, "#detail-view tbody tr, main tbody tr");
+    check(L + "roster TR column", cells.filter((c) => c !== "none" || !tr).slice(0, 2).join() === (tr ? "57/Weapon:Bow,-/Weapon:Lance" : "none,none"), cells.join());
+    const hr = await page.$$eval("main tbody tr", (rows) => rows.map((r) => r.cells[2] && r.cells[2].textContent));
+    check(L + "roster HR as the game shows it", hr.includes("HR999 (HR7)") && hr.includes("HR7 (HR1)"), hr.join());
+    await page.close();
+  }
+  withTr = true;
 
   page = await context.newPage();
   await page.goto(base + "/sky-corridor.html");

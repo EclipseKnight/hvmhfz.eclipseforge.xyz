@@ -8,9 +8,11 @@
      slot and rarity, unknown ids, item keys) and that every icon they name exists (assets/icons/1x and 2x);
    - the page's tabs: no Storage or Details tab any more; old #storage and #details links land on Characters
      (#storage on the item box);
-   - the character list: each name links to its hunter card (/hunters.html?id=), each row has View;
+   - the character list: each name links to its hunter card (/hunters.html?id=), each row has View; the TR
+     (Tower Rank) column only when the list sends towerRank ("-" for null), its cells in line with the head;
    - nothing asks for details or storage until the Characters tab is shown, then both load once;
-   - the seven sections: Overview (ranks, playtime, money, stamps, guild, coins, house, hunter card link),
+   - the seven sections: Overview (ranks, playtime, money, stamps, guild, coins, house, hunter card link, the
+     Sky Corridor block from /api/public/sky/hunter/{id}: Tower Rank, next rank, districts open; none on a 404),
      Equipment (six slots, names, ids for unknown pieces, armour level, decorations, the game's type icon in
      its rarity colour on every piece, 1x and 2x files, an empty frame for an empty slot), Loadouts (named sets, a piece no longer in the box,
      cuffs), Item box (the grid with pages, icons, counts, search that jumps to the page; the list),
@@ -58,9 +60,15 @@ const failures = [];
 const check = (label, ok, detail) => { if (!ok) failures.push(label + (detail ? ": " + detail : "")); };
 
 const CHARACTERS = [
-  { id: 10, name: "Aldra", hr: 999, gr: 120, weaponType: "Long Sword", female: true, lastLogin: "2026-11-02T10:00:00Z", guildName: "Test Guild", guildRank: "Leader" },
-  { id: 11, name: "Bexo", hr: 7, gr: 0, weaponType: "Great Sword", female: false, lastLogin: null }
+  { id: 10, name: "Aldra", hr: 999, gr: 120, towerRank: 57, weaponType: "Long Sword", female: true, lastLogin: "2026-11-02T10:00:00Z", guildName: "Test Guild", guildRank: "Leader" },
+  { id: 11, name: "Bexo", hr: 7, gr: 0, towerRank: null, weaponType: "Great Sword", female: false, lastLogin: null }
 ];
+// today's API: no towerRank in the list
+const CHARACTERS_NO_TR = CHARACTERS.map((c) => { const o = Object.assign({}, c); delete o.towerRank; return o; });
+// the public Sky Corridor answer for character 10 (character 11 gets a 404: not shown publicly)
+const SKY_10 = { tracking: true, charId: 10, name: "Aldra", clears: 5, kills: 3, floors: 20, tr: 57, trp: 107250,
+  districts: [1, 2, 3, 4].map((d) => ({ district: d, clears: d === 1 ? 5 : 0, floors: d === 1 ? 20 : 0, kills: d === 1 ? 3 : 0 })),
+  rewards: [], guildMissions: null };
 
 const deco = (id, name, icon) => ({ id, name, icon: icon || null });
 const DETAILS = {
@@ -152,7 +160,8 @@ async function open(browser, o, width, hash) {
       return reply(404, { status: 404, error: "Not Found", path: p });
     }
     if (p === "/api/account") return reply(200, { username: "tester", roles: o.admin ? ["ROLE_ADMIN", "ROLE_USER"] : ["ROLE_USER"], characters: 2, lastLogin: null, discordLinked: true });
-    if (p === "/api/account/characters") return reply(200, CHARACTERS);
+    if (p === "/api/account/characters") return reply(200, o.noTower ? CHARACTERS_NO_TR : CHARACTERS);
+    if (p === "/api/public/sky/hunter/10" && !o.noTower) return reply(200, SKY_10);
     if (p === "/api/account/discord") return reply(200, { linked: true });
     if (p === "/api/account/guilds") return reply(200, []);
     if (p === "/api/account/distributions") return reply(200, GIFTS);
@@ -267,6 +276,12 @@ async function run() {
     const cardHref = await s.page.$eval("#characters-body tr .cell-name a", (a) => a.getAttribute("href"));
     check("name links to the hunter card", cardHref === "/hunters.html?id=10", cardHref);
     check("each row has View", (await count(s.page, "#characters-body [data-details-id]")) === 2);
+    check("TR column shown", !(await s.page.$eval("#characters-tr-head", (n) => n.hidden)));
+    const trCells = await s.page.$$eval("#characters-body tr", (rows) => rows.map((r) => {
+      const i = Array.from(r.closest("table").querySelectorAll("thead th")).findIndex((th) => th.textContent === "TR");
+      return r.cells[i].textContent + "/" + r.cells[i + 1].textContent;
+    }));
+    check("TR cells under their head", trCells.join() === "57/Long Sword,-/Great Sword", trCells.join());
     check("card link", (await s.page.$eval("#details-card-link", (a) => a.getAttribute("href"))) === "/hunters.html?id=10");
     check("section counts", (await text(s.page, '#details-sections [data-count="itembox"]')) === "4"
       && (await text(s.page, '#details-sections [data-count="equipbox"]')) === "5");
@@ -277,6 +292,13 @@ async function run() {
       .forEach((v) => check("overview shows " + v, overview.includes(v)));
     check("overview hunter card link", (await s.page.$eval("#details-body a[href^='/hunters.html']", (a) => a.getAttribute("href"))) === "/hunters.html?id=10");
     check("admin box hidden for players", await s.page.$eval("#details-admin-form", (n) => n.hidden));
+    await s.page.waitForSelector("#details-body .sky-tower");
+    const tower = await text(s.page, "#details-body .sky-tower");
+    check("overview Sky Corridor block", tower.includes("Tower Rank57") && tower.includes("Tower Points107,250")
+      && tower.includes("Next rank at109,000 TRP") && tower.includes("Districts open2 of 4")
+      && tower.includes("District 3 opens at Tower Rank 100"), tower.slice(0, 300));
+    check("overview Sky Corridor block after Character", await s.page.$eval("#details-body .sky-tower",
+      (b) => /Character/.test(b.previousElementSibling.textContent)));
     await shot(s.page, "character-overview-1280.png");
 
     // Equipment
@@ -369,6 +391,8 @@ async function run() {
     await s.page.click('#characters-body [data-details-id="11"]');
     await s.page.waitForFunction(() => document.getElementById("details-note").textContent === "Bexo");
     check("view link picks the character", (await s.page.$eval("#details-character", (n) => n.value)) === "11");
+    await s.page.waitForTimeout(300);
+    check("no Sky Corridor block on a 404", (await count(s.page, "#details-body .sky-tower")) === 0);
     await section(s.page, "equipment");
     check("no save note", (await text(s.page, "#details-body")).includes("no save yet"));
     await section(s.page, "pouch");
@@ -385,6 +409,16 @@ async function run() {
     s = await open(browser, {}, 1280, "#details");
     await s.page.waitForSelector("#details-body .stat-grid");
     check("#details lands on the overview", s.calls.slice().sort().join(",") === "details 10,storage 10", s.calls.join(","));
+    await s.ctx.close();
+
+    // today's API: no towerRank in the list, no public Sky Corridor answer
+    s = await open(browser, { noTower: true }, 1280, "#characters");
+    await s.page.waitForSelector("#details-body .stat-grid");
+    await s.page.waitForTimeout(300);
+    check("no TR column without towerRank", await s.page.$eval("#characters-tr-head", (n) => n.hidden)
+      && (await s.page.$$eval("#characters-body td[hidden]", (n) => n.length)) === 2);
+    check("no Sky Corridor block without the answer", (await count(s.page, "#details-body .sky-tower")) === 0);
+    check("no TR: no page errors", s.errors.length === 0, s.errors.join("; "));
     await s.ctx.close();
 
     // API without /details: the boxes still work

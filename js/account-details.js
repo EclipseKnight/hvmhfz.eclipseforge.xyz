@@ -1,7 +1,8 @@
 /* Account page, Characters tab: the character view. One character at a time (the picker, a "View" link in
    the list above, or an admin's character id), in seven sections:
 
-   Overview       ranks, playtime, money, stamps, guild, coins, house, the hunter card link
+   Overview       ranks, playtime, money, stamps, guild, coins, Sky Corridor (Tower Rank, districts open,
+                  records; js/sky.js, from /api/public/sky/hunter/{id}), house, the hunter card link
    Equipment      what is worn: six slots, armour levels, decorations and sigils
    Loadouts       the in-game equipment My Sets
    Item box       the 6,000-slot box as in game (pages of 100) or as a list, with search
@@ -145,6 +146,7 @@
   var state = {
     characters: [], section: sectionForHash(window.location.hash), loading: 0, ready: false, requested: null,
     id: null, own: false, details: null, detailsStatus: null, storage: null, storageStatus: null, icons: null,
+    sky: null,
     boxFilter: "all", boxQuery: "", queries: { itembox: "", pouch: "", warehouse: "" },
     // a phone gets the list: 10 slots across are too small to read there
     boxView: window.matchMedia && window.matchMedia("(max-width: 560px)").matches ? "list" : "grid",
@@ -310,6 +312,9 @@
     more.appendChild(document.createTextNode(" and the Hunts tab."));
     section.appendChild(more);
     into.appendChild(section);
+
+    var tower = window.Sky && window.Sky.towerBlock ? window.Sky.towerBlock(state.sky) : null;
+    if (tower) into.appendChild(tower);
 
     if (st) {
       var house = st.house;
@@ -748,7 +753,7 @@
     sectionsBar.hidden = true;
     state.id = String(id);
     state.own = own;
-    state.details = state.storage = null;
+    state.details = state.storage = state.sky = null;
     state.detailsStatus = state.storageStatus = null;
     state.boxPage = 0;
     state.boxSelected = null;
@@ -759,6 +764,16 @@
     // The "Your next step" panel follows the character shown here (js/account-next-step.js).
     document.dispatchEvent(new CustomEvent("hv:character", { detail: { id: String(id) } }));
     var path = "/api/account/characters/" + encodeURIComponent(id);
+    // The Sky Corridor block (Tower Rank, districts open, records) from the public hunter answer
+    // (js/sky.js); on its own so a slow or missing answer never holds up the view. A character the
+    // public pages do not show (404) gets no block.
+    if (window.Sky && window.Sky.towerBlock) {
+      window.Sky.request("/api/public/sky/hunter/" + encodeURIComponent(id)).then(function (sky) {
+        if (ticket !== state.loading) return;
+        state.sky = sky;
+        if (state.section === "overview" && (state.details || state.storage)) render();
+      }, function () {});
+    }
     Promise.all([
       settle(request(path + "/details")),
       // /storage answers for the account's own characters only (an admin's look at another one skips it)

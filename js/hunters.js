@@ -53,11 +53,16 @@
   function renderList(data) {
     var body = document.getElementById("hunter-body");
     clear(body);
+    // Tower Rank column: only once the API's list sends towerRank (null shows "-"). The cells are always
+    // there, hidden with the head, so the sortable header's column numbers stay right.
+    var showTr = data.items.some(function (h) { return "towerRank" in h; });
+    var trHead = document.getElementById("hunter-tr-head");
+    if (trHead) trHead.hidden = !showTr;
 
     if (!data.items.length) {
       var empty = el("tr");
       var cell = el("td", "empty-cell", "No hunter matches that search.");
-      cell.colSpan = 7;
+      cell.colSpan = showTr ? 8 : 7;
       empty.appendChild(cell);
       body.appendChild(empty);
     }
@@ -73,10 +78,11 @@
       if (hunter.female) nameCell.appendChild(el("span", "badge", "F"));
       row.appendChild(nameCell);
 
-      [hrText(hunter.hr), num(hunter.gr), hunter.weapon || "Unknown",
+      [hrText(hunter.hr), num(hunter.gr), num(hunter.towerRank), hunter.weapon || "Unknown",
        hunter.guildName || "-", dateValue(hunter.lastLogin)].forEach(function (value, i) {
         var cell = cellOf("td", null, value);
         if (i === 0) cell.dataset.sort = String(hunter.hr || 0); // the header sorts by the stored number
+        if (i === 2) cell.hidden = !showTr;
         row.appendChild(cell);
       });
       body.appendChild(row);
@@ -488,7 +494,8 @@
     var sky = extras.sky, cup = extras.cup, runs = extras.runs;
     var used = (hunter.weaponTime || []).filter(function (w) { return w.seconds > 0; });
     var band = [
-      ["SKY CORRIDOR",
+      // the Tower Rank in the label: the note line is already full
+      [hunter.towerRank ? "SKY CORRIDOR · TR " + num(hunter.towerRank) : "SKY CORRIDOR",
         sky === undefined ? "..." : sky && (sky.floors || sky.clears || sky.kills) ? num(sky.floors) + (sky.floors === 1 ? " floor" : " floors") : "-",
         sky === undefined ? "loading" : sky && (sky.floors || sky.clears || sky.kills)
           ? (sky.floorsRank ? "#" + num(sky.floorsRank) + " · " : "") + num(sky.clears) + " clears · " + num(sky.kills) + " Duremudira kills"
@@ -813,8 +820,16 @@
     }
     window.addEventListener("hashchange", showTab);
     showTab();
+    // The profile's Sky Corridor block (Tower Rank, districts open, records) goes right under the Record panel;
+    // it stays empty on a 404, an older API or tracking off.
+    var towerSlot = el("div", "sky-tower-slot");
     if (window.Sky) {
       window.Sky.request("/api/public/sky/hunter/" + encodeURIComponent(hunter.id)).then(function (sky) {
+        var block = window.Sky.towerBlock ? window.Sky.towerBlock(sky, {
+          hideScore: hunter.towerRank !== null && hunter.towerRank !== undefined,
+          link: window.Sky.hunterHasData(sky) ? ["Sky Corridor tab", "#sky"] : null
+        }) : null;
+        if (block) towerSlot.appendChild(block);
         if (!window.Sky.hunterHasData(sky)) return;
         skyPanel.appendChild(window.Sky.hunterPanel(sky));
         skyReady = true;
@@ -841,6 +856,7 @@
       });
     panel.appendChild(stats);
     view.appendChild(panel);
+    view.appendChild(towerSlot);
 
     // Hunting Road (Rengoku): the save's lifetime bests, then the hunter's place on the boards.
     var rengoku = el("section", "panel");

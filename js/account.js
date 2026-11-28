@@ -251,7 +251,7 @@
     body.appendChild(el("p", "note-text", "The command is valid for 24 hours. Linking lets the bot back up and restore your characters."));
   }
 
-  function characterRow(character) {
+  function characterRow(character, showTr) {
     var row = el("tr");
     row.dataset.search = [character.name, character.weaponType, character.guildName, character.guildRank]
       .filter(Boolean).join(" ").toLowerCase();
@@ -270,12 +270,13 @@
     nameCell.appendChild(details);
     row.appendChild(nameCell);
 
-    [hrText(character.hr), number(character.gr), character.weaponType || "Unknown",
+    [hrText(character.hr), number(character.gr), number(character.towerRank), character.weaponType || "Unknown",
      character.female ? "Female" : "Male", number(character.gcp), number(character.kouryouPoints),
      number(character.dailyQuests), character.guildName || "-", when(character.lastLogin)]
       .forEach(function (value, i) {
         var cell = cellOf("td", null, value);
         if (i === 0) cell.dataset.sort = String(character.hr || 0); // the header sorts by the stored number
+        if (i === 2) cell.hidden = !showTr; // hidden with its head, so the sort's column numbers stay right
         row.appendChild(cell);
       });
 
@@ -285,11 +286,15 @@
   function renderCharacters(list) {
     var body = document.getElementById("characters-body");
     clear(body);
+    // Tower Rank column only once the API's character list sends towerRank (null shows "-").
+    var showTr = list.some(function (c) { return "towerRank" in c; });
+    var trHead = document.getElementById("characters-tr-head");
+    if (trHead) trHead.hidden = !showTr;
 
     if (!list.length) {
       var empty = el("tr");
       var cell = el("td", "empty-cell", "No characters on this account yet.");
-      cell.colSpan = 10;
+      cell.colSpan = showTr ? 11 : 10;
       empty.appendChild(cell);
       body.appendChild(empty);
       document.getElementById("characters-note").textContent = "none";
@@ -297,7 +302,7 @@
       return;
     }
 
-    list.forEach(function (character) { body.appendChild(characterRow(character)); });
+    list.forEach(function (character) { body.appendChild(characterRow(character, showTr)); });
     document.getElementById("characters-note").textContent = list.length + (list.length === 1 ? " hunter" : " hunters");
     document.getElementById("character-results").textContent = list.length + " shown";
   }
@@ -354,8 +359,13 @@
       var table = el("table", "data-table member-table");
       var thead = el("thead");
       var headRow = el("tr");
-      ["Hunter", "Rank", "Manage right", "HR", "GR", "Weapon", "Joined", "RP today", "RP yesterday", "Last login"].forEach(function (label) {
-        headRow.appendChild(el("th", null, label));
+      // Tower Rank column only once the API's roster sends towerRank (null shows "-").
+      var showTr = (guild.members || []).some(function (m) { return "towerRank" in m; });
+      ["Hunter", "Rank", "Manage right", "HR", "GR"].concat(showTr ? ["TR"] : [],
+        ["Weapon", "Joined", "RP today", "RP yesterday", "Last login"]).forEach(function (label) {
+        var th = el("th", null, label);
+        if (label === "TR") th.title = "Tower Rank";
+        headRow.appendChild(th);
       });
       thead.appendChild(headRow);
       table.appendChild(thead);
@@ -374,9 +384,10 @@
         nameCell.appendChild(document.createTextNode(member.name || "Unknown"));
         if (member.own) nameCell.appendChild(el("span", "badge", "You"));
         row.appendChild(nameCell);
-        [member.rank || "Member", member.recruiter ? "Yes" : "-", hrText(member.hr), number(member.gr),
-         member.weapon || "-", when(member.joinedAt), number(member.rpToday), number(member.rpYesterday),
-         member.online ? "Online now" : when(member.lastLogin)].forEach(function (value) {
+        [member.rank || "Member", member.recruiter ? "Yes" : "-", hrText(member.hr), number(member.gr)]
+          .concat(showTr ? [number(member.towerRank)] : [], [member.weapon || "-", when(member.joinedAt),
+           number(member.rpToday), number(member.rpYesterday),
+           member.online ? "Online now" : when(member.lastLogin)]).forEach(function (value) {
           row.appendChild(cellOf("td", null, value));
         });
         tbody.appendChild(row);

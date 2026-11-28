@@ -42,6 +42,11 @@
     return value === null || value === undefined ? "-" : Number(value).toLocaleString();
   }
 
+  // Stored HR as the game shows it: "HR100 (HR4)" (js/hr.js), as on the hunter and account pages.
+  function hrText(value) {
+    return window.HvHr && window.HvHr.label(value) || num(value);
+  }
+
   function request(path) {
     return fetch(API + path, { cache: "no-store" }).then(function (response) {
       if (!response.ok) throw new Error("HTTP " + response.status);
@@ -161,9 +166,14 @@
     var table = el("table", "data-table");
     var thead = el("thead");
     var headRow = el("tr");
-    ["Hunter", "Rank", "HR", "GR", "Weapon", "Joined", "RP today", "RP yesterday", "Last seen"].forEach(function (label) {
-      headRow.appendChild(el("th", null, label));
-    });
+    // Tower Rank column only once the API's roster sends towerRank (null shows "-").
+    var showTr = guild.roster.some(function (m) { return "towerRank" in m; });
+    ["Hunter", "Rank", "HR", "GR"].concat(showTr ? ["TR"] : [], ["Weapon", "Joined", "RP today", "RP yesterday", "Last seen"])
+      .forEach(function (label) {
+        var th = el("th", null, label);
+        if (label === "TR") th.title = "Tower Rank";
+        headRow.appendChild(th);
+      });
     thead.appendChild(headRow);
     table.appendChild(thead);
 
@@ -177,10 +187,12 @@
       nameCell.appendChild(link);
       if (member.recruiter && member.rank !== "Recruiter") nameCell.appendChild(el("span", "badge", "Recruiter"));
       row.appendChild(nameCell);
-      [member.rank || "Member", num(member.hr), num(member.gr), member.weapon || "-", dateValue(member.joinedAt),
-       num(member.rpToday), num(member.rpYesterday),
-       member.online ? "Online now" : dateValue(member.lastLogin)].forEach(function (value) {
-        row.appendChild(cellOf("td", null, value));
+      [member.rank || "Member", hrText(member.hr), num(member.gr)].concat(showTr ? [num(member.towerRank)] : [],
+       [member.weapon || "-", dateValue(member.joinedAt), num(member.rpToday), num(member.rpYesterday),
+        member.online ? "Online now" : dateValue(member.lastLogin)]).forEach(function (value, i) {
+        var cell = cellOf("td", null, value);
+        if (i === 1) cell.dataset.sort = String(member.hr || 0); // the header sorts by the stored number
+        row.appendChild(cell);
       });
       tbody.appendChild(row);
     });

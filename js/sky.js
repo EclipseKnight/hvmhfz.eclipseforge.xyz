@@ -45,6 +45,71 @@
 
   function districtName(n) { return "District " + n; }
 
+  /* ---- Tower Rank (TR) and tower points (TRP) ----
+     The rank is Erupe's tower.tr, which it sets from the TRP total with the client's own rank table (Erupe
+     server/channelserver/sky_tower_points.go towerRankSteps, client 0x119a15a0; hvmhfz_re docs/tower.md 12.5.1).
+     Below rank [0] each rank costs [1] points: ranks 1-8 cost 500, 9-19 1,000, ... up to rank 999. */
+  var TOWER_RANK_STEPS = [[9, 500], [20, 1000], [40, 2000], [60, 3000], [80, 4000], [100, 5000],
+    [110, 6000], [120, 7000], [130, 8000], [140, 9000], [200, 10000], [250, 11000],
+    [300, 12000], [350, 15000], [400, 20000], [450, 25000], [500, 30000], [550, 45000],
+    [600, 50000], [700, 60000], [800, 70000], [900, 80000], [999, 100000]];
+  var TOWER_RANK_MAX = 999;
+  // The Tower Rank that opens Districts 2, 3 and 4 (Erupe SkyCorridor.Endless.TowerRankGates, live since client
+  // patch v1.32; the client's gate refuses while TR < the gate). An API that sends towerRankGates wins.
+  var TOWER_RANK_GATES = [51, 100, 200];
+
+  // The TRP total at which a rank starts (rank 1 at 0).
+  function towerPointsForRank(rank) {
+    var need = 0, band = 0;
+    for (var r = 1; r < Math.min(rank, TOWER_RANK_MAX); r++) {
+      if (TOWER_RANK_STEPS[band][0] <= r && band < TOWER_RANK_STEPS.length - 1) band++;
+      need += TOWER_RANK_STEPS[band][1];
+    }
+    return need;
+  }
+
+  // The rank of a TRP total, as Erupe stores it after a scored run.
+  function towerRankOfPoints(trp) {
+    var r = 1;
+    while (r < TOWER_RANK_MAX && towerPointsForRank(r + 1) <= (trp || 0)) r++;
+    return r;
+  }
+
+  // The Tower Rank the game shows (Status page, and what the District gates read). The API sends tr and trp
+  // as null while they are 0; the client shows rank 1 when both are 0 (docs/tower.md 2.1).
+  function towerRankShown(tr, trp) {
+    if (tr !== null && tr !== undefined && tr > 0) return tr;
+    return trp ? 0 : 1;
+  }
+
+  // The TRP at which the next rank starts, as the Status page's "(Next:...)"; null at the top rank.
+  function towerNextAt(rank) {
+    if (rank >= TOWER_RANK_MAX) return null;
+    return towerPointsForRank(Math.max(rank, 1) + 1);
+  }
+
+  // The four districts against a Tower Rank: [{district, gate (0 = open to all), open, gatePoints}].
+  function towerDistricts(rank, gates) {
+    var g = Array.isArray(gates) && gates.length === 3 ? gates : TOWER_RANK_GATES;
+    return [1, 2, 3, 4].map(function (d) {
+      var gate = d === 1 ? 0 : Number(g[d - 2]) || 0;
+      return { district: d, gate: gate, open: !gate || rank >= gate, gatePoints: gate ? towerPointsForRank(gate) : 0 };
+    });
+  }
+
+  // "November 2026" for "2026-11", "week 2026-W49", "all time" for "all"; "this month" when unknown.
+  function recordPeriodText(period) {
+    var m = /^(\d{4})-(\d{2})$/.exec(period || "");
+    if (m) {
+      var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+        "October", "November", "December"];
+      return months[Number(m[2]) - 1] + " " + m[1];
+    }
+    if (/^\d{4}-W\d{2}$/.test(period || "")) return "week " + period;
+    if (period === "all") return "all time";
+    return "this month";
+  }
+
   // A reward's milestone in words: "1 floor", "25 tower clears", "First Duremudira kill in District 3" (kind
   // district: the in-game "Early Reward" tab, one per district, threshold = the district).
   function milestone(kind, threshold) {
@@ -165,6 +230,75 @@
     return bits.length ? bits.join(" · ") : "-";
   }
 
+  /* The Sky Corridor block of the hunter profile and of the account's character view, from
+     /api/public/sky/hunter/{id}: Tower Rank, TRP and the next rank (as the game's Status page), which districts
+     the rank opens and the next gate, each district's floor record this period (only when the API sends
+     districts[].record, null or absent hides it) and its Duremudira kills (when tracked). opts.hideScore leaves out the Tower Rank and
+     TRP cards (the hunter profile's Record already shows them); opts.link = [text, href] for the head.
+     Null unless the answer says tracking: true (no tower tables, an older API): the caller shows nothing. */
+  function towerBlock(h, opts) {
+    opts = opts || {};
+    if (!h || h.tracking !== true) return null;
+    var rank = towerRankShown(h.tr, h.trp);
+    var trp = h.trp || 0;
+    var districts = towerDistricts(rank, h.towerRankGates);
+    var mine = {};
+    (h.districts || []).forEach(function (d) { mine[d.district] = d; });
+    var open = districts.filter(function (d) { return d.open; });
+    var nextGate = districts.filter(function (d) { return !d.open; })
+      .sort(function (a, b) { return a.gate - b.gate; })[0];
+
+    var section = el("section", "panel sky-tower");
+    var more = link((opts.link || [])[0] || "Sky Corridor page", (opts.link || [])[1] || "/sky-corridor.html");
+    more.className = "panel-note";
+    section.appendChild(panelHead("Sky Corridor", more));
+
+    var grid = el("div", "stat-grid");
+    if (!opts.hideScore) {
+      grid.appendChild(statCard("Tower Rank", num(rank)));
+      grid.appendChild(statCard("Tower Points", num(trp)));
+    }
+    var nextAt = towerNextAt(rank);
+    grid.appendChild(statCard("Next rank at", nextAt === null ? "Top rank" : num(nextAt) + " TRP"));
+    grid.appendChild(statCard("Districts open", open.length + " of 4"));
+    section.appendChild(grid);
+
+    if (nextGate) {
+      var toGo = nextGate.gatePoints - trp;
+      section.appendChild(el("p", "note-text sky-next-gate", districtName(nextGate.district) + " opens at Tower Rank "
+        + num(nextGate.gate) + " (" + num(nextGate.gatePoints) + " TRP" + (toGo > 0 ? ", " + num(toGo) + " to go" : "") + ")."));
+    }
+
+    // per-district extras only when the API sends them for every district
+    // (record: this period's floors, 0 without a row; null or missing while the API cannot read the table)
+    var withRecords = (h.districts || []).length > 0
+      && (h.districts || []).every(function (d) { return d.record !== undefined && d.record !== null; });
+    var withKills = (h.districts || []).length > 0
+      && (h.districts || []).every(function (d) { return d.kills !== undefined && d.kills !== null; });
+    var heads = [["District"], ["Opens at"], ["Status"]];
+    if (withRecords) heads.push(["Floor record, " + recordPeriodText(h.recordPeriod), "num"]);
+    if (withKills) heads.push(["Duremudira kills", "num"]);
+    section.appendChild(table(heads, districts.map(function (d) {
+      var row = [link(districtName(d.district), "/sky-corridor.html#district-" + d.district),
+        d.gate ? "Tower Rank " + num(d.gate) : "Open to all", d.open ? "Open" : "Locked"];
+      if (withRecords) row.push(num((mine[d.district] || {}).record || 0));
+      if (withKills) row.push(num((mine[d.district] || {}).kills || 0));
+      return row;
+    }), ""));
+
+    var gates = districts.slice(1).map(function (d) { return num(d.gate); });
+    section.appendChild(el("p", "note-text", "Tower Rank and tower points as the game's Status page shows them. "
+      + "Districts 2, 3 and 4 open at Tower Rank " + gates[0] + ", " + gates[1] + " and " + gates[2]
+      + " (client patch v1.32 or later)." + (withRecords ? recordResetText(h.recordPeriod) : "")));
+    return section;
+  }
+
+  // When the floor records start again, for the note under the block.
+  function recordResetText(period) {
+    if (period === "all") return "";
+    return " Floor records start again at floor 0 each " + (/^\d{4}-W\d{2}$/.test(period || "") ? "week" : "month") + " (UTC).";
+  }
+
   // The hunter profile's Sky Corridor tab.
   function hunterPanel(h) {
     var box = el("div", "sky-hunter");
@@ -181,8 +315,8 @@
     if (hasKills) grid.appendChild(statCard("Kills board", h.killsRank ? "#" + num(h.killsRank) : "-"));
     grid.appendChild(statCard("Clears board", h.clearsRank ? "#" + num(h.clearsRank) : "-"));
     grid.appendChild(statCard("Floors board", h.floorsRank ? "#" + num(h.floorsRank) : "-"));
-    if (h.tr !== null && h.tr !== undefined) grid.appendChild(statCard("Tower rank", num(h.tr)));
-    if (h.trp !== null && h.trp !== undefined) grid.appendChild(statCard("Tower points", num(h.trp)));
+    if (h.tr !== null && h.tr !== undefined) grid.appendChild(statCard("Tower Rank", num(h.tr)));
+    if (h.trp !== null && h.trp !== undefined) grid.appendChild(statCard("Tower Points", num(h.trp)));
     grid.appendChild(statCard("Last clear", when(h.lastAt)));
     summary.appendChild(grid);
     var districtKills = hasKills && (h.districts || []).every(function (d) { return d.kills !== undefined && d.kills !== null; });
@@ -255,7 +389,15 @@
     statCard: statCard,
     table: table,
     panelHead: panelHead,
-    hunterPanel: hunterPanel
+    hunterPanel: hunterPanel,
+    TOWER_RANK_GATES: TOWER_RANK_GATES,
+    towerPointsForRank: towerPointsForRank,
+    towerRankOfPoints: towerRankOfPoints,
+    towerRankShown: towerRankShown,
+    towerNextAt: towerNextAt,
+    towerDistricts: towerDistricts,
+    recordPeriodText: recordPeriodText,
+    towerBlock: towerBlock
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = Sky;

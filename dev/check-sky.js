@@ -14,6 +14,10 @@
    - the present box with each district's Early Reward (kind district) after floors and clears;
    - hunters.html?id=: the Sky Corridor tab with data (each district with its ranks on that district's
      boards and a link to its board, the Early Reward), and no tab on a 404 or a hunter with nothing;
+   - hunters.html?id= Profile: the Sky Corridor block under Record (Tower Rank and TRP unless the Record shows
+     them, the next rank's TRP as the game's Status page, districts open by Tower Rank and the next gate, the
+     month's floor record per district only when the API sends districts[].record, Duremudira kills, the API's
+     own towerRankGates), none on a 404 or tracking: false, no sideways scroll at 375 px;
    - the pure helpers of js/sky.js under node.
 
    Screenshots at 1280 and 375 px wide go to dev-shots/ (sky-*.png).
@@ -136,6 +140,7 @@ function empty(p) {
 const untracked = (p) => (p.startsWith("/api/public/sky/") ? { tracking: false, districts: [], entries: [], guilds: [], missions: [], rewards: [] } : undefined);
 const missing = () => undefined; // every /api/public/sky/* answers 404
 
+let hunterExtra = {}; // fields added to the profile answer (towerRank, towerPoints)
 const HUNTER = { id: 10, name: "Sky Ace", hr: 999, gr: 100, weapon: "Lance", female: false, lastLogin: T,
   guildName: "Sky Guild", guildId: 100, guildRank: "Member", guildJoined: T, weaponTime: [], topMonsters: [] };
 
@@ -148,7 +153,7 @@ async function open(browser, url, sky, width) {
     const u = new URL(route.request().url());
     asked.push(u.pathname + u.search);
     let body = u.pathname.startsWith("/api/public/sky/") ? sky(u.pathname, u.searchParams)
-      : u.pathname === "/api/public/hunters/10" ? HUNTER : undefined;
+      : u.pathname === "/api/public/hunters/10" ? Object.assign({}, HUNTER, hunterExtra) : undefined;
     if (body === undefined && !u.pathname.startsWith("/api/public/sky/")) body = u.pathname.includes("/quests/") ? { total: 0, rows: [] } : [];
     route.fulfill({ status: body === undefined ? 404 : 200, contentType: "application/json",
       headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(body === undefined ? { message: "Not Found" } : body) });
@@ -344,7 +349,96 @@ async function hunterTab(browser, base) {
   }
 }
 
+// A hunter at Tower Rank 57 with this month's records (the API change asked for: districts[].record, recordPeriod).
+function climber(p, q) {
+  const h = sample(p, q);
+  if (p !== "/api/public/sky/hunter/10") return h;
+  return Object.assign({}, h, { tr: 57, trp: 107250, recordPeriod: "2026-11",
+    districts: h.districts.map((d) => Object.assign({}, d, { record: d.district === 1 ? 34 : d.district === 2 ? 8 : 0 })) });
+}
+
+async function towerBlock(browser, base) {
+  const block = "#panel-profile .sky-tower";
+  const rows = (page) => page.$$eval(block + " tbody tr", (trs) => trs.map((tr) => Array.from(tr.cells).map((c) => c.textContent).join("|")));
+  const heads = (page) => page.$$eval(block + " thead th", (ths) => ths.map((t) => t.textContent).join("|"));
+
+  // TR 57, records sent, the profile without tower fields: the block has the score cards
+  let r = await open(browser, base + "/hunters.html?id=10", climber);
+  await r.page.waitForSelector(block, { timeout: 5000 });
+  let t = await text(r.page, block);
+  check("tower block: rank, points, next", t.includes("Tower Rank57") && t.includes("Tower Points107,250") && t.includes("Next rank at109,000 TRP"), t.slice(0, 300));
+  check("tower block: districts open", t.includes("Districts open2 of 4"), t.slice(0, 300));
+  check("tower block: next gate", t.includes("District 3 opens at Tower Rank 100 (295,000 TRP, 187,750 to go)."), t);
+  check("tower block: heads with records and kills", (await heads(r.page)) === "District|Opens at|Status|Floor record, November 2026|Duremudira kills", await heads(r.page));
+  const climberRows = await rows(r.page);
+  check("tower block: rows", climberRows.join(" / ") === "District 1|Open to all|Open|34|2 / District 2|Tower Rank 51|Open|8|1 / "
+    + "District 3|Tower Rank 100|Locked|0|0 / District 4|Tower Rank 200|Locked|0|0", climberRows.join(" / "));
+  check("tower block: monthly reset note", t.includes("start again at floor 0 each month (UTC)") && t.includes("Tower Rank 51, 100 and 200"), t);
+  check("tower block: under Record", await r.page.$eval(block, (b) => b.parentElement.previousElementSibling.querySelector(".guild-stats") !== null));
+  check("tower block: links the Sky Corridor tab", (await r.page.getAttribute(block + " .panel-head a", "href")) === "#sky");
+  check("tower block: errors", r.errors.length === 0, r.errors.join("; "));
+  await r.page.setViewportSize({ width: 375, height: 900 });
+  const overflow = await r.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check("tower block 375: no sideways scroll of the page", overflow <= 0, String(overflow));
+  await shot(r.page, "sky-tower-block-375.png");
+  await r.page.close();
+
+  // the profile's Record already shows Tower Rank and Tower Points: the block leaves those two cards out
+  hunterExtra = { towerRank: 57, towerPoints: 107250 };
+  r = await open(browser, base + "/hunters.html?id=10", climber);
+  await r.page.waitForSelector(block, { timeout: 5000 });
+  t = await text(r.page, block);
+  const record = await r.page.$$eval("#panel-profile .guild-stats .guild-stat", (n) => n.map((x) => x.textContent));
+  check("tower block: score once", !t.includes("Tower Rank57") && t.includes("Next rank at109,000 TRP")
+    && record.includes("Tower Rank57") && record.includes("Tower Points107,250"), t.slice(0, 200) + " / " + record.join());
+  await r.page.close();
+  hunterExtra = {};
+
+  // today's API (no records): rank 1 as the game shows for TR and TRP 0, no record column, the first gate
+  r = await open(browser, base + "/hunters.html?id=10", sample);
+  await r.page.waitForSelector(block, { timeout: 5000 });
+  t = await text(r.page, block);
+  check("tower block, no TRP: rank 1", t.includes("Tower Rank1") && t.includes("Tower Points0") && t.includes("Next rank at500 TRP") && t.includes("Districts open1 of 4"), t.slice(0, 300));
+  check("tower block, no TRP: first gate", t.includes("District 2 opens at Tower Rank 51 (88,000 TRP, 88,000 to go)."), t);
+  check("tower block, no records: no record column", (await heads(r.page)) === "District|Opens at|Status|Duremudira kills", await heads(r.page));
+  check("tower block, no records: no reset note", !t.includes("start again"), t);
+  await r.page.close();
+
+  // the API's own gates
+  const gated = (p, q) => (p === "/api/public/sky/hunter/10" ? Object.assign(climber(p, q), { towerRankGates: [10, 20, 30] }) : sample(p, q));
+  r = await open(browser, base + "/hunters.html?id=10", gated);
+  await r.page.waitForSelector(block, { timeout: 5000 });
+  t = await text(r.page, block);
+  check("tower block, API gates: all open, no next gate", t.includes("Districts open4 of 4") && !t.includes("opens at Tower Rank") && t.includes("Tower Rank 10, 20 and 30"), t);
+  await r.page.close();
+
+  for (const [label, api] of [["404", missing], ["tracking false", untracked]]) {
+    r = await open(browser, base + "/hunters.html?id=10", api);
+    await r.page.waitForSelector("#panel-profile .guild-stats", { timeout: 5000 });
+    await r.page.waitForTimeout(400);
+    check(`tower block ${label}: none`, (await r.page.$$(block)).length === 0);
+    check(`tower block ${label}: errors`, r.errors.length === 0, r.errors.join("; "));
+    await r.page.close();
+  }
+}
+
 function helpers() {
+  // Tower Rank: Erupe's towerRankSteps (the client's table); TR 57 / 107,250 TRP shows (Next:109000) in game
+  // (hvmhfz_re docs/tower.md 12.5.1)
+  check("tower points for rank", Sky.towerPointsForRank(1) === 0 && Sky.towerPointsForRank(2) === 500 && Sky.towerPointsForRank(9) === 4000
+    && Sky.towerPointsForRank(10) === 5000 && Sky.towerPointsForRank(58) === 109000, String(Sky.towerPointsForRank(58)));
+  check("gate points", Sky.towerPointsForRank(51) === 88000 && Sky.towerPointsForRank(100) === 295000 && Sky.towerPointsForRank(200) === 1195000);
+  check("rank of points", Sky.towerRankOfPoints(0) === 1 && Sky.towerRankOfPoints(499) === 1 && Sky.towerRankOfPoints(500) === 2
+    && Sky.towerRankOfPoints(107250) === 57 && Sky.towerRankOfPoints(87999) === 50 && Sky.towerRankOfPoints(88000) === 51
+    && Sky.towerRankOfPoints(99999999) === 999);
+  check("rank shown", Sky.towerRankShown(null, null) === 1 && Sky.towerRankShown(57, 107250) === 57 && Sky.towerRankShown(null, 100) === 0);
+  check("next at", Sky.towerNextAt(57) === 109000 && Sky.towerNextAt(1) === 500 && Sky.towerNextAt(0) === 500 && Sky.towerNextAt(999) === null);
+  const open = (rank, gates) => Sky.towerDistricts(rank, gates).map((d) => d.open ? 1 : 0).join("");
+  check("districts by rank", open(1) === "1000" && open(50) === "1000" && open(51) === "1100" && open(99) === "1100"
+    && open(100) === "1110" && open(200) === "1111" && open(5, [0, 0, 0]) === "1111" && open(15, [10, 20, 30]) === "1100");
+  check("record period", Sky.recordPeriodText("2026-11") === "November 2026" && Sky.recordPeriodText("2026-W49") === "week 2026-W49"
+    && Sky.recordPeriodText("all") === "all time" && Sky.recordPeriodText(undefined) === "this month");
+
   check("percent caps", Sky.percent(54, 25) === 100 && Sky.percent(10, 25) === 40 && Sky.percent(1, 0) === 0);
   check("milestone", Sky.milestone("floors", 1) === "1 floor" && Sky.milestone("clears", 25) === "25 tower clears"
     && Sky.milestone("clears", 1) === "1 tower clear" && Sky.milestone("district", 4) === "First Duremudira kill in District 4");
@@ -369,6 +463,7 @@ function helpers() {
     await emptyPage(browser, base);
     await soonPage(browser, base);
     await hunterTab(browser, base);
+    await towerBlock(browser, base);
   } finally {
     await browser.close();
     server.close();

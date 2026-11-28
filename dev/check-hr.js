@@ -89,8 +89,8 @@ async function main() {
 
   // search on a page that does not load hr.js (search.js fetches it for the hunter rows)
   const home = await context.newPage();
-  await home.goto(base + "/guilds.html");
-  check("guilds page has no hr.js of its own", (await home.evaluate(() => typeof window.HvHr)) === "undefined");
+  await home.goto(base + "/monsters.html"); // the guilds page loads hr.js since its roster shows HR labels
+  check("monsters page has no hr.js of its own", (await home.evaluate(() => typeof window.HvHr)) === "undefined");
   await home.keyboard.press("Control+k");
   await home.keyboard.type("top");
   await home.waitForFunction(() => /HR999 \(HR7\)/.test(document.body.textContent), null, { timeout: 5000 }).catch(() => {});
