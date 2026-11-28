@@ -1,0 +1,92 @@
+# Badge art list for dev/make-badges.py (design hvmhfz_re docs/bounties.md 7.1). One row per badge.
+# code: the badge code (v1: the API seed bounties/badges.tsv; v2: proposed codes for docs/bounty-milestones.md).
+# list: v1 or v2. tiers: the tiers it can reach, digits 1 Bronze, 2 Silver, 3 Gold, 4 Frontier.
+#   One tier: one file, assets/badges/<code>.png. Several: one per tier, assets/badges/<code>-t<tier>.png.
+# icon: a picture already on the site (path from the site root). label: optional text on a ribbon (same on every tier).
+code	list	name	tiers	icon	label	notes
+ms-hr2	v1	Hunter Rank 2	1	assets/icons/2x/head-0.png	HR 2	
+ms-hr3	v1	HR cap 50	1	assets/icons/2x/head-0.png	HR 50	
+ms-hr4	v1	HR cap 99	1	assets/icons/2x/head-0.png	HR 99	
+ms-hr5	v1	Hunter Rank 100	1	assets/icons/2x/head-0.png	HR 100	
+ms-hr6	v1	Hunter Rank 300	2	assets/icons/2x/head-0.png	HR 300	
+ms-hr7	v1	Hunter Rank 999	2	assets/icons/2x/head-0.png	HR 999	
+ms-grank	v1	G Rank	2	assets/icons/2x/item-43-4-g.png		
+ms-gr50	v1	G Rank 50	1	assets/icons/2x/item-43-4-g.png	GR 50	
+ms-gr100	v1	G Rank 100	2	assets/icons/2x/item-43-4-g.png	GR 100	
+ms-gr300	v1	G Rank 300	2	assets/icons/2x/item-43-4-g.png	GR 300	
+ms-gr500	v1	G Rank 500	2	assets/icons/2x/item-43-4-g.png	GR 500	
+ms-gr700	v1	G Rank 700	3	assets/icons/2x/item-43-4-g.png	GR 700	
+ms-gr900	v1	G Rank 900	3	assets/icons/2x/item-43-4-g.png	GR 900	
+ms-gr999	v1	G Rank 999	3	assets/icons/2x/item-43-4-g.png	GR 999	
+ms-hunts-100	v1	Hunter of 100	1	assets/monsters/icons/rathalos.png	100	
+ms-hunts-500	v1	Hunter of 500	2	assets/monsters/icons/rathalos.png	500	
+ms-hunts-1000	v1	Hunter of 1,000	3	assets/monsters/icons/rathalos.png	1,000	
+ms-road-30	v1	Road Floor 30	1	assets/icons/2x/item-29-0.png	30	
+ms-road-50	v1	Road Floor 50	2	assets/icons/2x/item-29-0.png	50	
+ms-road-100	v1	Road Floor 100	3	assets/icons/2x/item-29-0.png	100	
+ms-road-solo-30	v1	Solo Road Floor 30	2	assets/icons/2x/item-29-4.png	SOLO 30	
+ms-road-solo-50	v1	Solo Road Floor 50	3	assets/icons/2x/item-29-4.png	SOLO 50	
+ms-road-solo-100	v1	Solo Road Floor 100	4	assets/icons/2x/item-29-4.png	SOLO 100	
+ms-duremudira	v1	Duremudira	2	assets/monsters/icons/duremudira.png		
+ms-duremudira-1	v1	Duremudira, 1st District	2	assets/monsters/icons/duremudira.png	1st	
+ms-duremudira-2	v1	Duremudira, 2nd District	3	assets/monsters/icons/duremudira.png	2nd	
+ms-duremudira-3	v1	Duremudira, 3rd District	3	assets/monsters/icons/duremudira.png	3rd	
+ms-duremudira-4	v1	Duremudira, 4th District	3	assets/monsters/icons/duremudira.png	4th	
+ms-duremudira-all	v1	Every District	3	assets/monsters/icons/duremudira.png	ALL	
+hunter-rank	v2	Hunter Rank	12	assets/icons/2x/head-0.png		
+g-rank	v2	G Rank	23	assets/icons/2x/item-43-4-g.png		
+hunts	v2	Hunts (large monsters)	1234	assets/monsters/icons/rathalos.png		
+road	v2	Hunting Road (party)	1234	assets/icons/2x/item-29-0.png		
+road-solo	v2	Solo Road	234	assets/icons/2x/item-29-4.png		
+sky-districts	v2	Sky Corridor (districts with a Duremudira kill)	23	assets/icons/2x/item-34-6.png		
+duremudira-slayer	v2	Duremudira slayer	234	assets/monsters/icons/duremudira.png		
+endless-climb	v2	Endless climb	234	assets/icons/2x/item-34-5.png		
+mastery-great-sword	v2	Weapon mastery: Great Sword	123	assets/icons/2x/great-sword-0.png		
+mastery-long-sword	v2	Weapon mastery: Long Sword	123	assets/icons/2x/long-sword-0.png		
+mastery-sword-and-shield	v2	Weapon mastery: Sword and Shield	123	assets/icons/2x/sword-and-shield-0.png		
+mastery-dual-blades	v2	Weapon mastery: Dual Blades	123	assets/icons/2x/dual-blades-0.png		
+mastery-hammer	v2	Weapon mastery: Hammer	123	assets/icons/2x/hammer-0.png		
+mastery-hunting-horn	v2	Weapon mastery: Hunting Horn	123	assets/icons/2x/hunting-horn-0.png		
+mastery-lance	v2	Weapon mastery: Lance	123	assets/icons/2x/lance-0.png		
+mastery-gunlance	v2	Weapon mastery: Gunlance	123	assets/icons/2x/gunlance-0.png		
+mastery-tonfa	v2	Weapon mastery: Tonfa	123	assets/icons/2x/tonfa-0.png		
+mastery-switch-axe	v2	Weapon mastery: Switch Axe F	123	assets/icons/2x/switch-axe-0.png		
+mastery-magnet-spike	v2	Weapon mastery: Magnet Spike	123	assets/icons/2x/magnet-spike-0.png		
+mastery-light-bowgun	v2	Weapon mastery: Light Bowgun	123	assets/icons/2x/light-bowgun-0.png		
+mastery-heavy-bowgun	v2	Weapon mastery: Heavy Bowgun	123	assets/icons/2x/heavy-bowgun-0.png		
+mastery-bow	v2	Weapon mastery: Bow	123	assets/icons/2x/bow-0.png		
+master-of-all	v2	Master of all	4	assets/icons/2x/item-36-3.png		
+quests-cleared	v2	Quests cleared	123	assets/icons/2x/item-37-2.png		
+zenith	v2	Zenith	23	assets/icons/2x/item-43-6-z.png		
+musou	v2	Musou	34	assets/monsters/icons/nargacuga.png		
+raviente	v2	Raviente (highest siege cleared)	123	assets/monsters/icons/raviente.png		
+speedrun-cup	v2	Speedrun Cup	134	assets/icons/2x/item-7-6.png		
+vs-bracket	v2	VS Bracket	124	assets/icons/2x/item-37-1.png		
+festival	v2	Hunter Festival	12	assets/icons/2x/item-30-4.png		
+diva-defense	v2	Diva Defense	13	assets/icons/2x/item-1-6.png		
+veteran	v2	Veteran (days active)	123	assets/monsters/icons/felyne.png		
+solo-zenith-4	v2	Solo Zenith 4 star clear	3	assets/icons/2x/item-43-7-z.png		
+solo-extreme-raviente	v2	Solo Extreme Raviente	4	assets/monsters/icons/berserk-laviente.png		
+encyclopedia	v2	Monster encyclopedia	4	assets/icons/2x/item-36-0.png		
+upper-shiten	v2	First Upper Shiten clear	3	assets/monsters/icons/disufiroa.png		
+first-supremacy	v2	First Supremacy clear	2	assets/monsters/icons/doragyurosu.png		
+first-exotic	v2	First Exotic clear	2	assets/icons/2x/item-1-2.png		
+first-hardcore	v2	First Hardcore clear	2	assets/monsters/icons/espinas.png		
+capture-100	v2	Capture 100 monsters	2	assets/icons/2x/item-21-5.png		
+join-guild	v2	Join a guild	1	assets/icons/2x/item-34-0.png		
+hunt-10-hunters	v2	Hunt with 10 different hunters	2	assets/icons/2x/head-6.png		
+festival-winner	v2	Festival: on the winning team	2	assets/icons/2x/item-30-1.png		
+founding-hunter	v2	Founding hunter	3	assets/favicon.png		
+speedrunner	v2	Speedrunner	3	assets/icons/2x/item-7-3.png		
+one-more-floor	v2	One more floor	2	assets/icons/2x/item-3-7-f.png		
+never-give-up	v2	Never give up	2	assets/icons/2x/item-35-1.png		
+old-faithful	v2	Old faithful	2	assets/icons/2x/item-16-4.png		
+marathon	v2	Marathon	2	assets/icons/2x/item-24-2.png		
+matching-set	v2	Matching set	2	assets/icons/2x/dual-blades-6.png		
+best-friends	v2	Best friends	2	assets/monsters/icons/melynx.png		
+social-butterfly	v2	Social butterfly	3	assets/icons/2x/item-23-7.png		
+jack-of-all-trades	v2	Jack of all trades	2	assets/icons/2x/tonfa-4.png		
+festival-regular	v2	Festival regular	2	assets/icons/2x/item-37-5.png		
+cup-regular	v2	Cup regular	2	assets/icons/2x/item-7-8.png		
+three-peat	v2	Three-peat	4	assets/icons/2x/item-34-4.png		
+clean-sweep	v2	Clean sweep	3	assets/icons/2x/item-1-1.png		

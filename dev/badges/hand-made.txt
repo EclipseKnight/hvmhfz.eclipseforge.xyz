@@ -1,0 +1,3 @@
+# Hand-made badge art: one file name per line, without ".png" (e.g. "ms-gr500" or "hunts-t4").
+# dev/make-badges.py never writes these; save the artist's PNG as assets/badges/<name>.png (64 px) and
+# <name>@2x.png (128 px). dev/check-badges.py checks both exist.

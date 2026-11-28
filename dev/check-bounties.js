@@ -4,7 +4,9 @@
    board(), badge(), status(), templates(), rewards(); BountyController and AdminBountiesController for the codes
    and messages):
 
-   - js/badges.js under node: marks ("G Rank 500" -> GR500), only site pictures as art, progress, time left, reward text;
+   - js/badges.js under node: marks ("G Rank 500" -> GR500), only site pictures as art, the art set by code and tier
+     (<code>.png, <code>-t<tier>.png, the @2x twin; none for an unknown code, a tier it has no file for or an
+     unrevealed secret; every file ART names exists), progress, time left, reward text;
    - the account page's Bounties panel (js/account-bounties.js): the daily, this week's and last week's sets with
      progress bars, time left, reward lines and reward states; milestones "3 / 5"; the reroll (two clicks, the new
      answer drawn, the API's 409 message shown as it is: "used" and "nothing else fits"); the badge picker (up to 3,
@@ -175,7 +177,8 @@ const sideways = (page) => page.evaluate(() => document.documentElement.scrollWi
 const settle = (page) => page.waitForTimeout(250);
 
 async function newPage(browser, width, signedIn) {
-  const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+  // phones at 2x, so the 128 px badge art is the one picked there
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: width < 600 ? 2 : 1 });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -305,6 +308,7 @@ const panel = (page) => page.evaluate(() => {
     pressed: Array.from(p.querySelectorAll(".badge-pick[aria-pressed=true]")).map((b) => b.getAttribute("data-badge")),
     picks: Array.from(p.querySelectorAll(".badge-pick")).map((b) => b.getAttribute("data-badge")),
     marks: all(".hvb-mark"),
+    arts: Array.from(p.querySelectorAll("img.hvb-art")).map((i) => i.getAttribute("src") + " " + i.getAttribute("srcset")),
     html: p.innerHTML,
     reroll: all(".bounty-rerolls")[0] || ""
   };
@@ -337,7 +341,8 @@ async function accountPage(browser, width) {
   check(L + "milestones", JSON.stringify(v.msCounts) === JSON.stringify(["64 / 100", "3 / 5"]) && v.msTitles[1] === "Hunter of 500"
     && v.sectionNotes.some((t) => /^3 \/ 29 done/.test(t)), JSON.stringify(v.msCounts));
   check(L + "reroll on open weekly bounties only", JSON.stringify(v.rerolls) === JSON.stringify(["101", "103", "104", "92"]), JSON.stringify(v.rerolls));
-  check(L + "badge marks", JSON.stringify(v.marks) === JSON.stringify(["GR", "GR50", "RF30", "Du"]), JSON.stringify(v.marks));
+  check(L + "badge art by code, 1x and 2x", v.marks.length === 0 && JSON.stringify(v.arts) === JSON.stringify(["ms-grank", "ms-gr50", "ms-road-30", "ms-duremudira"]
+    .map((c) => "/assets/badges/" + c + ".png /assets/badges/" + c + ".png 1x, /assets/badges/" + c + "@2x.png 2x")), JSON.stringify([v.marks, v.arts]));
   check(L + "picked badge pressed", JSON.stringify(v.pressed) === JSON.stringify(["ms-grank"]), JSON.stringify(v.pressed));
   check(L + "no sideways scroll", (await sideways(s.page)) <= 0, String(await sideways(s.page)));
   await shotOf(s.page, "#bounties-panel", "account-bounties-" + width + ".png");
@@ -450,8 +455,7 @@ async function achievements(browser, width) {
     && /No hunter has it yet/.test(v.stats[3]), JSON.stringify(v.stats));
   check(L + "first earners linked", v.earnerLinks.slice(0, 3).join() === "/hunters.html?id=11,/hunters.html?id=12,/hunters.html?id=30", v.earnerLinks.join());
   check(L + "names as text", v.earners.some((t) => /<i>Ivo<\/i>/.test(t)) && !/<i>Ivo/.test(v.html));
-  check(L + "art when the API names it, else the mark (a missing file falls back)", v.art[0] === "HR2" && v.art[3] === "H1K" && v.art[6] === "?"
-    && (v.art[2] === "img" || v.art[2] === "GR500"), JSON.stringify(v.art));
+  check(L + "art by code or as the API names it; an unrevealed secret gets the mark", JSON.stringify(v.art) === JSON.stringify(["img", "img", "img", "img", "img", "img", "?"]), JSON.stringify(v.art));
   check(L + "#code opens on the badge", v.target === "ms-gr500", v.target);
   check(L + "most badges", v.top[0] === "Gee · 4 badges" && v.top.length === 2, JSON.stringify(v.top));
   await shot(s.page, "achievements-" + width + ".png");
@@ -520,6 +524,12 @@ async function hunterPage(browser, width) {
     ["G Rank 500", "/achievements.html#ms-gr500"], ["Solo Road Floor 100", "/achievements.html#ms-road-solo-100"],
     ["G Rank", "/achievements.html#ms-grank"], ["Badges: 4 / 29", "/achievements.html?hunter=30"]]), JSON.stringify(row));
   check(L + "no sideways scroll", (await sideways(s.page)) <= 0, String(await sideways(s.page)));
+  const loaded = await s.page.waitForFunction(() => {
+    const imgs = Array.from(document.querySelectorAll(".hunter-badges img.hvb-art"));
+    return imgs.length === 3 && imgs.every((i) => i.complete && i.naturalWidth >= 64) ? imgs.map((i) => i.currentSrc.replace(/^.*\//, "")) : null;
+  }, null, { timeout: 5000 }).then((h) => h.jsonValue()).catch(() => null);
+  check(L + "badge art loads (the 2x file on a 2x screen)", JSON.stringify(loaded) === JSON.stringify(["ms-gr500", "ms-road-solo-100", "ms-grank"]
+    .map((c) => c + (width < 600 ? "@2x" : "") + ".png")), JSON.stringify(loaded));
   await shotOf(s.page, "#detail-view .page-head", "hunter-badges-" + width + ".png");
 
   // the card: the badge row is drawn where it sits (between the band and the footer line)
@@ -651,6 +661,20 @@ async function run() {
     && H.mark("HR cap 50") === "HR50" && H.mark("???") === "?" && H.mark("Every District") === "ED");
   check("art: site pictures only", H.artSrc({ art: "ms-gr500.png" }) === "/assets/badges/ms-gr500.png" && H.artSrc({ art: "/assets/badges/x.png" }) === "/assets/badges/x.png"
     && H.artSrc({ art: "//evil.example/x.png" }) === null && H.artSrc({ art: "javascript:alert(1)" }) === null && H.artSrc({ art: "/a/../b.png" }) === null && H.artSrc({}) === null);
+  const art = (b) => H.artSrc(b);
+  check("art by code and tier", art({ code: "ms-gr500", tier: 2 }) === "/assets/badges/ms-gr500.png" && art({ code: "hunts", tier: 4 }) === "/assets/badges/hunts-t4.png"
+    && art({ code: "road-solo", tier: 1 }) === null && art({ code: "ms-gr500", tier: 3 }) === null && art({ code: "nope", tier: 1 }) === null
+    && art({ code: "constructor", tier: 1 }) === null && art({ code: "speedrunner", tier: 3, secret: true, name: "???" }) === null
+    && art({ code: "speedrunner", tier: 3, secret: true, name: "Speedrunner" }) === "/assets/badges/speedrunner.png"
+    && art({ code: "x", tier: 1, art: "ms-gr500.png" }) === "/assets/badges/ms-gr500.png");
+  check("art 2x", H.art2x("/assets/badges/hunts-t4.png") === "/assets/badges/hunts-t4@2x.png" && H.art2x("/assets/badges/a@2x.png") === null
+    && H.art2x("/assets/monsters/icons/rathalos.png") === null && H.art2x(null) === null);
+  const missingArt = [];
+  Object.keys(H.ART).forEach((code) => H.ART[code].split("").forEach((t) => {
+    const src = H.artSrc({ code, tier: Number(t) });
+    [src, H.art2x(src)].forEach((f) => { if (!f || !fs.existsSync(path.join(root, f))) missingArt.push(f || code + " t" + t); });
+  }));
+  check("every file ART names exists (dev/make-badges.py)", Object.keys(H.ART).length > 0 && missingArt.length === 0, missingArt.join(", "));
   check("progress", H.progress(3, 5).text === "3 / 5" && H.progress(3, 5).pct === 60 && H.progress(9, 5).pct === 100 && H.progress(1200, 1000).text === "1,200 / 1,000");
   check("time left", H.timeLeft("2026-11-25T12:00:00Z", Date.parse("2026-11-23T10:30:00Z")) === "2d 1h left"
     && H.timeLeft("2026-11-25T12:00:00Z", Date.parse("2026-11-25T11:50:00Z")) === "10m left" && H.timeLeft("2026-11-25T12:00:00Z", Date.parse("2026-11-26T00:00:00Z")) === "ended");

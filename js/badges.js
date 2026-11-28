@@ -3,10 +3,9 @@
 
    A badge (API README "Bounties": code, name, tier 1-4, tierName, category, art, ...) is drawn as a tier frame
    (Bronze, Silver, Gold, Frontier: css/bounties.css .hvb-t1..4) holding its art, its icon or its mark:
-   - art: the API's `art` field, a path on this site (assets/badges/<code>.png with a leading slash) or a bare file
-     name ("ms-gr500.png", read from the assets/badges folder). When the badge art set lands (design 7.1, dev/make-badges.py
-     writes assets/badges/<code>.png and the badges table's art column names it), every page shows it with no
-     change here. A missing file falls back to the frame;
+   - art: the API's `art` field when it names a picture on this site (a path with a leading slash, or a bare file
+     name such as "ms-gr500.png", read from the assets/badges folder), else the badge art set by its code (ART
+     below). A missing file falls back to the frame;
    - icon: a site path to a monster or item icon, if the API ever sends one (`icon`), drawn inside the frame;
    - else the mark: the badge's initials and number ("G Rank 500" -> "GR500").
 
@@ -29,6 +28,35 @@
     "zenith": "GR 300-899 (Zenith)", "gr900": "GR 900-998", "end-game": "GR 999 (end game)" };
   var SIZES = { S: "Small", M: "Medium", open: "Open" };
   var STOP = { of: 1, the: 1, a: 1, an: 1, and: 1, in: 1 };
+
+  /* The badge art set (design 7.1): the site's monster and item icons on the four tier frames, made by
+     dev/make-badges.py from dev/badges/badges.tsv. Files in /assets/badges/, each 64 px with a 128 px twin
+     named "@2x" (<name>@2x.png):
+     - <code>.png for a badge with one tier (every v1 badge);
+     - <code>-t<tier>.png for a stepped badge (v2), one per tier it can reach: it shows its current step's tier.
+     ART lists the codes with art and the tiers each has; the script rewrites it. A badge not in ART, or at a tier
+     it has no file for, shows the CSS tier frame with its mark. An artist's PNG saved under the same name (and
+     listed in dev/badges/hand-made.txt) replaces a badge with no change here. */
+  /* make-badges:art (written by dev/make-badges.py from dev/badges/badges.tsv; do not edit by hand) */
+  var ART = {"ms-hr2":"1", "ms-hr3":"1", "ms-hr4":"1", "ms-hr5":"1", "ms-hr6":"2", "ms-hr7":"2", "ms-grank":"2",
+    "ms-gr50":"1", "ms-gr100":"2", "ms-gr300":"2", "ms-gr500":"2", "ms-gr700":"3", "ms-gr900":"3", "ms-gr999":"3",
+    "ms-hunts-100":"1", "ms-hunts-500":"2", "ms-hunts-1000":"3", "ms-road-30":"1", "ms-road-50":"2",
+    "ms-road-100":"3", "ms-road-solo-30":"2", "ms-road-solo-50":"3", "ms-road-solo-100":"4", "ms-duremudira":"2",
+    "ms-duremudira-1":"2", "ms-duremudira-2":"3", "ms-duremudira-3":"3", "ms-duremudira-4":"3",
+    "ms-duremudira-all":"3", "hunter-rank":"12", "g-rank":"23", "hunts":"1234", "road":"1234", "road-solo":"234",
+    "sky-districts":"23", "duremudira-slayer":"234", "endless-climb":"234", "mastery-great-sword":"123",
+    "mastery-long-sword":"123", "mastery-sword-and-shield":"123", "mastery-dual-blades":"123",
+    "mastery-hammer":"123", "mastery-hunting-horn":"123", "mastery-lance":"123", "mastery-gunlance":"123",
+    "mastery-tonfa":"123", "mastery-switch-axe":"123", "mastery-magnet-spike":"123", "mastery-light-bowgun":"123",
+    "mastery-heavy-bowgun":"123", "mastery-bow":"123", "master-of-all":"4", "quests-cleared":"123", "zenith":"23",
+    "musou":"34", "raviente":"123", "speedrun-cup":"134", "vs-bracket":"124", "festival":"12", "diva-defense":"13",
+    "veteran":"123", "solo-zenith-4":"3", "solo-extreme-raviente":"4", "encyclopedia":"4", "upper-shiten":"3",
+    "first-supremacy":"2", "first-exotic":"2", "first-hardcore":"2", "capture-100":"2", "join-guild":"1",
+    "hunt-10-hunters":"2", "festival-winner":"2", "founding-hunter":"3", "speedrunner":"3", "one-more-floor":"2",
+    "never-give-up":"2", "old-faithful":"2", "marathon":"2", "matching-set":"2", "best-friends":"2",
+    "social-butterfly":"3", "jack-of-all-trades":"2", "festival-regular":"2", "cup-regular":"2", "three-peat":"4",
+    "clean-sweep":"3"};
+  /* /make-badges:art */
 
   function tier(n) { n = Number(n); return n >= 1 && n <= 4 ? n : 1; }
   function tierName(badge) { return (badge && badge.tierName) || TIERS[tier(badge && badge.tier)]; }
@@ -64,7 +92,19 @@
     if (folder && /^[\w.-]+\.(png|webp|gif|svg)$/i.test(text) && text.indexOf("..") === -1) return folder + text;
     return null;
   }
-  function artSrc(badge) { return sitePicture(badge && badge.art, "/assets/badges/"); }
+  /* A secret badge no one has earned comes as "???" (API BountyViews.board): its art would give it away. */
+  function unrevealed(badge) { return !!(badge && badge.secret && badge.name === "???"); }
+  function artSrc(badge) {
+    if (!badge || unrevealed(badge)) return null;
+    var named = sitePicture(badge.art, "/assets/badges/");
+    if (named) return named;
+    var code = String(badge.code || ""), tiers = Object.prototype.hasOwnProperty.call(ART, code) ? ART[code] : "";
+    var t = String(tier(badge.tier));
+    if (tiers.indexOf(t) === -1) return null;
+    return "/assets/badges/" + code + (tiers.length === 1 ? "" : "-t" + t) + ".png";
+  }
+  /* The 128 px twin of a picture in /assets/badges/ (every PNG there has one; dev/check-badges.py), else null. */
+  function art2x(src) { return /^\/assets\/badges\/[\w.-]+\.png$/.test(src || "") && !/@2x\.png$/.test(src) ? src.replace(/\.png$/, "@2x.png") : null; }
   function iconSrc(badge) { return sitePicture(badge && badge.icon, null); }
 
   /* "3 / 5" and the bar's width (0-100). */
@@ -110,7 +150,8 @@
   }
 
   var Helpers = { TIERS: TIERS, TIER_COLOURS: TIER_COLOURS, CATEGORIES: CATEGORIES, tier: tier, tierName: tierName,
-    categoryName: categoryName, stageName: stageName, sizeName: sizeName, mark: mark, artSrc: artSrc, iconSrc: iconSrc,
+    categoryName: categoryName, stageName: stageName, sizeName: sizeName, mark: mark, artSrc: artSrc, art2x: art2x, iconSrc: iconSrc,
+    ART: ART,
     sitePicture: sitePicture, progress: progress, timeLeft: timeLeft, rewardText: rewardText, rewardState: rewardState };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = Helpers;
@@ -150,6 +191,7 @@
         box.classList.remove("has-art");
         box.appendChild(markNode(b));
       };
+      if (art && art2x(art)) img.srcset = art + " 1x, " + art2x(art) + " 2x";
       img.src = art || icon;
       if (art) box.classList.add("has-art");
       box.appendChild(img);
@@ -202,8 +244,8 @@
     ctx.restore();
   }
 
-  /* The picture to load for a badge on the canvas, or null (the mark is drawn). */
-  function pictureFor(badge) { return artSrc(badge) || iconSrc(badge); }
+  /* The picture to load for a badge on the canvas (the 128 px art: the card is drawn at 1.5x), or null (the mark is drawn). */
+  function pictureFor(badge) { var art = artSrc(badge); return art2x(art) || art || iconSrc(badge); }
 
   root.HvBadges = Object.assign({ node: node, draw: draw, pictureFor: pictureFor, el: el }, Helpers);
 })(typeof window !== "undefined" ? window : this);
