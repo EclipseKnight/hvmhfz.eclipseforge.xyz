@@ -6,10 +6,14 @@
      factor, its Tower smithy recipe as data/equipment says; with the hvmhfz_re checkout here (HVMHFZ_RE, default
      /root/mhfz/hvmhfz_re) every line's level count, points, gain and materials equal its data/tower_upgrades.tsv;
      the shop rows equal what data/items/<id>.json lists now (run dev/make-tower-weapons.py after the sources);
+     since client patch v1.32 no shop sells the Courage, Glittering and Divine Gems (data/items and the page's
+     shops) and no row Erupe hides is in data/items, and the gems a tower clear pays per District (sky) equal a
+     recomputation from dev/weapon-progression-v132.json (Erupe's tables: draws x weight share x stack, 4007 on a
+     kill), each District paying more than the one before;
    - the calculation against the original game site's simulator (saved at tenrouz.github.io) and hvmhfz_re
      docs/tower-upgrades.md: Virus Attack 100 = 889 shown for 897 Courage gems, a SnS Soul (Top) and a SnS Ribbon
-     High, 27,000 RdP in 90 Road purchases of 10, 5,400 GCP in 30 of 30 (whole bundles: the doc's 26,910 and
-     5,382 are per gem), 38 tower clears in the 1st District; Element 280 for
+     High, no shop, 7 / 5 / 4 / 3 kill clears in the 1st to 4th District (9 / 7 / 5 / 4 without a kill), a Singed
+     Book 300 RdP; Element 280 for
      600 Glittering; Poison 80, Paralysis and Sleep 50; Sharpness 20/40/70/100/120 points; Sacred Worlds Attack 10
      = 966 for 440 Courage gems; the budget holds (a level over it is refused); element and status shown as the
      game shows them, true x 10 (mhfo-hd.dll 0x1098d620), against the simulator's figures for Virus and Sacred
@@ -17,9 +21,10 @@
    - the sharpness the game's weapon panel shows per Sharpness level (mhfo-hd.dll 0x1098f740: 150 of 400 before
      levels, 50 more a level, the whole bar at 5; data sharpView and each weapon's sharpStart) for weapons of all
      three bars, the colours that shows, and that every melee Tower weapon has a bar and a start level;
-   - the page is in the Hunting Road menu, pages.json and the sitemap, and the Sky Corridor page links it;
+   - the page is in the Hunting Road menu, pages.json and the sitemap, and the Sky Corridor page links it; the old
+     "still from before v1.32" notice is gone and the page says the gems come only from the Sky Corridor;
    - in headless Chromium (when playwright is found) at 1280 and 390 px: a build from the address
-     (?w=12685&lv=100) shows 300 of 300 points and attack 889, "All into Attack" and the status sigil switch,
+     (?w=12685&lv=100) shows 300 of 300 points and attack 889, the four Districts' clears and no shop, "All into Attack" and the status sigil switch,
      the list's 63 rows, a list name opening the planner, no sideways scrolling, no script errors; the sharpness
      bars before and with levels; element and status shown and true in the Adds column and the stats (Virus Fire 50
      and Poison 30; Warship Chaos' 4,000 fits its cell, SHOTS saves tower-weapons-elem-<width>.png); the Sharpness row's control drawn as the bar (role=slider and its aria values, a
@@ -88,6 +93,41 @@ function dataChecks() {
     check(JSON.stringify(got) === JSON.stringify(want), "data: shop rows of item " + id + " differ from data/items (" +
       JSON.stringify(got) + " vs " + JSON.stringify(want) + "): run python3 dev/make-tower-weapons.py");
   }
+  // v1.32: no shop sells the upgrade gems, and the clears pay what Erupe's tables say
+  const v132 = json("dev/weapon-progression-v132.json");
+  for (const id of data.gems) {
+    check(!data.shops[id], "data: gem " + id + " still has shop rows in data/tower-weapons.json");
+    const where = json("data/items/" + id + ".json").where || [];
+    check(!where.some(([s]) => /^(road-shop-|gcp-item-shop)/.test(s)), "data: gem " + id + " still sold in data/items");
+  }
+  for (const r of v132.shopHidden) {
+    let where = [];
+    try { where = json("data/items/" + r.item + ".json").where || []; } catch (e) { /* no sources */ }
+    check(!where.some(([s, x]) => s === r.src && (x.qty || 1) === r.qty), "data: hidden shop row " + r.id + " still in data/items/" + r.item);
+  }
+  const perDraw = (t, item) => {
+    const total = (t || []).reduce((n, r) => n + r[2], 0);
+    return (t || []).filter((r) => r[0] === item).reduce((n, r) => n + r[1] * r[2], 0) / total;
+  };
+  const dr = v132.draws;
+  check(dr.kill === 19.25 && dr.noKill === 14.59 && dr.extraKill === 7.69, "data: v1.32 draws " + JSON.stringify(dr));
+  check(JSON.stringify(Object.keys(data.sky.districts).sort()) === '["1","2","3","4"]', "data: sky is not Districts 1-4");
+  for (const d of Object.keys(v132.sky)) {
+    const t = v132.sky[d], got = data.sky.districts[d];
+    data.gems.forEach((g, i) => {
+      const kill = (dr.rows[1] * perDraw(t["4005"], g) + dr.rows[0] * perDraw(t["4006"], g)) / 2 + dr.extraKill * perDraw(t["4007"], g);
+      const none = dr.noKill * (perDraw(t["4005"], g) + perDraw(t["4006"], g)) / 2;
+      check(got && Math.abs(got.kill[i] - kill) < 0.01 && Math.abs(got.noKill[i] - none) < 0.01,
+        "data: District " + d + " gem " + g + " pays " + JSON.stringify(got) + ", the tables say " + kill.toFixed(2) + " / " + none.toFixed(2));
+    });
+  }
+  for (const d of ["2", "3", "4"]) {
+    data.gems.forEach((g, i) => check(data.sky.districts[d].kill[i] > data.sky.districts[+d - 1].kill[i],
+      "data: District " + d + " does not pay more of gem " + g + " than District " + (d - 1)));
+  }
+  // the design's 3rd District kill clear (about 300 Courage at 20 draws; 19.25 here) and the 1st (about 150)
+  check(Math.round(data.sky.districts["3"].kill[0]) === 291 && Math.round(data.sky.districts["1"].kill[0]) === 144,
+    "data: Courage a kill clear " + data.sky.districts["1"].kill[0] + " (1st), " + data.sky.districts["3"].kill[0] + " (3rd)");
   // hvmhfz_re's table, when the checkout is here
   const tsv = path.join(process.env.HVMHFZ_RE || "/root/mhfz/hvmhfz_re", "data", "tower_upgrades.tsv");
   if (fs.existsSync(tsv)) {
@@ -118,9 +158,13 @@ function calcChecks() {
   check(b.points === 300 && !b.over, "calc: Virus Attack 100 uses " + b.points + " points");
   check(tw.shownAttack(virus.base.attack + b.gains.Attack, sns) === 889, "calc: Virus Attack 100 is not 889 shown");
   check(JSON.stringify(b.materials) === JSON.stringify({ 2662: 1, 7236: 1, 11159: 897 }), "calc: Virus Attack 100 materials " + JSON.stringify(b.materials));
-  const cost = tw.shopCost(b.materials, data.shops).map((c) => c.shop + " " + c.total + " " + c.currency + " " + c.purchases);
-  check(cost.join() === "gcp-item-shop 5400 GCP 30,road-shop 27000 RdP 90", "calc: Virus Attack 100 costs " + cost.join());
-  check(tw.skyClears(b.materials, data.gems, data.skyGems["1"]) === 38, "calc: Virus Attack 100 is not 38 clears in the 1st District");
+  const cost = tw.shopCost(b.materials, data.shops);
+  check(cost.length === 0, "calc: Virus Attack 100 is still sold: " + JSON.stringify(cost));
+  const clears = (k) => ["1", "2", "3", "4"].map((d) => tw.skyClears(b.materials, data.gems, data.sky.districts[d][k])).join("/");
+  check(clears("kill") === "7/5/4/3" && clears("noKill") === "9/7/5/4",
+    "calc: Virus Attack 100 takes " + clears("kill") + " kill clears, " + clears("noKill") + " without");
+  check(JSON.stringify(tw.shopCost({ 11158: 1 }, data.shops)) === JSON.stringify([{ shop: "road-shop", currency: "RdP", total: 300, purchases: 1, items: [11158] }]),
+    "calc: a Singed Book does not cost 300 RdP");
   b = tw.build(virus, levelsFor(virus, { Element: 100 }), "Poison");
   check(b.gains.Element === 280 && b.materials[11160] === 600, "calc: Virus Element 100 is not 280 for 600 Glittering");
   const st = line(virus, "Status").status;
@@ -331,7 +375,8 @@ function pageChecks() {
   const html = read("tower-weapons.html");
   check(html.includes('href="https://tenrouz.github.io/">tenrouz\'s tool</a>'), "page: no credit line to tenrouz's tool");
   check(!/Test land|pre-release|not on the live server/i.test(html), "page: still calls the v1.32 changes Test land only");
-  check(/Since client patch v1\.32 \(28 Nov\):<\/strong> the shop prices/.test(html), "page: no note that the shop prices predate v1.32");
+  check(!/still from before v1\.32|id="v132"/.test(html), "page: the notice that the prices predate v1.32 is still there");
+  check(/the gems come only from the Sky Corridor/.test(html), "page: does not say the gems come only from the Sky Corridor");
 }
 
 async function browserChecks() {
@@ -369,7 +414,10 @@ async function browserChecks() {
     const text = (sel) => page.$eval(sel, (n) => n.textContent);
     check((await text("#tw-points")).startsWith("300 of 300 points"), tag + ": Virus Attack 100 shows " + await text("#tw-points"));
     check((await text("#tw-stats")).includes("889 (true 635)"), tag + ": Virus Attack 100 stats " + await text("#tw-stats"));
-    check(/Hunting Road shop: 27,000 RdP in 90 purchases/.test(await text("#tw-cost")), tag + ": cost " + await text("#tw-cost"));
+    const cost = await text("#tw-cost");
+    check(/Sky Corridor, 3rd District: about 4 clears with a Duremudira kill, 5 without/.test(cost) &&
+      (await page.$$("#tw-cost .tw-sky li")).length === 4 && !/Hunting Road shop|GCP/.test(cost), tag + ": cost " + cost);
+    check(await page.$eval("#tw-cost .tw-sky a", (a) => a.getAttribute("href")) === "/source.html?id=sky-treasure-1", tag + ": the District link");
     check(await page.$eval("#tw-weapon", (s) => s.value) === "12685", tag + ": the weapon picker is not on Virus");
     // a level over budget is refused
     await page.fill("#tw-lines tr:nth-child(2) .tw-num", "5");

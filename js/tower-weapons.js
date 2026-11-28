@@ -1,6 +1,7 @@
 /* Tower weapons: /tower-weapons.html. Plan a Tower weapon's upgrades at the Tower smithy ("Level GR Weapons"):
    pick a weapon, set each stat line's level and see the stats, the points used against the weapon's budget, the
-   materials and what they cost in this server's shops. Then the list of all 63 Tower weapons.
+   materials, the Sky Corridor clears that pay the gems per District and what the rest costs in this server's shops.
+   Then the list of all 63 Tower weapons.
 
    Data: data/tower-weapons.json (dev/make-tower-weapons.py, from the game's own tables; what each field means: its
    "_about"). The build stays in the address: ?w=<weapon id>&lv=<level per line, in the weapon's line order>
@@ -618,10 +619,39 @@
     ids.sort(function (a, c) { return b.materials[c] - b.materials[a]; }).forEach(function (id) {
       var li = el("li");
       li.appendChild(itemLink(id, b.materials[id]));
-      if (!data.shops[id]) li.appendChild(el("span", "tw-small", " · no shop: see where to get it"));
+      if (!data.shops[id]) li.appendChild(el("span", "tw-small", data.gems.indexOf(+id) >= 0 ? " · from the Sky Corridor" :
+        " · no shop: see where to get it"));
       ul.appendChild(li);
     });
     box.appendChild(ul);
+    // The gems: since client patch v1.32 only the Sky Corridor pays them (data.sky, per District, a clear with a
+    // Duremudira kill and one without).
+    if (data.gems.some(function (id) { return b.materials[id]; })) {
+      var ord = { "1": "1st", "2": "2nd", "3": "3rd", "4": "4th" };
+      var round = function (rates) { return rates.map(function (x) { return Math.round(x); }).join(" / "); };
+      var sky = el("ul", "tw-buy tw-sky");
+      Object.keys(data.sky.districts).sort().forEach(function (d) {
+        var r = data.sky.districts[d];
+        var kill = api.skyClears(b.materials, data.gems, r.kill), none = api.skyClears(b.materials, data.gems, r.noKill);
+        var li = el("li");
+        li.setAttribute("data-district", d);
+        var a = el("a", null, "Sky Corridor, " + ord[d] + " District");
+        a.href = "/source.html?id=sky-treasure-" + d;
+        li.appendChild(a);
+        li.appendChild(document.createTextNode(": about " + fmt(kill) + " clear" + (kill === 1 ? "" : "s") +
+          " with a Duremudira kill, " + fmt(none) + " without (a clear pays about " + round(r.kill) + " Courage / Glittering / Divine with a kill, " +
+          round(r.noKill) + " without)"));
+        sky.appendChild(li);
+      });
+      box.appendChild(el("h3", "tw-h3", "Where to get the gems"));
+      box.appendChild(sky);
+      var dr = data.sky.draws;
+      box.appendChild(el("p", "note-text", "Courage / Glittering / Divine Gems a tower clear pays on average, from this " +
+        "server's reward tables for client patch " + data.sky.since + " (no shop sells them since then): about " +
+        Math.round(dr.kill) + " reward draws with a Duremudira kill plus about " + Math.round(dr.extraKill) +
+        " from the kill's extra table, " + Math.round(dr.noKillRange[0]) + " to " + Math.round(dr.noKillRange[1]) +
+        " without, by the floor reached."));
+    }
     var costs = api.shopCost(b.materials, data.shops);
     if (costs.length) {
       var p = el("ul", "tw-buy");
@@ -632,18 +662,6 @@
         li.appendChild(a);
         li.appendChild(document.createTextNode(": " + fmt(c.total) + " " + c.currency + " in " + fmt(c.purchases) +
           " purchase" + (c.purchases === 1 ? "" : "s") + " (" + c.items.map(function (id) { return data.items[id]; }).join(", ") + ")"));
-        p.appendChild(li);
-      });
-      ["1", "2"].forEach(function (d) {
-        var n = data.skyGems[d] && api.skyClears(b.materials, data.gems, data.skyGems[d]);
-        if (!n) return;
-        var li = el("li");
-        var a = el("a", null, "Sky Corridor");
-        a.href = "/sky-corridor.html";
-        li.appendChild(a);
-        li.appendChild(document.createTextNode(", " + (d === "1" ? "1st" : "2nd") + " District: about " + fmt(n) +
-          " tower clear" + (n === 1 ? "" : "s") + " for the gems alone (a clear pays about " +
-          data.skyGems[d].map(function (x) { return Math.round(x); }).join(" / ") + " Courage / Glittering / Divine on average)"));
         p.appendChild(li);
       });
       box.appendChild(el("h3", "tw-h3", "Where to buy them here"));

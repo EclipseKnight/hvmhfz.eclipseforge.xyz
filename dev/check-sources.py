@@ -4,7 +4,10 @@
   python3 dev/check-sources.py     "sources OK"
 
 1. Tests make-source-data.py's build() on a small made-up hvmhfz_re detail file, and merge_items() on a few
-   made-up item files (an item whose last source is gone loses its file).
+   made-up item files (an item whose last source is gone loses its file); apply_v132() on a made-up detail and
+   v1.32 file (a hidden shop row left out, a Road price raised, a District's server tables replaced by Erupe's and a
+   new District page added, the gift tables kept, a carve quest added to its items, an event quest taken from the
+   gems); and that the real dev/weapon-progression-v132.json was applied: no row it hides is in data/items.
 2. Checks the data: every source in data/sources/index.json has its page file with the same id, group and item
    count, and every file is listed; every item a source page or an item's "where" names (and every material) is
    in data/items/index.json, so each /item.html?id= link resolves; every "where" names a listed source (each
@@ -166,8 +169,65 @@ def check_data():
     return problems, notes
 
 
+def test_v132(mod):
+    detail = {
+        "sources": {"road-shop-2": {"name": "Road", "group": "shop", "cur": "RdP", "about": ""},
+                    "road-shop-8": {"name": "Road 8", "group": "shop", "cur": "RdP", "about": ""},
+                    "sky-treasure-2": {"name": "Sky Corridor treasure: 2nd District", "group": "sky", "cur": "",
+                                       "about": "old"}},
+        "rows": [{"item": 5, "src": "road-shop-2", "qty": 10, "price": 300},
+                 {"item": 5, "src": "road-shop-2", "qty": 1, "price": 30},
+                 {"item": 5, "src": "sky-treasure-2", "qty": 1, "chance": 18.0, "when": "main table 4005"},
+                 {"item": 5, "src": "sky-treasure-2", "qty": 2, "chance": 35.0, "when": "main table gift 6012"},
+                 {"item": 6, "src": "road-shop-8", "qty": 1, "price": 1000}],
+        "quests": {"5": {"reward": [50947, 70]}, "8": {"reward": [55607]}},
+    }
+    v132 = {"shopHidden": [{"id": 909001, "src": "road-shop-2", "item": 5, "qty": 10, "price": 300}],
+            "shopPrices": [{"id": 711, "src": "road-shop-8", "item": 6, "qty": 1, "price": 1000, "newPrice": 25000}],
+            "draws": {"rows": [19.97, 18.54, 12.59, 14.59, 16.59], "kill": 19.25, "noKill": 14.59, "extraKill": 7.69},
+            "sky": {"2": {"4005": [[5, 56, 1800], [7, 1, 8200]]}, "3": {"4005": [[5, 96, 10000]]}},
+            "carveRewards": {"55607": [[8, 99], [9, 10]], "55807": [[8, 40]]},
+            "gemlessQuests": [50947], "gems": [5]}
+    out = mod.apply_v132(detail, v132)
+    problems = []
+
+    def want(ok, what):
+        if not ok:
+            problems.append("make-source-data apply_v132: " + what)
+    rows = [(r["item"], r["src"], r.get("qty"), r.get("price"), r.get("chance"), r.get("when")) for r in out["rows"]]
+    want((5, "road-shop-2", 10, 300, None, None) not in rows, "the hidden Road row is still there")
+    want((5, "road-shop-2", 1, 30, None, None) in rows, "a row of another quantity went too")
+    want((6, "road-shop-8", 1, 25000, None, None) in rows, "the Road price is not 25,000: %s" % rows)
+    want((5, "sky-treasure-2", 56, None, 18.0, "main table 4005") in rows and
+         (5, "sky-treasure-2", 1, None, 18.0, "main table 4005") not in rows, "District 2's 4005 rows not Erupe's")
+    want((5, "sky-treasure-2", 2, None, 35.0, "main table gift 6012") in rows, "the gift table row went")
+    want((7, "sky-treasure-2", 1, None, 82.0, "main table 4005") in rows, "a new row of District 2 missing")
+    want((5, "sky-treasure-3", 96, None, 100.0, "main table 4005") in rows, "District 3's row missing")
+    want(out["sources"].get("sky-treasure-3", {}).get("name") == "Sky Corridor treasure: 3rd District", "District 3's source")
+    want("about 19 times" in out["sources"]["sky-treasure-2"]["about"] and
+         "13-17 without" in out["sources"]["sky-treasure-2"]["about"], out["sources"]["sky-treasure-2"]["about"])
+    want(out["quests"].get("5", {}).get("reward") == [70], "the event quest still rewards the gem: %s" % out["quests"]["5"])
+    want(out["quests"].get("9", {}).get("reward") == [55607], "the carve quest's new item: %s" % out["quests"].get("9"))
+    want("55807" not in str(out["quests"]["8"]), "a quest no list offers was added")
+    want(detail["quests"]["5"]["reward"] == [50947, 70] and len(detail["rows"]) == 5, "the input was changed")
+    # the real file is applied to the data
+    real = json.loads((ROOT / "dev" / "weapon-progression-v132.json").read_text(encoding="utf-8"))
+    for r in real["shopHidden"]:
+        path = DATA / "items" / ("%d.json" % r["item"])
+        where = json.loads(path.read_text(encoding="utf-8")).get("where") or [] if path.exists() else []
+        if any(s == r["src"] and x.get("qty", 1) == r["qty"] for s, x in where):
+            problems.append("data/items/%d.json still has shop row %d (%s): run dev/make-source-data.py"
+                            % (r["item"], r["id"], r["src"]))
+    for r in real["shopPrices"]:
+        where = json.loads((DATA / "items" / ("%d.json" % r["item"])).read_text(encoding="utf-8")).get("where") or []
+        if not any(s == r["src"] and x.get("price") == r["newPrice"] for s, x in where):
+            problems.append("data/items/%d.json: %s does not sell it for %d" % (r["item"], r["src"], r["newPrice"]))
+    return problems
+
+
 def main():
-    problems = test_build(load_module())
+    mod = load_module()
+    problems = test_build(mod) + test_v132(mod)
     more, notes = check_data()
     problems += more
     for n in notes:

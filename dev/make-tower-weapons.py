@@ -9,8 +9,12 @@ The numbers are the game's own tables, read with the hvmhfz_re tools (private re
     Weapons" at the Tower smithy), and per level of each line what it adds and the points it uses (growth table
     mhfdat 0x93c) and what it costs (mhfdat 0x938). The model equals the client's code on all 13,822 levels
     (unicorn); this script checks its totals against hvmhfz_re data/tower_upgrades.tsv.
-  - hvmhfz_re data/tower_gem_payout.tsv: the Courage / Glittering / Divine Gems a tower clear pays on average in
-    the 1st and 2nd District (part 139, live since 13 Nov 2026).
+  - dev/weapon-progression-v132.json (dev/make-v132-data.py, from Erupe's weapon progression, client patch v1.32,
+    every player since 28 Nov 2026): the Courage / Glittering / Divine Gems a tower clear pays on average in each
+    District, with a Duremudira kill and without: the main table's draws x each gem row's weight share x its stack
+    (4005 full map with pass row 1's draws, 4006 short map with row 0's; without a kill the mean of rows 2-4 on
+    the two tables' mean), plus table 4007's draws on a kill clear. The gems are no longer sold (Erupe hides the
+    Road and Diva rows), so the Sky Corridor is the only source.
 
   - the sharpness the weapon panel shows (mhfo-hd.dll 0x1098f740, read in Ghidra): it draws the weapon's whole
     bar row, then covers it in black from 150 + 50 x L to the end (0x119b5f98 = 150.0 on the 0-400 scale), where L
@@ -50,6 +54,7 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = DATA / "tower-weapons.json"
+V132 = ROOT / "dev" / "weapon-progression-v132.json"
 DEFAULT_RE = "/root/mhfz/hvmhfz_re"
 DEFAULT_ZIP = "/root/backups/client-patch/Frontier_Patch-68084e7e.zip"
 DEFAULT_VERSION = "1.30"
@@ -115,6 +120,31 @@ def shop_rows(item, currencies):
             continue
         out.append([s, currencies.get(s, ""), r["price"], r.get("qty", 1), r.get("gate", "")])
     return out
+
+
+def per_draw(table, item):
+    """What one draw of a table [[item, qty, weight]] pays of item on average."""
+    total = sum(w for _i, _q, w in table)
+    return sum(q * w for i, q, w in table if i == item) / total if total else 0.0
+
+
+def sky_gems(v132):
+    """{"draws", "districts": {district: {"kill": [Courage, Glittering, Divine], "noKill": [...]}}}: the gems a
+    tower clear pays on average (see the module doc)."""
+    d = v132["draws"]
+    rows = d["rows"]
+    out = {}
+    for b, tables in sorted(v132["sky"].items()):
+        full, short, extra = tables.get("4005") or [], tables.get("4006") or [], tables.get("4007") or []
+        kill, none = [], []
+        for g in GEMS:
+            kill.append(round((rows[1] * per_draw(full, g) + rows[0] * per_draw(short, g)) / 2
+                              + d["extraKill"] * per_draw(extra, g), 2))
+            none.append(round(d["noKill"] * (per_draw(full, g) + per_draw(short, g)) / 2, 2))
+        out[b] = {"kill": kill, "noKill": none}
+    return {"draws": {"kill": d["kill"], "noKill": d["noKill"], "noKillRange": [min(rows[2:]), max(rows[2:])],
+                      "extraKill": d["extraKill"]},
+            "districts": out, "since": v132["since"]}
 
 
 def main(argv):
@@ -206,10 +236,7 @@ def main(argv):
     if problems:
         sys.exit("the tables disagree with hvmhfz_re:\n  " + "\n  ".join(problems))
 
-    sky = {}
-    for r in read_tsv(re_root / "data" / "tower_gem_payout.tsv"):
-        if r["main_table"] == "4005" and r["district"] not in sky:
-            sky[r["district"]] = [float(r["courage_after"]), float(r["glittering_after"]), float(r["divine_after"])]
+    sky = sky_gems(load(V132))
 
     order = [t["slug"] for t in index["types"]]
     out_weapons.sort(key=lambda w: (order.index(w["type"]), w["budget"] != 300, w["id"]))
@@ -227,8 +254,9 @@ def main(argv):
                   "qty, rank gate]. sharpView: the weapon panel shows a melee weapon's sharpness bar only up "
                   "to base + step x min(full, sharpStart + the Sharpness levels' gain) on the 0-400 scale and "
                   "covers the rest in black (mhfo-hd.dll 0x1098f740); sharpStart is the weapon record's byte "
-                  "+0x09. skyGems: Courage, Glittering and Divine Gems a tower clear pays on average "
-                  "per District (hvmhfz_re data/tower_gem_payout.tsv).",
+                  "+0x09. sky: Courage, Glittering and Divine Gems a tower clear pays on average "
+                  "per District with a Duremudira kill and without, since client patch v1.32 the only source of "
+                  "them (dev/weapon-progression-v132.json, from Erupe's tables and the patch's draws).",
         "source": {"patch": "v" + args.version, "zip": pathlib.Path(args.zip).name,
                    "mhfdatSha256": hashlib.sha256(dat).hexdigest(),
                    "tools": "hvmhfz_re %s tools/items/tower_upgrades.py" % re_head,
@@ -241,7 +269,7 @@ def main(argv):
         "sigils": {"affinity": TU.AFFINITY_SIGIL, "element": list(range(TU.ELEMENT_SIGIL, TU.ELEMENT_SIGIL + 5)),
                    "status": {status_names[k]: v for k, v in sorted(TU.STATUS_SIGIL.items())}},
         "gems": list(GEMS),
-        "skyGems": sky,
+        "sky": sky,
         "items": {str(i): names.get(i, "") for i in sorted(items)},
         "shops": {str(i): rows for i in sorted(items) if (rows := shop_rows(i, currencies))},
         "weapons": out_weapons,

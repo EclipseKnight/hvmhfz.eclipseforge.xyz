@@ -8,7 +8,9 @@ Reads the outputs of hvmhfz_re tools/monsters (part 100, docs/monsters-data.md s
     SRC/out/quest_rewards.json          the live quest files' reward groups and monsters
     SRC/out-drops/monster_drops.json    carves, tail carves, shiny drops, captures, breaks (and Zenith)
     SRC/out-attacks/monster_attacks.json  attack records (monsters 99 and up from mhfsdt; the older monsters' linked DLL rows, part 103)
-and item names from hvmhfz_re data/item_sources.tsv (part 99; data/item-ids.json fills the rest).
+and item names from hvmhfz_re data/item_sources.tsv (part 99; data/item-ids.json fills the rest). The quest rewards
+are the ones a client patch v1.32 player gets (dev/weapon-progression-v132.json, v132_rewards: the Raviente carve
+quests' every-clear stacks, no upgrade gems in the two Tower event quests).
 
 Writes, compact and only the fields the pages use:
     data/monsters/game/index.json       {id: [name, slug or null, has hitzones]} for the calculator and quest pages
@@ -276,6 +278,32 @@ def attacks_block(att):
     return [seen[k] for k in order]
 
 
+def v132_rewards(rewards, v132):
+    """The quest reward groups as Erupe serves them to a client patch v1.32 player (dev/weapon-progression-v132.json,
+    Erupe quest_weapon_progression.go): each carve quest stack is its own every-clear group (0x8000) paid once a
+    clear (one forced draw, chance 100), after the file's groups; the event quests lose their Courage / Glittering /
+    Divine Gem entries, whose chance goes to the group's heaviest entry left (the first on a tie)."""
+    gems = set(v132["gems"])
+    for qid, stacks in v132["carveRewards"].items():
+        q = rewards.get(qid)
+        if q is None:
+            continue
+        q["rewards"] = (q.get("rewards") or []) + [
+            {"group": 0x8000, "condition": "every clear", "entries": [{"item": item, "count": count, "chance": 100.0}]}
+            for item, count in stacks]
+    for qid in v132["gemlessQuests"]:
+        q = rewards.get(str(qid))
+        for g in (q or {}).get("rewards") or []:
+            gone = [e for e in g["entries"] if e.get("item") in gems]
+            if not gone:
+                continue
+            left = [e for e in g["entries"] if e.get("item") not in gems]
+            heavy = max(left, key=lambda e: e.get("chance") or 0)  # max keeps the first on a tie
+            heavy["chance"] = round((heavy.get("chance") or 0) + sum(e.get("chance") or 0 for e in gone), 4)
+            g["entries"] = left
+    return rewards
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="/root/work/monster-data")
@@ -286,6 +314,7 @@ def main():
     drops = json.loads((src / "out-drops" / "monster_drops.json").read_text())
     attacks = json.loads((src / "out-attacks" / "monster_attacks.json").read_text())["monsters"]
     rewards = json.loads((src / "out" / "quest_rewards.json").read_text())["quests"]
+    rewards = v132_rewards(rewards, json.loads((ROOT / "dev" / "weapon-progression-v132.json").read_text()))
     names = load_items(args.items)
 
     index = json.loads((ROOT / "data" / "monsters" / "index.json").read_text())

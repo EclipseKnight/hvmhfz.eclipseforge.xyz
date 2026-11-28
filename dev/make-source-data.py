@@ -24,6 +24,11 @@ Writes:
                               item that has only these, and counts them in data/items/index.json (the 5th field).
                               dev/make-item-data.py keeps these keys when it rewrites the item files.
 
+Client patch v1.32 (every player since 28 Nov 2026): apply_v132() first applies dev/weapon-progression-v132.json
+(dev/make-v132-data.py, from Erupe's weapon progression): the shop rows Erupe hides from v1.32 players are left out,
+the Road's tower material rows get their new prices, the Sky Corridor's tables 4005-4202 of Districts 1-4 are the
+ones Erupe serves, and the Raviente carve quests and the two Tower event quests reward what Erupe pays.
+
 Usage: python3 dev/make-source-data.py [--re /root/mhfz/hvmhfz_re/data/item_sources_detail.json]
 Check: python3 dev/check-sources.py (every source page and item link resolves; tests this script too).
 """
@@ -34,6 +39,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 RE_DETAIL = pathlib.Path("/root/mhfz/hvmhfz_re/data/item_sources_detail.json")
+V132 = ROOT / "dev" / "weapon-progression-v132.json"   # dev/make-v132-data.py (apply_v132)
 SOURCE_KEYS = ("where", "gather", "fish", "supply", "offered", "unlisted")
 
 GROUPS = [
@@ -120,6 +126,70 @@ def build(detail, names):
     return index, pages, per_item
 
 
+SKY_TABLES = {"4005": "main table 4005", "4006": "main table 4006", "4007": "extra table 4007",
+              "4202": "extra table 4202"}
+ORDINALS = {"1": "1st", "2": "2nd", "3": "3rd", "4": "4th"}
+
+
+def apply_v132(detail, v132):
+    """The detail as a client patch v1.32 player gets it (dev/weapon-progression-v132.json, from Erupe's weapon
+    progression; every player is on v1.32 since 28 Nov 2026): the shop rows Erupe hides are left out and the Road
+    rows it prices up get their new price (matched by shop, item and quantity, as Erupe matches the row id); the Sky
+    Corridor's server tables 4005, 4006, 4007 and 4202 of each District are the ones Erupe serves (the gift tables
+    6001+ stay as the detail has them); the Raviente carve quests that pay a stack on every clear reward those items,
+    and the event quests that lose the upgrade gems no longer reward them. Returns a new detail."""
+    detail = dict(detail, sources=dict(detail["sources"]), quests=dict(detail.get("quests", {})))
+    hidden = {(r["src"], r["item"], r["qty"]) for r in v132["shopHidden"]}
+    prices = {(r["src"], r["item"], r["qty"]): r["newPrice"] for r in v132["shopPrices"]}
+    districts = {"sky-treasure-" + b: b for b in v132["sky"]}
+    draws = v132["draws"]
+    rows = []
+    for r in detail["rows"]:
+        key = (r["src"], r["item"], r.get("qty", 1))
+        if key in hidden:
+            continue
+        if r["src"] in districts and r.get("when") in SKY_TABLES.values():
+            continue
+        if key in prices:
+            r = dict(r, price=prices[key])
+        rows.append(r)
+    for sid, b in districts.items():
+        if sid not in detail["sources"]:
+            detail["sources"][sid] = {"group": "sky", "cur": "", "name": "Sky Corridor treasure: %s District" % ORDINALS[b]}
+        detail["sources"][sid] = dict(
+            detail["sources"][sid],
+            about="Rolled at the end of a tower quest in this district; the chance is per draw. Since client patch "
+                  "v1.32 a clear draws about %d times from the main table with a Duremudira kill (%d-%d without, by "
+                  "the floor reached) and about %d times from table 4007 with a kill."
+                  % (round(draws["kill"]), round(min(draws["rows"][2:])), round(max(draws["rows"][2:])),
+                     round(draws["extraKill"])))
+        for t, label in SKY_TABLES.items():
+            table = v132["sky"][b].get(t) or []
+            total = sum(w for _i, _q, w in table)
+            for item, qty, weight in table:
+                rows.append({"chance": round(100.0 * weight / total, 2), "item": item, "qty": qty, "src": sid,
+                             "when": label})
+    detail["rows"] = sorted(rows, key=lambda r: (r["item"], r["src"], json.dumps(r, sort_keys=True)))
+    quests = detail["quests"]
+    listed = {q for v in quests.values() for q in v.get("reward") or []}
+    for q, stacks in v132["carveRewards"].items():
+        if int(q) not in listed:
+            continue  # no quest list offers it
+        for item in {i for i, _n in stacks}:
+            mine = dict(quests.get(str(item)) or {})
+            mine["reward"] = sorted(set(mine.get("reward") or []) | {int(q)})
+            quests[str(item)] = mine
+    gone = set(v132["gemlessQuests"])
+    for item in v132["gems"]:
+        mine = dict(quests.get(str(item)) or {})
+        if mine.get("reward"):
+            mine["reward"] = [q for q in mine["reward"] if q not in gone]
+            if not mine["reward"]:
+                del mine["reward"]
+            quests[str(item)] = mine
+    return detail
+
+
 def count_sources(d):
     """The index count of an item file: drop rows, quest needs, reward rows of quests players can start ("offered";
     rows of quests no list offers are left out), other sources and quest lists."""
@@ -179,7 +249,7 @@ def main(argv):
     src = RE_DETAIL
     if "--re" in argv:
         src = pathlib.Path(argv[argv.index("--re") + 1])
-    detail = json.loads(src.read_text(encoding="utf-8"))
+    detail = apply_v132(json.loads(src.read_text(encoding="utf-8")), json.loads(V132.read_text(encoding="utf-8")))
     items = json.loads((DATA / "items" / "index.json").read_text(encoding="utf-8"))["items"]
     names = {r[0]: r[1] for r in items}
     index, pages, per_item = build(detail, names)
