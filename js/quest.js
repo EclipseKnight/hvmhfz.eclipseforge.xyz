@@ -173,6 +173,8 @@
     }
     head.appendChild(sub);
     main.appendChild(head);
+    // our server's values first, where they differ from the original game (js/hv-values.js, data/hv/quests.json)
+    if (window.HvValues) main.appendChild(window.HvValues.mount("quest", quest.id));
     if (gate) main.appendChild(gate.panel);
 
     // A Speedrun Cup quest is only in the game's event list during a week it is the cup's quest: say whether

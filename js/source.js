@@ -76,6 +76,8 @@
     head.appendChild(el("p", "page-sub", (src.about ? src.about + " " : "") + num(n) + (n === 1 ? " item" : " items") +
       (src.cur ? ", prices in " + src.cur : "") + "."));
     view.appendChild(head);
+    // the rows that differ on our server, before the list (js/hv-values.js, data/hv/sources.json)
+    if (window.HvValues) view.appendChild(window.HvValues.mount("source", src.id));
 
     var cols = COLUMNS.filter(function (c) {
       return src.rows.some(function (r) {

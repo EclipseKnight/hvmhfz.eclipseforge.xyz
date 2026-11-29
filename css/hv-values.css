@@ -1,0 +1,44 @@
+/* The "Hunsterverse Z" section (js/hv-values.js): our server's value first, in a red outline, the original game's
+   value beside it (below it on a phone), muted and labelled. Its own parchment ground, so it reads the same on the
+   dark page and next to the parchment panels. */
+.hv-values{
+  --hv-red:#c8281e;
+  position:relative;color:var(--ink);margin:0 0 30px;padding:0 20px 18px;
+  background:linear-gradient(160deg,#fbf3df 0%,#f1e5c8 70%,#ead9b4 100%);
+  border:3px solid var(--hv-red);border-radius:6px;
+  box-shadow:0 0 0 1px #4a0d08,0 12px 28px rgba(0,0,0,.45);
+  --link:#7a4b12;--link-hover:var(--hv-red);--focus:var(--hv-red);
+}
+.hv-values-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;
+  margin:0 -20px 12px;padding:9px 20px;background:var(--hv-red);color:#fff}
+.hv-values-head h2{margin:0;font:700 1rem/1.3 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:#fff}
+.hv-values-tag{font:600 .72rem/1.3 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:#ffe3dc}
+.hv-values-lead{margin:0 0 12px;font-size:.95rem;color:var(--ink-soft)}
+.hv-values-filter{display:block;margin:0 0 12px;max-width:420px}
+.hv-values-filter input{width:100%}
+.hv-values-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.hv-values-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,1.3fr) minmax(0,1.3fr);gap:6px 16px;
+  align-items:start;padding:10px 0 0;border-top:1px solid rgba(125,93,51,.35)}
+.hv-values-row:first-child{border-top:0;padding-top:0}
+.hv-values-what{margin:0;font:700 .92rem/1.4 var(--font-ui);overflow-wrap:anywhere}
+.hv-values-hv,.hv-values-orig{display:flex;flex-direction:column;gap:2px;min-width:0;padding:6px 10px;border-radius:4px}
+.hv-values-hv{background:#fff7f4;border-left:4px solid var(--hv-red);font-weight:700}
+.hv-values-orig{background:rgba(125,93,51,.08);border-left:4px dashed #9a8a6d;color:var(--ink-soft)}
+.hv-values-label{font:700 .66rem/1.2 var(--font-ui);letter-spacing:.12em;text-transform:uppercase}
+.hv-values-hv .hv-values-label{color:var(--hv-red)}
+.hv-values-orig .hv-values-label{color:#6b5a40}
+.hv-values-val{overflow-wrap:anywhere;font-size:.95rem;line-height:1.45}
+.hv-values-note{grid-column:2 / -1;margin:0;font:.78rem/1.4 var(--font-ui);color:var(--ink-soft)}
+.hv-values-none{color:var(--ink-soft);font-style:italic}
+.hv-values-more{margin-top:14px}
+.hv-values-more[hidden]{display:none}
+@media (max-width:720px){
+  .hv-values{padding:0 12px 14px}
+  .hv-values-head{margin:0 -12px 10px;padding:8px 12px}
+  .hv-values-row{grid-template-columns:minmax(0,1fr)}
+  .hv-values-note{grid-column:auto}
+}
+@media (forced-colors:active){
+  .hv-values{border-color:CanvasText}
+  .hv-values-head{forced-color-adjust:none;background:Mark;color:MarkText}
+}

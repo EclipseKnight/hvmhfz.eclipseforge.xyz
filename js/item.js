@@ -742,6 +742,8 @@
     if (window.HvSkillLinks) info.appendChild(window.HvSkillLinks.item(id)); // "Skills: ..." (js/skill-links.js)
     head.appendChild(info);
     view.appendChild(head);
+    // our server's values first, where they differ from the original game (js/hv-values.js, data/hv/)
+    if (window.HvValues) view.appendChild(window.HvValues.mount("item", id));
 
     var drops = (detail && detail.drops) || [];
     var quests = (detail && detail.quests) || [];

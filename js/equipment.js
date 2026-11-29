@@ -63,6 +63,8 @@
     if (window.HvSkillLinks) info.appendChild(window.HvSkillLinks.piece(slot, id)); // "Skills: ..." (js/skill-links.js)
     head.appendChild(info);
     view.appendChild(head);
+    // what making it costs on our server, where it differs from the original game (js/hv-values.js, data/hv/equipment/)
+    if (window.HvValues) view.appendChild(window.HvValues.mount("equipment", id, slot));
 
     // the line: parents up to the first made piece (names.json keeps the first parent of each)
     var path = [], seen = {}, cur = e[2];
