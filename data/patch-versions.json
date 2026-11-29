@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.36",
+      "published": "2026-11-29T19:09Z",
+      "sha256": "2c2d40f1fb872974b417f3f3fc84af43138799da3388f3c22403f7a2a51e467c",
+      "size": 73808675,
+      "files": 111,
+      "changes": "Bow and Bowgun aim with mouse look and Bowgun Camera Type 5 no longer jitters (the mouse now moves the aim camera); item search buttons renamed Reset Search and Done (Keep Search); problem reports name each controller (Steam Deck Gaming Mode).",
+      "changelog": "/changelog.html#d-2026-11-29-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.36/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.35",
       "published": "2026-11-29T05:21Z",
       "sha256": "6b582c721710f401858f57cf4069bbbe81926a4d1b522d5669de411bd9eded4a",
@@ -11,7 +22,7 @@
       "changes": "Controller triggers work on pads the game does not know (Xbox One/Series on Windows, every pad on Linux and Steam Deck): LT and RT become buttons to bind in Key Config, and the right stick is read from the right axes.",
       "changelog": "/changelog.html#d-2026-11-29-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.35/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.34",
