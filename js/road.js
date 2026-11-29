@@ -1,7 +1,7 @@
 /* Hunting Road builder: edit which monsters each floor can pick, check the rules live (js/road-rules.js),
    and submit the Road for the vote. Everything about the Road itself (the base, the tables, the policy)
    comes from GET /api/road/pool at run time; nothing about it is stored in this site. The monster lists
-   offer all 176 known monsters, with Erupe's names from js/road-rules.js.
+   offer the 176 known monsters but Duremudira (Rules.ARENA_ONLY_MONSTERS), with Erupe's names from js/road-rules.js.
 
    The page keeps one object, `edits`: only what differs from the base, in the format the API stores
    (see js/road-rules.js). The Road shown is the base with those edits applied.
@@ -433,14 +433,17 @@
 
   /* ---------- tables ---------- */
 
-  // Any of the 176 known monsters may go on the Road (owner, 2026-10-28). The ones the live Road uses come
+  // Any of the 176 known monsters may go on the Road (owner, 2026-10-28) but Duremudira. The ones the live Road uses come
   // first, then the Zenith forms (first monster only: "Zenith <name>", value -id, for the monsters the base
   // Road gives one), then those new to the Road. Each option shows the monster's icon.
   function buildMonsterOptions() {
     var onRoad = {};
     Rules.monsters(pool.base).forEach(function (id) { onRoad[id] = true; });
     var ids = [];
-    for (var id = 1; id <= Rules.KNOWN_MONSTERS; id++) ids.push(id);
+    // Not Duremudira: it works in its own arena only (Rules.ARENA_ONLY_MONSTERS; the API refuses it).
+    for (var id = 1; id <= Rules.KNOWN_MONSTERS; id++) {
+      if (Rules.ARENA_ONLY_MONSTERS.indexOf(id) < 0) ids.push(id);
+    }
     ids.sort(function (a, b) {
       return (onRoad[a] ? 0 : 1) - (onRoad[b] ? 0 : 1) || monsterName(a).localeCompare(monsterName(b)) || a - b;
     });

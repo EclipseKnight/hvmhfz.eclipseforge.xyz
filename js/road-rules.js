@@ -11,7 +11,8 @@
 
    Monsters: any of the 176 the game knows (ids 1 to 176) may go on the Road; the owner chose all 176 on
    2026-10-28. "extra" below is the set of ids allowed besides the base's ({id: true}); checkEdits uses
-   all 176 unless told otherwise, as rengoku-build does without -allow-monsters.
+   all 176 unless told otherwise, as rengoku-build does without -allow-monsters. Duremudira (132, 145, 167) is
+   refused by the policy check instead (ARENA_ONLY_MONSTERS, rule "not-allowed"), like the API.
 
    "edits" are a player's Road: only the fields that differ from the base (see edits.go). "base" and
    "road" are whole Roads as `rengoku-build decode` prints them: {modes: [{floors: [...], tables: [[...]]}]}.
@@ -40,6 +41,10 @@
   var VARIANT_ZENITH = 16;
   var MIN_MONSTERS = 3;
   var MAX_POINTS = 100;
+  // Duremudira (1st 132, 2nd 145, Musou 167) works in its own arena only: on a Road floor Musou Duremudira
+  // spawned outside the arena, gave 0 points and the game crashed (bug report 13). Refused as a product rule
+  // (policyProblems, as the API's PolicyRules), not a crash rule, so the Go golden outputs stay as they are.
+  var ARENA_ONLY_MONSTERS = [132, 145, 167];
 
   // Erupe common/mhfmon Monsters at 05fb945, index = monster id (0 is no monster). Keep the names the
   // same as there: the API and the game server tool use that table.
@@ -612,6 +617,12 @@
         if (ee.weight !== undefined && ee.weight > maxWeight) {
           problems.push(notAllowed(mn, -1, tn, en, "the weight to more than " + maxWeight));
         }
+        ["monster", "monster2"].forEach(function (field) {
+          if (ee[field] !== undefined && ARENA_ONLY_MONSTERS.indexOf(ee[field]) >= 0) {
+            problems.push(problem(RULES.notAllowed, mn, -1, tn, en, "Putting Duremudira (monster " + ee[field]
+              + ") on the Road is not allowed: it only works in its own arena."));
+          }
+        });
       });
     });
     if (edits.modeCount !== undefined && !policyValue(policy, "modeCount")) {
@@ -658,6 +669,7 @@
     MIN_MONSTERS: MIN_MONSTERS,
     MAX_LEVEL: MAX_LEVEL,
     MAX_POINTS: MAX_POINTS,
+    ARENA_ONLY_MONSTERS: ARENA_ONLY_MONSTERS,
     MONSTER_NAMES: MONSTER_NAMES,
     KNOWN_MONSTERS: KNOWN_MONSTERS,
     GUIDE_NAMES: GUIDE_NAMES,

@@ -9,6 +9,11 @@
    - with a Zenith monster the quest gets body.variantFlags3 bit 4 and monster level 64 (Zenith rank 1), and a
      "Zenith rank" picker sets 64 to 67; after the last Zenith monster both go back (level 7, bit 4 off);
    - the review names "Zenith Rathalos"; a model without monsterVariants (an older API) offers no Zenith form;
+   - G forms (bug report 6): in a G rank quest (class 7) the Form column offers Gore Magala "Normal" and "G form"
+     (a monster with no other form shows "Normal" as text); G form saves 10 in the monster's slot, follows the
+     monster when a row above is removed, "Normal" puts 0 back, and the review says "Gore Magala (G form)";
+     Rathalos offers Normal, G form and Zenith; a Zenith monster drops the G forms and greys the option out, as
+     does a quest outside class 7 ("G rank quests only");
    - no page errors.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-quest-zenith.js
@@ -47,6 +52,19 @@ function model(variants, large) {
     texts: [192, 320, 320, 160, 160, 768, 96, 96].map((c, i) => ({ index: i, text: "", capacity: c })),
     rewardGroups: [], smallSpawnGroups: [{ groupOffset: 0, areas: [area([spawn(3, 224)])] }],
     largeSpawnAreas: large };
+}
+
+/** A model for the G form cases: class 7 (G rank, level 53, 3 faints) when gRank, else class 1 (level 12). */
+function gModel(gRank, large) {
+  const m = model([0, 0, 0, 0, 0], large);
+  const cls = gRank ? 7 : 1;
+  m.body.questClass = cls;
+  m.header.questClass = cls;
+  m.header.monsterLevel = gRank ? 53 : 12;
+  m.body.objective0 = { type: 1, target: large[0].spawns[0].monsterId, count: 1 };
+  m.body.iconMonsters = [large[0].spawns[0].monsterId, 0, 0, 0, 0];
+  if (gRank) m.body.faintPenalty = 3;
+  return m;
 }
 
 const problems = [];
@@ -105,6 +123,34 @@ async function choose(page, name) {
     const row = [...document.querySelectorAll(".bui-pop:not([hidden]) .bui-option")]
       .find((r) => r.querySelector(".bui-name").textContent === wanted);
     if (!row) throw new Error("no option " + wanted);
+    row.click();
+  }, name);
+  await page.waitForTimeout(250);
+}
+
+/** The Form cell (second column) of a row of the first large-monster list. */
+const formCell = (page, row) => page.locator("[data-where='largeSpawnAreas[0]'] tbody tr").nth(row).locator("td").nth(1);
+const formCellText = (page, row) => formCell(page, row).evaluate((td) => td.textContent.trim());
+
+/** The Form picker's options of a row: name, disabled, hint (the pop stays open). */
+async function formOptions(page, row) {
+  const button = formCell(page, row).locator("button.bui-picker-btn");
+  await button.scrollIntoViewIfNeeded();
+  await button.click();
+  await page.waitForSelector(".bui-pop:not([hidden]) .bui-option");
+  return page.evaluate(() => [...document.querySelectorAll(".bui-pop:not([hidden]) .bui-option")].map((r) => ({
+    name: r.querySelector(".bui-name").textContent,
+    disabled: r.classList.contains("is-disabled"),
+    hint: r.textContent
+  })));
+}
+
+async function chooseForm(page, row, name) {
+  await formOptions(page, row);
+  await page.evaluate((wanted) => {
+    const row = [...document.querySelectorAll(".bui-pop:not([hidden]) .bui-option")]
+      .find((r) => r.querySelector(".bui-name").textContent === wanted);
+    if (!row) throw new Error("no form " + wanted);
     row.click();
   }, name);
   await page.waitForTimeout(250);
@@ -185,6 +231,53 @@ async function main() {
     const old = await optionsOf(page, "largeSpawnAreas[0]", 0);
     check(!old.some((o) => /^Zenith /.test(o.name)), "no Zenith form without monsterVariants");
     await context.close();
+
+    // G forms (bug report 6): a G rank quest with Gore Magala, Shagaru Magala and monster 3 (no G form).
+    const gSaved = [];
+    ({ context, page } = await open(browser, gModel(1, [area([spawn(162, 224), spawn(164, 224), spawn(3, 224)])]), gSaved));
+    let forms = await formOptions(page, 0);
+    check(JSON.stringify(forms.map((o) => o.name)) === '["Normal","G form"]', "Gore's forms: " + JSON.stringify(forms));
+    check(forms[1] && !forms[1].disabled, "G form can be chosen in a G rank quest");
+    await page.keyboard.press("Escape");
+    check(await formCellText(page, 2) === "Normal", "monster 3 has no form to choose: " + await formCellText(page, 2));
+    await chooseForm(page, 0, "G form");
+    await chooseForm(page, 1, "G form");
+    m = await save(page, gSaved);
+    check(m && JSON.stringify(m.body.monsterVariants) === "[10,10,0,0,0]", "G forms saved: " + JSON.stringify(m && m.body.monsterVariants));
+    check(m && m.header.monsterLevel === 53 && m.body.variantFlags3 === 1, "G form leaves level and flags: " + (m && [m.header.monsterLevel, m.body.variantFlags3]));
+    const gReview = await page.evaluate(() => (document.querySelector(".bui-review") || {}).textContent || "");
+    check(/Gore Magala \(G form\)/.test(gReview), "review names Gore Magala (G form): " + gReview);
+    // Remove Gore (row 0): Shagaru's 10 moves to slot 0.
+    await page.locator("[data-where='largeSpawnAreas[0]'] tbody tr").first().locator("button", { hasText: "Remove" }).click();
+    await page.waitForTimeout(250);
+    m = await save(page, gSaved);
+    check(m && JSON.stringify(m.body.monsterVariants) === "[10,0,0,0,0]", "after removing Gore: " + JSON.stringify(m && m.body.monsterVariants));
+    await chooseForm(page, 0, "Normal");
+    m = await save(page, gSaved);
+    check(m && JSON.stringify(m.body.monsterVariants) === "[0,0,0,0,0]", "Normal again: " + JSON.stringify(m && m.body.monsterVariants));
+    await context.close();
+
+    // Rathalos (G form and Zenith) with Gore: making Rathalos Zenith drops Gore's G form and greys it out.
+    const zSaved = [];
+    ({ context, page } = await open(browser, gModel(1, [area([spawn(162, 224), spawn(11, 224)])]), zSaved));
+    forms = await formOptions(page, 1);
+    check(JSON.stringify(forms.map((o) => o.name)) === '["Normal","G form","Zenith"]', "Rathalos's forms: " + JSON.stringify(forms));
+    await page.keyboard.press("Escape");
+    await chooseForm(page, 0, "G form");
+    await chooseForm(page, 1, "Zenith");
+    m = await save(page, zSaved);
+    check(m && JSON.stringify(m.body.monsterVariants) === "[0,16,0,0,0]", "Zenith drops the G form: " + JSON.stringify(m && m.body.monsterVariants));
+    forms = await formOptions(page, 0);
+    check(forms[1] && forms[1].disabled && /Zenith/.test(forms[1].hint), "G form greyed with a Zenith monster: " + JSON.stringify(forms));
+    await page.keyboard.press("Escape");
+    await context.close();
+
+    // Not a G rank quest (class 1): G form listed but greyed, "G rank quests only".
+    ({ context, page } = await open(browser, gModel(0, [area([spawn(162, 224)])]), []));
+    forms = await formOptions(page, 0);
+    check(forms[1] && forms[1].disabled && /G rank quests only/.test(forms[1].hint), "G form greyed outside G rank: " + JSON.stringify(forms));
+    await page.keyboard.press("Escape");
+    await context.close();
   } catch (error) {
     problems.push("run: " + (error && error.stack || error));
   } finally {
@@ -195,7 +288,7 @@ async function main() {
     problems.forEach((p) => console.log("FAIL " + p));
     process.exit(1);
   }
-  console.log("quest builder Zenith forms OK");
+  console.log("quest builder Zenith and G forms OK");
 }
 
 main();

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Checks the policy rules of js/road-rules.js that the Go golden outputs do not cover (they run with no
    policy): the cap on the points multipliers (policy maxPoints, default 4) and editing the solo Road
-   (mode 1), and the entry level: allowed by default, any level 0 to 83 (copied-fields refuses only one past
+   (mode 1), Duremudira (refused: it works in its own arena only), weight 0 on a base entry, and the entry level: allowed by default, any level 0 to 83 (copied-fields refuses only one past
    the game's stat table), and the choices the builder offers (levelChoices). Uses a small made-up Road,
    so it needs no game data:
 
@@ -130,6 +130,25 @@ const CASES = [
     policy: { entryFields: ["monster", "monster2", "weight", "forced"] },
     edits: { modes: [{ mode: 0, entries: [{ table: 0, entry: 1, level: 2 }] }] },
     expected: ["not-allowed 0/-1 Changing the level of an entry is not allowed in this rotation."]
+  },
+  {
+    name: "Duremudira is refused whatever the policy allows (it works in its own arena only)",
+    policy: {},
+    edits: { modes: [{ mode: 0, entries: [{ table: 1, entry: 2, monster: 167 }, { table: 1, entry: 1, monster: 145 }] }] },
+    expected: ["not-allowed 0/-1 Putting Duremudira (monster 167) on the Road is not allowed: it only works in its own arena.",
+      "not-allowed 0/-1 Putting Duremudira (monster 145) on the Road is not allowed: it only works in its own arena."]
+  },
+  {
+    name: "a base entry switched off with weight 0 passes while its table keeps 3 monsters",
+    policy: {},
+    edits: { modes: [{ mode: 0, entries: [{ table: 1, entry: 0, weight: 0 }] }] },
+    expected: []
+  },
+  {
+    name: "weight 0 that leaves a table 2 monsters is refused by few-monsters",
+    policy: {},
+    edits: { modes: [{ mode: 0, entries: [{ table: 0, entry: 0, weight: 0 }] }] },
+    expected: ["few-monsters 0/-1 Mode 0 table 0 offers 2 different monsters with weight above 0 (not locked); it needs at least 3."]
   }
 ];
 

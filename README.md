@@ -212,7 +212,7 @@ dev/check-admin-content.js checks the admin Content tab (lists, add with the ite
 dev/check-activity.js checks js/activity.js on the made-up boards in dev/activity-fixtures.json
 dev/check-road-rules.js  checks js/road-rules.js against the Go golden outputs (needs the base Road as JSON, see the file)
 dev/check-road-monsters.js checks the any-of-176 monsters rule and where a new monster's fields come from, on a made-up Road
-dev/check-road-policy.js checks the policy rules the Go outputs don't cover (points cap, solo Road, the entry level and the levels offered) on a made-up Road
+dev/check-road-policy.js checks the policy rules the Go outputs don't cover (points cap, solo Road, Duremudira refused, weight 0 on a base entry, the entry level and the levels offered) on a made-up Road
 dev/check-road-help.js checks the Road builder in headless Chromium on a fake API: a "?" circle with its text on every field and column (hover, tap, Escape, on screen at 1280 and 375 px) and the Level picker (NODE_PATH=/root/work/pw-tools/node_modules node dev/check-road-help.js)
 dev/check-road-test.js checks the Road builder's "Test in game" panel (js/road-test.js) in headless Chromium on a fake API: hidden while the live setting road_test is off; start (PUT /api/account/road-test with the name and edits), a refused Road with its problem, stop (DELETE) (NODE_PATH=/root/work/pw-tools/node_modules node dev/check-road-test.js)
 dev/check-road-summary.js  checks js/road-summary.js on a small made-up Road (node dev/check-road-summary.js)
@@ -296,7 +296,8 @@ dev/check-tower.js   checks the tower rank and points displays in headless Chrom
 dev/check-tower-weapons.js  checks the Tower weapons page: the data (63 weapons, budgets, cost rows, recipes, shop rows as data/items, every line against hvmhfz_re data/tower_upgrades.tsv), the calculation against the original simulator's and docs/tower-upgrades.md's figures, nav, pages.json, sitemap and the Sky Corridor link, the sharpness shown per Sharpness level, and in headless Chromium at 1280 and 390 px the planner, address, budget, status switch, list, sharpness bars, the Sharpness bar control (a step clicked, dragged or tapped, the keys, the budget refusing a step, a Zenith weapon's two steps) and that no slider moves (mouse drag, typed levels, extremes, sigils, a weapon of the same type) (NODE_PATH=/root/work/pw-tools/node_modules node dev/check-tower-weapons.js; SHOTS=folder saves screenshots)
 dev/make-tower-weapons.py  writes data/tower-weapons.json from the client patch's Tower tables (hvmhfz_re tools/items/tower_upgrades.py; each weapon's sharpness start level, record byte +0x09), the gems a Sky Corridor clear pays per District (dev/weapon-progression-v132.json) and the site's weapon, equipment, item and source data (python3 dev/make-tower-weapons.py [--zip --version --re])
 dev/check-quest-maps.js checks the quest builder in headless Chromium against a fake API: only the server's maps can be chosen, a 400 shows next to its field, no unnamed areas (NODE_PATH=/root/work/pw-tools/node_modules node dev/check-quest-maps.js)
-dev/check-quest-zenith.js checks the quest builder's Zenith forms (slot bytes, Zenith flag and rank) in headless Chromium against a fake API (NODE_PATH as above)
+dev/check-quest-zenith.js checks the quest builder's Zenith and G forms (slot bytes, Zenith flag and rank, the Form column) in headless Chromium against a fake API (NODE_PATH as above)
+dev/make-quest-forms.py writes data/quest-forms.json, the monsters Capcom's G rank quest files give the G form (variant 10) and the Musou form (11), from the live quest files (extract on the server, read only; build here); `check` keeps js/quest-editor.js G_FORM_MONSTERS and the API's QuestCodec.G_FORM_MONSTERS equal to it (python3 dev/make-quest-forms.py check [QuestCodec.java])
 dev/check-quest-listing.js checks the quest builder's listing options (counter, mark, players, stars, time of day, season, targets required, the "?" buttons) and the admin's counter and mark change at publishing in headless Chromium against a fake API (NODE_PATH as above)
 dev/check-quest-versions.js checks custom quest versions and Delete in headless Chromium against a fake API: "v2" beside each submission and draft, Delete (confirm first, DELETE for that id, the draft kept) on testing and pending quests only, none with an API without versions, the builder's "Updated to v3" and "Submitted as v1", the admin Deleted filter (NODE_PATH as above)
 dev/check-quest-rules.js checks the quest builder's rules and restrictions (Hardcore and its class rule, the restriction list, death count across the G rank line, rank limits and their order, the flag checkboxes, a server refusal, an older draft, 375 px) in headless Chromium against a fake API (NODE_PATH as above)
@@ -605,7 +606,10 @@ node dev/check-road-rules.js /path/outside/repo/base.json <Erupe>/cmd/rengoku-bu
 ```
 
 The policy rules the Go fixtures don't cover (the points cap `maxPoints`, the solo Road, the entry level) are
-checked on a made-up Road, no game data needed: `node dev/check-road-policy.js`.
+checked on a made-up Road, no game data needed: `node dev/check-road-policy.js`. Duremudira (132, 145, 167) is
+refused there too (`ARENA_ONLY_MONSTERS`, rule `not-allowed`: it works in its own arena only; bug report 13) and
+the builder doesn't list it; the crash rules still take all 176, as the Go tool does. Weight 0 switches a base
+entry off (both the page and the API take it; the table still needs 3 monsters with weight above 0).
 
 The entry level (+0x10) is the monster's strength level: the client uses it as the row of the monster's stat
 table in its `mhfemd.bin` (health, attack and toughness multipliers; 84 rows per monster). Players may pick any

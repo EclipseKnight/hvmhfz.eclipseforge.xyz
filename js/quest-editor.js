@@ -360,6 +360,17 @@
   var ZENITH_LEVELS = [64, 65, 66, 67];
   var levelBeforeZenith = null; // header.monsterLevel before the first Zenith monster, put back after the last
   var ZENITH_MONSTERS = [11, 15, 17, 21, 48, 51, 74, 76, 80, 83, 95, 99, 103, 109, 110, 111, 112, 121, 129, 140, 141, 142, 170];
+  /* G forms (bug report 6): Capcom's G rank quests (class 7) give their monsters variant 10, the G form; without
+     it Gore and Shagaru Magala never change form. Offered as the row's "Form" for these monsters in a G rank quest
+     with no Zenith monster (no Capcom quest mixes the two). The list is data/quest-forms.json's gForm, written by
+     dev/make-quest-forms.py from the live quest files; `make-quest-forms.py check` keeps it and the API's
+     QuestCodec.G_FORM_MONSTERS in step. Musou (11) is not offered: it comes with Musou monster levels only. */
+  var VARIANT_G = 10;
+  var G_FORM_MONSTERS = [1, 2, 6, 8, 11, 14, 15, 17, 20, 21, 22, 26, 27, 28, 31, 33, 36, 37, 38, 39, 40, 41, 42, 43, 44,
+    45, 46, 47, 48, 49, 51, 52, 53, 54, 59, 64, 65, 67, 68, 71, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 89, 90,
+    91, 92, 94, 95, 96, 99, 101, 102, 104, 105, 106, 111, 112, 121, 122, 125, 126, 127, 128, 129, 131, 139, 140, 141,
+    142, 144, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 158, 159, 160, 161, 162, 163, 164, 165, 166, 169, 172,
+    174];
 
   function canZenith(model) {
     var v = model && model.body && model.body.monsterVariants;
@@ -386,20 +397,43 @@
     return set;
   }
 
-  /** Runs fn(set), which changes the first list and the Zenith set, then puts each Zenith monster's 16 in its new
-      slot. A slot that is no longer Zenith goes back to 0; other values the file had stay where they are. */
+  /** {id: true} for the monsters the quest gives the G form now. */
+  function gFormSet(model) {
+    var set = {};
+    if (!canZenith(model)) return set;
+    slotMonsters(model).forEach(function (id, i) {
+      if (i < 5 && model.body.monsterVariants[i] === VARIANT_G) set[id] = true;
+    });
+    return set;
+  }
+
+  /** Whether the monster may take the G form: one of G_FORM_MONSTERS, in a G rank quest (class 7). */
+  function canGForm(model, id) {
+    return model.body.questClass === G_RANK_CLASS && G_FORM_MONSTERS.indexOf(id) >= 0;
+  }
+
+  /** Runs fn(set, gSet), which changes the first list, the Zenith set and the G form set, then puts each Zenith
+      monster's 16 and each G form monster's 10 in its new slot. A slot that is neither any more goes back to 0;
+      other values the file had stay where they are. A G form goes when the monster or the class cannot have it,
+      and while the quest has a Zenith monster. */
   function keepForms(model, fn) {
     var set = zenithSet(model);
-    fn(set);
+    var gSet = gFormSet(model);
+    fn(set, gSet);
     if (!canZenith(model)) return;
     var ids = slotMonsters(model);
     var variants = model.body.monsterVariants;
     var any = false;
+    var zenithOf = [];
     for (var i = 0; i < 5; i++) {
-      var zenith = i < ids.length && !!set[ids[i]] && ZENITH_MONSTERS.indexOf(ids[i]) >= 0;
-      if (zenith) variants[i] = VARIANT_ZENITH;
-      else if (variants[i] === VARIANT_ZENITH) variants[i] = 0;
-      any = any || zenith;
+      zenithOf[i] = i < ids.length && !!set[ids[i]] && ZENITH_MONSTERS.indexOf(ids[i]) >= 0;
+      any = any || zenithOf[i];
+    }
+    for (i = 0; i < 5; i++) {
+      var g = !any && i < ids.length && !!gSet[ids[i]] && canGForm(model, ids[i]);
+      if (zenithOf[i]) variants[i] = VARIANT_ZENITH;
+      else if (g) variants[i] = VARIANT_G;
+      else if (variants[i] === VARIANT_ZENITH || variants[i] === VARIANT_G) variants[i] = 0;
     }
     var flags = model.body.variantFlags3 || 0;
     model.body.variantFlags3 = any ? (flags | FLAGS3_ZENITH) : (flags & ~FLAGS3_ZENITH);
@@ -426,9 +460,10 @@
     }), "The level of every large monster in the quest, as Capcom's 1\u2605 to 4\u2605 Zenith quests have it.");
   }
 
-  /** A monster as the quest has it: "Zenith Rathalos" when the quest makes it Zenith. */
+  /** A monster as the quest has it: "Zenith Rathalos" when the quest makes it Zenith, "Gore Magala (G form)". */
   function formName(model, id) {
-    return (zenithSet(model)[id] ? "Zenith " : "") + monsterName(id);
+    if (zenithSet(model)[id]) return "Zenith " + monsterName(id);
+    return monsterName(id) + (gFormSet(model)[id] ? " (G form)" : "");
   }
 
   // ---- monster strength, size and position (task 2) ---------------------------------------------
@@ -1036,6 +1071,7 @@
     if ((G_CLASSES.indexOf(before) >= 0) !== isG(b) && typeof b.faintPenalty === "number") {
       b.faintPenalty = isG(b) ? G_FAINTS.usual : Math.ceil((b.rewardMoney || 0) / 3);
     }
+    keepForms(model, function () {}); // a G form needs class 7
   }
 
   /** A checkbox with its text; opts: label, checked, onChange(on), disabled, id, hint (shown small after the text). */
@@ -1836,11 +1872,12 @@
             redraw("monsters");
           })
         }) },
+        forms ? formCell(model, spawn.monsterId, zenith) : null,
         { label: "How many", ref: F("largeSpawnAreas[].spawns[].count"), node: UI.numberInput(ranged(F("largeSpawnAreas[].spawns[].count"), {
           value: spawn.count, min: 0, max: 99, label: "How many", onChange: writes(function (v) { spawn.count = v; })
         })) },
         { label: "Area", ref: areaRef, node: area }
-      ];
+      ].filter(Boolean);
       if (large) cells.push(positionCell(model, spawn));
       cells.push({ cls: "bui-row-end", node: UI.button("Remove", function () {
         keepForms(model, function () { spawns.splice(index, 1); });
@@ -1850,10 +1887,40 @@
       }, "remove", "Remove " + monsterName(spawn.monsterId)) });
       return cells;
     });
-    var headers = ["Monster", "How many", "Area"].concat(large ? ["Position"] : []);
+    var headers = ["Monster"].concat(forms ? ["Form"] : [], ["How many", "Area"], large ? ["Position"] : []);
     var t = UI.table(headers.concat([{ label: "", cls: "bui-row-end" }]), rows, "No monsters here yet.");
     t.setAttribute("data-where", where);
     return t;
+  }
+
+  /** The Form of a monster of the first large-monster list: Normal, G form (variant 10, G_FORM_MONSTERS in a G rank
+      quest without a Zenith monster) or Zenith (16, ZENITH_MONSTERS). Like Zenith, a form holds for the monster in
+      the whole quest. "Normal" as text for a monster with no other form. */
+  function formCell(model, id, zenith) {
+    // No bytes label: keepForms writes body.monsterVariants by slot, as for the Zenith picks.
+    var ref = null;
+    var options = [{ value: 0, label: "Normal" }];
+    if (G_FORM_MONSTERS.indexOf(id) >= 0) {
+      var anyZenith = Object.keys(zenith).length > 0;
+      var why = model.body.questClass !== G_RANK_CLASS ? "G rank quests only"
+        : (anyZenith ? "not with a Zenith monster" : "");
+      options.push({ value: VARIANT_G, label: "G form", disabled: !!why, hint: why || "as in Capcom's G rank quests" });
+    }
+    if (ZENITH_MONSTERS.indexOf(id) >= 0) options.push({ value: VARIANT_ZENITH, label: "Zenith" });
+    if (options.length === 1) return { label: "Form", ref: ref, node: el("span", null, "Normal") };
+    var value = zenith[id] ? VARIANT_ZENITH : (gFormSet(model)[id] ? VARIANT_G : 0);
+    return { label: "Form", ref: ref, node: UI.picker({
+      options: options, value: value, compact: true, label: "Form of " + monsterName(id),
+      onChange: writes(function (v) {
+        keepForms(model, function (set, gSet) {
+          delete set[id];
+          delete gSet[id];
+          if (v === VARIANT_ZENITH) set[id] = true;
+          if (v === VARIANT_G) gSet[id] = true;
+        });
+        redraw("monsters");
+      })
+    }) };
   }
 
   /** Adds a monster to the first large spawn area, creating that area when the quest has none. */
@@ -1888,6 +1955,9 @@
     if (canZenith(model)) {
       p.appendChild(note("\u201cZenith <name>\u201d is the monster's Zenith form, for the monsters that have one. Pick it in the"
         + " first list of large monsters: a monster is Zenith everywhere in the quest, so its other rows change with it."));
+      p.appendChild(note("Form: “G form” is the form Capcom's G rank quests give a monster (Gore and Shagaru"
+        + " Magala need it to change form in the fight). It is offered in a G rank quest (class 7) without a Zenith"
+        + " monster, for the monsters those quests use it on, and also holds for the monster in the whole quest."));
     }
     var large = model.largeSpawnAreas || [];
     p.appendChild(UI.subhead("Strength and size"));

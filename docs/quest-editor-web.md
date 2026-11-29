@@ -170,8 +170,19 @@ bounds. "Use the usual spot", a new area or a new map send an empty position, wh
 spot; any other position is kept. Both come from `GET /api/account/quests/maps` (`spots`, `bounds`; API README
 "Monster tuning"); with an older API the inputs take -50,000..50,000. The builder has no map pictures, so the usual
 spot and the allowed range are the coordinate help. Pax has no facing angle, and neither do we. Monster forms
-other than Zenith stay out (an unknown form may load a model file that does not exist). The review shows strength,
-size and how many monsters stand at an exact spot. Check: `dev/check-quest-monsters.js`.
+other than Zenith and the G form stay out (an unknown form may load a model file that does not exist). The review
+shows strength, size and how many monsters stand at an exact spot. Check: `dev/check-quest-monsters.js`.
+
+**G form (bug report 6, 29 Nov 2026).** The first large-monster list has a Form column: Normal, G form (variant
+10 in the monster's slot, `body.monsterVariants`) and Zenith (16, the same as picking "Zenith <name>"); a monster
+with no other form shows "Normal". G form is what Capcom's G rank quests give their monsters; without it Gore and
+Shagaru Magala never change form. It is offered for the 102 monsters of `G_FORM_MONSTERS` (= `data/quest-forms.json`
+gForm, written by `dev/make-quest-forms.py` from the live quest files: a monster is in it when a class 7 quest
+file below id 65000 gives it 10), in a G rank quest (class 7) with no Zenith monster: no Capcom quest mixes the
+two, so a Zenith pick drops the G forms and a class change away from 7 too. The API refuses the same
+(`QuestCodec.G_FORM_MONSTERS`; API README "G form"). Musou (11) is not offered: every Capcom use goes with a Musou
+monster level (54/55, 61/62). Existing drafts are untouched (none holds 10 or 11, live database 29 Nov). Checks:
+`dev/check-quest-zenith.js`, `python3 dev/make-quest-forms.py check`.
 
 **Rules and restrictions (gap plan task 3, 9 Nov 2026).** A section after the listing:
 - **Hardcore**, a switch (with a quiet "?"): it writes restriction 109 (`body.conditionNote`) and is offered in an

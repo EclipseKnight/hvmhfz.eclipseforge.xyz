@@ -4,7 +4,8 @@
    as the live file keeps them.
 
    - the first monster's picker lists "Zenith Rathalos" (with Rathalos's icon and #11) for the monsters the base
-     gives a Zenith form, and no Zenith form of the others; the second monster's picker lists none;
+     gives a Zenith form, and no Zenith form of the others; the second monster's picker lists none; neither
+     lists Duremudira (132, 145, 167: it works in its own arena only), so the first lists 173 + 3 Zenith;
    - choosing "Zenith Rathalos" on a normal table sends {"monster": 11, "zenith": true} and the entry shows level
      64; choosing plain "Rathalos" on the Zenith table sends {"zenith": false}; choosing a monster that comes out
      in the form asked for anyway sends no "zenith" key;
@@ -146,9 +147,12 @@ async function sentEdits(page, sent) {
     const z = zenith.find((o) => o.text.indexOf("Zenith Rathalos") === 0);
     check("Zenith Rathalos has Rathalos's icon", !!plain && !!z && z.icon === plain.icon && !!z.icon, (z || {}).icon);
     check("no Zenith Rajang", !names.some((n) => /^Zenith Rajang/.test(n)));
+    check("173 monsters and the Zenith forms, no Duremudira", first.length === 173 + 3 && !names.some((n) => /Duremudira/.test(n)),
+      first.length + ": " + names.filter((n) => /Duremudira/.test(n)).join(" | "));
     await page.keyboard.press("Escape");
     const second = await optionsOf(page, 0, 0, "Second monster of entry ");
     check("second monster lists no Zenith form", !second.some((o) => /^Zenith /.test(o.text)));
+    check("second monster lists no Duremudira", !second.some((o) => /Duremudira/.test(o.text)));
     await page.keyboard.press("Escape");
 
     // Table 0 entry 0 (Fatalis, normal) -> Zenith Rathalos.
