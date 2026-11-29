@@ -134,7 +134,7 @@ async function main() {
   check("transfer wizard link", (await page.locator('#transfer a[href="/account.html#transfer"]').count()) === 1);
 
   // "More help": the sections kept from the old guides, closed until asked for, opened by an address or a link
-  const helpIds = ["windows-patch", "windows-trouble", "linux-packages", "linux-patch", "linux-prefix", "linux-wrapper", "linux-trouble",
+  const helpIds = ["windows-patch", "windows-controllers", "windows-trouble", "linux-packages", "linux-patch", "linux-prefix", "linux-wrapper", "linux-controllers", "linux-trouble",
     "android-settings", "android-controls", "android-start", "android-update", "android-trouble", "language", "discord"];
   for (const id of helpIds) {
     check("help section " + id + " is a closed <details>", await page.locator("details#" + id).evaluate((el) => el.open === false).catch(() => false));
@@ -147,6 +147,13 @@ async function main() {
   check("Linux prefix and wrapper have their commands", /mezeporta-setup-arch\.sh/.test(await page.locator("#linux-prefix").textContent()) && /GDK_BACKEND=x11/.test(await page.locator("#linux-wrapper").textContent()));
   const lt = await page.locator("#linux-trouble").textContent();
   check("Linux troubleshooting rows", ["Error 71", "Patcher failed to manage files", "Patcher failed to connect", "Login fails"].every((t) => lt.includes(t)));
+  // controllers (client patch v1.35): bind LT/RT in Key Config, Steam's mouse-click layout, the help desk;
+  // the Deck note sends players to Desktop Mode and never to Gaming Mode for the triggers
+  const wc = await page.locator("#windows-controllers").textContent(), lc = await page.locator("#linux-controllers").textContent();
+  check("controller notes in both cards", [wc, lc].every((t) => ["v1.35", "Key Config", "mouse clicks", "non-Steam game", "R-Analog Patch", "hvmods.log", "#help-desk"].every((w) => t.includes(w))));
+  check("Steam Deck controller note: Desktop Mode, gamepad mode, not Gaming Mode", /Desktop Mode/.test(lc) && /gamepad mode/.test(lc) && !/(use|play in|start in) Gaming Mode/i.test(lc + lt));
+  const wt = await page.locator("#windows-trouble").textContent();
+  check("controller troubleshooting rows", [wt, lt].every((t) => ["Controller", "LT and RT do nothing", "mouse clicks", "still misbehaves"].every((w) => t.includes(w))) && /Gaming Mode/.test(lt));
   // Android: Winlator from its own GitHub, our full client, the start file (a download), settings per GPU, update by hand
   check("Android links Winlator's GitHub releases", (await page.locator('#android a[href="https://github.com/brunodev85/winlator/releases"]').count()) === 1);
   check("Android links the full client", (await page.locator('#android a[href$="/releases/tag/client-full"]').count()) === 1);

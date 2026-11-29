@@ -260,6 +260,15 @@ Copy-Item "$src\*" -Destination $game -Recurse -Force</code></pre>
             <p id="windows-launcher-update"><b>Updating the launcher.</b> Our launcher updates itself: about 2 seconds after it opens, a bar at the top offers <b>Update and restart</b> when a newer build is out. Never seen that bar? Launchers from before 23 Nov 2026 cannot update themselves: extract the newest <a href="https://github.com/EclipseKnight/Mezeporta/releases/latest/download/Mezeporta-Windows.zip" rel="noopener">Mezeporta-Windows.zip</a> over the same folder once. <code>Mezeporta\config.json</code> keeps your server list, so back that folder up first.</p>
           </details>
 
+          <details class="play-help" id="windows-controllers">
+            <summary>Controllers</summary>
+            <p>The game reads controllers through DirectInput, and it only knew the triggers of a few old controllers by name. Since client patch v1.35 (29 Nov 2026), LT and RT work as buttons on other pads too, such as Xbox One and Series pads, and the right stick turns the camera.</p>
+            <p><b>After updating to v1.35, bind LT and RT once</b> in the game's Key Config. They show up there as buttons to bind.</p>
+            <p><b>Triggers act as left and right mouse clicks?</b> That is Steam's desktop controller layout, not the game. Start the game from Steam (add the launcher as a non-Steam game), or change that layout in Steam.</p>
+            <p>The launcher's <b>R-Analog Patch</b> setting (Controller DLLs, XInput Plus) was the old workaround for the triggers. With v1.35 the triggers no longer need it. It can still help a pad the game does not detect at all: see <a href="#windows-trouble">Troubleshooting</a>.</p>
+            <p>Still wrong after updating? In the launcher, open Settings, Advanced, Problem report and press <b>Save report</b>. Post that file with <code>hvmods.log</code> from the game folder in #help-desk on the <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>.</p>
+          </details>
+
           <details class="play-help" id="windows-trouble">
             <summary>Troubleshooting</summary>
             <div class="table-wrap">
@@ -275,7 +284,10 @@ Copy-Item "$src\*" -Destination $game -Recurse -Force</code></pre>
                   <tr><td>"Patcher failed to connect" when the launcher checks for updates</td><td>The download stalled. Older launchers give every file 10 seconds (too short below about 3 MB/s): get our <a href="#windows-launcher">newest launcher</a>, which waits 60 seconds for data. On any launcher you can download <code>Frontier_Patch.zip</code> and unzip it over the game folder: <a href="#windows-patch">see above</a>.</td></tr>
                   <tr><td>The installer stops with "game client has the wrong size (2040 bytes, expected 5540030924)"</td><td>Google Drive refused the download (its download limit), and older installers stop there. Download the installer again: it gets the client from our GitHub release.</td></tr>
                   <tr><td>Game text is broken, cut off or blurry on a screen scaled above 100%</td><td>In the launcher's settings, turn on <b>Fix text scaling on high-DPI screens</b> (on by default) and start the launcher again: it works from the next start. An older launcher has no such setting: right-click <code>Mezeporta.exe</code>, Properties, Compatibility, <b>Change high DPI settings</b>, tick <b>Override high DPI scaling behavior</b>, Scaling performed by: <b>System</b>.</td></tr>
-                  <tr><td>Controller not detected</td><td>Enable controller support in the launcher settings and keep <code>xinput1_3.dll</code> and <code>XInputPlus.ini</code> in the game folder.</td></tr>
+                  <tr><td>Controller not detected</td><td>Enable controller support in the launcher settings and keep <code>xinput1_3.dll</code> and <code>XInputPlus.ini</code> in the game folder. The triggers no longer need this since client patch v1.35.</td></tr>
+                  <tr><td>LT and RT do nothing or turn the camera, or the right stick does nothing</td><td>Update to client patch v1.35 or later (the launcher updates you), then bind LT and RT once in the game's Key Config: <a href="#windows-controllers">Controllers</a>.</td></tr>
+                  <tr><td>Triggers act as left and right mouse clicks</td><td>Steam's desktop controller layout, not the game. Start the game from Steam (add the launcher as a non-Steam game), or change that layout in Steam.</td></tr>
+                  <tr><td>A controller still misbehaves after updating</td><td>Save a problem report in the launcher and post it with <code>hvmods.log</code> in #help-desk on the Discord: <a href="#windows-controllers">Controllers</a>.</td></tr>
                   <tr><td>Japanese text shows as boxes</td><td>See <a href="#language">English and Japanese text</a>.</td></tr>
                   <tr><td>You want the original client back</td><td>Copy everything from <code>C:\Games\MHFZ\original-files\</code> over the game folder.</td></tr>
                 </tbody>
@@ -455,6 +467,16 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
             <p><b>Do not start the launcher from a systemd transient unit</b> (<code>systemd-run</code>): the launcher exits once the game starts, and the unit then kills the game about 10 seconds later. Start it from a terminal, a desktop shortcut, or with <code>setsid nohup</code>.</p>
           </details>
 
+          <details class="play-help" id="linux-controllers">
+            <summary>Controllers, and the Steam Deck's controls</summary>
+            <p>The game reads controllers through DirectInput, and it only knew the triggers of a few old controllers by name. Since client patch v1.35 (29 Nov 2026), LT and RT work as buttons on every pad on Linux and the Steam Deck, and the right stick turns the camera.</p>
+            <p><b>After updating to v1.35, bind LT and RT once</b> in the game's Key Config. They show up there as buttons to bind.</p>
+            <p><b>Steam Deck:</b> play in Desktop Mode. Switch the Deck's controls to gamepad mode (hold the Menu button, ☰), then bind LT and RT in Key Config. A player confirmed this works on v1.35. In Gaming Mode the triggers do not register yet for at least one player; we are looking into it. Until then, use Desktop Mode as above.</p>
+            <p><b>Triggers act as left and right mouse clicks?</b> That is Steam's desktop controller layout, not the game. On the Steam Deck, switch to gamepad mode as above. On a PC, start the game from Steam (add the launcher as a non-Steam game), or change that layout in Steam.</p>
+            <p>The launcher's <b>R-Analog Patch</b> setting (Controller DLLs) is a Windows workaround: it does nothing on Linux or the Steam Deck, and the triggers don't need it.</p>
+            <p>Still wrong after updating? In the launcher, open Settings, Advanced, Problem report and press <b>Save report</b>. Post that file with <code>hvmods.log</code> from the game folder in #help-desk on the <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>.</p>
+          </details>
+
           <details class="play-help" id="linux-trouble">
             <summary>Troubleshooting</summary>
             <div class="table-wrap">
@@ -472,6 +494,10 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
                   <tr><td>"Patcher failed to connect" when the launcher checks for updates</td><td>The download stalled. Older launchers give every file 10 seconds (too short below about 3 MB/s): get our <a href="#linux-launcher">newest launcher</a>, which waits 60 seconds for data. On any launcher you can download <code>Frontier_Patch.zip</code> and unzip it over the game folder: <a href="#linux-patch">see above</a>.</td></tr>
                   <tr><td>The installer stops with "game client has the wrong size (2040 bytes, expected 5540030924)"</td><td>Google Drive refused the download (its download limit), and older installers stop there. Download the installer again: it gets the client from our GitHub release.</td></tr>
                   <tr><td>Login fails or the server is refused</td><td>The username and password must be exactly as registered (case-sensitive), and the server entry must match the table: host <code>129.213.54.221</code>, launcher port <code>8080</code>, game port <code>53310</code>, mode API. A name you never registered is refused: press REGISTER first. Still refused? Launcher port <code>53312</code> and mode SignV1.</td></tr>
+                  <tr><td>LT and RT do nothing or turn the camera, or the right stick does nothing</td><td>Update to client patch v1.35 or later (the launcher updates you), then bind LT and RT once in the game's Key Config: <a href="#linux-controllers">Controllers</a>.</td></tr>
+                  <tr><td>Triggers act as left and right mouse clicks</td><td>Steam's desktop controller layout, not the game. On the Steam Deck, switch the controls to gamepad mode (hold the ☰ Menu button). On a PC, start the game from Steam (add the launcher as a non-Steam game), or change that layout in Steam.</td></tr>
+                  <tr><td>Steam Deck: the triggers do nothing in Gaming Mode</td><td>We are looking into it. Until then, play in Desktop Mode with the controls in gamepad mode, and bind LT and RT in Key Config: <a href="#linux-controllers">Controllers</a>.</td></tr>
+                  <tr><td>A controller still misbehaves after updating</td><td>Save a problem report in the launcher and post it with <code>hvmods.log</code> in #help-desk on the Discord: <a href="#linux-controllers">Controllers</a>.</td></tr>
                   <tr><td>Wrong or broken prefix</td><td>Delete <code>~/Games/MHFZ-prefix</code> and make it again. Your game files are untouched.</td></tr>
                   <tr><td>You want the original files back</td><td>Copy everything from <code>~/Games/MHFZ/original-files/</code> over the game folder.</td></tr>
                 </tbody>
