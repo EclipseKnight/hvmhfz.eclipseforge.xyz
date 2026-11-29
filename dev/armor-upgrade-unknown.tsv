@@ -1,0 +1,30 @@
+# Upgrade materials with no source that has a rank (dev/armor_upgrade_rank.py): they do not raise the
+# pieces that need them (the base piece's rank stays). Written by dev/make-armor-data.py.
+item	name	pieces	sources without a rank
+12990	BOF Tkt	320	campaign-1003
+12135	EVA Tkt	160	campaign-1003
+12522	EVA Tkt Ⅱ	160	campaign-1003
+4910	Porta Pyroxene	50	none
+10810	Bendi Tkt	40	campaign-1003
+11436	Bronte Tkt	40	campaign-1003
+11437	Solene Tkt	40	campaign-1003
+11804	Cilty Tkt	40	campaign-1003
+12136	トイスト生産券	40	campaign-1003
+12873	Salta Tkt	40	campaign-1003
+13028	Souffle Tkt	40	campaign-1003
+13191	テリュオ生産券	40	campaign-1003
+13452	Ruruta Tkt	40	campaign-1003
+8068	Item 8068	25	none
+13027	Sailor Tkt	24	campaign-1003
+5773	Unknown Red Eye	20	none
+8340	Porta Ore "Sprkl"	20	none
+9125	Item 9125	20	none
+3997	Famitsu Tkt	12	campaign-1003
+6057	Item 6057	10	none
+6059	Item 6059	10	none
+6061	Item 6061	10	none
+9126	Item 9126	10	none
+1556	Item 1556	5	none
+11442	Item 11442	4	none
+887	Evasion 2 Deco	1	smithy-decorations
+1631	EX Tkt	1	stamp-exchange

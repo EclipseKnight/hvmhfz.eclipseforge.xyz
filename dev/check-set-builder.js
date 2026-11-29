@@ -249,6 +249,56 @@ if (!reFiles.every(fs.existsSync)) {
         " sets the page can hold (" + pageBad + " differ)");
 }
 
+/* ---- upgraded pieces' rank: where their upgrade materials drop (dev/armor_upgrade_rank.py; player report 17 Nov:
+   HR31-50 searches gave HR100 upgrades) ---- */
+(function () {
+  const Rank = require(path.join(ROOT, "js/armor-rank.js"));
+  const bands = index.rank.bands;
+  const hunter = function (band, gr) { return Rank.hunter({ band: band, gr: gr }, bands); };
+  const site = function (slot, id) { const p = pieceById[slot][id]; return Rank.pieceCraft(p[16], p[2], p[14]); };
+  // the four reported pieces: upgrades of HR1 / HR2-30 lines whose materials drop from HR100 (or G Rank) on
+  [["head", 8824, "Risaaza HS Head"], ["head", 11122, "Eguiene HS Head"], ["head", 8924, "Rodokuru HS Head"],
+   ["head", 2574, "Gravios LX Helm"]].forEach(function (t) {
+    const p = pieceById[t[0]][t[1]], c = site(t[0], t[1]);
+    check(p && p[1] === t[2] && c && c[3] === "U" && !Rank.fits(c, hunter(3, 0)) && !Rank.fits(c, hunter(4, 0)) &&
+          Rank.fits(c, hunter(7, 1)) && (c[0] === "gr" || c[2] === 5),
+          t[2] + " needs HR100-299 or G Rank (raised by its upgrade materials), not HR31-50: " + Rank.text(c));
+  });
+  // pieces that must not move: made from scratch, or upgrades whose materials are no rarer than their base
+  [["head", 1, ["hr", 1, 1, "o"]], ["head", 40, ["hr", 15, 2, "r"]], ["head", 169, ["hr", 15, 2, "u"]],
+   ["head", 11119, ["hr", 1, 1, "r"]], ["head", 8921, ["hr", 1, 1, "m"]]].forEach(function (t) {
+    const p = pieceById[t[0]][t[1]];
+    check(p && same(p[16], t[2]), p[1] + " keeps " + JSON.stringify(t[2]) + ": " + JSON.stringify(p && p[16]));
+  });
+  // every other piece keeps hvmhfz_re's rank; a raised one (how U) is a "u" upgrade there and only goes up
+  const file = path.join(RE, "data", "armor_craft_rank.json");
+  if (!fs.existsSync(file)) { check(false, "hvmhfz_re data/armor_craft_rank.json is missing (set HVMHFZ_RE)"); return; }
+  const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+  const col = {};
+  doc.piece_columns.forEach(function (n, i) { col[n] = i; });
+  const key = function (c) { return c[0] === "gr" ? 7000 + c[1] : c[2] * 1000; };
+  let bad = 0, raised = 0, first = "";
+  SLOTS.forEach(function (slot) {
+    doc.armour[slot].forEach(function (r) {
+      const p = pieceById[slot][r[col.id]];
+      if (!p) return;
+      const c = p[16];
+      let ok;
+      if (c && c[3] === "U") {
+        raised++;
+        ok = r[col.how] === "upgrade" && key(c) > key([r[col.rank], r[col.value], r[col.band] || 7]) &&
+             same(c.slice(4), r[col.gsr] || []);
+      } else {
+        ok = r[col.rank] === null ? c === 0 : c && c[0] === r[col.rank] && c[1] === r[col.value] &&
+             c[2] === (r[col.rank] === "hr" ? r[col.band] : 7) && same(c.slice(4), r[col.gsr] || []);
+      }
+      if (!ok) { bad++; if (!first) first = slot + " " + r[col.id]; }
+    });
+  });
+  check(bad === 0 && raised > 1000, "craft ranks: hvmhfz_re's, upgrades only raised (" + raised + " raised, " + bad +
+        " wrong, first " + first + ")");
+})();
+
 /* ---- one data version: the API's crafting data and community-sets catalog (HVMHFZ_API) ---- */
 const API = process.env.HVMHFZ_API || "/root/mhfz/hvmhfz_rest_api";
 const crafting = path.join(API, "src/main/resources/builder/crafting.tsv.gz");

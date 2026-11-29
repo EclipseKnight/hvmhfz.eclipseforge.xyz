@@ -14,6 +14,7 @@ use (A: decoded rules in `hvmhfz_re`; C: the API's `/builder` and "missing" endp
 | `js/armor-rank.js` | The rank the smithy needs (a piece's or weapon's `craft`) and whether the hunter's rank reaches it; the list texts. Page, worker and node (see "Rank needed to craft") |
 | `js/armor-rules.js` | The game's rules for one row at a time (activation, weapon gate, Zenith, limit parts, defence and slot growth, gender), read from `data/armor/rules.json` |
 | `dev/make-armor-data.py` | Writes `data/armor/` from `hvmhfz_re` `data/armor_rules.json`, `data/armor_builder.json` and `data/armor_craft_rank.json`; stops when their data version is not the patch zip's `mhfdat.bin` |
+| `dev/armor_upgrade_rank.py` | Used by `dev/make-armor-data.py`: the rank of upgraded pieces from where their upgrade materials can be obtained (see "Upgraded pieces"); writes `dev/armor-upgrade-unknown.tsv`, the upgrade materials with no source that has a rank |
 | `dev/check-set-builder.js` | All 3,000 client answers of `hvmhfz_re` `data/armor_calc_cases.json`, the data rows against `hvmhfz_re`'s, rules, page checks including Find sets (node + headless Chromium) |
 | `js/armor-owned.js` | Character import helpers (no page code; node runs it): import pieces to a set, what is owned, the "missing" request body |
 | `js/set-builder-mine.js` | The "Your character" panel, the "Only what I own" filter hooks and the "Missing for this set" panel |
@@ -32,6 +33,11 @@ After a client patch: rebuild `hvmhfz_re`'s armour data from the new patch (its 
 another `mhfdat.bin`. Then rebuild the API's community-sets catalog (`tools/make-armor-set-catalog.py`) and
 crafting data (`tools/make-builder-data.py`, from `hvmhfz_re` `data/item_uses.json` of the same patch), so the
 page, the API and `hvmhfz_re` name one data version (`dc6615908fef` for v1.29).
+
+The upgraded pieces' ranks also read this site's item sources, quests and recipes (`data/items/`, `data/quests.json`,
+`data/quest-ranks.json`, `data/quest-where.json`, `data/sources/index.json`, `data/equipment/`). sources-auto
+refreshes the item sources from live but does not rebuild `data/armor/`: run `python3 dev/make-armor-data.py` again
+after a shop or quest change that moves where an upgrade material comes from (see "Upgraded pieces").
 
 ## Set format (version 1)
 
@@ -183,7 +189,8 @@ hvmhfz_re part 200 (its `docs/armor-builder.md` "Rank needed to craft", `data/ar
 rank at which the smithy offers every armour piece and weapon. `dev/make-armor-data.py` adds it as each piece's
 `craft` (the last field of `data/armor/<slot>.json`) and per weapon in `data/armor/weapon-craft.json`: 0 = never
 offered (event, transmog-only, unused), else `[rank "hr"|"gr", value, band 1-7, how, (GSR class, GSR level)]`; `how`
-r rank, m materials, o open, g GSR gate, u upgraded from a piece of that rank. `index.json` `rank` holds the HR bands
+r rank, m materials, o open, g GSR gate, u upgraded from a piece of that rank, U an upgrade raised to where its
+upgrade materials can be obtained (see "Upgraded pieces"). `index.json` `rank` holds the HR bands
 (HR1, HR2-30, HR31-50, HR51-99, HR100-299, HR300-998, HR999) and the GSR classes' names.
 
 The rule (hvmhfz_re "Site filter"), in `js/armor-rank.js` for the lists, Find sets and the search engine: a hunter
@@ -202,15 +209,55 @@ GSR gate also needs the GSR (one number for every class: the page does not know 
   column says "HR band 5", "GR 100", "GSR 300 Long Sword" (its tooltip: the band's HRs and how the smithy lists it),
   sortable. A GSR row is marked while no GSR is given.
 - **Find sets**: the query's `rankMax`; a result card with a GSR piece says what it needs while no GSR is given.
-- Upgrades read no rank in the client (only material conditions), so a G-rank upgrade of an HR piece (6,016 obtainable
-  armour pieces, e.g. Barioth GX Helm from the HR100 Barioth line) carries the HR band of its line in the data. Their
-  materials drop only in G rank, so `ArmorRank.pieceCraft` (page and engine) gives them **GR 1** (how `G`): pieces with
-  the client's G-rank flag (`limitKind` bit 0) or rarity 8 and up (no HR armour is rarer than 7), and **GR 200** to
-  Zenith pieces (`limitKind` bit 1 or rarity 12, how `Z`; the Zenith menu's own need). Before this an HR299 search
+- Upgrades read no rank in the client (only material conditions), so hvmhfz_re gives an upgraded piece the band of
+  the piece its line starts from; the site raises it by its upgrade materials ("Upgraded pieces" below). A G-rank
+  or Zenith upgrade the data still puts below its menu's need (6,016 obtainable G-rank pieces carried an HR band
+  before that rule, e.g. Barioth GX Helm; Zenith lines upgraded with armour spheres come out at GR 1) gets it from
+  `ArmorRank.pieceCraft` (page and engine): **GR 1** (how `G`) for pieces with the client's G-rank flag (`limitKind`
+  bit 0) or rarity 8 and up (no HR armour is rarer than 7) at an HR band, and **GR 200** for Zenith pieces
+  (`limitKind` bit 1, or rarity 12 at an HR band; how `Z`; the Zenith menu's own need). Before this an HR299 search
   returned GX pieces (player report, 16 Nov). A GSR gate also needs G Rank.
 - Decorations and cuffs have no smithy rank in the data. `ArmorRank.itemFits`: an HR hunter (a band, no GR) gets no
   cuffs, no Zenith decorations and no G-rank decorations, known by name ("... G", "... GF", "... GX", "... GX1" to
   "GX5"), in the lists and the engine; what the character owns still counts.
+
+## Upgraded pieces
+
+Owner's rule (29 Nov 2026), after a player report (17 Nov: an HR31-50 search returned Risaaza HS, Eguiene HS,
+Rodokuru HS and Gravios LX, HR100 upgrades of HR1 / HR2-30 lines): an upgraded piece (hvmhfz_re how `upgrade`, no
+create row) needs the lowest rank at which **all** its upgrade materials can be obtained on our server, along the
+whole chain from its base piece (the one made from scratch) to it, and never less than the base piece's rank.
+`dev/armor_upgrade_rank.py`, run by `dev/make-armor-data.py`, writes that rank as the piece's `craft` with how `U`
+(the value is the HR or GR the hardest material needs) when it is a higher band or GR than hvmhfz_re's; otherwise
+the piece keeps hvmhfz_re's rank.
+
+- **Steps**: the upgrade rows of `data/equipment/<slot>/` (`["u", from piece, [[item, qty]], zenny]`). A piece with
+  several upgrade rows takes the cheapest path.
+- **A material's rank** = the lowest rank of any of its sources that has one, from `data/items/<id>.json`
+  (sources-auto's live snapshot), with our server's values:
+  - a reward of a quest players can start (`offered`), or gathering or fishing in one: the quest's requirement
+    (`data/quests.json` `rankNeed`, which holds Hunsterverse's values, e.g. Zenith quests at GR 300 and GRP quests
+    at GR 900; none = HR 1). G-rank, Zenith and Hunting Road / Sky Corridor quests (class 7, 9, 8) and quests listed
+    only at the G Rank or H.Road/Sky Corridor counter (`data/quest-where.json`) need at least GR 1;
+  - a monster drop (`where` "monster": the monster and the quest class whose drop table gives it): the lowest such
+    quest players can start of that class with the monster among its large monsters (`data/quest-ranks.json`),
+    else the lowest quest of that class;
+  - a shop row: its rank gate (`HR299`, `GR500`, ...; the store level "gate 6/7/8" is not a rank and is not read).
+    The Hunting Road shop also needs GR 1, since Road points come only from the Road, which opens with G Rank
+    (hvmhfz_re `docs/progression.md`); the zenny, Frontier point, GCP and Diva coin shops sell from HR 1;
+  - the Sky Corridor's treasure and present box: GR 1 (the Tower opens with G Rank too). Road and Sky floors and
+    Tower Rank are not ranks and are not read.
+  - Events, gacha, crafting (combining, the Combiner, the Tower smithy), exchanges and NPC gifts carry no rank in
+    the data and do not count. A material with no counted source does not raise the piece (its base piece's rank
+    stays) and is listed in `dev/armor-upgrade-unknown.tsv` (27 items on 29 Nov: mostly the event pack tickets of
+    campaign 1003 and unreleased items).
+- Ranks compare as HR bands 1-7, then GR: HR n is the band whose cap reaches n (HR 31 = HR31-50, HR 100 =
+  HR100-299), GR n comes after HR999.
+- **Result on 29 Nov** (obtainable pieces, rank the lists and Find sets use, after `pieceCraft`): 6,062 pieces moved
+  up, none down. Risaaza HS (Netcafe Token, Road shop only) now needs GR 1; Eguiene HS (Peach Festi Memory,
+  F.Wyvern Broth), Rodokuru HS (Fermium Note, F.Wyvern Bone) and Gravios LX (F.Wyvern Hardtail) need HR100-299
+  (HR 100 quests and HR100+ drops). Zenith upgrades moved from GR 200 to GR 300 (our Zenith quests). `dev/check-set-builder.js` checks the four reported pieces, a few pieces that must not move,
+  and that every piece keeps hvmhfz_re's rank except upgrades, which only go up.
 
 ## Not built yet
 

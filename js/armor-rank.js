@@ -6,7 +6,8 @@
    0 = the smithy never offers it (event, transmog-only and unused pieces), else [rank "hr" | "gr", value, band 1-7,
    how] plus [GSR weapon class, GSR level] behind a GSR gate. `how`: r = listed from that rank (earlier once one of its
    flagged materials was obtained), m = listed once a flagged material was obtained (the menu's rank), o = always
-   listed, g = GSR gate, u = no create row: the rank of the piece it is upgraded from.
+   listed, g = GSR gate, u = no create row: the rank of the piece it is upgraded from, U = an upgrade raised to the
+   lowest rank at which all its upgrade materials can be obtained on our server (dev/armor_upgrade_rank.py).
 
    A hunter: {band, gr, gsr}. band = the HR band 1-7 (index.json rank.bands: HR1, HR2-30, HR31-50, HR51-99, HR100-299,
    HR300-998, HR999; G Rank = band 7), 0 = any (no rank filter); gr = GR (0 = no G Rank yet); gsr = the G Supremacy
@@ -16,11 +17,11 @@
    has no GSR). The game's GSR is per weapon class; this filter takes one number for every class.
 
    Upgrades read no rank in the client, so a G-rank or Zenith piece upgraded from an HR line carries that line's HR
-   band in the data (6,016 obtainable G-rank pieces, e.g. Barioth GX Helm at HR band 5). Their materials drop only in
-   G rank, so pieceCraft() gives them GR 1 (the client's G-rank piece flag, or rarity 8 and up: no HR armour is
-   rarer than 7) and Zenith pieces GR 200 (the Zenith menu's own need; Zenith monsters open at GR 200). Decorations
-   and cuffs have no smithy rank in the data: itemFits() keeps an HR hunter (a band, no GR) off cuffs, Zenith
-   decorations and the G-rank ones (named "... G", "... GF", "... GX1" to "GX5"). */
+   band in the data, or the rank where its upgrade materials drop (how U), which for a Zenith line can be GR 1 (armour
+   spheres). pieceCraft() raises them to the menu's own need: GR 1 for G-rank pieces (the client's G-rank piece flag,
+   or rarity 8 and up: no HR armour is rarer than 7) and GR 200 for Zenith pieces (Zenith monsters open at GR 200).
+   Decorations and cuffs have no smithy rank in the data: itemFits() keeps an HR hunter (a band, no GR) off cuffs,
+   Zenith decorations and the G-rank ones (named "... G", "... GF", "... GX1" to "GX5"). */
 (function (root) {
   "use strict";
 
@@ -34,6 +35,7 @@
     o: "always listed",
     g: "needs your GSR in that weapon class",
     u: "upgraded from a piece of this rank",
+    U: "an upgrade whose materials are first obtained at this rank on Hunsterverse",
     G: "a G-rank upgrade of an HR piece: its materials drop only in G rank",
     Z: "a Zenith upgrade of an HR piece: its materials drop only from Zenith monsters"
   };
@@ -60,11 +62,14 @@
   }
 
   /** The craft rank the site uses for an armour piece: the data's, except a G-rank or Zenith piece the data puts at
-      an HR band (an upgrade of an HR piece): GR 1, or GR 200 for a Zenith piece; a GSR gate stays. */
+      an HR band (an upgrade of an HR piece): GR 1, or GR 200 for a Zenith piece, and a Zenith piece (flag) the data
+      puts below GR 200 (an upgrade whose materials drop at G Rank, how U): GR 200; a GSR gate stays. */
   function pieceCraft(craft, rarity, limitKind) {
-    if (!craft || craft[0] !== "hr") return craft;
-    var zenith = (limitKind & 2) || rarity >= ZENITH_RARITY;
-    if (!zenith && !(limitKind & 1) && !(rarity >= G_RARITY)) return craft;
+    if (!craft) return craft;
+    var zenith = (limitKind & 2) || (craft[0] === "hr" && rarity >= ZENITH_RARITY);
+    if (craft[0] === "gr") {
+      if (!zenith || craft[1] >= ZENITH_GR) return craft;
+    } else if (!zenith && !(limitKind & 1) && !(rarity >= G_RARITY)) return craft;
     var out = ["gr", zenith ? ZENITH_GR : 1, G_BAND, zenith ? "Z" : "G"];
     if (craft.length > 5) out.push(craft[4], craft[5]);
     return out;

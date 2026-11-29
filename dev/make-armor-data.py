@@ -17,6 +17,9 @@ Inputs (all read here, never copied whole; hvmhfz_re is private, its game data m
     files name the mhfdat.bin they come from (data_version, the first 12 hex digits); the script stops when that is
     not this patch's, so the page, the API's crafting data and the community-sets catalog all use one patch.
   - data/weapons/<type>.json (this site): a weapon's slots must equal the re file's; the script stops if not.
+  - this site's data/items/, data/quests.json, data/quest-ranks.json, data/quest-where.json, data/sources/index.json
+    and data/equipment/: an upgraded piece's craft is raised to where its upgrade materials can be obtained
+    (dev/armor_upgrade_rank.py, docs/armor-set-builder.md "Upgraded pieces"; how U).
 
 Writes:
   - data/armor/<slot>.json for head, chest, arms, waist, legs: {"_about", "fields", "pieces": [[id, name, rarity,
@@ -49,6 +52,8 @@ import sys
 import tempfile
 import zipfile
 
+import armor_upgrade_rank   # dev/armor_upgrade_rank.py: the rank of upgraded pieces from their materials
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "armor"
 DEFAULT_RE = "/root/mhfz/hvmhfz_re"
@@ -69,7 +74,8 @@ AUTO_TYPE = {"legs": 0, "head": 2, "chest": 3, "arms": 4, "waist": 5, "melee": 6
 
 # The craft rank of a piece or weapon, from hvmhfz_re armor_craft_rank.json (piece_columns rank, value, band, how,
 # gsr): [rank "hr" | "gr", value (HR cap row rank or GR), band (HR band 1-7; 7 for "gr"), how (first letter: r rank,
-# m materials, o open, g gsr, u upgrade)] plus [GSR weapon class, GSR level] for a piece behind a GSR gate.
+# m materials, o open, g gsr, u upgrade; U = an upgrade raised by its materials, dev/armor_upgrade_rank.py)] plus
+# [GSR weapon class, GSR level] for a piece behind a GSR gate.
 CRAFT_DOC = "[rank hr|gr, value, band 1-7, how r|m|o|g|u] (+ [GSR class, GSR level])"
 CRAFT_FORMAT, CRAFT_VERSION = "hvmhfz craft rank", 1
 CRAFT_HOW = {"rank": "r", "materials": "m", "open": "o", "gsr": "g", "upgrade": "u"}
@@ -269,6 +275,15 @@ def main(argv):
     if missing:
         sys.exit("armor_craft_rank.json has no row for %d armour pieces (first %r)" % (len(missing), missing[:3]))
     pieces = build_pieces(builder, auto, craft)
+    # upgraded pieces (how "u"): the rank where their upgrade materials can be obtained (docs/armor-set-builder.md
+    # "Upgraded pieces"), from this site's item sources, quests and equipment recipes
+    sources = armor_upgrade_rank.Sources([b[0] for b in craft_doc["hr_bands"]])
+    moves, unknown = armor_upgrade_rank.apply(pieces, armor_upgrade_rank.load_upgrades(), sources)
+    armor_upgrade_rank.write_unknown(unknown, sources)
+    print("upgraded pieces raised by their materials: %d" % sum(moves.values()))
+    for (old, new), n in sorted(moves.items()):
+        print("  %s -> %s: %d" % (old, new, n))
+    print("materials without a ranked source: %d (%s)" % (len(unknown), armor_upgrade_rank.UNKNOWN_FILE.name))
     for slot, rs in pieces.items():
         write(OUT / (slot + ".json"), {"_about": "dev/make-armor-data.py: every %s armour piece; fields below, "
                                                  "res in the order of index.json res" % slot,

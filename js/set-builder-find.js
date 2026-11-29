@@ -26,7 +26,7 @@
 (function () {
   "use strict";
 
-  var WORKER_URL = "/js/armor-search-worker.js?v=4";
+  var WORKER_URL = "/js/armor-search-worker.js?v=5";
   var MAX_RESULTS = 50;
   var MAX_WANTED = 10;          // what the engine searches at most (js/armor-search.js MAX_WANTED)
   var BASE_LIMIT = 10;          // the game's skill limit before G-rank, Zenith pieces and cuffs add to it

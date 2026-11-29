@@ -10,8 +10,8 @@
      that holds the known set's pieces and decorations plus decoys finds a set made only of what it owns (counts
      and levels respected);
    - the rank rule (js/armor-rank.js, hvmhfz_re part 200 "Site filter"): HR bands from an HR, the band / GR / GSR
-     tests (a GSR needs G Rank), the list texts; G-rank and Zenith upgrades of HR pieces need GR 1 / GR 200 (the
-     6,016 of part 200; none fits an HR300-998 hunter); an HR hunter gets no G-rank or Zenith decoration or cuff;
+     tests (a GSR needs G Rank), the list texts; G-rank and Zenith upgrades of HR pieces need GR 1 / GR 200, also
+     when their upgrade materials put them lower (none fits an HR300-998 hunter, no Zenith piece a GR 199 one); an HR hunter gets no G-rank or Zenith decoration or cuff;
    - HR band 5 searches: no G-rank, Zenith or rarity 8+ piece and no G-rank decoration in any result;
    - Zenith skills: alone, with a skill, with a weapon that guards, by points; each result lit in the calculator
      with the points counted here; impossible ones (no guard weapon, gunner, below GR 200, Zenith pieces off,
@@ -252,23 +252,30 @@ console.log("rank rule");
         JSON.stringify(Rank.pieceCraft(["gr", 50, 7, "r"], 9, 1)) === '["gr",50,7,"r"]', "HR pieces, GR pieces and never-offered pieces keep theirs");
   check(Rank.text(Rank.pieceCraft(["hr", 100, 5, "u"], 11, 1)) === "GR 1" && /G-rank upgrade of an HR piece/.test(Rank.title(["gr", 1, 7, "G"])),
         "a G-rank upgrade's list text and tooltip");
-  // from the data files as they are: the 6,016 obtainable G-rank pieces part 200 counts at an HR band now need GR 1
-  let gUp = 0, zUp = 0, hrG = 0;
+  check(JSON.stringify(Rank.pieceCraft(["gr", 1, 7, "U"], 12, 2)) === '["gr",200,7,"Z"]' &&
+        JSON.stringify(Rank.pieceCraft(["gr", 300, 7, "U"], 12, 2)) === '["gr",300,7,"U"]',
+        "a Zenith upgrade whose materials drop at GR 1 still needs GR 200; one at GR 300 keeps it");
+  // from the data files as they are: G-rank and Zenith upgrades of HR pieces (how u, or U when their upgrade
+  // materials raised them, dev/armor_upgrade_rank.py) that the data puts below their menu's need get it from pieceCraft
+  let gUp = 0, zUp = 0, hrG = 0, zLow = 0;
   SLOTS.forEach(function (s) {
     const f = {};
     pieceFiles[s].fields.forEach(function (n, i) { f[n] = i; });
     pieceFiles[s].pieces.forEach(function (r) {
       const craft = r[f.craft];
-      if (!r[f.obtainable] || !craft || craft[0] !== "hr") return;
-      if ((r[f.limitKind] & 1) && craft[3] === "u") gUp++;
-      if (r[f.limitKind] & 2) zUp++;
+      if (!r[f.obtainable] || !craft) return;
       const p = D.byId[s][r[f.id]];
+      if (r[f.limitKind] & 2) {
+        if (craft[0] === "hr" || craft[1] < Rank.ZENITH_GR) zUp++;
+        if (Rank.fits(p.craft, h(7, Rank.ZENITH_GR - 1))) zLow++;
+      } else if ((r[f.limitKind] & 1) && craft[0] === "hr" && /^[uU]$/.test(craft[3])) gUp++;
       if (Rank.fits(p.craft, h(6, 0)) && ((r[f.limitKind] & 3) || r[f.rarity] >= 8)) hrG++;
     });
   });
-  check(gUp === 6016, "obtainable G-rank upgrades at an HR band: " + gUp + " (part 200: 6,016)");
-  check(zUp > 1000, "Zenith pieces at an HR band: " + zUp);
+  check(gUp > 100, "obtainable G-rank upgrades the data puts at an HR band: " + gUp);
+  check(zUp > 1000, "Zenith pieces the data puts below GR " + Rank.ZENITH_GR + ": " + zUp);
   check(hrG === 0, hrG + " G-rank, Zenith or rarity 8+ pieces still fit an HR300-998 hunter");
+  check(zLow === 0, zLow + " Zenith pieces fit a GR " + (Rank.ZENITH_GR - 1) + " hunter");
   const item = function (name, kind, zenith) { return { name: name, kind: kind || "d", zenith: zenith || 0 }; };
   check(!Rank.itemFits(item("Hermit G"), h(5, 0)) && !Rank.itemFits(item("Abi BM GX3"), h(7, 0)) &&
         !Rank.itemFits(item("W.Monoblos BM GF"), h(6, 0)) && !Rank.itemFits(item("SnS・G", "c"), h(5, 0)) &&
