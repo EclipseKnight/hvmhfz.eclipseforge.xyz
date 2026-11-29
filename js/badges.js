@@ -26,7 +26,7 @@
   var STAGES = { "hr1": "HR 1", "hr2": "HR 2-30", "hr3": "HR 31-50", "hr4": "HR 51-99", "hr5": "HR 100-299",
     "hr6": "HR 300-998", "hr7": "HR 999", "gr1": "GR 1-49", "gr50": "GR 50-99", "gr100": "GR 100-299",
     "zenith": "GR 300-899 (Zenith)", "gr900": "GR 900-998", "end-game": "GR 999 (end game)" };
-  var SIZES = { S: "Small", M: "Medium", open: "Open" };
+  var SIZES = { S: "Easy", M: "Medium", H: "Hard", open: "Open" };
   var STOP = { of: 1, the: 1, a: 1, an: 1, and: 1, in: 1 };
 
   /* The badge art set (design 7.1): the site's monster and item icons on the four tier frames, made by

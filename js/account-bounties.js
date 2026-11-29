@@ -183,13 +183,15 @@
     var sets = Array.isArray(d.weekly) ? d.weekly : [];
     if (!sets.length) {
       var none = section("This week's bounties");
-      none.appendChild(el("p", "note-text", "Your four bounties for this week appear after your next login or quest. A new set starts every Monday at 00:00 UTC."));
+      none.appendChild(el("p", "note-text", "Your bounties for this week appear after your next login or quest. A new set starts every Monday at 00:00 UTC."));
       body.appendChild(none);
     }
     sets.forEach(function (set) {
       var title = set.current ? "This week's bounties" : "Last week's bounties";
       var line = (Number(set.done) || 0) + " of " + (Number(set.total) || 0) + " done";
-      line += set.current ? ". Finish all four for the weekly set bonus (once per account)." : ". Still open: " + B.timeLeft(set.expiresAt) + ".";
+      if (set.bonusTotal != null && Number(set.bonusTotal) !== Number(set.total))
+        line += " (set bonus: " + (Number(set.bonusDone) || 0) + " of " + Number(set.bonusTotal) + ")";
+      line += set.current ? ". Finish the four Easy, Medium and open bounties for the weekly set bonus (once per account); the Hard one is optional." : ". Still open: " + B.timeLeft(set.expiresAt) + ".";
       var s = section(title, line);
       s.setAttribute("data-period", String(set.period || ""));
       var list = el("ul", "bounty-list");
@@ -315,7 +317,7 @@
     body.appendChild(ds);
 
     var ws = section("This week's bounties", thisWeek.length
-      ? done(thisWeek) + " of " + thisWeek.length + " done. Pick one offer in each slot; finish all four for the weekly set bonus (once per account)."
+      ? done(thisWeek) + " of " + thisWeek.length + " done. Pick one offer in each slot; finish the four Easy, Medium and open bounties for the weekly set bonus (once per account). The Hard bounty is optional and pays more."
       : null);
     ws.setAttribute("data-period", String(d.week || ""));
     if (thisWeek.length) {
