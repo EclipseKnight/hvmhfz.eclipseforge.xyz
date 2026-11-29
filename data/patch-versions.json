@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.34",
+      "published": "2026-11-29T04:30Z",
+      "sha256": "28512c53a6202a984e5259bc79a6dd860c0ab982f310dabc853fb14f9476f47e",
+      "size": 73806946,
+      "files": 111,
+      "changes": "Golden Experience quests check only GR 900 (any weapon GSR); new Vertical sensitivity setting (up/down was 3.85x slower); the mouse aims the Magnet Spike Magnetic Aim and mouse look no longer lets go mid-aim.",
+      "changelog": "/changelog.html#d-2026-11-29-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.34/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.33",
       "published": "2026-11-29T01:44Z",
       "sha256": "12349fb8fb1ed29fbc3da1d6b0c048783910a05d790c3b4cdb6d3e4c4776fcd4",
@@ -11,7 +22,7 @@
       "changes": "Fixes: World Type mouse buttons no longer cost frame rate, and the mouse cursor now shows over the bounty menu.",
       "changelog": "/changelog.html#d-2026-11-29-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.33/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.32",
