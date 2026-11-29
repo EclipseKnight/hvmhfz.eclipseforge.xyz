@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.38",
+      "published": "2026-11-29T21:49Z",
+      "sha256": "5f9b3de70eae0f5c2ce8189bf5c28abc4f88529c047bb6fb3815fa7f8a07d89d",
+      "size": 73808699,
+      "files": 111,
+      "changes": "The Sky Corridor ballista can be mounted again; in the 3rd and 4th Districts each broken part on a Zenith gives a Zenith material (Z High parts in the 3rd, Z Top parts in the 4th); captures there give nothing.",
+      "changelog": "/changelog.html#d-2026-11-29-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.38/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.37",
       "published": "2026-11-29T21:03Z",
       "sha256": "99e699f548eaf0380ae8b39673404e9b09ac32d2fbf830f2332f66c36c672d1f",
@@ -11,7 +22,7 @@
       "changes": "The Rasta bar's Man in Coat and YoRHa Member are drawn next to Kaiji Ito (they were invisible); the Sky Corridor's Felyne merchant also sells Tower Bleed Cure and Tower S.Wolf Drink.",
       "changelog": "/changelog.html#d-2026-11-29-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.37/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.36",
