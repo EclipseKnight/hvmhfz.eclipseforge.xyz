@@ -55,6 +55,7 @@ const deco = (name) => index.decorations.find((d) => d[1] === name);
 const ATTACK_G = deco("Attack G")[0];   // 5100, 1 slot
 const SNS_G = deco("SnS・G")[0];        // 16161, cuff
 const SNS_BASIC = deco("SnS・Basic")[0];
+const G_TRAINED = deco("G Trained・Attack")[0];   // 15863, no known source (obtainable 0): bug report 21 Nov
 const SIGIL = index.sigils[0][0];
 const KATANA = 31;                      // Black Katana Mk.Ⅲ, long sword (class 7), 3 slots
 
@@ -129,7 +130,7 @@ function importFor(id, online) {
                cuffs: [SNS_G, 0] }],
     mySetsNotDecoded: null,
     owned: [["melee", KATANA, null, [SIGIL], 0], ["head", HELM[0], 7, [ATTACK_G], 1], ["chest", MAIL[0], 3, [], 2]],
-    items: { [ATTACK_G]: 2, [SNS_G]: 1, 216: 10 }, box: { [ATTACK_G]: 2, 216: 10 }, pouch: { [SNS_G]: 1 }, warehouse: {},
+    items: { [ATTACK_G]: 2, [SNS_G]: 1, 216: 10, [G_TRAINED]: 3 }, box: { [ATTACK_G]: 2, 216: 10, [G_TRAINED]: 3 }, pouch: { [SNS_G]: 1 }, warehouse: {},
     inEquipment: { [ATTACK_G]: 1, [SIGIL]: 1 } };
 }
 const MISSING = {
@@ -327,9 +328,24 @@ async function run(chromium) {
       opts = await optionsOf("weapon|deco|0");
       const names = opts.map((o) => o.name);
       // a Long Sword is not a Tower weapon: the owned sigil is not offered (Tower sigils go only on Tower weapons)
-      check(V + " owned decorations only, no sigils on a non-Tower weapon", same(names, ["Attack G"]), JSON.stringify(names));
+      check(V + " owned decorations only, no sigils on a non-Tower weapon", same(names, ["Attack G", "G Trained・Attack"]), JSON.stringify(names));
       const ag = opts.find((o) => o.name === "Attack G");
       check(V + " decoration counts with in-use", ag && /yours: 2 in boxes · 1 set in gear/.test(ag.hint), ag && ag.hint);
+      // "Only what players can get" (ticked by the character) still lists an owned decoration with no known source,
+      // as it does pieces, but not the unowned ones of its kind
+      await pg.uncheck("#sb-owned-only");
+      await pg.waitForSelector("#sb-owned-only:not(:checked)");
+      check(V + " what-I-can-get ticked", await pg.isChecked('[data-focus="filter|obtainable"]'));
+      await optionsOf("weapon|deco|0");
+      // the search also matches skill text ("Trained +3"), so keep only the rows named G Trained
+      await pg.fill("#sb-list .sb-search", "g trained");
+      await pg.waitForFunction(() => Array.from(document.querySelectorAll("#sb-list tbody .sb-row-name"))
+        .some((n) => /^G Trained/.test(n.textContent)));
+      const gt = await pg.evaluate(() => Array.from(document.querySelectorAll("#sb-list tbody .sb-row-name"))
+        .map((n) => n.textContent).filter((n) => /^G Trained/.test(n)));
+      check(V + " owned unobtainable decoration listed", same(gt, ["G Trained・Attack"]), JSON.stringify(gt));
+      await pg.check("#sb-owned-only");
+      await pg.waitForSelector("#sb-owned-only:checked");
       // Pick the owned head: its owned level, the owned badge
       await pickRow("head|piece", "Rathalos Helm");
       await pg.waitForSelector('.sb-slot[data-slot="head"] [data-owned="7"]');

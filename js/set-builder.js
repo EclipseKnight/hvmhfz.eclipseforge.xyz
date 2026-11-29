@@ -391,6 +391,12 @@
     return rows;
   }
 
+  /** What the character has in its boxes or gear: listed even when "Only what players can get" would hide it
+      (an item with no known source here, for example one brought by a character transfer), as pieces are. */
+  function ownsItem(id) {
+    return !!(mine && mine.loaded() && mine.ownsItem(id));
+  }
+
   /** Decorations that fit in `room` slots. A Tower weapon (tower true) takes Tower sigils and Road gems (Tower
       Decos) instead, one a place; sigils go on nothing else. */
   function decoRows(room, tower) {
@@ -401,7 +407,7 @@
     var rows = [];
     data.index.decorations.forEach(function (d) {
       if (d[2] === "c" || (tower ? d[2] !== "g" : d[3] > room)) return;
-      if (own ? !mine.ownsItem(d[0]) : state.obtainable && !d[5]) return;
+      if (own ? !mine.ownsItem(d[0]) : state.obtainable && !d[5] && !ownsItem(d[0])) return;
       // an HR hunter: no G-rank or Zenith decorations, except what the character has
       if (!Rank.itemFits(data.items[d[0]], rank) && !(mine && mine.loaded() && mine.ownsItem(d[0]))) return;
       rows.push({ id: d[0], name: d[1], icon: itemIcon(d[0]), size: tower ? 1 : d[3], skills: d[4],
@@ -428,7 +434,7 @@
     var rows = [];
     data.index.decorations.forEach(function (d) {
       if (d[2] !== "c") return;
-      if (own ? !mine.ownsItem(d[0]) : state.obtainable && !d[5]) return;
+      if (own ? !mine.ownsItem(d[0]) : state.obtainable && !d[5] && !ownsItem(d[0])) return;
       if (!Rank.itemFits(data.items[d[0]], rank) && !(mine && mine.loaded() && mine.ownsItem(d[0]))) return;   // no cuffs before G Rank
       rows.push({ id: d[0], name: d[1], icon: itemIcon(d[0]), skills: d[4], text: (d[1] + " " + skillText(d[4])).toLowerCase(),
                   owned: mine && mine.loaded() ? mine.itemHint(d[0]) : "", obtainable: !!d[5] });
