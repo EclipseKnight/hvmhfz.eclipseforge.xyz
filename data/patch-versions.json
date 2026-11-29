@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.37",
+      "published": "2026-11-29T21:03Z",
+      "sha256": "99e699f548eaf0380ae8b39673404e9b09ac32d2fbf830f2332f66c36c672d1f",
+      "size": 73808695,
+      "files": 111,
+      "changes": "The Rasta bar's Man in Coat and YoRHa Member are drawn next to Kaiji Ito (they were invisible); the Sky Corridor's Felyne merchant also sells Tower Bleed Cure and Tower S.Wolf Drink.",
+      "changelog": "/changelog.html#d-2026-11-29-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.37/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.36",
       "published": "2026-11-29T19:09Z",
       "sha256": "2c2d40f1fb872974b417f3f3fc84af43138799da3388f3c22403f7a2a51e467c",
@@ -11,7 +22,7 @@
       "changes": "Bow and Bowgun aim with mouse look and Bowgun Camera Type 5 no longer jitters (the mouse now moves the aim camera); item search buttons renamed Reset Search and Done (Keep Search); problem reports name each controller (Steam Deck Gaming Mode).",
       "changelog": "/changelog.html#d-2026-11-29-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.36/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.35",
