@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.33",
+      "published": "2026-11-29T01:44Z",
+      "sha256": "12349fb8fb1ed29fbc3da1d6b0c048783910a05d790c3b4cdb6d3e4c4776fcd4",
+      "size": 73806576,
+      "files": 111,
+      "changes": "Fixes: World Type mouse buttons no longer cost frame rate, and the mouse cursor now shows over the bounty menu.",
+      "changelog": "/changelog.html#d-2026-11-29-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.33/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.32",
       "published": "2026-11-28T23:15Z",
       "sha256": "2d1537f5183360612b0dbd332409af4a9010181ee5088da1cc423a3470153112",
@@ -11,7 +22,7 @@
       "changes": "Smooth camera and World-style keyboard and mouse, the in-game guide window, the Sky Corridor endless climb with District Progress, the weapon changes, and bounties with badges in game.",
       "changelog": "/changelog.html#d-2026-11-28-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.32/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.30",
