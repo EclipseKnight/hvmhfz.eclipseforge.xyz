@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.35",
+      "published": "2026-11-29T05:21Z",
+      "sha256": "6b582c721710f401858f57cf4069bbbe81926a4d1b522d5669de411bd9eded4a",
+      "size": 73807748,
+      "files": 111,
+      "changes": "Controller triggers work on pads the game does not know (Xbox One/Series on Windows, every pad on Linux and Steam Deck): LT and RT become buttons to bind in Key Config, and the right stick is read from the right axes.",
+      "changelog": "/changelog.html#d-2026-11-29-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.35/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.34",
       "published": "2026-11-29T04:30Z",
       "sha256": "28512c53a6202a984e5259bc79a6dd860c0ab982f310dabc853fb14f9476f47e",
@@ -11,7 +22,7 @@
       "changes": "Golden Experience quests check only GR 900 (any weapon GSR); new Vertical sensitivity setting (up/down was 3.85x slower); the mouse aims the Magnet Spike Magnetic Aim and mouse look no longer lets go mid-aim.",
       "changelog": "/changelog.html#d-2026-11-29-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.34/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.33",
