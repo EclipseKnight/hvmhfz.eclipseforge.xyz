@@ -1,1 +1,1 @@
-{"id":15542,"name":"MS Hiden· White","drops":[],"quests":[],"rewards":[],"where":[["bounty-milestones",{"badges":[["ms-gr300","G Rank 300","Silver"]],"note":"if your main weapon is Magnet Spike (the item follows the hunter's main weapon)","qty":1,"when":"GR 300"}],["road-shop-4",{"gate":"GR500","price":25000,"qty":1}]]}
+{"id":15542,"name":"MS Hiden· White","drops":[],"quests":[],"rewards":[],"where":[["combiner",{"cur":"fee","mats":[[14538,1]],"price":0,"qty":1}],["road-shop-4",{"gate":"GR500","price":25000,"qty":1}]]}
