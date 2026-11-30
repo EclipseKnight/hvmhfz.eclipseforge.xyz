@@ -1,1 +1,1 @@
-{"id":14614,"name":"Upper Shiten Key","drops":[],"quests":[],"rewards":[[23603,"End of the Crimson Moon","G","main target",2,13.0]],"where":[["road-shop-8",{"gate":"GR800","price":1000,"qty":1}]],"offered":[23603],"unlisted":[2,0]}
+{"id":14614,"name":"Upper Shiten Key","drops":[],"quests":[],"rewards":[[23603,"End of the Crimson Moon","G","main target",2,13.0]],"where":[["bounty-milestones",{"badges":[["ms-gr900","G Rank 900","Gold"]],"qty":1,"when":"GR 900"}],["road-shop-8",{"gate":"GR800","price":1000,"qty":1}]],"offered":[23603],"unlisted":[2,0]}
