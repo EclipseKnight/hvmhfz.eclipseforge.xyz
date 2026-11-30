@@ -13,11 +13,14 @@
    in data/items/index.json, so each /item.html?id= link resolves; every "where" names a listed source (each
    /source.html?id= link resolves) or a monster the monster index knows by id or by name; every item file with
    source keys is counted in the index (so the item page loads it), and every item a source page lists has the
-   source in its "where" (linked both ways). Quests an item links that have no page are named (shown as text).
+   source in its "where" (linked both ways); every bounty milestone row says what earns it and its badges are
+   [code, name, tier] with a code the achievement board's #<code> takes. Quests an item links that have no page
+   are named (shown as text).
 """
 import importlib.util
 import json
 import pathlib
+import re
 import sys
 import tempfile
 
@@ -37,24 +40,27 @@ def test_build(mod):
         "taken_at": "2026-11-13T02:09:57Z",
         "sources": {"road-shop-4": {"name": "Hunting Road shop: Decorations", "group": "shop", "cur": "RdP", "about": "a"},
                     "combining": {"name": "Item combining", "group": "craft", "cur": "", "about": "b"},
-                    "monster-104": {"name": "Abiorugu", "group": "monster", "cur": "", "about": ""}},
+                    "monster-104": {"name": "Abiorugu", "group": "monster", "cur": "", "about": ""},
+                    "bounty-milestones": {"name": "Bounty milestones", "group": "event", "cur": "", "about": "c"}},
         "rows": [{"item": 1, "src": "road-shop-4", "qty": 1, "price": 35000, "gate": "GR1"},
                  {"item": 2, "src": "combining", "qty": 1, "mats": [[1, 1], [3, 2]], "cur": ""},
                  {"item": 2, "src": "monster-104", "monster": 104, "when": "G", "methods": ["carve"]},
-                 {"item": 99, "src": "road-shop-4", "price": 1}],
+                 {"item": 99, "src": "road-shop-4", "price": 1},
+                 {"item": 4, "src": "bounty-milestones", "qty": 1, "when": "300 Sky Corridor floors",
+                  "badges": [["ms-sky-floors-300", "Sky Corridor 300 Floors", "Gold"]]}],
         "quests": {"1": {"reward": [10, 11], "gather": [12], "unlisted_reward": 4}, "3": {"unlisted_gather": 2},
                    "2": {"fish": [13, 14], "supply": [15]}},
     }
-    index, pages, per_item = mod.build(detail, {1: "Gem", 2: "Potion", 3: "Herb"})
+    index, pages, per_item = mod.build(detail, {1: "Gem", 2: "Potion", 3: "Herb", 4: "Secret Text"})
     problems = []
 
     def want(ok, what):
         if not ok:
             problems.append("make-source-data build: " + what)
-    want(sorted(pages) == ["combining", "fishing", "gathering", "quest-rewards", "quest-supply-box", "road-shop-4"],
+    want(sorted(pages) == ["bounty-milestones", "combining", "fishing", "gathering", "quest-rewards", "quest-supply-box", "road-shop-4"],
          "pages %s" % sorted(pages))
     want(index["skipped"] == 1, "the unknown item 99 is skipped")
-    want([s[0] for s in index["sources"]] == ["road-shop-4", "combining", "fishing", "gathering", "quest-rewards",
+    want([s[0] for s in index["sources"]] == ["road-shop-4", "bounty-milestones", "combining", "fishing", "gathering", "quest-rewards",
                                               "quest-supply-box"],
          "sources in group order %s" % [s[0] for s in index["sources"]])
     want(index["taken"] == "2026-11-13", "taken date")
@@ -64,6 +70,8 @@ def test_build(mod):
     want(["monster", {"monster": 104, "when": "G", "methods": ["carve"], "name": "Abiorugu"}] in per_item[2]["where"],
          "monster rows go to the item with the monster's name")
     want(per_item[3] == {"unlisted": [0, 2]}, "item 3 only unlisted")
+    want(per_item[4] == {"where": [["bounty-milestones", {"qty": 1, "when": "300 Sky Corridor floors", "badges": [
+        ["ms-sky-floors-300", "Sky Corridor 300 Floors", "Gold"]]}]]}, "a bounty milestone row keeps its badges")
     want(pages["gathering"]["rows"] == [{"item": 1, "quests": 1}], "gathering page")
     # part 208: fishing and the quest supply box, quest lists like gathering
     want(per_item[2]["fish"] == [13, 14] and per_item[2]["supply"] == [15], "item 2 fish and supply")
@@ -83,7 +91,7 @@ def test_build(mod):
             (d / f"{iid}.json").write_text(json.dumps(f), encoding="utf-8")
         (d / "index.json").write_text(json.dumps({"items": [[i, "", "", "", 1] for i in (1, 2, 3, 5, 6)]}),
                                       encoding="utf-8")
-        mod.merge_items(d, per_item, {1: "Gem", 2: "Potion", 3: "Herb", 5: "Jewel", 6: "Bone"})
+        mod.merge_items(d, per_item, {1: "Gem", 2: "Potion", 3: "Herb", 4: "Secret Text", 5: "Jewel", 6: "Bone"})
         counts = {r[0]: r[4] for r in json.loads((d / "index.json").read_text(encoding="utf-8"))["items"]}
         want(not (d / "5.json").exists() and counts[5] == 0, "an item with no source left loses its file")
         six = json.loads((d / "6.json").read_text(encoding="utf-8"))
@@ -151,6 +159,12 @@ def check_data():
             for m in r.get("mats", []):
                 if m[0] not in items:
                     problems.append(f"item {d['id']}: material {m[0]} is not in data/items/index.json")
+            for b in r.get("badges", []):
+                # [code, name, tier]: the code is the achievement board's #<code>
+                if not (len(b) == 3 and re.fullmatch(r"[a-z0-9-]+", str(b[0])) and b[1]):
+                    problems.append(f"item {d['id']}: source {sid}: badge {b} is not [code, name, tier]")
+            if sid == "bounty-milestones" and not r.get("when"):
+                problems.append(f"item {d['id']}: a bounty milestone row says nothing of what earns it")
         if d.get("offered"):
             where_of.setdefault("quest-rewards", set()).add(d["id"])
         for key, sid in (("gather", "gathering"), ("fish", "fishing"), ("supply", "quest-supply-box")):

@@ -58,7 +58,8 @@
   /* The columns a source's rows use, in this order; a column shows only when a row has a value for it. */
   var COLUMNS = [
     ["qty", "Qty", "num"], ["price", "Price", "num"], ["chance", "Chance", "num"], ["quests", "Quests", "num"],
-    ["when", "When"], ["gate", "Rank"], ["limit", "Limit", "num"], ["mats", "Made from"], ["note", "Note"]
+    ["when", "When"], ["gate", "Rank"], ["limit", "Limit", "num"], ["mats", "Made from"], ["note", "Note"],
+    ["badges", "Badge"]
   ];
 
   function render(src, groups, items) {
@@ -133,6 +134,13 @@
           (r.pieces || []).forEach(function (p, i) {
             if (i || (r.mats && r.mats.length)) td.appendChild(document.createTextNode(", "));
             td.appendChild(document.createTextNode((p[2] || "piece " + p[1]) + " (" + p[0] + ")"));
+          });
+        } else if (k === "badges" && r.badges && r.badges.length) {
+          // a bounty milestone's badges, each linked to its place on the achievement board
+          r.badges.forEach(function (b, i) {
+            if (i) td.appendChild(document.createTextNode(", "));
+            td.appendChild(el("a", null, b[1])).href = "/achievements.html#" + encodeURIComponent(b[0]);
+            if (b[2]) td.appendChild(document.createTextNode(" (" + b[2] + ")"));
           });
         } else if (k === "price" && r.price !== undefined) {
           td.textContent = num(r.price) + ((r.cur || src.cur) ? " " + (r.cur || src.cur) : "");

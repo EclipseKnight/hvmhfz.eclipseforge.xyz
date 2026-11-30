@@ -179,6 +179,16 @@
     return a;
   }
 
+  /* A bounty milestone row's badges ([code, name, tier]), each linked to its place on the achievement board. */
+  function badgeLinks(badges, box) {
+    badges.forEach(function (b, i) {
+      if (i) box.appendChild(document.createTextNode(", "));
+      box.appendChild(el("a", null, b[1])).href = "/achievements.html#" + encodeURIComponent(b[0]);
+      if (b[2]) box.appendChild(document.createTextNode(" (" + b[2] + ")"));
+    });
+    return box;
+  }
+
   function whereLine(entry, sources, itemRows, monsterPages) {
     var sid = entry[0], r = entry[1], li = el("li", "where-line");
     var head = el("span", "where-src");
@@ -198,6 +208,7 @@
     li.appendChild(head);
     var facts = rowFacts(r, s.cur);
     if (facts.length) li.appendChild(el("span", "where-facts", facts.join(" · ")));
+    if (r.badges && r.badges.length) li.appendChild(badgeLinks(r.badges, el("span", "where-facts where-badges", (facts.length ? "· " : "") + "badge ")));
     if ((r.mats && r.mats.length) || (r.pieces && r.pieces.length)) {
       var from = el("span", "where-mats");
       from.appendChild(document.createTextNode("from "));

@@ -10,7 +10,9 @@
    item that is fished and one only in a quest supply box (part 208) show those lines, linked to their source pages,
    the supply line says "in that quest only", and the fishing list opens; an item with no source says "No source on
    this server yet"; reward quests no list offers are marked "not offered in game" and left out of the count, the
-   best chance and the index count (part 240); the Database search finds a source; no sideways scrolling and no
+   best chance and the index count (part 240); when the data has the Bounty milestones source, an item's milestone
+   lines say what earns them and link their badges on the achievement board (/achievements.html#<code>), and its page
+   lists every row with When and Badge columns; the Database search finds a source; no sideways scrolling and no
    script errors. SHOTS=<dir> saves screenshots of each page at both widths.
 
      NODE_PATH=/root/work/pw-tools/node_modules [SHOTS=dir] node dev/check-source-pages.js
@@ -48,6 +50,11 @@ for (const file of fs.readdirSync(path.join(ROOT, "data/items"))) {
   if (!fisher && (d.fish || []).length > 1) fisher = d;
   if (!supplied && (d.supply || []).length && !w.length && !d.gather && !d.offered && !d.fish) supplied = d;
 }
+/* a bounty milestone gift (source bounty-milestones, from hvmhfz_re's snapshot of the enabled milestones): only
+   when the data has one (it needs hvmhfz_re's db_snapshot.sql with bounty_milestones) */
+const milestones = fs.existsSync(path.join(ROOT, "data/sources/bounty-milestones.json")) ? readJson("data/sources/bounty-milestones.json") : null;
+const milestoneRow = milestones && milestones.rows.find(function (r) { return r.badges && r.badges.length; });
+if (!milestones) console.log("note: no bounty-milestones source in the data: its checks skipped");
 const none = [...items.values()].find(function (r) { return r[0] > 0 && !r[4]; });
 check(both && gatherer && none && fisher && supplied && closed && mixed, "found test items in the data");
 
@@ -204,6 +211,33 @@ async function run(chromium) {
         }
         await noSideways("item with quests not offered");
         await shot("item-" + d.id + "-not-offered");
+      }
+
+      /* bounty milestones: the line says what earns it and links the badge on the achievement board */
+      if (milestoneRow) {
+        await pg.goto(base + "/item.html?id=" + milestoneRow.item, { waitUntil: "load" });
+        await pg.waitForSelector("#where");
+        const lines = await pg.$$eval("#where .where-line", function (ls) {
+          return ls.filter(function (l) { const a = l.querySelector(".where-src a"); return a && a.getAttribute("href") === "/source.html?id=bounty-milestones"; })
+            .map(function (l) { return { text: l.textContent, badges: [...l.querySelectorAll(".where-badges a")].map(function (a) { return a.getAttribute("href"); }) }; });
+        });
+        const mine = milestones.rows.filter(function (r) { return r.item === milestoneRow.item; });
+        check(lines.length === mine.length, V + ": item " + milestoneRow.item + " shows " + lines.length + " of " + mine.length + " bounty milestone lines");
+        check(lines.length && lines.every(function (l) { return /Bounty milestones/.test(l.text) && l.badges.length && l.badges.every(function (h) { return /^\/achievements\.html#[a-z0-9-]+$/.test(h); }); }),
+              V + ": each bounty milestone line links its badge on the achievement board");
+        check(lines.some(function (l) { return l.text.indexOf(milestoneRow.when) !== -1; }), V + ": a line says what earns it (" + milestoneRow.when + ")");
+        await noSideways("item with a bounty milestone");
+        await shot("item-" + milestoneRow.item + "-milestone");
+        await pg.goto(base + "/source.html?id=bounty-milestones", { waitUntil: "load" });
+        await pg.waitForSelector(".source-table tbody tr");
+        const heads = await pg.$$eval(".source-table thead th", function (t) { return t.map(function (x) { return x.textContent; }); });
+        const n = await pg.$$eval(".source-table tbody tr", function (r) { return r.length; });
+        const links = await pg.$$eval(".source-table tbody a[href^='/achievements.html#']", function (a) { return a.length; });
+        check(n === milestones.rows.length && heads.indexOf("When") !== -1 && heads.indexOf("Badge") !== -1,
+              V + ": the Bounty milestones page lists " + n + " of " + milestones.rows.length + " rows with When and Badge (" + heads.join(", ") + ")");
+        check(links >= milestones.rows.filter(function (r) { return r.badges && r.badges.length; }).length, V + ": every row's badge is linked (" + links + ")");
+        await noSideways("bounty milestones");
+        await shot("source-bounty-milestones");
       }
 
       /* the Database search */

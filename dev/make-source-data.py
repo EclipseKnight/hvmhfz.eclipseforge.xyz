@@ -12,7 +12,9 @@ Writes:
                               the search;
   - data/sources/<id>.json    one source: {"id", "name", "group", "cur", "about", "rows": [{"item", "qty", "price",
                               "chance", "limit", "gate", "when", "note", "builtin", "cur", "mats": [[item, qty]],
-                              "pieces": [[slot, id, name]], "quests"}]} (fields only where set);
+                              "pieces": [[slot, id, name]], "quests", "badges": [[code, name, tier]]}]} (fields
+                              only where set; "badges": a bounty milestone's badges, source bounty-milestones,
+                              linked to /achievements.html#<code>);
   - data/items/<id>.json      adds "where": [[source id, row without item]] (monster drops in quests players can
                               start as ["monster", {"monster": game id, "name", "when": rank, "methods", "note"}]),
                               "gather" (quest ids players can start
@@ -45,7 +47,8 @@ SOURCE_KEYS = ("where", "gather", "fish", "supply", "offered", "unlisted")
 GROUPS = [
     ("shop", "Shops", "Bought for Road points (RdP), GCP, Frontier points or zenny."),
     ("gacha", "Gacha", "Gacha prizes; the chance is per draw of the gacha's prize list."),
-    ("event", "Events and gifts", "Event campaigns, the Hunter Festival, Diva Defense, the weekly conquest, cups and gifts."),
+    ("event", "Events and gifts", "Event campaigns, the Hunter Festival, Diva Defense, the weekly conquest, cups, bounty "
+              "milestones and gifts."),
     ("sky", "Sky Corridor", "The tower's treasure by district and its present box."),
     ("craft", "Crafting", "Made at the smithy, the Tower Felyne, the Combiner, the cuff workshop or by combining."),
     ("exchange", "Exchanges and other rewards", "Lotteries, guild treasure hunts, stamp cards, the Raviente claim and quest supplies."),
