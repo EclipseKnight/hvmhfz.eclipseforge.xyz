@@ -132,7 +132,7 @@ with the builder and plans the missing ones.
 | `header.specialFight` | Special fight selector | header | 0x62 | 2 | u16 |  | 0 = off; 2 = monster 0x5c behaviour; 3 = monster 0x5b behaviour | carried | one source |
 | `body.monsterVariants[0-1]` | Large monster form, slots 1-2 | body | 0x91 | 2 (2 x 1) | u8enum |  | 0 = normal, 16 = Zenith | derived | confirmed |
 | `body.monsterVariants[2-4]` | Large monster form, slots 3-5 | body | 0xb6 | 3 (3 x 1) | u8enum |  | 0 = normal, 16 = Zenith | derived | confirmed |
-| `body.iconMonsters[]` | Quest info monster icons (5) | body | 0xb9 | 5 (5 x 1) | u8enum | 0..176 | 0 = end of the list; monster-ids.json | edits | confirmed |
+| `body.iconMonsters[]` | Quest info monster icons (5) | body | 0xb9 | 5 (5 x 1) | u8enum | 0..176 | 0 = end of the list; monster-ids.json; drawn only on Interception quests (+0x98 bit 0x2000, map 55/56), other quests show objective 0's monster (hvmhfz_re part 310) | edits | confirmed |
 | `smallSpawnGroupOffsets[]` | Small-monster group offsets | smallSpawnSlot | 0x00 | 4 | u32 |  |  | carried | confirmed |
 | `largeSpawnAreas[].areaId` | Large spawn record number | spawnArea | 0x00 | 4 | u32 | 1..1 |  | carried | one source |
 | `smallSpawnGroups[].areas[].areaId` | Small spawn area | spawnArea | 0x00 | 4 | u32enum |  | area-ids.json | shows | one source |

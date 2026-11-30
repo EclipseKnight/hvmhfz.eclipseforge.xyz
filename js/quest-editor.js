@@ -1809,8 +1809,9 @@
     var icons = b.iconMonsters || [];
     if (icons.length) {
       p.appendChild(UI.subhead("Monsters on the quest card"));
-      p.appendChild(note("The monster pictures the quest card and the quest page show. Usually the first is the"
-        + " main target. The first empty picture ends the list, so the pictures fill from the left."));
+      p.appendChild(note("The game shows this row of pictures only on Interception quests. Every other quest,"
+        + " custom quests included, shows one picture: the main target's monster. Keep Picture 1 as the main"
+        + " target. The first empty picture ends the list, so the pictures fill from the left."));
       var g = grid();
       icons.forEach(function (id, i) {
         g.appendChild(fieldFor(F("body.iconMonsters[]", i), "Picture " + (i + 1), UI.picker({

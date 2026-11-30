@@ -1845,10 +1845,11 @@
    "values": {
     "0": "end of the list"
    },
-   "notes": "The first 0 ends the list: icons after a 0 are not shown.",
+   "notes": "The first 0 ends the list: icons after a 0 are not shown. The game draws this row only on Interception quests (body +0x98 bit 0x2000 and map 55 or 56); every other quest shows one picture, objective 0's monster or body +0xc8 (hvmhfz_re part 310).",
    "builder": "edits",
    "source": [
     "hvmhfz_re docs/quest-files.md line 229",
+    "hvmhfz_re docs/quest-files.md \"Monster pictures on the quest page\" (part 310)",
     "hvmhfz_rest_api QuestCodec.java:384-387, 647-649",
     "survey of the 13,867 local quest files (2026-11-02): every value named; icon 1 equals the main target in 11,149 of 11,486"
    ],
