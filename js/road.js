@@ -23,6 +23,7 @@
   var edits = {};           // the player's Road, changes only
   var road = null;          // the base with the edits made
   var problems = [];        // from the rules, for the current edits
+  var warnings = [];        // level warnings of the current Road (rule "level": never stop a Road)
   var serverProblems = null;// the server's verdict, after "Check with the server"
   var shownMode = 0;
   var soloOn = false;       // the "Also change the solo Road" box; off until ticked or the edits change mode 1
@@ -191,16 +192,66 @@
     return table && e < table.length ? table[e] : null;
   }
 
-  // The first monster of an entry in a form (zenith true: its Zenith form). "zenith" goes in the edits only when
-  // the monster would come out in the other form without it (js/road-rules.js copyForm, as the server applies it).
-  function setEntryForm(m, t, e, monster, zenith) {
-    setEntryField(m, t, e, "monster", monster);
+  // The entry as the edits make it, without changing anything (null when the edits do not apply).
+  function appliedEntry(m, t, e) {
+    var parsed = Rules.parseEdits(edits);
+    var made = parsed.edits ? Rules.apply(pool.base, parsed.edits, Rules.allMonsters()).road : null;
+    return made && made.modes[m] && made.modes[m].tables[t] ? made.modes[m].tables[t][e] || null : null;
+  }
+
+  // A new first or second monster: it takes the fields (form and level too) its own entries give it, as the
+  // server applies it (js/road-rules.js copyFrom), so the forms and the level picked for the old one go.
+  function setEntryMonster(m, t, e, field, value) {
+    setEntryField(m, t, e, field, value);
     var ee = entryEdit(m, t, e, true);
     delete ee.zenith;
-    var parsed = Rules.parseEdits(edits);
-    var without = parsed.edits ? Rules.apply(pool.base, parsed.edits, Rules.allMonsters()).road : null;
-    var en = without && without.modes[m] && without.modes[m].tables[t] ? without.modes[m].tables[t][e] : null;
-    if (en && Rules.isZenith(en) !== zenith) ee.zenith = zenith;
+    delete ee.form;
+    delete ee.form2;
+    prune();
+  }
+
+  // The level an entry takes when its forms change and its level is not one of the new choices: 64 for
+  // Zenith, 55 for Musou (Capcom's Musou quests use 54 and 55), else the base entry's level, 53 (the open
+  // Road's), the highest choice under 53, or the first choice.
+  function defaultLevel(choices, forms, baseLevel) {
+    var wanted = forms.indexOf("zenith") >= 0 ? [64] : forms.indexOf("musou") >= 0 ? [55] : [baseLevel, 53];
+    for (var i = 0; i < wanted.length; i++) if (choices.indexOf(wanted[i]) >= 0) return wanted[i];
+    var under = choices.filter(function (l) { return l <= 53; });
+    return under.length ? under[under.length - 1] : choices[0];
+  }
+
+  // The form of an entry's first (slot 0) or second (slot 1) monster: "normal", "zenith" or "musou". The same
+  // monster twice keeps one form, and a Zenith monster's partner turns Zenith with it (and back) when it can
+  // (js/road-rules.js formProblems explains the rest). A level that is not one of the new forms' moves to
+  // defaultLevel (choosing Musou also moves a level other than 54 or 55 to 55). "form"/"form2" go in the edits
+  // only when the entry would come out otherwise without them.
+  function setEntryFormChoice(m, t, e, slot, form) {
+    var en = road.modes[m].tables[t][e];
+    var forms = [Rules.formOf(en.unk04) || "normal", en.monster2 ? Rules.formOf(en.unk0c) || "normal" : null];
+    forms[slot] = form;
+    if (en.monster2) {
+      var other = 1 - slot;
+      var partner = other === 0 ? en.monster : en.monster2;
+      if (en.monster === en.monster2) forms[other] = form;
+      else if (form === "zenith" && Rules.variantAllowed(partner, Rules.VARIANT_ZENITH)) forms[other] = "zenith";
+      else if (form !== "zenith" && forms[other] === "zenith") forms[other] = "normal";
+    }
+    var ee = entryEdit(m, t, e, true);
+    delete ee.zenith;
+    delete ee.form;
+    delete ee.form2;
+    var without = appliedEntry(m, t, e);
+    if (!without || without.unk04 !== Rules.FORMS[forms[0]]) ee.form = forms[0];
+    if (en.monster2 && (!without || without.unk0c !== Rules.FORMS[forms[1]])) ee.form2 = forms[1];
+    var probe = { monster: en.monster, unk04: Rules.FORMS[forms[0]], monster2: en.monster2,
+      unk0c: en.monster2 ? Rules.FORMS[forms[1]] : 0 };
+    var choices = Rules.levelChoices(probe);
+    // Musou takes Capcom's Musou level (54 or 55) even where the old level is one of its rows.
+    var musou = form === "musou" && en.level !== 54 && en.level !== 55;
+    if (choices.length && (choices.indexOf(en.level) < 0 || musou)) {
+      var base = baseEntry(m, t, e);
+      setEntryField(m, t, e, "level", defaultLevel(choices, forms, base ? base.level : 53));
+    }
     prune();
   }
 
@@ -259,6 +310,7 @@
   function recompute() {
     var result = Rules.checkEdits(pool, edits);
     problems = result.problems;
+    warnings = result.warnings || [];
     road = result.road || Rules.apply(pool.base, {}).road;
   }
 
@@ -280,7 +332,16 @@
       item.title = "Rule: " + p.rule;
       list.appendChild(item);
     });
-    $("road-problems-note").textContent = all.length ? all.length + (all.length === 1 ? " problem" : " problems") : "no problems found";
+    var warned = warnings.length ? ", " + warnings.length + (warnings.length === 1 ? " warning" : " warnings") : "";
+    $("road-problems-note").textContent = (all.length ? all.length + (all.length === 1 ? " problem" : " problems") :
+      "no problems found") + warned;
+    // A level that is not one of the monster's (a Road saved before the level lists): shown, never blocking.
+    warnings.forEach(function (w) {
+      var item = el("li", "is-warning", "Warning: " + w.message + " The Road can still be submitted; pick one of " +
+        "the listed levels so the monster plays at the strength the game made for it.");
+      item.title = "Rule: " + w.rule + " (a warning, not a problem)";
+      list.appendChild(item);
+    });
     if (!all.length) {
       list.appendChild(el("li", "is-ok", "No problems found. The server also checks the file size when you submit."));
     }
@@ -434,8 +495,8 @@
   /* ---------- tables ---------- */
 
   // Any of the 176 known monsters may go on the Road (owner, 2026-10-28) but Duremudira. The ones the live Road uses come
-  // first, then the Zenith forms (first monster only: "Zenith <name>", value -id, for the monsters the base
-  // Road gives one), then those new to the Road. Each option shows the monster's icon.
+  // first, then those new to the Road. Each option shows the monster's icon. The form (Zenith, Musou) is chosen
+  // beside the monster (formPicker).
   function buildMonsterOptions() {
     var onRoad = {};
     Rules.monsters(pool.base).forEach(function (id) { onRoad[id] = true; });
@@ -450,30 +511,52 @@
     var normal = ids.map(function (i) {
       return { value: i, label: monsterName(i), group: onRoad[i] ? "On the Road now" : "New to the Road" };
     });
-    var zenithIds = Object.keys(Rules.zenithMonsters(pool.base)).map(Number);
-    zenithIds.sort(function (a, b) { return monsterName(a).localeCompare(monsterName(b)) || a - b; });
-    var allowed = policyList("entryFields").indexOf("zenith") >= 0;
-    var zenith = zenithIds.map(function (i) {
-      var opt = { value: -i, label: zenithName(i), group: "Zenith forms" };
-      if (!allowed) { opt.disabled = true; opt.hint = "not in this rotation"; }
-      return opt;
-    });
-    var onRoadCount = normal.filter(function (o) { return onRoad[o.value]; }).length;
-    var first = normal.slice(0, onRoadCount).concat(zenith, normal.slice(onRoadCount));
-    monsterOptions = [[{ value: 0, label: "None" }].concat(normal), first];
+    monsterOptions = [[{ value: 0, label: "None" }].concat(normal), normal];
   }
 
-  function zenithName(id) { return "Zenith " + monsterName(id); }
+  var FORM_LABELS = { normal: "Normal", zenith: "Zenith", musou: "Musou" };
 
-  // The first monster's picker value for an entry: -id for the Zenith form.
-  function formValue(en) { return Rules.isZenith(en) && en.monster ? -en.monster : en.monster; }
+  // The form choice of one monster: the forms the Road allows it (js/road-rules.js formsFor).
+  function formPicker(label, onChange) {
+    var select = el("select", "road-form");
+    select.setAttribute("aria-label", label);
+    select.addEventListener("change", function () { onChange(select.value); });
+    var shown = "";
+    return {
+      el: select,
+      set: function (monster, variant, disabled) {
+        var forms = monster ? Rules.formsFor(monster) : [];
+        var current = Rules.formOf(variant) || "normal";
+        if (forms.indexOf(current) < 0 && monster) forms = forms.concat([current]);
+        var key = forms.join(",");
+        if (key !== shown) {
+          shown = key;
+          clear(select);
+          forms.forEach(function (f) { select.appendChild(el("option", null, FORM_LABELS[f])).value = f; });
+        }
+        select.value = current;
+        select.hidden = !monster;
+        select.disabled = disabled || forms.length < 2;
+      }
+    };
+  }
+
+  // The Road points a kill of the entry's monsters gives (js/road-rules.js pointsFor), for the Points column.
+  function pointsText(en) {
+    var parts = [];
+    [en.monster, en.monster2].forEach(function (id, i) {
+      if (!id || (i === 1 && id === en.monster)) return;
+      var p = Rules.pointsFor(id, en.level);
+      parts.push(p.base ? String(p.base) : "1 per kill: no Road points for this monster");
+    });
+    return parts.join(" + ");
+  }
 
   function monsterPicker(withNone, label, disabled, onChange) {
     return UI.picker({
       options: monsterOptions[withNone ? 0 : 1], value: 0, kind: "monster", compact: true, showIds: true,
       label: label, disabled: disabled, onChange: onChange,
-      iconOf: Math.abs, idOf: Math.abs,
-      unknownLabel: function (v) { return v < 0 ? zenithName(-v) : monsterName(v); }
+      unknownLabel: function (v) { return monsterName(v); }
     });
   }
 
@@ -492,13 +575,17 @@
     }
     cell("Entry", document.createTextNode(String(e)), "rank");
     var monster = monsterPicker(false, "Monster of entry " + e, !can("monster"), function (v) {
-      setEntryForm(m, t, e, Math.abs(v), v < 0); refreshSoon();
+      setEntryMonster(m, t, e, "monster", v); refreshSoon();
     });
-    cell("Monster", monster.el);
+    var form = formPicker("Form of the monster of entry " + e, function (f) { setEntryFormChoice(m, t, e, 0, f); refreshSoon(); });
+    var monsterCell = cell("Monster", monster.el, "road-monster");
+    monsterCell.appendChild(form.el);
     var second = monsterPicker(true, "Second monster of entry " + e, !can("monster2"), function (v) {
-      setEntryField(m, t, e, "monster2", v); refreshSoon();
+      setEntryMonster(m, t, e, "monster2", v); refreshSoon();
     });
-    cell("Second monster", second.el);
+    var form2 = formPicker("Form of the second monster of entry " + e, function (f) { setEntryFormChoice(m, t, e, 1, f); refreshSoon(); });
+    var secondCell = cell("Second monster", second.el, "road-monster");
+    secondCell.appendChild(form2.el);
 
     // Whole numbers from 0 are passed on; one over the rotation's maximum is listed under Checks.
     var weight = UI.numberInput({
@@ -518,35 +605,38 @@
     forcedCell.appendChild(forced);
     row.appendChild(forcedCell);
 
-    // Any level 0 to 83 (js/road-rules.js levelChoices), the ones the base uses with this monster first.
+    // The levels the monsters have in their forms (js/road-rules.js levelChoices). A saved level that is not
+    // one of them is still shown (and warned about under Checks).
     var level = UI.picker({
       options: [], value: 0, compact: true, label: "Level of entry " + e, disabled: !can("level"),
-      unknownLabel: function (v) { return String(v); },
+      unknownLabel: function (v) { return v + " (not one of this monster's levels)"; },
       onChange: function (v) { setEntryField(m, t, e, "level", v); refreshSoon(); }
     });
     var levelChoices = "";
     cell("Level", level.el, "num");
+    var points = cell("Points", null, "road-points");
 
     refreshers.push(function () {
       var en = road.modes[m].tables[t][e];
       if (!en) { row.hidden = true; return; }
       row.hidden = false;
-      monster.setValue(formValue(en));
+      monster.setValue(en.monster);
       second.setValue(en.monster2);
+      form.set(en.monster, en.unk04, !can("form"));
+      form2.set(en.monster2, en.unk0c, !can("form2"));
       weight.setValue(en.weight);
       forced.checked = (en.flags & Rules.FLAG_FORCED) !== 0;
-      var choices = Rules.levelChoices(pool.base, en);
+      var choices = Rules.levelChoices(en);
       if (JSON.stringify(choices) !== levelChoices) {
         levelChoices = JSON.stringify(choices);
-        level.setOptions(choices.filter(function (c) { return c.withMonster; }).concat(
-          choices.filter(function (c) { return !c.withMonster; })).map(function (c) {
-          return { value: c.level, label: String(c.level),
-            group: c.withMonster ? "Used with this monster" : "Not used with this monster: may play at base strength" };
-        }));
+        level.setOptions(choices.map(function (l) { return { value: l, label: String(l) }; }));
       }
       level.setValue(en.level);
+      points.textContent = pointsText(en);
+      points.title = "Road points a kill gives: this number × the floor's points multiplier × 0.05 (at least 1)";
       var base = baseEntry(m, t, e);
-      var changed = !base || formValue(base) !== formValue(en) || base.monster2 !== en.monster2 || base.level !== en.level ||
+      var changed = !base || base.monster !== en.monster || base.unk04 !== en.unk04 || base.unk0c !== en.unk0c ||
+        base.monster2 !== en.monster2 || base.level !== en.level ||
         base.weight !== en.weight || ((base.flags ^ en.flags) & Rules.FLAG_FORCED) !== 0;
       row.classList.toggle("is-changed", changed);
       row.classList.toggle("has-problem", problemHere(function (p) { return p.mode === m && p.table === t && p.entry === e; }));
@@ -562,7 +652,7 @@
     wrap.className += " bui-table-wrap";
     var head = el("thead");
     var tr = el("tr");
-    ["Entry", "Monster", "Second monster", "Weight", "Forced", "Level"].forEach(function (label, i) {
+    ["Entry", "Monster", "Second monster", "Weight", "Forced", "Level", "Points"].forEach(function (label, i) {
       tr.appendChild(el("th", i === 5 ? "num" : null, label));
     });
     head.appendChild(tr);
@@ -879,7 +969,12 @@
       request("/api/account/characters").catch(function (error) { if (error.message === "signin") throw error; return []; }),
       UI.loadIcons(["monsters"]),
       id ? request("/api/road/entries/" + encodeURIComponent(id)) : Promise.resolve(null),
-      draftId ? request("/api/account/road-drafts/" + encodeURIComponent(draftId)).catch(function () { return null; }) : Promise.resolve(null)
+      draftId ? request("/api/account/road-drafts/" + encodeURIComponent(draftId)).catch(function () { return null; }) : Promise.resolve(null),
+      // The monster forms, level rows and Road points (a copy of hvmhfz_re data/road_monster_levels.json).
+      fetch("/data/road-monster-levels.json?v=1").then(function (response) {
+        if (!response.ok) throw Object.assign(new Error("The Road monster data is not available."), { server: true });
+        return response.json();
+      })
     ];
     return Promise.all(jobs).then(function (data) {
       pool = data[0];
@@ -887,6 +982,7 @@
       characters = data[2] || [];
       entry = data[4];
       var draft = data[5];
+      Rules.setMonsterData(data[6]);
       currentDraft = draft ? draft.id : null;
       if (!pool || !pool.base || !pool.monsters) throw Object.assign(new Error("The Road data is not available."), { server: true });
 

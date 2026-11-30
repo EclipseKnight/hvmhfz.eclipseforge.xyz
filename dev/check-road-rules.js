@@ -5,8 +5,9 @@
      rengoku-build decode -in <live bin>/rengoku_data.bin > base.json     (keep base.json out of the repo)
      node dev/check-road-rules.js base.json <Erupe>/cmd/rengoku-build/testdata/roads
 
-   For every <dir>/good/<name>.json and <dir>/bad/<name>.json the problems from the page's rules must be
-   those of <dir>/expected/<name>.json (rule, mode, floor, table, entry, message, order). The rule
+   For every <dir>/good/<name>.json and <dir>/bad/<name>.json the problems and the warnings (rule "level")
+   from the page's rules must be those of <dir>/expected/<name>.json (rule, mode, floor, table, entry,
+   message, order). The rule
    "too-big" is left out of the expected list: only the API can compute it. The policy is off, so every
    edit is allowed. Monsters: all 176 are allowed, as in Go, unless <dir>/allow-monsters.json lists the
    fixture (name without .json -> ids allowed besides the base's; [] for the base's only).
@@ -47,9 +48,11 @@ let count = 0;
   fs.readdirSync(path.join(dir, kind)).filter((f) => f.endsWith(".json")).sort().forEach((file) => {
     const name = file.replace(/\.json$/, "");
     const text = fs.readFileSync(path.join(dir, kind, file), "utf8");
-    const expected = JSON.parse(fs.readFileSync(path.join(dir, "expected", file), "utf8"))
-      .problems.filter((p) => p.rule !== rules.RULES.tooBig).map(line);
-    const got = rules.checkEdits(pool, text, { extra: extraFor(name) }).problems.map(line);
+    const report = JSON.parse(fs.readFileSync(path.join(dir, "expected", file), "utf8"));
+    const expected = report.problems.filter((p) => p.rule !== rules.RULES.tooBig).map(line)
+      .concat((report.warnings || []).map((p) => "warning " + line(p)));
+    const result = rules.checkEdits(pool, text, { extra: extraFor(name) });
+    const got = result.problems.map(line).concat(result.warnings.map((p) => "warning " + line(p)));
     count++;
     if (JSON.stringify(got) === JSON.stringify(expected)) {
       console.log("ok   " + kind + "/" + name + " (" + got.length + " problems)");

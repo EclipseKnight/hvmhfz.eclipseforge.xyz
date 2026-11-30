@@ -1,16 +1,18 @@
 #!/usr/bin/env node
-/* Checks the Road builder's Zenith forms (road.html, js/road.js) in headless Chromium against a fake API with a
+/* Checks the Road builder's monster forms (road.html, js/road.js) in headless Chromium against a fake API with a
    small made-up Road (no game data): table 0 normal (+0x04 10, level 53), table 1 Zenith (+0x04 16, level 64),
-   as the live file keeps them.
+   as the live file keeps them. The forms, levels and points come from data/road-monster-levels.json.
 
-   - the first monster's picker lists "Zenith Rathalos" (with Rathalos's icon and #11) for the monsters the base
-     gives a Zenith form, and no Zenith form of the others; the second monster's picker lists none; neither
-     lists Duremudira (132, 145, 167: it works in its own arena only), so the first lists 173 + 3 Zenith;
-   - choosing "Zenith Rathalos" on a normal table sends {"monster": 11, "zenith": true} and the entry shows level
-     64; choosing plain "Rathalos" on the Zenith table sends {"zenith": false}; choosing a monster that comes out
-     in the form asked for anyway sends no "zenith" key;
-   - "Changes from the base" names the forms ("monster Bravo → Zenith Rathalos");
-   - a policy without "zenith" lists the Zenith forms as not choosable;
+   - the monster pickers list the 173 monsters (no Duremudira: 132, 145, 167) and no "Zenith ..." options: the
+     form is a choice beside each monster, offering only the forms the monster has (Fatalis: Normal only);
+   - Zenith on normal Rathalos sends {"form": "zenith", "level": 64}, the row shows 64 and the changes name
+     "Zenith Rathalos"; Musou on Zinogre sends {"form": "musou", "level": 55}; Zenith on the first monster of a
+     Rathalos + Khezu pair makes both Zenith; Normal on a Zenith entry sends {"form": "normal", "level": 53};
+   - the Points column shows a kill's Road points (Zinogre 730, Zenith Rathalos at 64 650) and "1 per kill: no
+     Road points for this monster" for Mi Ru;
+   - a draft saved with a level that is not the monster's (Rathian at 83) loads, shows the level with a note,
+     and Checks lists a warning, not a problem;
+   - a policy without "form"/"form2" disables the form choices;
    - no page errors.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-road-zenith.js
@@ -50,23 +52,28 @@ const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 function entry(monster, unk04, level, weight) {
   return { monster, unk04, monster2: 0, unk0c: 0, level, unk14: -1, weight: weight === undefined ? 1 : weight, flags: 0 };
 }
-// Monsters: 11 Rathalos, 15 Khezu, 76 Tigrex have a Zenith form here; 53 Rajang and 2 Fatalis do not.
+// Monsters: 11 Rathalos, 15 Khezu, 76 Tigrex have a Zenith form; 146 Zinogre a Musou form; 2 Fatalis neither.
+// Table 0 entry 6 is the pair Rathalos + Khezu.
 function mode() {
+  const pair = entry(11, 10, 53);
+  pair.monster2 = 15;
+  pair.unk0c = 10;
   return {
     floors: [{ floor: 1, table: 0, loop: 1, points: 1, points2: 1, bonus: 0 },
              { floor: 2, table: 1, loop: 0, points: 1, points2: 1, bonus: 0 }],
     tables: [
-      [entry(2, 10, 53), entry(53, 10, 53), entry(11, 10, 53), entry(15, 10, 53), entry(76, 10, 53)],
+      [entry(2, 10, 53), entry(53, 10, 53), entry(11, 10, 53), entry(15, 10, 53), entry(76, 10, 53), entry(146, 10, 53), pair,
+        entry(1, 10, 53)],
       [entry(11, 16, 64), entry(15, 16, 64), entry(76, 16, 64)]
     ]
   };
 }
 const BASE = { version: 1, unk08: 0, unk10: 0, modes: [mode(), mode()] };
-const POLICY = { modes: [0], floorFields: ["table"], entryFields: ["monster", "monster2", "weight", "forced", "zenith"],
+const POLICY = { modes: [0], floorFields: ["table"], entryFields: ["monster", "monster2", "weight", "forced", "zenith", "level", "form", "form2"],
   floorCount: false, modeCount: false, maxAddedEntries: 64, maxWeight: 1000, maxPoints: 4 };
 
 // The fake API: answers the page's requests to the public API (page.route).
-function fakeApi(policy, sent) {
+function fakeApi(policy, sent, draft) {
   return async (route) => {
     const req = route.request();
     const url = new URL(req.url()).pathname;
@@ -81,16 +88,17 @@ function fakeApi(policy, sent) {
       return json(200, { ok: true, size: 4000, problems: [] });
     }
     if (url === "/api/road/cycle") return json(200, null);
+    if (url === "/api/account/road-drafts/1" && draft) return json(200, { id: 1, name: "old", data: JSON.stringify(draft) });
     return json(200, []);
   };
 }
 
-async function openPage(browser, port, policy, sent, errors) {
+async function openPage(browser, port, policy, sent, errors, draft) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.addInitScript((token) => { localStorage.setItem("hvmhfz.token", token); }, TOKEN);
-  await page.route("https://api.hvmhfz.eclipseforge.xyz/**", fakeApi(policy, sent));
-  await page.goto("http://127.0.0.1:" + port + "/road.html");
+  await page.route("https://api.hvmhfz.eclipseforge.xyz/**", fakeApi(policy, sent, draft));
+  await page.goto("http://127.0.0.1:" + port + "/road.html" + (draft ? "?draft=1" : ""));
   await page.waitForSelector("#road-app:not([hidden])", { timeout: 15000 });
   return page;
 }
@@ -140,64 +148,92 @@ async function sentEdits(page, sent) {
     await openTable(page, 0);
     const first = await optionsOf(page, 0, 0);
     const names = first.map((o) => o.text);
-    const zenith = first.filter((o) => /^Zenith /.test(o.text));
-    check("three Zenith forms listed", zenith.length === 3, names.join(" | "));
-    check("Zenith Rathalos shows #11", zenith.some((o) => o.text.indexOf("Zenith Rathalos") === 0 && /#11$/.test(o.text)), names.join(" | "));
-    const plain = first.find((o) => o.text.indexOf("Rathalos#11") === 0 || o.text === "Rathalos#11");
-    const z = zenith.find((o) => o.text.indexOf("Zenith Rathalos") === 0);
-    check("Zenith Rathalos has Rathalos's icon", !!plain && !!z && z.icon === plain.icon && !!z.icon, (z || {}).icon);
-    check("no Zenith Rajang", !names.some((n) => /^Zenith Rajang/.test(n)));
-    check("173 monsters and the Zenith forms, no Duremudira", first.length === 173 + 3 && !names.some((n) => /Duremudira/.test(n)),
+    check("no Zenith options in the monster picker", !names.some((n) => /^Zenith /.test(n)), names.join(" | "));
+    check("173 monsters, no Duremudira", first.length === 173 && !names.some((n) => /Duremudira/.test(n)),
       first.length + ": " + names.filter((n) => /Duremudira/.test(n)).join(" | "));
     await page.keyboard.press("Escape");
-    const second = await optionsOf(page, 0, 0, "Second monster of entry ");
-    check("second monster lists no Zenith form", !second.some((o) => /^Zenith /.test(o.text)));
-    check("second monster lists no Duremudira", !second.some((o) => /Duremudira/.test(o.text)));
-    await page.keyboard.press("Escape");
 
-    // Table 0 entry 0 (Fatalis, normal) -> Zenith Rathalos.
-    await optionsOf(page, 0, 0);
-    await choose(page, "Zenith Rathalos");
+    const formSel = (t, e, second) => "#road-table-0-" + t + " [aria-label='Form of the " + (second ? "second " : "") +
+      "monster of entry " + e + "']";
+    const formsOf = (sel) => page.$eval(sel, (s) => ({ values: Array.from(s.options).map((o) => o.value), disabled: s.disabled,
+      hidden: s.hidden, value: s.value }));
+    const row = (t, e) => "#road-table-0-" + t + " .road-entries tbody tr:nth-child(" + (e + 1) + ")";
+    const cellText = (t, e, label) => page.$eval(row(t, e) + " td[data-label='" + label + "']", (td) => td.textContent.trim());
+    const find = (edits, t, e) => ((edits.modes || [])[0] || { entries: [] }).entries.find((x) => x.table === t && x.entry === e);
+
+    let f = await formsOf(formSel(0, 0));
+    check("Fatalis: Normal only, so the choice is off", JSON.stringify(f.values) === '["normal"]' && f.disabled, JSON.stringify(f));
+    f = await formsOf(formSel(0, 2));
+    check("Rathalos: Normal and Zenith", JSON.stringify(f.values) === '["normal","zenith"]' && !f.disabled && f.value === "normal",
+      JSON.stringify(f));
+    f = await formsOf(formSel(0, 5));
+    check("Zinogre: Normal and Musou", JSON.stringify(f.values) === '["normal","musou"]', JSON.stringify(f));
+    check("Zinogre's points: 730", (await cellText(0, 5, "Points")) === "730", await cellText(0, 5, "Points"));
+
+    // Zenith Rathalos (entry 2).
+    await page.selectOption(formSel(0, 2), "zenith");
+    await page.waitForTimeout(300);
     let edits = await sentEdits(page, sent);
-    let e0 = edits.modes[0].entries.find((x) => x.table === 0 && x.entry === 0);
-    check("Zenith pick sends monster 11 and zenith true", e0 && e0.monster === 11 && e0.zenith === true, JSON.stringify(edits));
-    const level = await page.$eval("#road-table-0-0 .road-entries tbody tr:nth-child(1) td.num", (td) => td.textContent);
-    check("the entry shows level 64", level === "64", level);
-    const shown = await page.$eval("#road-table-0-0 [aria-label='Monster of entry 0'] .bui-value", (s) => s.textContent);
-    check("the picker shows Zenith Rathalos", shown === "Zenith Rathalos", shown);
+    let e2 = find(edits, 0, 2);
+    check("Zenith sends form zenith and level 64", e2 && e2.form === "zenith" && e2.level === 64 && e2.zenith === undefined,
+      JSON.stringify(e2));
+    check("the row shows level 64", (await cellText(0, 2, "Level")) === "64", await cellText(0, 2, "Level"));
+    check("Zenith Rathalos at 64: 650 points", (await cellText(0, 2, "Points")) === "650", await cellText(0, 2, "Points"));
     const changes = await page.$eval("#road-changes", (d) => d.textContent);
-    check("changes name the form", changes.indexOf("monster Fatalis → Zenith Rathalos") >= 0, changes);
+    check("changes name the form", changes.indexOf("monster Rathalos → Zenith Rathalos") >= 0, changes);
 
-    // Table 0 entry 2 is normal Rathalos already; picking plain Khezu over Khezu's normal slot changes nothing.
-    await optionsOf(page, 0, 3);
-    await choose(page, "Khezu");
+    // Musou Zinogre (entry 5).
+    await page.selectOption(formSel(0, 5), "musou");
+    await page.waitForTimeout(300);
     edits = await sentEdits(page, sent);
-    check("same monster, same form: no edit", !edits.modes[0].entries.some((x) => x.table === 0 && x.entry === 3), JSON.stringify(edits));
+    const e5 = find(edits, 0, 5);
+    check("Musou sends form musou and level 55", e5 && e5.form === "musou" && e5.level === 55, JSON.stringify(e5));
 
-    // Table 1 (Zenith): plain Rathalos over Zenith Rathalos sends zenith false; Rajang comes out normal, no key.
+    // The pair (entry 6): Zenith on Rathalos makes Khezu Zenith too.
+    await page.selectOption(formSel(0, 6), "zenith");
+    await page.waitForTimeout(300);
+    edits = await sentEdits(page, sent);
+    const e6 = find(edits, 0, 6);
+    check("a Zenith pair sends both forms and level 64", e6 && e6.form === "zenith" && e6.form2 === "zenith" && e6.level === 64,
+      JSON.stringify(e6));
+    check("the second form shows Zenith", (await formsOf(formSel(0, 6, true))).value === "zenith");
+
+    // Mi Ru has no Road points row.
+    await optionsOf(page, 0, 0);
+    await choose(page, "Mi Ru");
+    check("Mi Ru: 1 per kill", (await cellText(0, 0, "Points")) === "1 per kill: no Road points for this monster",
+      await cellText(0, 0, "Points"));
+
+    // Table 1 (Zenith): Normal on Zenith Rathalos.
     await openTable(page, 1);
-    await optionsOf(page, 1, 0);
-    await choose(page, "Rathalos");
-    await optionsOf(page, 1, 1);
-    await choose(page, "Rajang");
+    await page.selectOption(formSel(1, 0), "normal");
+    await page.waitForTimeout(300);
     edits = await sentEdits(page, sent);
-    const t10 = edits.modes[0].entries.find((x) => x.table === 1 && x.entry === 0);
-    const t11 = edits.modes[0].entries.find((x) => x.table === 1 && x.entry === 1);
-    check("normal pick on a Zenith entry sends zenith false", t10 && t10.zenith === false && t10.monster === undefined, JSON.stringify(t10));
-    check("Rajang sends no zenith key", t11 && t11.monster === 53 && t11.zenith === undefined, JSON.stringify(t11));
-    const level10 = await page.$eval("#road-table-0-1 .road-entries tbody tr:nth-child(1) td.num", (td) => td.textContent);
-    check("normal Rathalos takes level 53", level10 === "53", level10);
+    const t10 = find(edits, 1, 0);
+    check("Normal on a Zenith entry sends form normal and level 53", t10 && t10.form === "normal" && t10.level === 53,
+      JSON.stringify(t10));
     const problems = await page.$eval("#road-problems", (d) => d.textContent);
-    check("no problems listed", /No problems found/.test(problems), problems);
+    check("no problems listed", /No problems found/.test(problems) && !/Warning/.test(problems), problems);
     await page.close();
 
-    // A rotation that does not allow "zenith".
+    // A draft saved before the level lists: Rathian (entry 7) at 83 loads with a warning, not a problem.
+    const page3 = await openPage(browser, port, POLICY, [], errors, { modes: [{ mode: 0, entries: [{ table: 0, entry: 7, level: 83 }] }] });
+    await openTable(page3, 0);
+    const listed = await page3.$eval("#road-problems", (d) => d.textContent);
+    check("a saved off-list level is a warning", /No problems found/.test(listed) &&
+      /Warning: Mode 0 table 0 entry 7: level 83 is not one of the levels of monster 1 in the normal form/.test(listed), listed);
+    const note = await page3.$eval("#road-problems-note", (d) => d.textContent);
+    check("the note counts it", note === "no problems found, 1 warning", note);
+    const lv = await page3.$eval("#road-table-0-0 .road-entries tbody tr:nth-child(8) td[data-label='Level']", (td) => td.textContent.trim());
+    check("the level shows with a note", lv === "83 (not one of this monster's levels)", lv);
+    await page3.close();
+
+    // A rotation that does not allow "form"/"form2".
     const narrow = Object.assign({}, POLICY, { entryFields: ["monster", "monster2", "weight", "forced"] });
     const page2 = await openPage(browser, port, narrow, [], errors);
     await openTable(page2, 0);
-    const off = (await optionsOf(page2, 0, 0)).filter((o) => /^Zenith /.test(o.text));
-    check("without zenith in the policy the forms are listed but not choosable",
-      off.length === 3 && off.every((o) => o.disabled && /not in this rotation/.test(o.text)), JSON.stringify(off));
+    const off = await page2.$eval("#road-table-0-0 [aria-label='Form of the monster of entry 2']", (s) => s.disabled);
+    check("without form in the policy the form choice is off", off === true);
     await page2.close();
   } catch (error) {
     failures.push("run: " + (error && error.stack || error));
@@ -210,5 +246,5 @@ async function sentEdits(page, sent) {
     failures.forEach((f) => console.log("FAIL " + f));
     process.exit(1);
   }
-  console.log("Road builder Zenith forms OK");
+  console.log("Road builder forms OK");
 })();

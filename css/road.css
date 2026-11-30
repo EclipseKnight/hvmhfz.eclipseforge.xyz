@@ -1,0 +1,6 @@
+/* The Road builder (road.html) only: the monster forms, the Road points column and the level warnings
+   (js/road.js). The rest of the builder's look is in styles.css (.road-*). */
+.road-problems li.is-warning{border-color:rgba(183,138,51,.45);border-left-color:var(--gold, #b78a33);
+  background:rgba(183,138,51,.1)}
+.road-entries td.road-monster .road-form{display:block;margin-top:4px;font:inherit;font-size:.82rem;max-width:100%}
+.road-entries td.road-points{font-size:.85rem;font-variant-numeric:tabular-nums}

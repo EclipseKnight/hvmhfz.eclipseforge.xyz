@@ -11,14 +11,17 @@
 
 const rules = require("../js/road-rules.js");
 
-function entry(monster, level, unk04) {
-  return { monster: monster, unk04: unk04 || 0, monster2: 0, unk0c: 0, level: level, unk14: -1, weight: 1, flags: 0 };
+// Every monster in its normal form (+0x04 10), as on the live Road; +0x14 tells the entries apart.
+function entry(monster, level, unk14) {
+  return { monster: monster, unk04: 10, monster2: 0, unk0c: 0, level: level, unk14: unk14 === undefined ? -1 : unk14,
+    weight: 1, flags: 0 };
 }
 
 // Both modes alike. Table 0: monster 1 at level 60, then 6 and 11 at 53, then a pair; table 1: 2, 3, 4 at 40.
 function mode() {
   const pair = entry(5, 53);
   pair.monster2 = 7;
+  pair.unk0c = 10;
   return {
     floors: [{ floor: 1, table: 0, bonus: 0, points: 1, points2: 1, loop: 1 },
              { floor: 2, table: 1, bonus: 0, points: 1, points2: 1, loop: 0 }],
@@ -75,7 +78,7 @@ expect("  (its fields)", fields(res.road.modes[0].tables[0][1]), fields(base.mod
 // A weight-0 forced filler (as monster 71 starts live mode 0 tables 5 and 11) is never drawn, so it
 // gives no fields: the new monster takes the next entry.
 base = made();
-base.modes[0].tables[1].unshift({ monster: 71, unk04: 20, monster2: 0, unk0c: 0, level: 60, unk14: 3,
+base.modes[0].tables[1].unshift({ monster: 71, unk04: 10, monster2: 0, unk0c: 0, level: 60, unk14: 3,
   weight: 0, flags: rules.FLAG_FORCED });
 res = run(base, { modes: [{ mode: 0, entries: [{ table: 1, entry: 4, monster: 99, weight: 1 }] }] }, { 99: true });
 expect("with a weight-0 filler first, an added monster passes", messages(res.problems), []);

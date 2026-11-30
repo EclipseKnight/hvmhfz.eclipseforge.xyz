@@ -2,15 +2,16 @@
 /* Checks the Road builder page (road.html, js/road.js, js/road-help.js) in headless Chromium on a fake API
    with a small made-up Road (no game data):
    - help only where the label doesn't say it: exactly Checks, the solo tick, and the Second monster, Weight,
-     Forced and Level columns (6 circles on the page, no others); every element with data-help gets one "?"
+     Forced, Level and Points columns (7 circles on the page, no others); every element with data-help gets one "?"
      circle with its HELP text, named after its field and described by its text box; the entry tables' column
-     headers get four (Second monster ... Level); the "How the Road builder works" note holds the rest;
+     headers get five (Second monster ... Points); the "How the Road builder works" note holds the rest;
      the circle is a quiet 16px ring in a tap area (22px, 30px on touch) that doesn't change the header's height;
    - at 1280x800 hovering a header's circle shows its text box whole on screen (not cut by the table's
      scroll box), and leaving hides it; at 375x667 the tables become cards, the column key above them shows,
      a tap keeps the box open inside the screen, a second tap, a tap elsewhere and Escape close it;
-   - the Level column: a picker of every level 0 to 83 (the ones the base uses with the monster first, the
-     others under the "may play at base strength" warning), any of them passes the checks; enabled when the policy allows "level"; choosing one puts it in the edits and marks the row;
+   - the Level column: a picker of the monster's levels in its form (data/road-monster-levels.json: the filled
+     rows without 64-67 and 79-82; a Zenith monster 64-67 only), any of them passes the checks; enabled when the
+     policy allows "level"; choosing one puts it in the edits and marks the row;
      a level picked for a new monster stays, and a later monster change drops it; with a policy that leaves
      "level" out the picker is disabled;
    - no script errors.
@@ -51,7 +52,7 @@ function entry(monster, level, unk04, weight) {
     weight: weight === undefined ? 10 : weight, flags: 0 };
 }
 
-// Mode 0 at level 53 with one monster at 77, a Zenith-like table at 64-67; mode 1 at 78.
+// Mode 0 at level 53 with Zinogre at 77, a Zenith table at 64-67; mode 1 at 78.
 function mode(level) {
   return {
     floors: [
@@ -151,9 +152,9 @@ async function desktop(browser, base) {
     check("desktop: every data-help has a circle", tips.missing.length === 0, tips.missing.join(", "));
     check("desktop: circles have their text and name", tips.wrong.length === 0, tips.wrong.join(", "));
     check("desktop: column headers have circles", JSON.stringify(tips.headers) ===
-      JSON.stringify(["-", "-", "monster2", "weight", "forced", "level"]), JSON.stringify(tips.headers));
+      JSON.stringify(["-", "-", "monster2", "weight", "forced", "level", "points"]), JSON.stringify(tips.headers));
     check("desktop: only the chosen fields have circles", JSON.stringify(tips.all) ===
-      JSON.stringify(["checks", "solo", "monster2", "weight", "forced", "level"].sort()), JSON.stringify(tips.all));
+      JSON.stringify(["checks", "solo", "monster2", "weight", "forced", "level", "points"].sort()), JSON.stringify(tips.all));
     check("desktop: the how-it-works note is there and closed", await page.evaluate(() => {
       const d = document.querySelector("details.road-howto");
       return !!d && !d.open && /Floors and records/.test(d.textContent) && /9,669 bytes/.test(d.textContent);
@@ -212,7 +213,7 @@ async function desktop(browser, base) {
       await page.mouse.move(5, 5);
     }
 
-    // The Level picker: entry 0 (Monster 1 at 53, +0x04 10): 53 and 78 are used with it, the rest of 0-83 not.
+    // The Level picker: entry 0 (Rathian at 53, +0x04 10): Rathian's levels in the normal form.
     const levelBtn = page.locator("#road-table-0-0 tbody tr").nth(0).locator("td[data-label=Level] .bui-picker-btn");
     check("level: picker enabled with level in the policy", await levelBtn.isEnabled());
     check("level: shows the entry's level", (await levelBtn.textContent()).trim() === "53", await levelBtn.textContent());
@@ -220,11 +221,10 @@ async function desktop(browser, base) {
     const listed = await page.evaluate(() => Array.prototype.map.call(
       document.querySelectorAll(".bui-pop:not([hidden]) li.bui-option .bui-name, .bui-pop:not([hidden]) li.bui-group"),
       (n) => n.textContent.trim()));
-    const others = [];
-    for (let l = 0; l <= 83; l++) if (l !== 53 && l !== 78) others.push(String(l));
-    check("level: every level 0-83, used with the monster first", JSON.stringify(listed) ===
-      JSON.stringify(["Used with this monster", "53", "78", "Not used with this monster: may play at base strength"].concat(others)),
-    JSON.stringify(listed));
+    const data = JSON.parse(fs.readFileSync(path.join(root, "data", "road-monster-levels.json"), "utf8"));
+    const rathian = data.levels["1"].filter((l) => !(l >= 64 && l <= 67) && !(l >= 79 && l <= 82)).map(String);
+    check("level: Rathian's levels in the normal form", JSON.stringify(listed) === JSON.stringify(rathian),
+      JSON.stringify(listed));
     await page.keyboard.press("Escape");
     await chooseLevel(page, 0, "78");
     const edit = await entryEdit(page, 0);
@@ -234,19 +234,19 @@ async function desktop(browser, base) {
     check("level: 78 passes the checks", /No problems found/.test(problems), problems);
     await chooseLevel(page, 0, "10");
     const problems10 = await page.textContent("#road-problems");
-    check("level: a level the base never uses (10) passes the checks", /No problems found/.test(problems10) &&
+    check("level: another of its levels (10) passes the checks", /No problems found/.test(problems10) &&
       (await entryEdit(page, 0)).level === 10, problems10);
     await chooseLevel(page, 0, "53");
     check("level: back to the base drops the edit", (await entryEdit(page, 0)) === null, JSON.stringify(await entryEdit(page, 0)));
 
-    // A Zenith-like entry (monster 11 at 64): 53, 64 and 78 are used with its monster, all 84 levels offered.
+    // A Zenith entry (Zenith Rathalos at 64): 64 to 67 only.
     await page.evaluate(() => { document.getElementById("road-table-0-1").open = true; });
     await page.waitForSelector("#road-table-0-1 tbody tr");
     await page.locator("#road-table-0-1 tbody tr").nth(0).locator("td[data-label=Level] .bui-picker-btn").click();
     const zenith = await page.evaluate(() => Array.prototype.map.call(
       document.querySelectorAll(".bui-pop:not([hidden]) li.bui-option .bui-name"), (n) => n.textContent.trim()));
-    check("level: Zenith-like entry offers 84 levels, 53, 64 and 78 first", zenith.length === 84 &&
-      JSON.stringify(zenith.slice(0, 3)) === JSON.stringify(["53", "64", "78"]), JSON.stringify(zenith.slice(0, 5)));
+    check("level: a Zenith entry offers 64 to 67", JSON.stringify(zenith) === JSON.stringify(["64", "65", "66", "67"]),
+      JSON.stringify(zenith));
     await page.keyboard.press("Escape");
 
     // A level picked after a new monster stays even at the base's value; a later monster change drops it.

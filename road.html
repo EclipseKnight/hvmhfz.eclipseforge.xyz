@@ -22,6 +22,7 @@
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
     <link rel="stylesheet" href="/css/styles.css?v=31" />
+    <link rel="stylesheet" href="/css/road.css?v=1" />
     <script src="/js/nav.js?v=2" defer></script>
     <script src="/js/background.js" defer></script>
     <script src="/js/consent.js" defer></script>
@@ -262,8 +263,8 @@
 
         <section class="panel" id="road-tables-panel">
           <div class="panel-head"><h2>Tables</h2><span class="panel-note" id="road-tables-note"></span></div>
-          <p class="note-text">Open a table to change its entries. A higher weight makes a monster more likely. A forced entry is always picked (at most one per table). A table needs at least 3 different monsters with a weight above 0. The entries a table starts with can't be removed: set an entry's weight to 0 to switch it off. Any of the game's 176 monsters but Duremudira (it only works in its own arena) can go in a table; a monster new to the Road takes its level from the table's other monsters. The level sets the monster's strength (its health, attack and toughness); you can pick any level from 0 to 83; at a level the live Road never uses with that monster it may play at its base strength.</p>
-          <p class="road-key road-key-phones"><span class="road-key-item" data-help="monster2">Second monster</span><span class="road-key-item" data-help="weight">Weight</span><span class="road-key-item" data-help="forced">Forced</span><span class="road-key-item" data-help="level">Level</span></p>
+          <p class="note-text">Open a table to change its entries. A higher weight makes a monster more likely. A forced entry is always picked (at most one per table). A table needs at least 3 different monsters with a weight above 0. The entries a table starts with can't be removed: set an entry's weight to 0 to switch it off. Any of the game's 176 monsters but Duremudira (it only works in its own arena) can go in a table; a monster new to the Road takes its level from the table's other monsters. Each monster has a form: Normal, Zenith for the 20 Zenith monsters (levels 64 to 67; a Zenith monster's second monster must be Zenith too), or Musou for Zinogre and Elzelion. The level sets the monster's strength (its health, attack and toughness); the level list offers only the levels the game has stats for with that monster in that form. A Road saved earlier with another level gets a warning under Checks but can still be submitted. Points shows the Road points a kill gives before the floor's multiplier; a monster with no Road points of its own gives 1 per kill.</p>
+          <p class="road-key road-key-phones"><span class="road-key-item" data-help="monster2">Second monster</span><span class="road-key-item" data-help="weight">Weight</span><span class="road-key-item" data-help="forced">Forced</span><span class="road-key-item" data-help="level">Level</span><span class="road-key-item" data-help="points">Points</span></p>
           <div id="road-tables"></div>
         </section>
       </div>
@@ -311,12 +312,12 @@
 
     <script src="/js/time.js?v=1"></script>
     <script src="/js/builder-ui.js?v=4"></script>
-    <script src="/js/road-rules.js?v=4"></script>
-    <script src="/js/road-summary.js?v=2"></script>
+    <script src="/js/road-rules.js?v=5"></script>
+    <script src="/js/road-summary.js?v=3"></script>
     <script src="/js/signin-next.js"></script>
     <script src="/js/hr.js?v=1"></script>
-    <script src="/js/road.js?v=6"></script>
-    <script src="/js/road-help.js?v=3"></script>
+    <script src="/js/road.js?v=7"></script>
+    <script src="/js/road-help.js?v=4"></script>
     <script src="/js/search.js?v=8" defer></script>
     <script src="/js/road-preference.js?v=5"></script>
     <script src="/js/road-drafts.js?v=2"></script>

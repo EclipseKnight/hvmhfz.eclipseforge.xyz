@@ -7,7 +7,10 @@
    can say it.
 
    No game data is in this file. The base Road and the policy come from GET /api/road/pool. The monster
-   names below are Erupe's own table (common/mhfmon, MIT), not taken from the client.
+   names below are Erupe's own table (common/mhfmon, MIT), not taken from the client. The monster forms,
+   level rows and Road points come from data/road-monster-levels.json (a copy of hvmhfz_re
+   data/road_monster_levels.json, part 318; dev/check-road-forms.js keeps the copy equal): the page loads it
+   and hands it to setMonsterData; under Node it is read from the site's data folder.
 
    Monsters: any of the 176 the game knows (ids 1 to 176) may go on the Road; the owner chose all 176 on
    2026-10-28. "extra" below is the set of ids allowed besides the base's ({id: true}); checkEdits uses
@@ -21,7 +24,7 @@
    a missing key means the default below, which is the contract's default:
      modes           [0]                                    modes players may edit
      floorFields     ["table"]                              floor fields: table, loop, points, points2, bonus
-     entryFields     ["monster","monster2","weight","forced","zenith","level"]
+     entryFields     ["monster","monster2","weight","forced","zenith","level","form","form2"]
                                                             entry fields: also unk04, unk0c, unk14, flags
      floorCount      false                                  may change a mode's floor count
      modeCount       false                                  may change the mode count
@@ -37,8 +40,14 @@
 
   var FLAG_FORCED = 2;
   var FLAG_LOCKED = 8;
-  // +0x04 of a Zenith monster (Go VariantZenith): the quest slot variant the client tests with 0x10.
+  var FLAG_PARTY = 4;
+  // +0x04 (first monster) and +0x0c (second monster) are the monster's quest slot variant, its form (Go
+  // forms.go): 10 the G form every normal Road entry uses, 16 Zenith (the client tests it with 0x10), 11 Musou.
+  var VARIANT_NORMAL = 10;
+  var VARIANT_MUSOU = 11;
   var VARIANT_ZENITH = 16;
+  // The forms an edit may ask for ("form", "form2") and their variant.
+  var FORMS = { normal: VARIANT_NORMAL, zenith: VARIANT_ZENITH, musou: VARIANT_MUSOU };
   var MIN_MONSTERS = 3;
   var MAX_POINTS = 100;
   // Duremudira (1st 132, 2nd 145, Musou 167) works in its own arena only: on a Road floor Musou Duremudira
@@ -105,14 +114,14 @@
 
   var RULES = {
     tableIndex: "table-index", fewMonsters: "few-monsters", noLoop: "no-loop", forcedTwice: "forced-twice",
-    unknownMonster: "unknown-monster", copiedFields: "copied-fields", tooBig: "too-big",
-    mode1Missing: "mode1-missing", badEdit: "bad-edit", notAllowed: "not-allowed"
+    unknownMonster: "unknown-monster", copiedFields: "copied-fields", form: "form", level: "level",
+    tooBig: "too-big", mode1Missing: "mode1-missing", badEdit: "bad-edit", notAllowed: "not-allowed"
   };
 
   var DEFAULT_POLICY = {
     modes: [0],
     floorFields: ["table"],
-    entryFields: ["monster", "monster2", "weight", "forced", "zenith", "level"],
+    entryFields: ["monster", "monster2", "weight", "forced", "zenith", "level", "form", "form2"],
     floorCount: false,
     modeCount: false,
     maxAddedEntries: 64,
@@ -134,7 +143,8 @@
     mode: { mode: "int", floorCount: "int", floors: ["floor"], entries: ["entry"] },
     floor: { floor: "int", table: "u32", loop: "u32", points: "f32", points2: "f32", bonus: "u32" },
     entry: { table: "int", entry: "int", monster: "u32", monster2: "u32", weight: "u32", forced: "bool",
-             level: "u32", unk04: "u32", unk0c: "u32", unk14: "i32", flags: "u32", zenith: "bool" }
+             level: "u32", unk04: "u32", unk0c: "u32", unk14: "i32", flags: "u32", zenith: "bool",
+             form: "string", form2: "string" }
   };
 
   function isObject(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
@@ -185,6 +195,9 @@
       } else if (type === "bool") {
         if (typeof v !== "boolean") return NOT_VALID;
         out[name] = v;
+      } else if (type === "string") {
+        if (typeof v !== "string") return NOT_VALID;
+        out[name] = v;
       } else {
         if (!validNumber(type, v)) return NOT_VALID;
         out[name] = v;
@@ -221,8 +234,10 @@
   // table, else in the same mode at the slot's level, else anywhere in the same mode, else in any mode.
   // A pair the base never uses with a monster from extra copies from the same table: a drawn entry (a
   // monster and weight above 0) at the slot's level and with a second monster or not, as the pair, else
-  // the table's first drawn entry. Weight-0 fillers (a forced monster 71 starts some live tables) are
-  // skipped. The table's own fields fit the floors that use it, and they pass copied-fields.
+  // the table's first drawn entry; else the same from the mode's other tables. Only entries whose variants
+  // the pair may have count (a Zenith table gives a non-Zenith monster nothing; with no second monster
+  // +0x0c must be 0). Weight-0 fillers (a forced monster 71 starts some live tables) are skipped. The
+  // table's own fields fit the floors that use it, and they pass copied-fields and form.
   function copyFrom(base, extra, mode, table, monster, monster2, level) {
     function same(e) { return e.monster === monster && e.monster2 === monster2; }
     if (mode < base.modes.length && table < base.modes[mode].tables.length) {
@@ -248,15 +263,24 @@
     }
     var allowed = (monster !== 0 && !!extra && !!extra[monster]) || (monster2 !== 0 && !!extra && !!extra[monster2]);
     if (!allowed || mode >= base.modes.length || table >= base.modes[mode].tables.length) return null;
-    var drawn = null;
-    var entries = base.modes[mode].tables[table];
-    for (var d = 0; d < entries.length; d++) {
-      var c = entries[d];
-      if (c.monster === 0 || c.weight === 0) continue;
-      if (c.level === level && (c.monster2 !== 0) === (monster2 !== 0)) return c;
-      if (drawn === null) drawn = c;
+    function fits(c) {
+      if (c.monster === 0 || c.weight === 0 || (monster !== 0 && !variantAllowed(monster, c.unk04))) return false;
+      return monster2 === 0 ? c.unk0c === 0 : variantAllowed(monster2, c.unk0c);
     }
-    return drawn;
+    var order = [table];
+    for (var o = 0; o < base.modes[mode].tables.length; o++) if (o !== table) order.push(o);
+    for (var q = 0; q < order.length; q++) {
+      var drawn = null;
+      var entries = base.modes[mode].tables[order[q]];
+      for (var d = 0; d < entries.length; d++) {
+        var c = entries[d];
+        if (!fits(c)) continue;
+        if (c.level === level && (c.monster2 !== 0) === (monster2 !== 0)) return c;
+        if (drawn === null) drawn = c;
+      }
+      if (drawn !== null) return drawn;
+    }
+    return null;
   }
 
   function isZenith(e) { return e.unk04 === VARIANT_ZENITH; }
@@ -327,10 +351,31 @@
     if (ee.zenith !== undefined && isZenith(en) !== ee.zenith) {
       var z = copyForm(base, mode, table, en.monster, en.monster2, en.level, ee.zenith);
       if (z) copyFields(z);
-      else if (ee.zenith && en.monster2 !== 0) why = "a Zenith monster cannot have a second monster.";
-      else if (ee.zenith) why = "monster " + en.monster + " has no Zenith form on the Road.";
+      else if (ee.zenith && en.monster2 !== 0 && variantAllowed(en.monster, VARIANT_ZENITH) &&
+        variantAllowed(en.monster2, VARIANT_ZENITH)) {
+        // A Zenith pair: the base has none to copy, so both variants become 16 and the level the first
+        // Zenith level unless it is one already (Go applyEntry).
+        en.unk04 = VARIANT_ZENITH;
+        en.unk0c = VARIANT_ZENITH;
+        if (!zenithLevel(en.level)) en.level = 64;
+      } else if (ee.zenith && en.monster2 !== 0 && variantAllowed(en.monster, VARIANT_ZENITH)) {
+        why = "the second monster " + en.monster2 + " has no Zenith form on the Road.";
+      } else if (ee.zenith) why = "monster " + en.monster + " has no Zenith form on the Road.";
       else why = "monster " + en.monster + " has no normal form on the Road.";
     }
+    // "form" and "form2" set the first and the second monster's variant, nothing else (Go applyEntry).
+    [ee.form, ee.form2].forEach(function (f, slot) {
+      if (f === undefined) return;
+      if (!Object.prototype.hasOwnProperty.call(FORMS, f)) {
+        if (!why) why = "form \"" + f + "\" is not normal, zenith or musou.";
+      } else if (slot === 0) {
+        en.unk04 = FORMS[f];
+      } else if (en.monster2 === 0) {
+        if (!why) why = "form2 needs a second monster.";
+      } else {
+        en.unk0c = FORMS[f];
+      }
+    });
     if (ee.level !== undefined) en.level = ee.level;
     if (ee.unk04 !== undefined) en.unk04 = ee.unk04;
     if (ee.unk0c !== undefined) en.unk0c = ee.unk0c;
@@ -413,24 +458,13 @@
 
   /* ---------- Check (Go rules.go) ---------- */
 
-  // What copied-fields compares (Go keyOf): every field but the monsters, the level, the weight and the
-  // forced flag, and whether there is a second monster.
+  // What copied-fields compares (Go keyOf): +0x14, the flags but forced, and whether there is a second
+  // monster. The variants are the rule "form"'s.
   function fieldKey(e) {
-    return [e.unk04, e.unk0c, e.unk14, sameFlags(e.flags), e.monster2 !== 0].join(",");
+    return [e.unk14, sameFlags(e.flags), e.monster2 !== 0].join(",");
   }
 
   // The monster ids the base uses (first and second monsters, 0 left out), sorted.
-  // The monsters the base gives a Zenith form ({id: true}): the only ones "zenith": true accepts.
-  function zenithMonsters(base) {
-    var ids = {};
-    base.modes.forEach(function (mode) {
-      mode.tables.forEach(function (entries) {
-        entries.forEach(function (e) { if (isZenith(e) && e.monster !== 0 && e.monster2 === 0) ids[e.monster] = true; });
-      });
-    });
-    return ids;
-  }
-
   function monsters(base) {
     var seen = {};
     base.modes.forEach(function (mode) {
@@ -444,40 +478,179 @@
     return Object.keys(seen).map(Number).sort(function (a, b) { return a - b; });
   }
 
-  /* The level of an entry (+0x10) is the monster's strength level. The client puts it in place of the
-     quest's monster level, and that picks a row of the monster's stat table in the client's mhfemd.bin:
-     multipliers for its health, attack and toughness (the names come from the values). Every monster has
-     84 rows (levels 0 to 83, MAX_LEVEL; the Level research of 2026-11-05 noted the client may add up to 2
-     to the level, which would take 82 and 83 past the table: not confirmed). A row the game never filled in is all 1.0: the monster then plays
-     at its base strength, far weaker. The live Road uses 53 (the open Road), 77 (12 monsters of the open
-     Road, at about 60% of their level-53 health), 78 (the solo Road, about 60% of the health again) and 64
-     to 67 (Zenith entries: the same health, attack rising and damage taken falling with each level).
-     Checked on the client's files, 2026-11-05. Players may pick any level 0 to 83 (owner, 2026-11-05): the
-     rule copied-fields refuses only a level past the table. */
+  /* ---------- forms, levels and points (Go forms.go; hvmhfz_re docs/road-forms.md section 8) ---------- */
+
+  /* The level of an entry (+0x10) is the monster's strength level: the client puts it in place of the
+     quest's monster level, and it picks a row of the monster's 84-row stat table in the client's mhfemd.bin
+     (levels 0 to 83, MAX_LEVEL). A row the game never filled in plays at the monster's base strength.
+     data/road-monster-levels.json "levels" lists each monster's filled rows. A level of 64-67 or 79-82 makes
+     the floor a Zenith floor (quest class 9), so the normal and Musou forms leave those out and the Zenith
+     form has 64-67 only. The builder offers only these levels; a Road saved before (any level 0 to 83 was
+     allowed from 2026-11-05) gets a warning (rule "level"), never a refusal. */
 
   var MAX_LEVEL = 83;
+  var monsterData = null;
 
-  var levelIndexBase = null;
-  var levelIndex = null;
+  // data: data/road-monster-levels.json, parsed.
+  function setMonsterData(data) { monsterData = data; }
 
-  // The levels an entry may take, 0 to MAX_LEVEL, each as {level, withMonster}: withMonster is true when
-  // the base uses the entry's monster at that level, so the game has stats for it there; at the others the
-  // monster may have none and play at its base strength (the builder warns).
-  function levelChoices(base, en) {
-    if (levelIndexBase !== base) {
-      levelIndex = {};
-      base.modes.forEach(function (mode) {
-        mode.tables.forEach(function (entries) {
-          entries.forEach(function (e) { levelIndex[e.monster + ":" + e.level] = true; });
+  function needData() {
+    if (!monsterData) throw new Error("road-rules.js: setMonsterData was not called (data/road-monster-levels.json)");
+    return monsterData;
+  }
+
+  // Whether monster may have variant on the Road (Go VariantAllowed): 10 for every monster, and a form row
+  // with status "offer" (16 for the 20 Zenith species, 11 for 146 and 166). The "test" rows wait for their
+  // in-game test.
+  function variantAllowed(monster, variant) {
+    if (variant === VARIANT_NORMAL) return true;
+    return needData().forms.some(function (f) {
+      return f.monster === monster && f.variant === variant && f.status === "offer";
+    });
+  }
+
+  // The forms the builder offers a monster, by name: "normal", then "zenith" and "musou" where allowed.
+  function formsFor(monster) {
+    return ["normal", "zenith", "musou"].filter(function (name) { return variantAllowed(monster, FORMS[name]); });
+  }
+
+  function formName(variant) {
+    if (variant === 0) return "plain";
+    if (variant === VARIANT_NORMAL) return "normal";
+    if (variant === VARIANT_ZENITH) return "Zenith";
+    if (variant === VARIANT_MUSOU) return "Musou";
+    return "variant " + variant;
+  }
+
+  // The name of an entry slot's form for the page ("normal", "zenith", "musou"), or null for another variant.
+  function formOf(variant) {
+    for (var name in FORMS) if (FORMS[name] === variant) return name;
+    return null;
+  }
+
+  function zenithLevel(level) { return level >= 64 && level <= 67; }
+
+  // The levels monster may have in the form variant, in order (Go LevelsFor).
+  function levelsFor(monster, variant) {
+    var d = needData();
+    if (variant === VARIANT_ZENITH) {
+      for (var i = 0; i < d.forms.length; i++) {
+        if (d.forms[i].monster === monster && d.forms[i].variant === VARIANT_ZENITH) return d.forms[i].levels.slice();
+      }
+      return [];
+    }
+    return (d.levels[String(monster)] || []).filter(function (l) { return d.zenithClassLevels.indexOf(l) < 0; });
+  }
+
+  // "0-26, 31, 36-43" (Go levelRanges).
+  function levelRanges(levels) {
+    var parts = [];
+    for (var i = 0; i < levels.length;) {
+      var j = i;
+      while (j + 1 < levels.length && levels[j + 1] === levels[j] + 1) j++;
+      parts.push(j === i ? String(levels[i]) : levels[i] + "-" + levels[j]);
+      i = j + 1;
+    }
+    return parts.length ? parts.join(", ") : "none";
+  }
+
+  function allowedVariants(monster) {
+    var parts = ["10 (normal)"];
+    [VARIANT_ZENITH, VARIANT_MUSOU].forEach(function (v) {
+      if (variantAllowed(monster, v)) parts.push(v + " (" + formName(v) + ")");
+    });
+    return parts.join(", ");
+  }
+
+  // Whether the monster in slot 0 (first) or 1 (second) may have its variant (Go variantOK): variant 0 is
+  // also accepted on the first monster of a party entry (flag 4), as the live Road's party entries have it.
+  function variantOK(en, slot) {
+    if (slot === 0) return variantAllowed(en.monster, en.unk04) || (en.unk04 === 0 && (en.flags & FLAG_PARTY) !== 0);
+    return variantAllowed(en.monster2, en.unk0c);
+  }
+
+  // Why an entry's variants break the rule "form", or [] (Go formProblems).
+  function formProblems(en) {
+    var out = [];
+    if (en.monster !== 0 && !variantOK(en, 0)) {
+      out.push("monster " + en.monster + " cannot have variant " + en.unk04 + " (+0x04); it may have " +
+        allowedVariants(en.monster) + ".");
+    }
+    if (en.monster2 !== 0 && !variantOK(en, 1)) {
+      out.push("the second monster " + en.monster2 + " cannot have variant " + en.unk0c + " (+0x0c); it may have " +
+        allowedVariants(en.monster2) + ".");
+    }
+    if (en.monster2 === 0 && en.unk0c !== 0) {
+      out.push("+0x0c is " + en.unk0c + " but the entry has no second monster; it must be 0.");
+    }
+    if (out.length || en.monster === 0 || en.monster2 === 0) return out;
+    if ((en.unk04 === VARIANT_ZENITH) !== (en.unk0c === VARIANT_ZENITH)) {
+      out.push("a Zenith monster's partner must be Zenith too (monster " + en.monster + " is " + formName(en.unk04) +
+        ", monster " + en.monster2 + " is " + formName(en.unk0c) + ").");
+    } else if (en.monster === en.monster2 && en.unk04 !== en.unk0c) {
+      out.push("monster " + en.monster + " twice must have one form (it is " + formName(en.unk04) + " and " +
+        formName(en.unk0c) + ").");
+    }
+    return out;
+  }
+
+  // Why an entry's level is not one of its monsters' levels in their form, or [] (Go levelWarnings).
+  function levelWarnings(en) {
+    var out = [];
+    [[en.monster, en.unk04], [en.monster2, en.unk0c]].forEach(function (pair, slot) {
+      var monster = pair[0];
+      var variant = pair[1];
+      if (monster === 0 || !variantOK(en, slot) || (slot === 1 && monster === en.monster && variant === en.unk04)) return;
+      var levels = levelsFor(monster, variant);
+      if (levels.indexOf(en.level) < 0) {
+        out.push("level " + en.level + " is not one of the levels of monster " + monster + " in the " +
+          formName(variant) + " form (" + levelRanges(levels) + ").");
+      }
+    });
+    return out;
+  }
+
+  // The levels the builder offers an entry: those of each of its monsters in its form (the first monster's
+  // when there is no second one), in order.
+  function levelChoices(en) {
+    var levels = en.monster ? levelsFor(en.monster, en.unk04 === 0 ? VARIANT_NORMAL : en.unk04) : [];
+    if (en.monster2) {
+      var second = levelsFor(en.monster2, en.unk0c);
+      levels = levels.filter(function (l) { return second.indexOf(l) >= 0; });
+    }
+    return levels;
+  }
+
+  // The Road points a kill of monster gives at level (client 0x101cec30, mhfdat's Road points table):
+  // {base, row}. base is the table's value (a kill scores max(1, base x the floor's points multiplier x
+  // 0.05)); 0 when the monster has no row, or its column is empty, so a kill scores 1. The column: 0, or for
+  // a monster with flag 4 (the Zenith species, White Fatalis, the Shakalakas) at level 64-67, the tier
+  // (level - 64) plus flag bits 0 and 1.
+  function pointsFor(monster, level) {
+    var row = needData().points[String(monster)];
+    if (!row) return { base: 0, row: false };
+    var column = 0;
+    if ((row.flags & 4) !== 0 && zenithLevel(level)) column = (level - 64) + (row.flags & 1) + ((row.flags >> 1) & 1);
+    return { base: row.points[column] || 0, row: true };
+  }
+
+  // The level warnings (rule "level") of road (Go Warnings): never a refusal.
+  function warnings(base, road, extra) {
+    var known = {};
+    monsters(base).forEach(function (id) { known[id] = true; });
+    Object.keys(extra || {}).forEach(function (id) { if (extra[id]) known[id] = true; });
+    var out = [];
+    road.modes.forEach(function (mode, m) {
+      mode.tables.forEach(function (entries, t) {
+        entries.forEach(function (en, e) {
+          if ((en.monster !== 0 && !known[en.monster]) || (en.monster2 !== 0 && !known[en.monster2]) || en.level > MAX_LEVEL) return;
+          levelWarnings(en).forEach(function (why) {
+            out.push(problem(RULES.level, m, -1, t, e, "Mode " + m + " table " + t + " entry " + e + ": " + why));
+          });
         });
       });
-      levelIndexBase = base;
-    }
-    var choices = [];
-    for (var level = 0; level <= MAX_LEVEL; level++) {
-      choices.push({ level: level, withMonster: !!levelIndex[en.monster + ":" + level] });
-    }
-    return choices;
+    });
+    return out;
   }
 
   // Every crash rule road breaks except too-big, base being the live file. extra: the monster ids
@@ -539,9 +712,13 @@
           });
           if (!unknown && !copied[fieldKey(en)]) {
             add(RULES.copiedFields, m, -1, t, e,
-              "Mode " + m + " table " + t + " entry " + e + ": +0x04 " + en.unk04 +
-              ", +0x0c " + en.unk0c + ", +0x14 " + en.unk14 + " and flags " + sameFlags(en.flags) +
-              " are not used by any entry of the live Road; copy them from an existing entry.");
+              "Mode " + m + " table " + t + " entry " + e + ": +0x14 " + en.unk14 + " and flags " +
+              sameFlags(en.flags) + " are not used by any entry of the live Road; copy them from an existing entry.");
+          }
+          if (!unknown) {
+            formProblems(en).forEach(function (why) {
+              add(RULES.form, m, -1, t, e, "Mode " + m + " table " + t + " entry " + e + ": " + why);
+            });
           }
           if (!unknown && en.level > MAX_LEVEL) {
             add(RULES.copiedFields, m, -1, t, e,
@@ -609,7 +786,7 @@
       (me.entries || []).forEach(function (ee) {
         var tn = ee.table === undefined ? 0 : ee.table;
         var en = ee.entry === undefined ? 0 : ee.entry;
-        ["monster", "monster2", "weight", "forced", "level", "unk04", "unk0c", "unk14", "flags", "zenith"].forEach(function (field) {
+        ["monster", "monster2", "weight", "forced", "level", "unk04", "unk0c", "unk14", "flags", "zenith", "form", "form2"].forEach(function (field) {
           if (ee[field] !== undefined && entryFields.indexOf(field) < 0) {
             problems.push(notAllowed(mn, -1, tn, en, "the " + field + " of an entry"));
           }
@@ -648,16 +825,17 @@
   // the API lists them (parse and apply problems, crash rules, policy). editsValue: edits as text or as a
   // parsed object. pool: {base, policy}; with no policy (null, or opts.ignorePolicy) all edits are allowed.
   // opts.extra: the monsters allowed besides the base's (default all 176, allMonsters).
-  // Returns {problems, road}; road is null when the edits could not be read.
+  // Returns {problems, warnings, road}; road is null when the edits could not be read. warnings (rule
+  // "level") never stop a Road.
   function checkEdits(pool, editsValue, opts) {
     var parsed = parseEdits(editsValue);
-    if (parsed.problem) return { problems: [parsed.problem], road: null };
+    if (parsed.problem) return { problems: [parsed.problem], warnings: [], road: null };
     var extra = opts && opts.extra ? opts.extra : allMonsters();
     var applied = apply(pool.base, parsed.edits, extra);
     var problems = applied.problems.concat(check(pool.base, applied.road, extra));
     var useful = !(opts && opts.ignorePolicy) && pool.policy;
     if (useful) problems = problems.concat(policyProblems(pool.base, parsed.edits, applied.road, pool.policy));
-    return { problems: problems, road: applied.road };
+    return { problems: problems, warnings: warnings(pool.base, applied.road, extra), road: applied.road };
   }
 
   var api = {
@@ -665,7 +843,10 @@
     DEFAULT_POLICY: DEFAULT_POLICY,
     FLAG_FORCED: FLAG_FORCED,
     FLAG_LOCKED: FLAG_LOCKED,
+    VARIANT_NORMAL: VARIANT_NORMAL,
+    VARIANT_MUSOU: VARIANT_MUSOU,
     VARIANT_ZENITH: VARIANT_ZENITH,
+    FORMS: FORMS,
     MIN_MONSTERS: MIN_MONSTERS,
     MAX_LEVEL: MAX_LEVEL,
     MAX_POINTS: MAX_POINTS,
@@ -676,7 +857,16 @@
     displayName: displayName,
     entryName: entryName,
     isZenith: isZenith,
-    zenithMonsters: zenithMonsters,
+    setMonsterData: setMonsterData,
+    variantAllowed: variantAllowed,
+    formsFor: formsFor,
+    formOf: formOf,
+    levelsFor: levelsFor,
+    levelRanges: levelRanges,
+    formProblems: formProblems,
+    levelWarnings: levelWarnings,
+    pointsFor: pointsFor,
+    warnings: warnings,
     copyForm: copyForm,
     allMonsters: allMonsters,
     parseEdits: parseEdits,
@@ -691,6 +881,10 @@
     checkEdits: checkEdits
   };
 
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof module !== "undefined" && module.exports) {
+    // Under Node (the dev checks) the data comes from the site's own copy.
+    setMonsterData(require("../data/road-monster-levels.json"));
+    module.exports = api;
+  }
   root.RoadRules = api;
 })(typeof window !== "undefined" ? window : this);

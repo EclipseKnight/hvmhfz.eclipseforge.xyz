@@ -9,8 +9,9 @@
   "use strict";
 
   var FLAG_FORCED = 2;
-  // +0x04 of a Zenith monster (js/road-rules.js VARIANT_ZENITH): such an entry is named "Zenith <name>".
-  var VARIANT_ZENITH = 16;
+  // A monster's form is its variant (+0x04 first monster, +0x0c second; js/road-rules.js FORMS): a Zenith (16)
+  // or Musou (11) monster is named "Zenith <name>" or "Musou <name>"; the normal form (10) has no word.
+  var FORM_WORDS = { 16: "Zenith ", 11: "Musou " };
 
   var FLOOR_FIELDS = [
     ["table", "table"],
@@ -70,23 +71,28 @@
 
   function named(nameOf, id) { return id ? nameOf(id) : "none"; }
 
-  function zenith(en) { return en.unk04 === VARIANT_ZENITH; }
+  function formWord(variant) { return FORM_WORDS[variant] || ""; }
 
-  // The entry's first monster in its form: "Zenith Rathalos" or "Rathalos".
-  function first(en, nameOf) { return en.monster && zenith(en) ? "Zenith " + nameOf(en.monster) : named(nameOf, en.monster); }
+  // A monster in its form: "Zenith Rathalos", "Musou Zinogre" or "Rathalos".
+  function inForm(id, variant, nameOf) { return id ? formWord(variant) + nameOf(id) : "none"; }
+
+  function first(en, nameOf) { return inForm(en.monster, en.unk04, nameOf); }
+
+  function second(en, nameOf) { return inForm(en.monster2, en.unk0c, nameOf); }
 
   function pair(en, nameOf) {
-    return first(en, nameOf) + (en.monster2 ? " with " + nameOf(en.monster2) : "");
+    return first(en, nameOf) + (en.monster2 ? " with " + second(en, nameOf) : "");
   }
 
   function entryParts(a, b, nameOf) {
     var parts = [];
-    var form = zenith(a) !== zenith(b);
+    var form = formWord(a.unk04) !== formWord(b.unk04);
+    var form2 = formWord(a.unk0c) !== formWord(b.unk0c);
     if (a.monster !== b.monster || form) parts.push(change("monster", first(a, nameOf), first(b, nameOf)));
-    if (a.monster2 !== b.monster2) parts.push(change("second monster", named(nameOf, a.monster2), named(nameOf, b.monster2)));
+    if (a.monster2 !== b.monster2 || form2) parts.push(change("second monster", second(a, nameOf), second(b, nameOf)));
     ENTRY_FIELDS.forEach(function (f) {
-      // A change of form is the monster line above; its +0x04 (16 or not) says nothing more.
-      if (f[0] === "unk04" && form) return;
+      // A change of form is the monster line above; its +0x04 (+0x0c) says nothing more.
+      if ((f[0] === "unk04" && form) || (f[0] === "unk0c" && form2)) return;
       if (a[f[0]] !== b[f[0]]) parts.push(change(f[1], number(a[f[0]]), number(b[f[0]])));
     });
     var forcedA = (a.flags & FLAG_FORCED) !== 0;

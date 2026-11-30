@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 /* Checks the policy rules of js/road-rules.js that the Go golden outputs do not cover (they run with no
    policy): the cap on the points multipliers (policy maxPoints, default 4) and editing the solo Road
-   (mode 1), Duremudira (refused: it works in its own arena only), weight 0 on a base entry, and the entry level: allowed by default, any level 0 to 83 (copied-fields refuses only one past
-   the game's stat table), and the choices the builder offers (levelChoices). Uses a small made-up Road,
-   so it needs no game data:
+   (mode 1), Duremudira (refused: it works in its own arena only), weight 0 on a base entry, the entry level
+   (allowed by default; a level that is not one of the monster's is a warning, never a refusal; copied-fields
+   refuses one past the game's stat table), the forms ("form", "form2": allowed by default), the levels the
+   builder offers (levelChoices, from data/road-monster-levels.json) and the Road points a kill gives
+   (pointsFor). Uses a small made-up Road (the monster data is the site's copy of hvmhfz_re's), so it needs
+   no game data:
 
      node dev/check-road-policy.js
 
@@ -13,7 +16,7 @@
 const rules = require("../js/road-rules.js");
 
 function entry(monster, level, unk04) {
-  return { monster: monster, unk04: unk04 || 0, monster2: 0, unk0c: 0, level: level || 1, unk14: -1, weight: 10, flags: 0 };
+  return { monster: monster, unk04: unk04 || 10, monster2: 0, unk0c: 0, level: level || 1, unk14: -1, weight: 10, flags: 0 };
 }
 
 function mode() {
@@ -23,8 +26,8 @@ function mode() {
       { floor: 2, table: 0, bonus: 0, points: 2, points2: 2, loop: 1 },
       { floor: 3, table: 0, bonus: 0, points: 4, points2: 4, loop: 0 }
     ],
-    // table 1: level 2 for monsters 1, 4 and 5, and a Zenith-like entry (+0x04 16) at level 3
-    tables: [[entry(1), entry(2), entry(3)], [entry(1, 2), entry(4, 2), entry(5), entry(6, 3, 16)]]
+    // table 1: level 2 for monsters 1, 4 and 5, and a Zenith Rathalos (+0x04 16) at level 64
+    tables: [[entry(1), entry(2), entry(3)], [entry(1, 2), entry(4, 2), entry(5), entry(11, 64, 16)]]
   };
 }
 
@@ -106,7 +109,7 @@ const CASES = [
     expected: []
   },
   {
-    name: "any level 0 to 83 passes, even one the base never uses",
+    name: "any level 0 to 83 passes, even one that is not the monster's (a warning only)",
     policy: {},
     edits: { modes: [{ mode: 0, entries: [{ table: 0, entry: 0, level: 0 }, { table: 0, entry: 1, level: 3 },
       { table: 0, entry: 2, level: 83 }] }] },
@@ -120,10 +123,34 @@ const CASES = [
   },
   {
     name: "other fields the base never uses are still refused by copied-fields",
+    policy: { entryFields: ["unk14"] },
+    edits: { modes: [{ mode: 0, entries: [{ table: 0, entry: 1, unk14: 99 }] }] },
+    expected: ["copied-fields 0/-1 Mode 0 table 0 entry 1: +0x14 99 and flags 0 " +
+      "are not used by any entry of the live Road; copy them from an existing entry."]
+  },
+  {
+    name: "a variant the monster may not have is refused by form",
     policy: { entryFields: ["unk04"] },
     edits: { modes: [{ mode: 0, entries: [{ table: 0, entry: 1, unk04: 99 }] }] },
-    expected: ["copied-fields 0/-1 Mode 0 table 0 entry 1: +0x04 99, +0x0c 0, +0x14 -1 and flags 0 " +
-      "are not used by any entry of the live Road; copy them from an existing entry."]
+    expected: ["form 0/-1 Mode 0 table 0 entry 1: monster 2 cannot have variant 99 (+0x04); it may have 10 (normal)."]
+  },
+  {
+    name: "the default policy allows the forms: Zenith Rathalos at 65 passes",
+    policy: {},
+    edits: { modes: [{ mode: 0, entries: [{ table: 0, entry: 1, monster: 11, form: "zenith", level: 65 }] }] },
+    expected: []
+  },
+  {
+    name: "Zenith Yian Kut-Ku is refused by form",
+    policy: {},
+    edits: { modes: [{ mode: 0, entries: [{ table: 0, entry: 1, monster: 6, form: "zenith", level: 65 }] }] },
+    expected: ["form 0/-1 Mode 0 table 0 entry 1: monster 6 cannot have variant 16 (+0x04); it may have 10 (normal)."]
+  },
+  {
+    name: "a form is refused when the policy leaves it out",
+    policy: { entryFields: ["monster", "level"] },
+    edits: { modes: [{ mode: 0, entries: [{ table: 0, entry: 1, monster: 146, form: "musou", level: 55 }] }] },
+    expected: ["not-allowed 0/-1 Changing the form of an entry is not allowed in this rotation."]
   },
   {
     name: "a level is refused when the policy leaves it out",
@@ -167,29 +194,47 @@ CASES.forEach((c) => {
   console.log("  got:" + (got.length ? "" : " none"));
   got.forEach((l) => console.log("    " + l));
 });
-// The levels the builder offers for an entry (js/road-rules.js levelChoices).
-// Each case lists the levels used with the monster; every other level 0-83 is offered as not used.
-function levels(used) {
-  const out = [];
-  for (let l = 0; l <= 83; l++) out.push([l, used.indexOf(l) >= 0]);
-  return out;
-}
+// The levels the builder offers for an entry (js/road-rules.js levelChoices): the monster's filled levels
+// in its form (data/road-monster-levels.json), without 64-67 and 79-82 but for the Zenith form (64-67 only);
+// for a pair, the levels both monsters have.
+const data = require("../data/road-monster-levels.json");
+const filled = (id) => data.levels[String(id)].filter((l) => !(l >= 64 && l <= 67) && !(l >= 79 && l <= 82));
 const LEVELS = [
-  { name: "levels for monster 1: 0-83, 1 and 2 used with it", entry: entry(1), expected: levels([1, 2]) },
-  { name: "levels for monster 2: 0-83, only 1 used with it", entry: entry(2), expected: levels([1]) },
-  { name: "levels for a monster new to the Road: 0-83, none used", entry: entry(50), expected: levels([]) },
-  { name: "levels for a Zenith-like entry: 0-83, 3 used", entry: entry(6, 3, 16), expected: levels([3]) },
-  { name: "levels do not depend on the other fields", entry: entry(1, 1, 99), expected: levels([1, 2]) }
+  { name: "normal Rathian: its filled levels", entry: entry(1), expected: filled(1) },
+  { name: "normal Rathalos: no Zenith level", entry: entry(11), expected: filled(11) },
+  { name: "Zenith Rathalos: 64 to 67", entry: entry(11, 64, 16), expected: [64, 65, 66, 67] },
+  { name: "Musou Zinogre: Zinogre's levels", entry: entry(146, 55, 11),
+    expected: [31, 45, 46, 53, 54, 55, 71, 72, 73, 77, 78] },
+  { name: "Rathalos + Zinogre: the levels both have", entry: Object.assign(entry(11, 53), { monster2: 146, unk0c: 10 }),
+    expected: filled(11).filter((l) => filled(146).indexOf(l) >= 0) }
 ];
 LEVELS.forEach((c) => {
-  const got = rules.levelChoices(base, c.entry).map((x) => [x.level, x.withMonster]);
-  const ok = JSON.stringify(got) === JSON.stringify(c.expected);
+  const got = rules.levelChoices(c.entry);
+  const ok = JSON.stringify(got) === JSON.stringify(c.expected) && got.length > 0;
   if (!ok) failed++;
   console.log((ok ? "ok   " : "FAIL ") + c.name + (ok ? "" : ": expected " + JSON.stringify(c.expected) + ", got " + JSON.stringify(got)));
 });
-const levelDefault = rules.DEFAULT_POLICY.entryFields.indexOf("level") >= 0;
+// A level that is not the monster's is a warning: the Road still passes.
+const warned = rules.checkEdits({ base: base, policy: {} },
+  { modes: [{ mode: 0, entries: [{ table: 0, entry: 0, level: 83 }] }] });
+const warnOk = warned.problems.length === 0 && warned.warnings.length === 1 && warned.warnings[0].rule === "level" &&
+  warned.warnings[0].message === "Mode 0 table 0 entry 0: level 83 is not one of the levels of monster 1 in the normal form (" +
+  rules.levelRanges(filled(1)) + ").";
+if (!warnOk) failed++;
+console.log((warnOk ? "ok   " : "FAIL ") + "level 83 for Rathian is a warning, not a problem" +
+  (warnOk ? "" : ": " + JSON.stringify(warned.problems.concat(warned.warnings))));
+// The Road points a kill gives (pointsFor): Zinogre 730, Elzelion 1000, Zenith Rathalos at 65 its tier-1
+// column, Mi Ru none (1 a kill).
+const POINTS = [[146, 55, 730, true], [166, 55, 1000, true], [11, 65, data.points["11"].points[2], true], [113, 55, 0, false]];
+POINTS.forEach((c) => {
+  const got = rules.pointsFor(c[0], c[1]);
+  const ok = got.base === c[2] && got.row === c[3];
+  if (!ok) failed++;
+  console.log((ok ? "ok   " : "FAIL ") + "points of monster " + c[0] + " at " + c[1] + ": " + JSON.stringify(got));
+});
+const levelDefault = ["level", "form", "form2"].every((f) => rules.DEFAULT_POLICY.entryFields.indexOf(f) >= 0);
 if (!levelDefault) failed++;
-console.log((levelDefault ? "ok   " : "FAIL ") + "the default policy allows the level");
-const total = CASES.length + LEVELS.length + 1;
+console.log((levelDefault ? "ok   " : "FAIL ") + "the default policy allows the level and the forms");
+const total = CASES.length + LEVELS.length + 1 + POINTS.length + 1;
 console.log(failed ? failed + " of " + total + " cases differ" : "all " + total + " cases match");
 process.exit(failed ? 1 : 0);

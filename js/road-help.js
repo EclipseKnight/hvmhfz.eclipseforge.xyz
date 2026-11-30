@@ -1,5 +1,5 @@
 /* The Road builder's "?" circles (road.html): only on the fields whose meaning isn't plain from the label
-   (Checks, the solo Road tick, Second monster, Weight, Forced, Level); the rest is in the "How the Road builder
+   (Checks, the solo Road tick, Second monster, Weight, Forced, Level, Points); the rest is in the "How the Road builder
    works" note at the top of the page. Same markup as the admin Events tab's (css .help-tip, quieter here: css .road-page .help-tip): hover or keyboard focus shows the text, a
    tap or click keeps it open, a second tap, a tap elsewhere or Escape closes it. The text box sits on the
    page (position: fixed), so a table's scroll box never cuts it off.
@@ -9,22 +9,24 @@
    header row, so road.html also has a key of the columns (.road-key-phones) with the same circles.
 
    What the Road fields mean comes from the client (hvmhfz_re docs/rengoku-data.md and the client's
-   mhfemd.bin for the level; see js/road-rules.js levelChoices). HELP is exported for dev/check-road-help.js. */
+   mhfemd.bin and mhfdat.bin for the levels, forms and points: hvmhfz_re docs/road-forms.md; see js/road-rules.js
+   levelChoices and pointsFor). HELP is exported for dev/check-road-help.js. */
 (function () {
   "use strict";
 
   var HELP = {
     checks: "The rules a Road must pass. Some keep the game from crashing (every floor's table must exist, every table needs at least 3 different monsters it can draw, at most one forced entry per table); the others are this rotation's limits. A Road with a problem can't be submitted.",
     solo: "The Hunting Road has two modes: the open Road (mode 0), which you can play with others, and the solo Road (mode 1), played alone. Tick this to change the solo Road too; untick it to drop those changes.",
-    monster2: "A second large monster in the same fight, or None for one monster. Only a few live entries have one.",
+    monster2: "A second large monster in the same fight, or None for one monster. Only a few live entries have one. It shares the entry's level; a Zenith monster's second monster must be Zenith too, and the same monster twice has one form.",
     weight: "How likely the game is to offer this entry: its weight against the total weight of the entries the table can still draw. 0 means never drawn, unless forced. Up to the rotation's maximum weight.",
     forced: "Always offered on the floors that use this table, whatever its weight (it is drawn first). At most one forced entry per table. The live Road forces White Fatalis, at weight 0, on every 10th floor.",
-    level: "The monster's strength level: it sets its health, attack and toughness. The live Road uses 53 on the open Road, 77 for some newer monsters there (about 60% of the health), 78 on the solo Road (about 60% again) and 64 to 67 for Zenith monsters (each level hits harder and takes less damage). You can pick any level from 0 to 83; the levels the live Road uses with this monster are listed first, and at another level the game may have no stats for it, so it plays at its base strength, far weaker. Locked when the rotation doesn't allow changing levels."
+    level: "The monster's strength level: it sets its health, attack and toughness. The live Road uses 53 on the open Road, 77 for some newer monsters there (about 60% of the health), 78 on the solo Road (about 60% again) and 64 to 67 for Zenith monsters (each level hits harder and takes less damage). The list offers only the levels the game has stats for with this monster in its form (with a second monster, the levels both have); 64 to 67 are Zenith levels only. A Road saved earlier with another level gets a warning: there the monster plays at its base strength. Locked when the rotation doesn't allow changing levels.",
+    points: "The Road points a kill gives, from the game's own Road points table: a kill scores this number times the floor's points multiplier times 0.05 (at least 1). A Zenith monster at 64 to 67 gives its Zenith points. A monster with no row in the table (Mi Ru, the Musou-only monsters, Duremudira and others) gives 1 per kill."
   };
 
   // The entry tables' column headers (js/road.js drawTableBody) -> HELP key.
   var COLUMNS = {
-    "Second monster": "monster2", "Weight": "weight", "Forced": "forced", "Level": "level"
+    "Second monster": "monster2", "Weight": "weight", "Forced": "forced", "Level": "level", "Points": "points"
   };
 
   var seq = 0;
