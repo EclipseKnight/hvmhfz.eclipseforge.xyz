@@ -70,7 +70,7 @@ with the builder and plans the missing ones.
 | Key | Label | Struct | Offset | Bytes | Type | Range | Values | Builder | Confidence |
 |---|---|---|---|---|---|---|---|---|---|
 | `header.questClass` | Quest class (the copy the client uses) | header | 0x5c | 1 | u8enum | 0..9 | 0 = Low rank; 1 = High rank; 2 = Exercise / trial; 3 = HR 100 and up; 7 = G rank; 8 = Hunting Road / Sky Corridor; 9 = Zenith (names: one source) | edits | confirmed |
-| `body.seasonFlags` | Season and time of day | body | 0x02 | 1 | bitfield |  | bits 0, 1, 2, 3, 4, 6 (JSON) | edits | confirmed |
+| `body.seasonFlags` | Season and time of day | body | 0x02 | 1 | bitfield |  | bits 0, 1, 2, 3, 4, 6 (JSON); bit 5 the Hunt Exercise switch, not offered | edits | confirmed |
 | `body.level` | Quest level (stars) | body | 0x04 | 1 | u8 | 1..8 |  | edits | confirmed |
 | `body.monsterGroup` | Monster group (list filter) | body | 0x05 | 1 | u8 | 0..6 |  | carried | one source |
 | `body.questClass` | Quest class | body | 0x0a | 1 | u8enum | 0..9 | 0 = Low rank; 1 = High rank; 2 = Exercise / trial; 3 = HR 100 and up; 7 = G rank; 8 = Hunting Road / Sky Corridor; 9 = Zenith (names: one source) | edits | confirmed |
@@ -199,18 +199,40 @@ with the builder and plans the missing ones.
 | `header.triggers` | Two trigger records | header | 0x88 | 24 | bytes |  |  | carried | one source |
 | `body.flags` | Body flags (u32 view of +0x00..+0x03) | body | 0x00 | 4 | bitfield |  | bits 16, 18, 19, 21, 22, 26 (JSON) | derived | one source |
 | `body.flagByte` | Quest flag bits | body | 0x03 | 1 | bitfield |  | bits 0-1, 2, 3, 4, 5, 6 (JSON) | carried | one source |
-| `body.listFlags` | Quest list row flags | body | 0x06 | 1 | bitfield |  | bits 0, 2, 6, 7 (JSON) | carried | one source |
+| `body.listFlags` | Quest list row flags | body | 0x06 | 1 | bitfield |  | bits 0, 2, 6, 7 (JSON); bit 6 = Guild Poogie skills off | edits | one source |
 | `body.variantIndex` | Variant row | body | 0x93 | 1 | u8 |  |  | carried | one source |
 | `body.variantFlags1` | Variant flags 1 | body | 0x97 | 1 | bitfield |  | bits 0, 1, 2, 3, 7 (JSON); bit 3 from the class | edits | one source |
 | `body.variantFlags2` | Variant flags 2 | body | 0x98 | 1 | bitfield |  | bits 0, 1, 2, 3, 4, 5, 6, 7 (JSON); bit 7 refused | edits | one source |
 | `body.variantFlags3` | Variant flags 3 | body | 0x99 | 1 | bitfield |  | bits 0, 1, 2, 3, 4, 5, 6, 7 (JSON); bit 4 with a Zenith monster; bit 5 refused | edits | confirmed |
 | `body.specialListTab` | Special list tab | body | 0xa0 | 2 | u16 |  | 0 = tabs 1-4; 1 = tab 5 only | derived | one source |
 | `body.infoNumber` | Info page 2 number | body | 0xbe | 2 | u16 |  |  | carried | guess |
-| `body.flagsAtC0` | Body flags at +0xc0 | body | 0xc0 | 4 | bitfield |  | bit 1 = forced weapon id bit 14 | edits | confirmed |
-| `body.equipment[].piece` | Forced piece | forcedPiece | 0x00 | 2 | u16 |  | armour id (0 = no piece) or weapon id (low 14 bits, bit 15 gunner, bit 14 off); forced-equipment.json | edits | confirmed |
-| `body.equipment[].word1` | Decoration 1 (and in force) | forcedPiece | 0x02 | 2 | bitfield |  | bit 15 in force; low 15 bits a decoration item id | edits | confirmed |
+| `body.bannedWeaponKinds` | Banned weapon kinds | body | 0x9c | 4 | bitfield |  | 18 kinds, the game's names (JSON) | edits | confirmed |
+| `body.flagsAtC0` | Body flags at +0xc0 | body | 0xc0 | 4 | bitfield |  | bit 1 = forced weapon id bit 14; bit 6 = Magnet Spike banned | edits | confirmed |
+| `body.equipment[].piece` | Forced piece | forcedPiece | 0x00 | 2 | u16 |  | armour id (0 = no piece) or weapon id (low 14 bits, bit 15 gunner, bit 14 bring); not in force: the slot's rarity cap; forced-equipment.json | edits | confirmed |
+| `body.equipment[].word1` | Decoration 1 (and in force) | forcedPiece | 0x02 | 2 | bitfield |  | bit 15 in force; low 15 bits a decoration item id; weapon record not in force: bits 0-12 banned weapon classes | edits | confirmed |
 | `body.equipment[].word2` | Decoration 2 | forcedPiece | 0x04 | 2 | bitfield |  | bit 15 set with the record; low 15 bits a decoration item id | edits | confirmed |
 | `body.equipment[].word3` | Decoration 3 | forcedPiece | 0x06 | 2 | bitfield |  | as word2 | edits | confirmed |
+
+### Restrictions the game enforces (hvmhfz_re part 315)
+
+The quest gate (accept, list, info page, rooms) was read and run with the client's own code (hvmhfz_re
+`docs/quest-restrictions.md`, 97 emulated cases); Capcom's quests use each of these:
+
+| Restriction | Bytes | Builder |
+|---|---|---|
+| Allowed weapon types | weapon record not in force: `word1` bits 0-12 banned classes; `body.flagsAtC0` bit 6 Magnet Spike | Weapon and armour limits |
+| Weapon rarity N or lower | weapon record not in force: `piece` = N (1..12) | Weapon and armour limits |
+| Armour rarity N or lower, per slot | that armour record not in force: `piece` = N | Weapon and armour limits |
+| Banned weapon kinds (G Rank, Zenith, HC, SP, ...) | `body.bannedWeaponKinds` (+0x9c) | Weapon and armour limits |
+| No Guild Poogie skills | `body.listFlags` bit 6 | Rules and restrictions |
+| No NPC companions | `body.conditionNote` 130 or 189 (also 177, 178) | Restriction list (marked "enforced") |
+| No weapon with sigils | `body.variantFlags3` bit 7 | Quest flags |
+
+Not possible as quest bytes: no Transcend (only the Hunt Exercise switch, `body.seasonFlags` bit 5, refuses it, and
+that bit changes about 60 other things), a reward for a fast clear (group 0x2e reads a client table of the 28 Hunt
+Exercise quests), banning armour by kind (only by rarity). For notes 147 and 148 (blademasters / gunners only) and
+the "... only" weapon notes the quest gate does not check the weapon (no check on them was found): the weapon types are
+the rule.
 
 ### Text slot meanings
 

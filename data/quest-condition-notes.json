@@ -1,6 +1,6 @@
 {
- "about": "The quest restrictions (body.conditionNote, body +0x2c) the quest builder offers, with our own names. The ids are the 136 Pax's quest editor names (its 239 read as 47, Light Bowgun only); the API accepts exactly these (QuestCodec.CONDITION_NOTES, compared by dev/check-quest-fields.js). A restriction with confirmedBy has a second source: the live quests that use it (survey of the 5,000 live quest files, 2026-11-09); the others rest on Pax's name alone and the builder marks them unconfirmed. The game shows the note on the quest info page; which ones it also enforces is not traced one by one (hvmhfz_re 0x10aeae10, 0x10b0c170). None was tested in game here.",
- "updated": "2026-11-09",
+ "about": "The quest restrictions (body.conditionNote, body +0x2c) the quest builder offers, with our own names. The ids are the 136 Pax's quest editor names (its 239 read as 47, Light Bowgun only); the API accepts exactly these (QuestCodec.CONDITION_NOTES, compared by dev/check-quest-fields.js). A restriction with confirmedBy has a second source: the live quests that use it (survey of the 5,000 live quest files, 2026-11-09); the others rest on Pax's name alone and the builder marks them unconfirmed. The game shows the note on the quest info page; which ones it also enforces is not traced one by one (hvmhfz_re 0x10aeae10, 0x10b0c170). None was tested in game here. Since hvmhfz_re part 315 (2026-11-30): enforced = read in the game's code with the effect named (130, 177, 178, 189 keep every NPC companion at home); textOnly = the weapon-type notes: the quest gate does not check the weapon for them and no other check was found (the gate's weapon class mask is the rule); notes 40-60, 63 and 179 do keep NPC companions at home.",
+ "updated": "2026-11-30",
  "hardcore": {
   "ids": [
    109,
@@ -234,92 +234,110 @@
   {
    "id": 42,
    "name": "Great Sword only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 43,
    "name": "Lance only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 44,
    "name": "Hammer only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 45,
    "name": "Sword and Shield only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 46,
    "name": "Dual Swords only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 47,
    "name": "Light Bowgun only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 48,
    "name": "Heavy Bowgun only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 49,
    "name": "Long Sword only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 50,
    "name": "Hunting Horn only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 51,
    "name": "Bow only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 52,
    "name": "Gunlance only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 53,
    "name": "Sword and Shield or Dual Swords only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 54,
    "name": "Great Sword or Long Sword only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 55,
    "name": "Lance or Gunlance only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 56,
    "name": "Hammer or Hunting Horn only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 57,
    "name": "Bowguns only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 58,
    "name": "Bowguns or Bow only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 63,
    "name": "Hunter's Knife only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 114,
@@ -391,17 +409,20 @@
   {
    "id": 147,
    "name": "Blademasters only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits"
   },
   {
    "id": 148,
    "name": "Gunners only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits"
   },
   {
    "id": 179,
    "name": "Tonfa only",
-   "group": "Weapons"
+   "group": "Weapons",
+   "textOnly": "the quest gate does not check the weapon (no weapon check on this note was found); use the weapon types under Weapon and armour limits. The game does keep NPC companions at home with it (0x108f0140)"
   },
   {
    "id": 180,
@@ -488,17 +509,20 @@
   {
    "id": 130,
    "name": "No Rasta or Legendary Rasta",
-   "group": "Party and companions"
+   "group": "Party and companions",
+   "enforced": "keeps every NPC companion at home (0x108f0580, 0x108f0140)"
   },
   {
    "id": 177,
    "name": "No support hunters, no items",
-   "group": "Party and companions"
+   "group": "Party and companions",
+   "enforced": "keeps every NPC companion at home (0x108f0580, 0x108f0140)"
   },
   {
    "id": 178,
    "name": "No support hunters, blademasters only",
-   "group": "Party and companions"
+   "group": "Party and companions",
+   "enforced": "keeps every NPC companion at home (0x108f0580, 0x108f0140)"
   },
   {
    "id": 182,
@@ -529,7 +553,8 @@
   {
    "id": 189,
    "name": "No NPC companions",
-   "group": "Party and companions"
+   "group": "Party and companions",
+   "enforced": "keeps every NPC companion at home (0x108f0580, 0x108f0140)"
   },
   {
    "id": 192,

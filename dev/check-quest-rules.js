@@ -3,8 +3,9 @@
    task 3, API README "Flags and restrictions") in headless Chromium against a fake API, with a made-up model (no game
    data):
    - a "Rules and restrictions" section: Hardcore off and disabled in a High rank quest (it says why), Restriction
-     "None" with 137 choices (None and the 136 of data/quest-condition-notes.json, by group, one-source names marked
-     unconfirmed), "Money lost per faint" 2000 zenny, the four rank limits, and 17 flag checkboxes (no G rank, Zenith,
+     "None" with 137 choices (None and the 136 of data/quest-condition-notes.json, by group, the NPC notes the game
+     enforces marked "enforced", the weapon notes it does not check "weapon not checked", other one-source names
+     "unconfirmed"), "Money lost per faint" 2000 zenny, the four rank limits, and 17 flag checkboxes (no G rank, Zenith,
      Road or Interception);
    - picking "No items" and ticking No Halk pots, Low conquest and No sigils saves conditionNote 60, variantFlags2 0x03
      and variantFlags3 0x80 (bits the page does not offer kept: variantFlags1 0x40 stays);
@@ -170,7 +171,9 @@ async function editor(browser, base) {
   const all = JSON.parse(fs.readFileSync(path.join(root, "data/quest-condition-notes.json"), "utf8"));
   check(all.notes.length === 136, "136 restrictions in the data file: " + all.notes.length);
   check(groups >= 2, "the restriction list is grouped: " + groups);
-  check(notes.some((n) => n.name === "Great Sword only" && n.hint === "unconfirmed"), "Great Sword only, unconfirmed");
+  check(notes.some((n) => n.name === "Great Sword only" && n.hint === "weapon not checked"), "Great Sword only, weapon not checked");
+  check(notes.some((n) => n.name === "No NPC companions" && n.hint === "enforced"), "No NPC companions, enforced");
+  check(notes.some((n) => n.name === "Male hunters only" && n.hint === ""), "a confirmed name with no code read has no mark");
   check(notes.some((n) => n.name === "Net café or N course players only" && n.hint === ""), "a confirmed name has no mark");
   check(await page.inputValue("#rule-faints") === "2000" && /Money lost per faint/.test(await section(page).textContent()),
     "money lost per faint 2000");

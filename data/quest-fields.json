@@ -1,6 +1,6 @@
 {
  "about": "Every quest-file field the quest builder (quest-editor.html, js/quest-editor.js) and the API's QuestCodec read or write, with its struct, byte offset, size, type, range and named values. Read docs/quest-fields.md first. Checked by dev/check-quest-fields.js. Edit this file by hand.",
- "updated": "2026-11-09",
+ "updated": "2026-11-30",
  "confidence": {
   "confirmed": "offset, size and meaning agree in two or more independent sources (client trace, ReFrontier, 010 template, Erupe, a relation over all quest files)",
   "one source": "offset and size agree (codec round trip over every quest file and the client trace); the meaning has one source",
@@ -668,6 +668,7 @@
     "2": "season 1 (Pax and Erupe: Cold)",
     "3": "day (file name letter d)",
     "4": "night (Erupe: Night)",
+    "5": "Hunt Exercise switch (u32 bit 21: no Transcend, and about 60 other readers); not offered",
     "6": "all objectives required (Erupe's name; set with objective modes 3 and 4)"
    },
    "notes": "The builder offers Day or Night (bit 3 or 4) and one season (bit 0, 1 or 2), and sets bit 6 from the objective mode (body.objectiveMode); body.flags follows. The API refuses neither day nor night and two of the three seasons, which no file has. Erupe calls bits 0-4 Spring, Warm, Cold, Day, Night but its event_quests.flags column writes the next byte (see docs/quest-fields.md), so the builder sets them here, in the file.",
@@ -678,7 +679,8 @@
     "Erupe server/channelserver/handlers_quest.go (erupe-target-upgrade):308-309",
     "hvmhfz_rest_api QuestCodec.java:390, 614",
     "survey of the 13,867 local quest files (2026-11-09)",
-    "PaxMHFZQuestEditor (season and time names; read only, no licence)"
+    "PaxMHFZQuestEditor (season and time names; read only, no licence)",
+    "hvmhfz_re docs/quest-restrictions.md (part 315: quest gate 0x1047d680, emulated with the client's code)"
    ],
    "confidence": "confirmed",
    "seen": "time: day only 7,575, night only 4,276, both 2,016, neither 0; season: one of bits 0-2 13,393 (warm 6,841), all three 468, none 6, two 0 (13,867 local files)"
@@ -761,15 +763,16 @@
    "bits": {
     "0": "row in the 'not cleared' colour",
     "2": "row always drawn as cleared",
-    "6": "turns off a timed-record lookup",
+    "6": "Guild Poogie skills off for the quest (the skill getter 0x107fccd0 answers 'not active'; the game says so at departure, 0x107fe110)",
     "7": "turns off the per-weapon-type setting"
    },
-   "notes": "ReFrontier reads the same byte as an enum courseType (6 premium, 18 free?, 19 HLC?, 20 extra); the RE trace shows bit tests. Sources disagree on what it is.",
-   "builder": "carried",
+   "notes": "ReFrontier reads the same byte as an enum courseType (6 premium, 18 free?, 19 HLC?, 20 extra); the RE trace shows bit tests. Sources disagree on what it is. Bit 6 is the Guild Poogie switch (hvmhfz_re part 315; 4 of 5,000 live files, the DMM Cup quests); the builder offers it as 'No Guild Poogie skills' and keeps the other bits.",
+   "builder": "edits",
    "source": [
     "hvmhfz_re docs/quest-files.md line 198",
     "ReFrontier FrontierDataTool/Program.cs:511 (courseType)",
-    "hvmhfz_rest_api QuestCodec.java:394, 618"
+    "hvmhfz_rest_api QuestCodec.java:394, 618",
+    "hvmhfz_re docs/quest-restrictions.md (part 315: quest gate 0x1047d680, emulated with the client's code)"
    ],
    "confidence": "one source"
   },
@@ -1072,14 +1075,15 @@
     "0": "none",
     "109": "Hardcore (with 110-113, 118; class 3 only)"
    },
-   "notes": "Indexes a message table on the quest info page; some ids also switch client rules (RE 0x10aeae10, 0x10b0c170). With 109-113 or 118 the client sets its Hardcore quest state (0x1047d500), and in a class 3 quest the monsters take their Hardcore data (hvmhfz_re docs/quest-classes.md, part 75). The builder offers the 136 restrictions in data/quest-condition-notes.json (the API's QuestCodec.CONDITION_NOTES) and a Hardcore switch that writes 109 in a class 3 quest. The 010 template calls bytes +0x2c..+0x2d Restrictions; +0x2d is 0 in every live file.",
+   "notes": "Indexes a message table on the quest info page; some ids also switch client rules (RE 0x10aeae10, 0x10b0c170). With 109-113 or 118 the client sets its Hardcore quest state (0x1047d500), and in a class 3 quest the monsters take their Hardcore data (hvmhfz_re docs/quest-classes.md, part 75). The builder offers the 136 restrictions in data/quest-condition-notes.json (the API's QuestCodec.CONDITION_NOTES) and a Hardcore switch that writes 109 in a class 3 quest. The 010 template calls bytes +0x2c..+0x2d Restrictions; +0x2d is 0 in every live file. Enforced, read in the code (hvmhfz_re part 315): 130, 177, 178 and 189 keep every NPC companion (Rasta, Legendary Rasta, Partner, Partnyer) at home at departure (0x108f0580, 0x108f0140); 59, 60, 94, 123, 177, 178 switch item rules (0x10aeae10). For 147 and 148 (blademasters / gunners only) and the other '... only' weapon notes no weapon check was found: the enforced rule is the weapon class mask of the weapon record.",
    "builder": "edits",
    "source": [
     "hvmhfz_re docs/quest-files.md line 209",
     "hvmhfz_rest_api QuestCodec.java:406, 630",
     "hvmhfz_re docs/quest-classes.md (part 75: Hardcore)",
     "PaxMHFZQuestEditor src/Data/requirements.js (names, cross-check only)",
-    "survey of the 5,000 live quest files (2026-11-09, quest builder task 3)"
+    "survey of the 5,000 live quest files (2026-11-09, quest builder task 3)",
+    "hvmhfz_re docs/quest-restrictions.md (part 315: quest gate 0x1047d680, emulated with the client's code)"
    ],
    "confidence": "one source",
    "seen": "0 in 3,688 of 5,000 live files; 45 distinct values"
@@ -1714,21 +1718,59 @@
    "size": 1,
    "type": "bitfield",
    "bits": {
-    "0": "No Reward Skills",
+    "0": "No reward skills: the game says \"All reward skills disabled.\" at departure (0x10426b30)",
     "1": "GSR to GR",
     "2": "No Easy Drink",
-    "3": "No GP Skills",
+    "3": "No GP Skills (Erupe's and Pax's name; not the Guild Poogie switch, which is body.listFlags bit 6; reader not traced)",
     "4": "Zenith",
     "5": "Interception (Erupe clears it in the event list; client tests it 622 times)",
     "6": "unknown",
-    "7": "No Sigils"
+    "7": "No sigils: the quest gate refuses a weapon with sigils (0x10babe90; 35 of 5,000 live files)"
    },
    "notes": "Only bit 5 is confirmed by both sources; the other names are Erupe's and Pax's. The builder offers bits 0, 1, 2, 3, 7 as checkboxes, sets bit 4 while the quest has a Zenith monster and clears it after the last (the 617 live quests with a Zenith monster set it, no other does); the API refuses bit 5 (Interception), which Erupe clears in every event list entry.",
    "builder": "edits",
    "source": [
     "hvmhfz_re docs/quest-files.md line 227",
     "Erupe server/channelserver/handlers_quest.go (erupe-target-upgrade):326-332 (clears bit 5)",
-    "hvmhfz_rest_api QuestCodec.java:421, 645"
+    "hvmhfz_rest_api QuestCodec.java:421, 645",
+    "hvmhfz_re docs/quest-restrictions.md (part 315: quest gate 0x1047d680, emulated with the client's code)"
+   ],
+   "confidence": "confirmed"
+  },
+  {
+   "key": "body.bannedWeaponKinds",
+   "label": "Banned weapon kinds",
+   "section": "other",
+   "struct": "body",
+   "offset": "0x9c",
+   "size": 4,
+   "type": "bitfield",
+   "bits": {
+    "0": "Tower (天廊武器)",
+    "1": "Evolution (進化武器)",
+    "2": "Master's (親方印武器)",
+    "3": "HC (ＨＣ武器)",
+    "4": "SP (ＳＰ武器)",
+    "5": "RN Gou (剛猫武器)",
+    "6": "Gou (剛種武器)",
+    "7": "Heaven (天嵐武器)",
+    "8": "Supremacy (覇種武器)",
+    "9": "G Supremacy (Ｇ級覇種武器)",
+    "10": "Burst (烈種武器)",
+    "11": "G Rank (Ｇ級武器)",
+    "12": "G Level (Ｇ級技巧武器)",
+    "13": "Origin (始種武器)",
+    "14": "Other (その他の武器)",
+    "15": "Exotic (遷悠武器)",
+    "16": "Prayer (祈歌武器)",
+    "17": "Zenith (辿異武器)"
+   },
+   "seen": "93 of 5,000 live files (e.g. 50648 bans every kind but Gou, Origin and later ones; 60233 bans Zenith weapons); 0 in the local files",
+   "notes": "The quest gate refuses a hunter whose weapon is of a banned kind (0x104311d0 tests the weapon row's flags per bit; bit 14 'Other' is a weapon of none of the other kinds). The names are the game's own, printed under [Banned Weapons] on the quest info page (mhfpac 0x344 +0x27c; English patch / Japanese). The API refuses all 18 bits (no weapon would pass); null is a draft saved before the field existed.",
+   "builder": "edits",
+   "source": [
+    "hvmhfz_re docs/quest-restrictions.md (part 315: quest gate 0x1047d680, emulated with the client's code)",
+    "hvmhfz_rest_api QuestCodec.java (Body.bannedWeaponKinds, WEAPON_KINDS)"
    ],
    "confidence": "confirmed"
   },
@@ -1881,16 +1923,18 @@
    "size": 4,
    "type": "bitfield",
    "bits": {
-    "1": "becomes bit 14 of the forced weapon id"
+    "1": "becomes bit 14 of the forced weapon id",
+    "6": "Magnet Spike banned (with a weapon record not in force)"
    },
    "builder": "edits",
    "source": [
     "hvmhfz_re docs/quest-files.md line 231",
     "hvmhfz_rest_api QuestCodec.java:425, 651",
-    "hvmhfz_re docs/quest-files.md, \"Forced equipment\" (part 79)"
+    "hvmhfz_re docs/quest-files.md, \"Forced equipment\" (part 79)",
+    "hvmhfz_re docs/quest-restrictions.md (part 315: quest gate 0x1047d680, emulated with the client's code)"
    ],
    "confidence": "confirmed",
-   "notes": "Only bit 1 is read: the forced weapon's id bit 14 (melee ids 16,384 and up; 14 Capcom records use it). The builder sets it with the forced weapon and clears it without one; the API refuses it set without a forced weapon."
+   "notes": "Bit 1: the forced weapon's id bit 14 (melee ids 16,384 and up; 14 Capcom records use it); the builder sets it with the forced weapon and clears it without one; the API refuses it set without a forced weapon. Bit 6: with the weapon record not in force, the quest gate refuses a Magnet Spike (class 13, which does not fit the record's 13-bit class mask); hvmhfz_re part 315. The builder sets it from the Magnet Spike box of the allowed weapons."
   },
   {
    "key": "body.equipment[].piece",
@@ -1901,16 +1945,17 @@
    "size": 2,
    "type": "u16",
    "values": {
-    "0": "no piece (armour)"
+    "0": "no piece (armour) / no rarity cap (record not in force)"
    },
    "valuesFrom": "data/forced-equipment.json, names from the API catalog",
-   "notes": "Record in file order 0 legs, 1 weapon, 2 head, 3 chest, 4 arms, 5 waist (the client's equipment kinds). Armour: the id in the slot's table in mhfdat.bin (+0x60 legs, +0x50 head, +0x54 chest, +0x58 arms, +0x5c waist), the same ids as data/equipment-icons.json (every row's rarity equal). Weapon: low 14 bits the id in the melee (+0x7c) or, with bit 15, the ranged (+0x80) table; body.flagsAtC0 bit 1 is id bit 14. Bit 14 switches the record off. The client checks no bound: the builder offers only data/forced-equipment.json's pieces; armour id 0 forces the slot empty.",
+   "notes": "Record in file order 0 legs, 1 weapon, 2 head, 3 chest, 4 arms, 5 waist (the client's equipment kinds). Armour: the id in the slot's table in mhfdat.bin (+0x60 legs, +0x50 head, +0x54 chest, +0x58 arms, +0x5c waist), the same ids as data/equipment-icons.json (every row's rarity equal). Weapon: low 14 bits the id in the melee (+0x7c) or, with bit 15, the ranged (+0x80) table; body.flagsAtC0 bit 1 is id bit 14. Bit 14 with word1 bit 15: the hunter must bring the piece equipped (hvmhfz_re part 311). The client checks no bound: the builder offers only data/forced-equipment.json's pieces; armour id 0 forces the slot empty. A record NOT in force (word1 bit 15 clear) is read as limits by the quest gate (hvmhfz_re part 315): its piece is the highest rarity allowed in that slot, as shown in game (0 = no cap); Capcom's files cap the weapon in 140 and the armour in 8 of 5,000 live files.",
    "builder": "edits",
    "source": [
     "hvmhfz_re docs/quest-files.md, \"Forced equipment\" (part 79: 0x10812fe0, 0x10bad8b0)",
     "hvmhfz_rest_api QuestCodec.java (ForcedPiece), QuestModelRanges.forcedEquipment",
     "PaxMHFZQuestEditor src/Utils/QuestParams/equipment_utils.js (order and names, cross-check only)",
-    "survey of the 13,869 local and 5,000 live quest files (2026-11-09, quest builder task 4)"
+    "survey of the 13,869 local and 5,000 live quest files (2026-11-09, quest builder task 4)",
+    "hvmhfz_re docs/quest-restrictions.md (part 315: quest gate 0x1047d680, emulated with the client's code)"
    ],
    "confidence": "confirmed"
   },
@@ -1923,16 +1968,18 @@
    "size": 2,
    "type": "bitfield",
    "bits": {
-    "15": "in force"
+    "15": "in force",
+    "0-12": "weapon record not in force: banned weapon classes (0 Great Sword .. 12 Switch Axe F)"
    },
    "valuesFrom": "data/forced-equipment.json decorations (low 15 bits)",
-   "notes": "Bit 15: the record is in force (with piece bit 14 clear; 0x10812fe0). Low 15 bits: a decoration item id, 0 for none. Capcom's files: 0x8000 in most records in force.",
+   "notes": "Bit 15: the record is in force (with piece bit 14 clear; 0x10812fe0). Low 15 bits: a decoration item id, 0 for none. Capcom's files: 0x8000 in most records in force. With bit 15 clear on the weapon record, bits 0-12 are the banned weapon classes (bit c = class c: 0 Great Sword, 1 Heavy Bowgun, 2 Hammer, 3 Lance, 4 Sword & Shield, 5 Light Bowgun, 6 Dual Swords, 7 Long Sword, 8 Hunting Horn, 9 Gunlance, 10 Bow, 11 Tonfa, 12 Switch Axe F; Magnet Spike is body.flagsAtC0 bit 6): 672 local and 399 live files, 1058 (blademasters only) the most common (hvmhfz_re part 315).",
    "builder": "edits",
    "source": [
     "hvmhfz_re docs/quest-files.md, \"Forced equipment\" (part 79: 0x10812fe0, 0x10bad8b0)",
     "hvmhfz_rest_api QuestCodec.java (ForcedPiece), QuestModelRanges.forcedEquipment",
     "PaxMHFZQuestEditor src/Utils/QuestParams/equipment_utils.js (order and names, cross-check only)",
-    "survey of the 13,869 local and 5,000 live quest files (2026-11-09, quest builder task 4)"
+    "survey of the 13,869 local and 5,000 live quest files (2026-11-09, quest builder task 4)",
+    "hvmhfz_re docs/quest-restrictions.md (part 315: quest gate 0x1047d680, emulated with the client's code)"
    ],
    "confidence": "confirmed"
   },
@@ -2115,16 +2162,17 @@
     "43": "special condition 0x2b",
     "44": "special condition 0x2c",
     "45": "special condition 0x2d",
-    "46": "time-based condition 0x2e",
+    "46": "clear-time condition 0x2e: paid within the minutes a client table gives the 28 Hunt Exercise quests (0x11886d60); never in a custom quest",
     "47": "condition 0x2f (setup +0x20 below 1)"
    },
-   "notes": "Ids 0..10 fall to the routine's default case and are never paid. Other ranges (0x0b..0x23, 0x30..0x10c) are rank or count thresholds not used by any quest file. The builder offers the named conditions and starts a new group at 0x8001.",
+   "notes": "Ids 0..10 fall to the routine's default case and are never paid. Other ranges (0x0b..0x23, 0x30..0x10c) are rank or count thresholds not used by any quest file. The builder offers the named conditions and starts a new group at 0x8001. Group 0x2e is the only clear-time condition, and only the Hunt Exercise quests have a time in the client's table, so a custom quest cannot pay by clear time (hvmhfz_re part 315).",
    "builder": "edits",
    "source": [
     "hvmhfz_re docs/quest-files.md line 132",
     "client reward routine 0x10ab79e0 (decompile, raw/quest-fields/dec)",
     "hvmhfz_rest_api QuestCodec.java:456, 684",
-    "survey of the 13,867 local quest files (2026-11-02)"
+    "survey of the 13,867 local quest files (2026-11-02)",
+    "hvmhfz_re docs/quest-restrictions.md (part 315: quest gate 0x1047d680, emulated with the client's code)"
    ],
    "confidence": "one source"
   },

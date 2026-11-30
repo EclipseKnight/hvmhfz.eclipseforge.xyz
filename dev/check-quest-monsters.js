@@ -165,9 +165,9 @@ async function editor(browser, base) {
     "the 22 G rank levels are disabled in a High rank quest: " + levels.filter((l) => l.disabled).length);
 
   const tips = await page.locator(".bui-help .help-tip").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")));
-  check(JSON.stringify(tips) === JSON.stringify(["What is Counter?", "What is Hardcore?", "What is Restriction?", "What is Season?",
-    "What is Targets required to clear?",
-    "What is Difficulty?"]), "six help buttons, the last on Difficulty: " + tips);
+  check(JSON.stringify(tips) === JSON.stringify(["What is Counter?", "What is Hardcore?", "What is Restriction?",
+    "What is Allowed weapon types?", "What is Season?", "What is Targets required to clear?",
+    "What is Difficulty?"]), "seven help buttons, the last on Difficulty: " + tips);
 
   await pick(page, "Difficulty", "12 · High rank");
   await page.fill("#monster-size", "150");

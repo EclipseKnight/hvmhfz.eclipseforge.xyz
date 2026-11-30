@@ -89,7 +89,8 @@
     [2, "HC to UL"], [4, "SR"], [7, "UL fixed"]];
   var FLAGS2 = [[0, "Low conquest"], [1, "No Halk pots"], [2, "No cuff"], [3, "Timer"], [4, "No active feature"],
     [5, "Fixed difficulty"], [6, "High conquest"]];
-  var FLAGS3 = [[0, "No reward skills"], [1, "GSR to GR"], [2, "No easy drink"], [3, "No GP skills"], [7, "No sigils"]];
+  var FLAGS3 = [[0, "No reward skills"], [1, "GSR to GR"], [2, "No easy drink"], [3, "No GP skills", "a name from Pax's editor: the Guild Poogie switch is the one above"],
+    [7, "No sigils", "the game refuses a weapon with sigils"]];
   var FLAGS1_G_RANK = 0x08;
   /* Reward extras (docs/quest-builder-gap.md task 5; API README "Reward extras"). body.rewardFlag (+0x90) is one of
      Pax's five modes (names from data/quest-fields.json; these are the fallback), the API takes 0..4.
@@ -132,6 +133,26 @@
   var GEAR_GUNNER = 0x8000;  // weapon piece: the ranged table
   var GEAR_DECO = 0x7fff;
   var GEAR_ID_BIT14 = 2;     // body.flagsAtC0 bit 1
+  /* Weapon and armour limits (hvmhfz_re docs/quest-restrictions.md, part 315; API README "Equipment limits"). The
+     game's quest gate (accept, list, info page, rooms; read from its code and run with it) reads an equipment record
+     NOT in force as limits: the piece is the highest rarity allowed in that slot as shown in game (0 = no cap), and
+     the weapon record's word1 bits 0-12 ban weapon classes (bit c = class c); body.flagsAtC0 bit 6 bans the Magnet
+     Spike (class 13). body.bannedWeaponKinds (+0x9c) bans weapon kinds, bit i = WEAPON_KINDS[i], the game's own names
+     (its quest info page lists them under [Banned Weapons]). body.listFlags bit 6 turns the Guild Poogie skills off. */
+  var WEAPON_CLASSES = ["Great Sword", "Heavy Bowgun", "Hammer", "Lance", "Sword & Shield", "Light Bowgun", "Dual Swords",
+    "Long Sword", "Hunting Horn", "Gunlance", "Bow", "Tonfa", "Switch Axe F", "Magnet Spike"];
+  var GUNNER_CLASSES = [1, 5, 10];
+  var MAGNET_SPIKE = 13;
+  var CLASS_MASK = 0x1fff;   // word1 bits 0-12
+  var NO_SPIKE = 0x40;       // body.flagsAtC0 bit 6
+  var RARITY_MAX = 12;
+  var WEAPON_KINDS = [["Tower", "天廊武器"], ["Evolution", "進化武器"], ["Master's", "親方印武器"], ["HC", "ＨＣ武器"],
+    ["SP", "ＳＰ武器"], ["RN Gou", "剛猫武器"], ["Gou", "剛種武器"], ["Heaven", "天嵐武器"], ["Supremacy", "覇種武器"],
+    ["G Supremacy", "Ｇ級覇種武器"], ["Burst", "烈種武器"], ["G Rank", "Ｇ級武器"], ["G Level", "Ｇ級技巧武器"],
+    ["Origin", "始種武器"], ["Other", "その他の武器: none of the other kinds"], ["Exotic", "遷悠武器"], ["Prayer", "祈歌武器"],
+    ["Zenith", "辿異武器"]];
+  var KIND_MASK = 0x3ffff;
+  var NO_GUILD_POOGIE = 0x40; // body.listFlags bit 6
   var forcedGear = null;     // data/forced-equipment.json
   var gearIcons = null;      // data/equipment-icons.json, through js/game-icons.js
   var gearNames = {};        // "<table>:<id>" -> the API catalog's name
@@ -228,7 +249,7 @@
     return Promise.all([
       grab("/data/map-ids.json"), grab("/data/map-areas.json"), grab("/data/area-ids.json"),
       grab("/data/item-ids.json"), grab("/data/objective-types.json"), grab("/data/monster-ids.json"),
-      grab("/data/quest-fields.json"), UI.loadIcons(["monsters", "items"]), grab("/data/quest-condition-notes.json"),
+      grab("/data/quest-fields.json?v=2"), UI.loadIcons(["monsters", "items"]), grab("/data/quest-condition-notes.json?v=2"),
       grab("/data/forced-equipment.json"), window.HvGameIcons ? window.HvGameIcons.load() : null
     ]).then(function (r) {
       mapIds = r[0] || {}; mapAreas = r[1] || {}; areaIds = r[2] || {}; itemIds = r[3] || {};
@@ -1046,7 +1067,8 @@
   function noteOptions() {
     if (noteList) return noteList;
     noteList = [{ value: 0, label: "None" }].concat((conditionNotes.notes || []).map(function (n) {
-      return { value: n.id, label: n.name, group: n.group, hint: n.confirmedBy ? "" : "unconfirmed" };
+      return { value: n.id, label: n.name, group: n.group,
+        hint: n.enforced ? "enforced" : n.textOnly ? "weapon not checked" : n.confirmedBy ? "" : "unconfirmed" };
     }));
     return noteList;
   }
@@ -1137,12 +1159,27 @@
       searchHint: "Type a weapon, rank or item rule",
       onChange: writes(function (v) { b.conditionNote = v; })
     }), hardcore ? "A Hardcore quest uses this slot." : "One per quest, shown on the quest's info page.",
-      { help: "The rule on the quest's info page, such as “Great Sword only” or “No items”. The game"
-        + " may also enforce it; which ones it enforces is not known, and none was tested here, so try the quest in"
-        + " testing. “Unconfirmed” names rest on one source (Pax's quest editor). Rules that take tickets or"
-        + " proofs, or need the game server to count, are untested." }));
+      { help: "The rule on the quest's info page, such as “Great Sword only” or “No items”. Read in the game's"
+        + " code: the ones marked “enforced” keep every NPC companion at home (no Rasta, Partner or Partnyer)."
+        + " For “Great Sword only”, “Blademasters only” and the like (marked “weapon not checked”) the game's quest"
+        + " gate does not check the weapon, so use Weapon and armour limits for the real rule. None was tested in"
+        + " game here, so try the quest in testing. “Unconfirmed” names rest on"
+        + " one source (Pax's quest editor). Rules that take tickets or proofs, or need the game server to count,"
+        + " are untested." }));
     if (!hardcore && b.conditionNote && !noteOptions().some(function (o) { return o.value === b.conditionNote; })) {
       restriction.setProblem("The server does not take this restriction: pick another, or None.");
+    }
+    if (typeof b.listFlags === "number") {
+      var gpField = fieldFor(F("body.listFlags"), "Guild Poogie", checkbox({ id: "rule-no-guild-poogie",
+        label: "No Guild Poogie skills", checked: !!(b.listFlags & NO_GUILD_POOGIE),
+        onChange: writes(function (on) {
+          b.listFlags = on ? (b.listFlags | NO_GUILD_POOGIE) : (b.listFlags & ~NO_GUILD_POOGIE & 0xff);
+        }) }), "The guild's Poogie skills do not work in this quest; the game says so when the quest starts.",
+        { help: "Bit 6 of the quest list byte. The game's Guild Poogie skill check answers “not active” in a quest"
+          + " with it, and the quest start prints that the Guild Poogie skills are off (read from its code). Capcom's"
+          + " DMM Cup quests use it." });
+      gpField.querySelector("label").htmlFor = "rule-no-guild-poogie";
+      g.appendChild(gpField);
     }
 
     if (typeof b.faintPenalty === "number") {
@@ -1272,6 +1309,12 @@
     return !rec || !(rec.piece || rec.word1 || rec.word2 || rec.word3);
   }
 
+  /** A record not in force that holds only limits: a rarity cap, and for the weapon banned classes. */
+  function limitRecord(rec, slot) {
+    return !!rec && !(rec.word1 & GEAR_ON) && rec.piece >= 0 && rec.piece <= RARITY_MAX && !rec.word2 && !rec.word3
+      && !(rec.word1 & ~(slot === GEAR_WEAPON ? CLASS_MASK : 0));
+  }
+
   /** A forced record's piece: { id, ranged } (a weapon's id takes bit 14 from body.flagsAtC0). */
   function gearPiece(b, slot, rec) {
     if (slot !== GEAR_WEAPON) return { id: rec.piece, ranged: false };
@@ -1376,7 +1419,8 @@
       current.textContent = "";
       wrap.classList.remove("is-invalid");
       if (!inForce(rec)) {
-        current.appendChild(el("span", "qe-gear-none", blankRecord(rec) ? "Not forced" : "Not forced (old bytes left: Clear)"));
+        current.appendChild(el("span", "qe-gear-none", blankRecord(rec) ? "Not forced"
+          : limitRecord(rec, slot) ? "Not forced (limits set under Weapon and armour limits)" : "Not forced (old bytes left: Clear)"));
         return;
       }
       var piece = gearPiece(b, slot, rec);
@@ -1398,7 +1442,7 @@
       if (!panel.hidden) input.focus();
     }, "add", "Choose the forced " + s.name.toLowerCase());
     actions.appendChild(chooseBtn);
-    if (!blankRecord(rec)) {
+    if (!blankRecord(rec) && !limitRecord(rec, slot)) {
       actions.appendChild(UI.button("Clear", function () { onPick(null); }, "remove", "Stop forcing the " + s.name.toLowerCase()));
     }
     wrap.appendChild(actions);
@@ -1512,6 +1556,7 @@
             rec.word2 = piece ? GEAR_ON | (keep ? rec.word2 & GEAR_DECO : 0) : 0;
             rec.word3 = piece ? GEAR_ON | (keep ? rec.word3 & GEAR_DECO : 0) : 0;
             redraw("equipment");
+            redraw("limits");
             changed();
           }) });
       } else {
@@ -1524,6 +1569,7 @@
             rec.word2 = piece ? GEAR_ON | (keep ? rec.word2 & GEAR_DECO : 0) : 0;
             rec.word3 = piece ? GEAR_ON | (keep ? rec.word3 & GEAR_DECO : 0) : 0;
             redraw("equipment");
+            redraw("limits");
             changed();
           }) });
       }
@@ -1588,7 +1634,7 @@
     b.equipment.forEach(function (rec, slot) {
       var s = GEAR_SLOTS[slot];
       if (!inForce(rec)) {
-        if (!blankRecord(rec)) out.push("The " + s.name.toLowerCase() + " slot holds old bytes: clear it (Forced equipment).");
+        if (!blankRecord(rec) && !limitRecord(rec, slot)) out.push("The " + s.name.toLowerCase() + " slot holds old bytes: clear it (Forced equipment).");
         return;
       }
       if (slot === GEAR_WEAPON) weapon = true;
@@ -1599,6 +1645,196 @@
     });
     if (gearSetKind(b, -1) === "x") out.push("The forced set mixes blademaster and gunner pieces (Forced equipment).");
     if (!weapon && (b.flagsAtC0 || 0) & GEAR_ID_BIT14) out.push("A weapon bit is left without a forced weapon: force a weapon or clear it (Forced equipment).");
+    return out;
+  }
+
+  // ---- 2d. weapon and armour limits -----------------------------------------------------------
+
+  /** The weapon classes banned by the weapon record (not in force) and body.flagsAtC0 bit 6, as class numbers. */
+  function bannedClasses(b) {
+    var rec = gearList(b)[GEAR_WEAPON];
+    var out = [];
+    if (rec.word1 & GEAR_ON) return out;
+    for (var c = 0; c < MAGNET_SPIKE; c++) if (rec.word1 & (1 << c)) out.push(c);
+    if ((b.flagsAtC0 || 0) & NO_SPIKE) out.push(MAGNET_SPIKE);
+    return out;
+  }
+
+  function classMask(banned) {
+    return banned.reduce(function (m, c) { return c < MAGNET_SPIKE ? m | (1 << c) : m; }, 0);
+  }
+
+  /** "blademasters only", "gunners only" or the allowed classes by name, for a list of banned classes. */
+  function classesText(banned) {
+    var allowed = WEAPON_CLASSES.map(function (n, c) { return c; }).filter(function (c) { return banned.indexOf(c) < 0; });
+    var gun = allowed.every(function (c) { return GUNNER_CLASSES.indexOf(c) >= 0; });
+    var blade = allowed.every(function (c) { return GUNNER_CLASSES.indexOf(c) < 0; });
+    if (blade && allowed.length === WEAPON_CLASSES.length - GUNNER_CLASSES.length) return "blademasters only";
+    if (gun && allowed.length === GUNNER_CLASSES.length) return "gunners only";
+    return allowed.map(function (c) { return WEAPON_CLASSES[c]; }).join(", ") + " only";
+  }
+
+  function rarityOptions() {
+    var list = [{ value: 0, label: "Any rarity" }];
+    for (var r = 1; r <= RARITY_MAX; r++) list.push({ value: r, label: "Rarity " + r + " or lower" });
+    return list;
+  }
+
+  /** Checkboxes per weapon class (checked = allowed) and three quick choices; set(banned) writes them. */
+  function classChecks(b, disabled, set) {
+    var wrap = el("div", "qe-limits-classes");
+    var banned = bannedClasses(b);
+    var why = el("p", "bui-note qe-limits-why");
+    var quick = el("div", "qe-gear-actions qe-limits-quick");
+    [["Any weapon", []], ["Blademasters only", GUNNER_CLASSES],
+      ["Gunners only", WEAPON_CLASSES.map(function (n, c) { return c; }).filter(function (c) { return GUNNER_CLASSES.indexOf(c) < 0; })]
+    ].forEach(function (q) {
+      var btn = UI.button(q[0], function () { set(q[1].slice()); });
+      btn.disabled = disabled;
+      quick.appendChild(btn);
+    });
+    wrap.appendChild(quick);
+    var box = el("div", "editor-grid qe-limits-grid");
+    WEAPON_CLASSES.forEach(function (name, c) {
+      var cb = checkbox({ label: name, checked: banned.indexOf(c) < 0, disabled: disabled, onChange: function (on) {
+        var next = banned.filter(function (x) { return x !== c; });
+        if (!on) next.push(c);
+        if (next.length === WEAPON_CLASSES.length) {
+          why.textContent = "At least one weapon type must stay allowed.";
+          cb.input.checked = true;
+          return;
+        }
+        set(next);
+      } });
+      box.appendChild(cb);
+    });
+    wrap.appendChild(box);
+    wrap.appendChild(why);
+    return wrap;
+  }
+
+  /** Checkboxes per weapon kind (checked = banned); set(mask) writes them. */
+  function kindChecks(b, set) {
+    var wrap = el("div", "qe-limits-kinds");
+    var box = el("div", "editor-grid qe-limits-grid");
+    var why = el("p", "bui-note qe-limits-why");
+    WEAPON_KINDS.forEach(function (kind, i) {
+      var cb = checkbox({ label: kind[0], hint: kind[1], checked: !!(b.bannedWeaponKinds & (1 << i)),
+        onChange: function (on) {
+          var mask = on ? (b.bannedWeaponKinds | (1 << i)) : (b.bannedWeaponKinds & ~(1 << i));
+          if ((mask & KIND_MASK) === KIND_MASK) {
+            why.textContent = "At least one weapon kind must stay allowed.";
+            cb.input.checked = false;
+            return;
+          }
+          set(mask >>> 0);
+        } });
+      box.appendChild(cb);
+    });
+    wrap.appendChild(box);
+    wrap.appendChild(why);
+    return wrap;
+  }
+
+  function limitsSection(model) {
+    var b = model.body;
+    var p = UI.section("Weapon and armour limits", "what hunters may bring");
+    p.appendChild(note("The game checks these when a hunter accepts or joins the quest: anyone who does not meet them"
+      + " sees the quest in red (“Quest Requirements not met”), and the quest's info page lists them. Read from the"
+      + " game's code and run with it, and Capcom's own quests use each one; not tried in game here yet, so test the"
+      + " quest before you submit it."));
+    p.appendChild(note("A limit also keeps most NPC companions (Rasta, Partner, Partnyer) at home: the game sends none"
+      + " with a quest that limits or forces equipment. A forced piece (Forced equipment) takes the place of its"
+      + " slot's limits.", "bui-notice"));
+    var weaponForced = !!(gearList(b)[GEAR_WEAPON].word1 & GEAR_ON);
+    p.appendChild(fieldFor(F(["body.equipment[].word1", "body.flagsAtC0"], GEAR_WEAPON), "Allowed weapon types",
+      classChecks(b, weaponForced, function (banned) {
+        var rec = gearRecord(b, GEAR_WEAPON);
+        rec.word1 = classMask(banned);
+        b.flagsAtC0 = ((b.flagsAtC0 || 0) & ~NO_SPIKE) | (banned.indexOf(MAGNET_SPIKE) >= 0 ? NO_SPIKE : 0);
+        redraw("limits");
+        redraw("equipment");
+        changed();
+      }), weaponForced ? "The quest forces a weapon (Forced equipment), so it has no weapon limits."
+        : "Untick a type to refuse hunters who carry it. For “Blademasters only” or “Gunners only”, use these: the"
+        + " game does not check the weapon for the restriction notes of that name.",
+      { help: "The weapon record's second word holds the banned types (Great Sword to Switch Axe F) and the body flag at"
+        + " +0xc0 bit 6 the Magnet Spike; Capcom's quests use this in 399 of 5,000 live files, blademasters only being"
+        + " the most common." }));
+    var weaponRec = gearList(b)[GEAR_WEAPON];
+    var g = grid();
+    g.appendChild(fieldFor(F("body.equipment[].piece", GEAR_WEAPON), "Weapon rarity", UI.picker({
+      options: rarityOptions(), value: weaponForced ? 0 : weaponRec.piece, disabled: weaponForced,
+      unknownLabel: function (v) { return "Value " + v + " (not a rarity)"; },
+      onChange: writes(function (v) {
+        var rec = gearRecord(b, GEAR_WEAPON);
+        rec.piece = v;
+        redraw("equipment");
+      })
+    }), weaponForced ? "The quest forces a weapon." : "The highest weapon rarity a hunter may carry, as the game shows it."));
+    p.appendChild(g);
+
+    p.appendChild(UI.subhead("Armour rarity"));
+    var a = grid();
+    [2, 3, 4, 5, 0].forEach(function (slot) {
+      var forced = !!(gearList(b)[slot].word1 & GEAR_ON);
+      a.appendChild(fieldFor(F("body.equipment[].piece", slot), GEAR_SLOTS[slot].name, UI.picker({
+        options: rarityOptions(), value: forced ? 0 : gearList(b)[slot].piece, disabled: forced, compact: true,
+        unknownLabel: function (v) { return "Value " + v + " (not a rarity)"; },
+        onChange: writes(function (v) {
+          var rec = gearRecord(b, slot);
+          rec.piece = v;
+          redraw("equipment");
+        })
+      }), forced ? "Forced under Forced equipment." : ""));
+    });
+    p.appendChild(a);
+    p.appendChild(note("The game has no rule by armour kind (G rank, Zenith and so on): only the rarity per slot."));
+
+    if (typeof b.bannedWeaponKinds === "number") {
+      p.appendChild(fieldFor(F("body.bannedWeaponKinds"), "Banned weapon kinds", kindChecks(b, function (mask) {
+        b.bannedWeaponKinds = mask;
+        redraw("limits");
+        changed();
+      }), "Tick a kind to refuse hunters whose weapon is of that kind, such as G Rank or Zenith weapons. The names"
+        + " are the game's own (its quest info page lists them under [Banned Weapons]); “Other” is a weapon of none"
+        + " of the other kinds.", { help: "Capcom's quests use this in 93 of 5,000 live files, for example the"
+        + " “Artisan's Work” quests (only Gou weapons and later kinds) and Guild Contests without Zenith weapons." }));
+    } else {
+      p.appendChild(note("This draft was saved before banned weapon kinds could be set: start a new quest to use them.",
+        "bui-notice"));
+    }
+    return p;
+  }
+
+  /** "blademasters only, weapon rarity 8 or lower, head rarity 4 or lower; banned: G Rank, Zenith" or "none". */
+  function limitsText(model) {
+    var b = model.body;
+    var parts = [];
+    var banned = bannedClasses(b);
+    if (banned.length) parts.push(classesText(banned));
+    GEAR_ORDER.forEach(function (slot) {
+      var rec = gearList(b)[slot];
+      if (!(rec.word1 & GEAR_ON) && rec.piece) {
+        parts.push((slot === GEAR_WEAPON ? "weapon" : GEAR_SLOTS[slot].name.toLowerCase()) + " rarity " + rec.piece + " or lower");
+      }
+    });
+    var kinds = WEAPON_KINDS.filter(function (k, i) { return (b.bannedWeaponKinds || 0) & (1 << i); }).map(function (k) { return k[0]; });
+    if (kinds.length) parts.push("banned weapons: " + kinds.join(", "));
+    return parts.length ? parts.join("; ") + " (checked by the game when a hunter accepts or joins)" : "none";
+  }
+
+  /** What the page sees wrong in the limits, for the review list. */
+  function limitsProblems(model) {
+    var b = model.body;
+    var out = [];
+    if (bannedClasses(b).length === WEAPON_CLASSES.length) out.push("Every weapon type is refused: allow one (Weapon and armour limits).");
+    if (((b.bannedWeaponKinds || 0) & KIND_MASK) === KIND_MASK) out.push("Every weapon kind is banned: allow one (Weapon and armour limits).");
+    gearList(b).forEach(function (rec, slot) {
+      if (!(rec.word1 & GEAR_ON) && rec.piece > RARITY_MAX) {
+        out.push("The " + GEAR_SLOTS[slot].name.toLowerCase() + " rarity limit is " + rec.piece + ", above 12 (Weapon and armour limits).");
+      }
+    });
     return out;
   }
 
@@ -2402,7 +2638,7 @@
       }
     });
     if (none) list.push(none + (none === 1 ? " reward has" : " rewards have") + " no item (Rewards).");
-    return list.concat(equipmentProblems(model));
+    return list.concat(equipmentProblems(model), limitsProblems(model));
   }
 
   /** "difficulty 26 · HR5, size 100% (95–110%), 1 at an exact spot" for the review. */
@@ -2476,6 +2712,7 @@
       ["Strength and size", strengthText(model)],
       ["Rules", rulesText(model)],
       ["Forced equipment", equipmentText(model)],
+      ["Weapon and armour limits", limitsText(model)],
       ["Supplies and rewards", supplies + (supplies === 1 ? " supply item, " : " supply items, ") + rewards + (rewards === 1 ? " reward" : " rewards")
         + " (" + optionLabel(rewardFlagOptions(), typeof b.rewardFlag === "number" ? b.rewardFlag : 0, "reward flag " + b.rewardFlag).toLowerCase()
         + "); paid once approved, none while testing"],
@@ -2501,7 +2738,7 @@
   // ---- drawing -------------------------------------------------------------------------------
 
   var SECTIONS = [
-    ["basics", basicsSection], ["listing", listingSection], ["rules", rulesSection], ["equipment", equipmentSection], ["map", mapSection], ["objectives", objectivesSection], ["monsters", monstersSection],
+    ["basics", basicsSection], ["listing", listingSection], ["rules", rulesSection], ["equipment", equipmentSection], ["limits", limitsSection], ["map", mapSection], ["objectives", objectivesSection], ["monsters", monstersSection],
     ["rewards", rewardsSection], ["text", textSection]
   ];
   var drawn = {};

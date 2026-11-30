@@ -149,13 +149,14 @@ async function editor(browser, base) {
   check(modes.length === 3 && !modes[0].disabled && modes[1].disabled && modes[2].disabled,
     "two-target choices disabled without sub-targets: " + JSON.stringify(modes));
 
-  // Exactly four quiet "?" buttons (the fourth is Difficulty, under Monsters), and a click keeps one open until Escape.
+  // Exactly seven quiet "?" buttons (the last is Difficulty, under Monsters), and a click keeps one open until Escape.
   const tips = page.locator(".bui-help .help-tip");
-  check(await tips.count() === 6, "six help buttons: " + await tips.count());
+  check(await tips.count() === 7, "seven help buttons: " + await tips.count());
   const names = await tips.evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")));
-  check(JSON.stringify(names) === JSON.stringify(["What is Counter?", "What is Hardcore?", "What is Restriction?", "What is Season?",
-    "What is Targets required to clear?",
-    "What is Difficulty?"]), "help buttons on Counter, Hardcore, Restriction, Season, Targets required and Difficulty: " + names);
+  check(JSON.stringify(names) === JSON.stringify(["What is Counter?", "What is Hardcore?", "What is Restriction?",
+    "What is Allowed weapon types?", "What is Season?", "What is Targets required to clear?",
+    "What is Difficulty?"]), "help buttons on Counter, Hardcore, Restriction, Allowed weapon types, Season, Targets required"
+    + " and Difficulty: " + names);
   await tips.first().scrollIntoViewIfNeeded();
   await tips.first().click();
   check(await page.locator(".help-pop.is-open").count() === 1 && await tips.first().getAttribute("aria-expanded") === "true",
