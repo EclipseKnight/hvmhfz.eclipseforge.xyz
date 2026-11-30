@@ -43,19 +43,21 @@
     "ms-hunts-100":"1", "ms-hunts-500":"2", "ms-hunts-1000":"3", "ms-road-30":"1", "ms-road-50":"2",
     "ms-road-100":"3", "ms-road-solo-30":"2", "ms-road-solo-50":"3", "ms-road-solo-100":"4", "ms-duremudira":"2",
     "ms-duremudira-1":"2", "ms-duremudira-2":"3", "ms-duremudira-3":"3", "ms-duremudira-4":"3",
-    "ms-duremudira-all":"3", "hunter-rank":"12", "g-rank":"23", "hunts":"1234", "road":"1234", "road-solo":"234",
-    "sky-districts":"23", "duremudira-slayer":"234", "endless-climb":"234", "mastery-great-sword":"123",
+    "ms-duremudira-all":"4", "ms-sky-floors-25":"1", "ms-sky-floors-75":"2", "ms-sky-floors-150":"2",
+    "ms-sky-floors-300":"3", "ms-sky-floors-500":"3", "ms-musou-10":"4", "ms-musou-50":"4", "ms-musou-100":"4",
+    "hunter-rank":"12", "g-rank":"23", "hunts":"1234", "road":"1234", "road-solo":"234", "sky-districts":"234",
+    "sky-floors":"123", "duremudira-slayer":"234", "endless-climb":"234", "mastery-great-sword":"123",
     "mastery-long-sword":"123", "mastery-sword-and-shield":"123", "mastery-dual-blades":"123",
     "mastery-hammer":"123", "mastery-hunting-horn":"123", "mastery-lance":"123", "mastery-gunlance":"123",
     "mastery-tonfa":"123", "mastery-switch-axe":"123", "mastery-magnet-spike":"123", "mastery-light-bowgun":"123",
     "mastery-heavy-bowgun":"123", "mastery-bow":"123", "master-of-all":"4", "quests-cleared":"123", "zenith":"23",
-    "musou":"34", "raviente":"123", "speedrun-cup":"134", "vs-bracket":"124", "festival":"12", "diva-defense":"13",
-    "veteran":"123", "solo-zenith-4":"3", "solo-extreme-raviente":"4", "encyclopedia":"4", "upper-shiten":"3",
-    "first-supremacy":"2", "first-exotic":"2", "first-hardcore":"2", "capture-100":"2", "join-guild":"1",
-    "hunt-10-hunters":"2", "festival-winner":"2", "founding-hunter":"3", "speedrunner":"3", "one-more-floor":"2",
-    "never-give-up":"2", "old-faithful":"2", "marathon":"2", "matching-set":"2", "best-friends":"2",
-    "social-butterfly":"3", "jack-of-all-trades":"2", "festival-regular":"2", "cup-regular":"2", "three-peat":"4",
-    "clean-sweep":"3"};
+    "musou":"34", "musou-slayer":"4", "raviente":"123", "speedrun-cup":"134", "vs-bracket":"124", "festival":"12",
+    "diva-defense":"13", "veteran":"123", "solo-zenith-4":"3", "solo-extreme-raviente":"4", "encyclopedia":"4",
+    "upper-shiten":"3", "first-supremacy":"2", "first-exotic":"2", "first-hardcore":"2", "capture-100":"2",
+    "join-guild":"1", "hunt-10-hunters":"2", "festival-winner":"2", "founding-hunter":"3", "speedrunner":"3",
+    "one-more-floor":"2", "never-give-up":"2", "old-faithful":"2", "marathon":"2", "matching-set":"2",
+    "best-friends":"2", "social-butterfly":"3", "jack-of-all-trades":"2", "festival-regular":"2", "cup-regular":"2",
+    "three-peat":"4", "clean-sweep":"3"};
   /* /make-badges:art */
 
   function tier(n) { n = Number(n); return n >= 1 && n <= 4 ? n : 1; }

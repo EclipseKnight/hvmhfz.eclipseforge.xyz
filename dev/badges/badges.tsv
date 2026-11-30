@@ -32,13 +32,22 @@ ms-duremudira-1	v1	Duremudira, 1st District	2	assets/monsters/icons/duremudira.p
 ms-duremudira-2	v1	Duremudira, 2nd District	3	assets/monsters/icons/duremudira.png	2nd	
 ms-duremudira-3	v1	Duremudira, 3rd District	3	assets/monsters/icons/duremudira.png	3rd	
 ms-duremudira-4	v1	Duremudira, 4th District	3	assets/monsters/icons/duremudira.png	4th	
-ms-duremudira-all	v1	Every District	3	assets/monsters/icons/duremudira.png	ALL	
+ms-duremudira-all	v1	Every District	4	assets/monsters/icons/duremudira.png	ALL	
+ms-sky-floors-25	v1	Sky Corridor 25 Floors	1	assets/icons/2x/item-34-6.png	25	
+ms-sky-floors-75	v1	Sky Corridor 75 Floors	2	assets/icons/2x/item-34-6.png	75	
+ms-sky-floors-150	v1	Sky Corridor 150 Floors	2	assets/icons/2x/item-34-6.png	150	
+ms-sky-floors-300	v1	Sky Corridor 300 Floors	3	assets/icons/2x/item-34-6.png	300	
+ms-sky-floors-500	v1	Sky Corridor 500 Floors	3	assets/icons/2x/item-34-6.png	500	
+ms-musou-10	v1	Musou Slayer 10	4	assets/monsters/icons/nargacuga.png	10	
+ms-musou-50	v1	Musou Slayer 50	4	assets/monsters/icons/nargacuga.png	50	
+ms-musou-100	v1	Musou Slayer 100	4	assets/monsters/icons/nargacuga.png	100	
 hunter-rank	v2	Hunter Rank	12	assets/icons/2x/head-0.png		
 g-rank	v2	G Rank	23	assets/icons/2x/item-43-4-g.png		
 hunts	v2	Hunts (large monsters)	1234	assets/monsters/icons/rathalos.png		
 road	v2	Hunting Road (party)	1234	assets/icons/2x/item-29-0.png		
 road-solo	v2	Solo Road	234	assets/icons/2x/item-29-4.png		
-sky-districts	v2	Sky Corridor (districts with a Duremudira kill)	23	assets/icons/2x/item-34-6.png		
+sky-districts	v2	Sky Corridor (districts with a Duremudira kill)	234	assets/icons/2x/item-34-6.png		
+sky-floors	v2	Sky Corridor floors climbed (all districts summed; **built** 30 Nov 2026, API `ms-sky-floors-<n>`)	123	assets/icons/2x/item-34-6.png		
 duremudira-slayer	v2	Duremudira slayer	234	assets/monsters/icons/duremudira.png		
 endless-climb	v2	Endless climb	234	assets/icons/2x/item-34-5.png		
 mastery-great-sword	v2	Weapon mastery: Great Sword	123	assets/icons/2x/great-sword-0.png		
@@ -59,6 +68,7 @@ master-of-all	v2	Master of all	4	assets/icons/2x/item-36-3.png
 quests-cleared	v2	Quests cleared	123	assets/icons/2x/item-37-2.png		
 zenith	v2	Zenith	23	assets/icons/2x/item-43-6-z.png		
 musou	v2	Musou	34	assets/monsters/icons/nargacuga.png		
+musou-slayer	v2	Musou quests cleared (each hunter of a party counts; **built** 30 Nov 2026, API `ms-musou-<n>`, "Musou Slayer <n>")	4	assets/monsters/icons/nargacuga.png		
 raviente	v2	Raviente (highest siege cleared)	123	assets/monsters/icons/raviente.png		
 speedrun-cup	v2	Speedrun Cup	134	assets/icons/2x/item-7-6.png		
 vs-bracket	v2	VS Bracket	124	assets/icons/2x/item-37-1.png		
