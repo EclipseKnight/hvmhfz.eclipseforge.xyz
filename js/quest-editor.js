@@ -2914,7 +2914,7 @@
     var sub = state.submission;
     draftNote.textContent = state.draftId
       ? "draft " + state.draftId + ", revision " + state.revision
-        + (sub ? " · " + sub.status + " v" + sub.version : "")
+        + (sub ? " · " + (sub.status === "ready" ? "finished testing" : sub.status) + " v" + sub.version : "")
       : "not saved yet";
   }
 
@@ -3054,7 +3054,9 @@
       }
       name.appendChild(link);
       if (row.submission) {
-        name.appendChild(el("span", "panel-note", " · " + row.submission.status + " v" + row.submission.version));
+        // "ready": its author finished testing it (API README "Custom quest finished testing").
+        var shown = row.submission.status === "ready" ? "finished testing" : row.submission.status;
+        name.appendChild(el("span", "panel-note", " · " + shown + " v" + row.submission.version));
       }
       tr.appendChild(name);
       tr.appendChild(el("td", "num", String(row.revision)));

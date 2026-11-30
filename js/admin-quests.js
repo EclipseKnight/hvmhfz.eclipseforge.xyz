@@ -2,7 +2,10 @@
    playable until an admin approves it here. A testing quest shows when it expires (14 days without
    activity, API README "Custom quest expiry"); a published one stays until an admin retires it here.
    Each quest shows where it is listed (counter and mark, API README "Custom quest listing"); before publishing,
-   the admin can change both: any counter, not only the ones the quest builder offers authors. */
+   the admin can change both: any counter, not only the ones the quest builder offers authors.
+   Finished testing (API README "Custom quest finished testing"): an author can mark a testing quest as finished
+   (status "ready", filter "Finished testing"); it waits here for Publish or Reject like a testing one. Every row
+   lists who finished which version, when, their verdict and note (finishedTesting; absent from an older API). */
 (function () {
   "use strict";
 
@@ -100,6 +103,26 @@
     return isNaN(d) ? "-" : d.toLocaleString();
   }
 
+  var VERDICTS = { works: "works", problems: "has problems" };
+
+  /** "Finished testing" records, newest first: "Finished by NAME · v2 · works · DATE" and the note. */
+  function finishedList(item) {
+    var list = Array.isArray(item.finishedTesting) ? item.finishedTesting : [];
+    if (!list.length) return null;
+    var ul = el("ul", "cell-sub muted quest-finished-list");
+    ul.style.cssText = "margin:4px 0 0;padding-left:1.1em";
+    list.forEach(function (f) {
+      var bits = ["Finished by " + (f.account || "?")];
+      if (typeof f.version === "number") bits.push("v" + f.version);
+      if (f.verdict) bits.push(VERDICTS[f.verdict] || f.verdict);
+      if (f.finishedAt) bits.push(when(f.finishedAt));
+      var li = el("li", null, bits.join(" \u00b7 "));
+      if (f.note) li.appendChild(el("span", null, ": \u201c" + f.note + "\u201d"));
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+
   function kb(size) {
     return size ? Math.max(1, Math.round(size / 1024)) + " KB" : "-";
   }
@@ -120,16 +143,19 @@
     if (window.HvTime && !isNaN(new Date(item.submittedAt))) { sub.textContent = ""; sub.appendChild(HvTime.node(item.submittedAt)); }
     tr.appendChild(sub);
     var st = el("td");
-    st.appendChild(el("span", "badge " + (item.status === "approved" ? "good" : ""), item.status));
+    st.appendChild(el("span", "badge " + (item.status === "approved" ? "good" : ""),
+      item.status === "ready" ? "finished testing" : item.status));
     if (item.status === "testing" && item.expiresAt) {
       st.appendChild(el("span", "cell-sub muted", " expires " + when(item.expiresAt)));
     }
+    var finished = finishedList(item);
+    if (finished) st.appendChild(finished);
     tr.appendChild(st);
     tr.appendChild(el("td", "cell-sub muted", item.note || "-"));
 
     var actions = el("td");
-    // New submissions are "testing" (the API sets nothing else before a decision); "pending" is older rows.
-    if (item.status === "testing" || item.status === "pending") {
+    // New submissions are "testing"; "ready" is one its author finished testing; "pending" is older rows.
+    if (item.status === "testing" || item.status === "ready" || item.status === "pending") {
       var counter = null;
       var mark = null;
       if (listed) {
