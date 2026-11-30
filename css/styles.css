@@ -2628,6 +2628,8 @@ main.sheet table.fields code{overflow-wrap:anywhere;white-space:normal}
 .skill-item img{flex:none}
 .check-label{display:inline-flex;align-items:center;gap:6px;padding-bottom:10px;font:.86rem var(--font-ui);cursor:pointer}
 .skill-road-levels{margin:0 0 12px 1.4em}
+/* a level's "What it does" (js/skill.js): the effect and the game's text wrap instead of widening the table */
+.data-table td.skill-what{white-space:normal;min-width:15rem}
 
 /* ---------- "Your next step" (account.html Characters tab, js/account-next-step.js) ---------- */
 .next-step-summary{margin:0 0 8px;font-weight:600;overflow-wrap:anywhere}

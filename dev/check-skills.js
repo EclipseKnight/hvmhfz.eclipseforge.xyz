@@ -4,7 +4,8 @@
 
    At 1280 px and 390 px: the list shows every skill tree, Road skill and Tower sigil of data/skills/index.json; a
    category chip narrows it and stays in the address (?cat=), the box too (?q=); a skill tree's page lists its
-   levels with the game's points, its decorations linked to /item.html, and its armour (only pieces players can
+   levels with the game's points, each level's verified effect with a "Verified" badge and the game's text, or the
+   game's text with "Not verified yet" (a tree with both kinds), its decorations linked to /item.html, and its armour (only pieces players can
    get at first, 100 rows, "Show more" adds 100, the box filters by name, unticking shows every piece) linked to
    /equipment.html; a tree with automatic skills lists that equipment; a Road skill and a Tower sigil open; an
    unknown id says so; a decoration's item page and an armour piece's equipment page show "Skills:" linked to
@@ -41,7 +42,12 @@ const noSkill = items.find(function (r) {
   const d = readJson("data/skills/items/" + Math.floor(r[0] / 1024) + ".json");
   return !d.d[r[0]] && d.s[r[0]] === undefined;
 });
-check(big && auto && deco && piece && noSkill, "found test skills in the data");
+/* a tree with verified and not verified levels (data/skill_effects.tsv, l[4]) */
+const mixed = index.trees.map(function (t) { return readJson("data/skills/" + t[0] + ".json"); }).find(function (t) {
+  const v = t.levels.filter(function (l) { return l[4]; }).length;
+  return v > 0 && v < t.levels.filter(function (l) { return Math.abs(l[0]) < 1000; }).length;
+});
+check(big && auto && deco && piece && noSkill && mixed, "found test skills in the data");
 
 function serve() {
   const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -119,6 +125,22 @@ async function run(chromium) {
       await pg.fill("#armour input[type=search]", "");
       await pg.uncheck("#armour input[type=checkbox]");
       check((await pg.textContent("#armour .toolbar-note")).indexOf(big[5].toLocaleString("en-US")) !== -1, V + " tree: every piece when unticked");
+
+      /* verified effects and the game's text */
+      await pg.goto(base + "/skill.html?id=" + mixed.id, { waitUntil: "load" });
+      await pg.waitForSelector("#skill-view .skill-what");
+      const cells = await pg.$$eval("#skill-view .skill-what", function (t) { return t.map(function (x) { return x.textContent; }); });
+      const reachable = mixed.levels.filter(function (l) { return Math.abs(l[0]) < 1000; });
+      check(cells.length === reachable.length, V + " effects: one cell per level (" + cells.length + ")");
+      reachable.forEach(function (l, i) {
+        const c = cells[i] || "";
+        if (l[4]) check(c.indexOf(l[4]) === 0 && c.indexOf("Verified") !== -1 && c.indexOf("Not verified") === -1 &&
+          (!l[3] || l[3] === "no description in the client" || c.indexOf("The game says: " + l[3]) !== -1), V + " effects: " + l[2] + " verified: " + c);
+        else check(c.indexOf("Not verified yet") !== -1 && c.indexOf("The game says") === -1, V + " effects: " + l[2] + " not verified: " + c);
+      });
+      check(JSON.stringify(await pg.content()).indexOf("0x10") === -1, V + " effects: the basis is not shown");
+      await shot("skill-effects", false);
+      await noSideways("effects");
 
       /* automatic skills, a Road skill, a sigil, an unknown id */
       await pg.goto(base + "/skill.html?id=" + auto[0], { waitUntil: "load" });

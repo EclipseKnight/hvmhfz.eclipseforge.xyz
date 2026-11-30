@@ -98,18 +98,41 @@
     return td;
   }
 
+  /* A level's "What it does": the verified effect (l[4], from hvmhfz_re data/skill_effects.tsv) with the game's text
+     under it, or the game's text alone marked as not verified. */
+  function effectCell(effect, gameText) {
+    var td = el("td", "skill-what");
+    var line = td.appendChild(el("div"));
+    if (effect) {
+      line.appendChild(el("strong", null, effect));
+      line.appendChild(document.createTextNode(" "));
+      var ok = line.appendChild(el("span", "badge good", "Verified"));
+      ok.title = "Read from the game's own code on our server's client";
+      if (gameText) td.appendChild(el("div", "muted", "The game says: " + gameText));
+      return td;
+    }
+    line.appendChild(document.createTextNode(gameText || "No description in the game's text."));
+    line.appendChild(document.createTextNode(" "));
+    var no = line.appendChild(el("span", "badge", "Not verified yet"));
+    no.title = "The exact numbers of this level are not checked in the game's code yet";
+    return td;
+  }
+
   function levelsPanel(t) {
     var p = section("Levels", t.levels.length + (t.levels.length === 1 ? " level" : " levels"));
     p.appendChild(el("p", "note-text", "A level turns on when the tree's points from armour, decorations and " +
       "Road gems reach it (at or below it for a minus level); the highest level reached wins."));
+    p.appendChild(el("p", "note-text", "Verified: the effect and its numbers are read from the game's own code " +
+      "on our server's client. Not verified yet: the game's own text is shown; its exact numbers are not checked yet."));
     var tb = table([["Points", "num"], ["Skill"], ["What it does"]]);
     t.levels.forEach(function (l) {
       var tr = el("tr");
       var unreachable = Math.abs(l[0]) >= 1000;
+      var gameText = l[3] && l[3] !== NO_DESC ? l[3] : "";
       tr.appendChild(el("td", "num", unreachable ? num(l[0]) : signed(l[0])));
       tr.appendChild(el("td", null, l[2]));
-      tr.appendChild(el("td", null, unreachable ? "Never turns on: no set reaches " + num(l[0]) + " points (the game's way to leave a level unused)." :
-        l[3] && l[3] !== NO_DESC ? l[3] : "No description in the game's text."));
+      tr.appendChild(unreachable ? el("td", null, "Never turns on: no set reaches " + num(l[0]) +
+        " points (the game's way to leave a level unused).") : effectCell(l[4], gameText));
       tb.body.appendChild(tr);
     });
     p.appendChild(tb.wrap);

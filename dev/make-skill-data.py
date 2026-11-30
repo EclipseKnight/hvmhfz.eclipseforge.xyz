@@ -5,7 +5,9 @@ Input: hvmhfz_re `data/skills_db.json` (`tools/items/skills_db.py build`: the cl
 skill names and descriptions, the skill points of every armour piece, decoration and Road gem (Tower Deco), the
 automatic skills of weapons and armour, the Road skills and the Tower sigils) and `data/skill_categories.tsv`
 (each tree's section in the community "Armor Skill List", checked against the client by
-`tools/items/skills_pdf_check.py`; hvmhfz_re docs/skills-db.md). This site's data/items/index.json (item names and
+`tools/items/skills_pdf_check.py`; hvmhfz_re docs/skills-db.md) and `data/skill_effects.tsv` (what a skill level does
+in numbers read from the client's code, with the function that holds each number: hvmhfz_re part 313,
+docs/skill-effects.md; a level with no row has no verified effect). This site's data/items/index.json (item names and
 icons) and data/equipment/<slot>/names.json (which pieces have an equipment page).
 
 Writes:
@@ -14,7 +16,9 @@ Writes:
                                 automatic]], "road": [[id, name, tab, levels, where, [level texts], restored]],
                                 "sigils": [[item, name, family, group, effect]]}: the Skills list, the skill page's
                                 names and the site search;
-  - data/skills/<tree id>.json  {"id", "name", "category", "levels": [[points, skill id, name, description]],
+  - data/skills/<tree id>.json  {"id", "name", "category", "levels": [[points, skill id, name, description, effect,
+                                basis]] (effect "" when not verified; basis is where the number is in the client's
+                                code, kept for checking and not shown),
                                 "armour": [[slot, id, name, rarity, points, obtainable, page]], "decorations": [[item,
                                 name, "d" decoration or "g" Road gem, slots, points, obtainable, icon]], "automatic":
                                 [[slot, id, name, skill id, obtainable, page]]}: one skill's page;
@@ -68,14 +72,32 @@ def read_categories(path):
         return {int(r["tree_id"]): r["category"] for r in rows}
 
 
+def read_effects(path):
+    """{skill id: (effect, basis)} from skill_effects.tsv."""
+    with open(path, encoding="utf-8") as f:
+        rows = csv.DictReader((line for line in f if not line.startswith("#")), delimiter="\t")
+        out = {}
+        for r in rows:
+            sid = int(r["skill_id"])
+            if sid in out or not r["effect"].strip() or not r["basis"].strip():
+                raise ValueError("skill_effects.tsv: skill %d twice or without effect/basis" % sid)
+            out[sid] = (r["effect"].strip(), r["basis"].strip())
+        return out
+
+
 def order(rows, points_at):
     """Most points first, then the ones players can get, then by name."""
     return sorted(rows, key=lambda r: (-abs(points_at(r)), -r["obtainable"], r["name"]))
 
 
-def build(db, categories, item_index, pages):
-    """(index, {tree id: page}, {slot: {chunk: {"p", "a"}}}, items) from skills_db.json."""
+def build(db, categories, item_index, pages, effects=None):
+    """(index, {tree id: page}, {slot: {chunk: {"p", "a"}}}, items) from skills_db.json and the verified effects."""
     skills = {int(k): v for k, v in db["skills"].items()}
+    effects = effects or {}
+    in_trees = {s for t in db["trees"] for _, s in t["levels"]}
+    stray = sorted(set(effects) - in_trees)
+    if stray:
+        raise ValueError("skill_effects.tsv: skills %s are in no tree" % stray)
     items = {r[0]: r for r in item_index}
     per_tree = {}
     for t in db["trees"]:
@@ -83,7 +105,8 @@ def build(db, categories, item_index, pages):
         if cat not in CATEGORIES:
             raise ValueError("tree %d: unknown category %r" % (t["id"], cat))
         per_tree[t["id"]] = {"id": t["id"], "name": t["name"], "category": cat,
-                             "levels": [[p, s, skills[s]["name"], skills[s]["desc"]] for p, s in t["levels"]],
+                             "levels": [[p, s, skills[s]["name"], skills[s]["desc"]] + list(effects.get(s, ("", "")))
+                                        for p, s in t["levels"]],
                              "armour": [], "decorations": [], "automatic": []}
     skill_tree = {s: t["id"] for t in db["trees"] for _, s in t["levels"]}
 
@@ -126,7 +149,8 @@ def build(db, categories, item_index, pages):
     sigil_rows = [[s["item"], s["name"], s["family"], s["group"], s["effect"]] for s in db["sigils"]]
     index = {
         "_about": "dev/make-skill-data.py from hvmhfz_re data/skills_db.json (the client's tables) and "
-                  "data/skill_categories.tsv; see hvmhfz_re docs/skills-db.md",
+                  "data/skill_categories.tsv; level effects from data/skill_effects.tsv (verified in the client's "
+                  "code); see hvmhfz_re docs/skills-db.md and docs/skill-effects.md",
         "categories": list(CATEGORIES),
         "trees": [[t["id"], t["name"], t["category"], [[l[0], l[1], l[2]] for l in t["levels"]],
                    sum(1 for r in t["armour"] if r[5]), len(t["armour"]),
@@ -167,12 +191,13 @@ def write(index, per_tree, pieces, item_lines, out=DATA):
 def load_inputs(re_dir, out=DATA):
     db = json.loads((re_dir / "data" / "skills_db.json").read_text(encoding="utf-8"))
     categories = read_categories(re_dir / "data" / "skill_categories.tsv")
+    effects = read_effects(re_dir / "data" / "skill_effects.tsv")
     item_index = json.loads((out / "items" / "index.json").read_text(encoding="utf-8"))["items"]
     pages = {}
     for slot in SLOTS:
         names = json.loads((out / "equipment" / slot / "names.json").read_text(encoding="utf-8"))["names"]
         pages[slot] = {i for i, n in enumerate(names) if n}
-    return db, categories, item_index, pages
+    return db, categories, item_index, pages, effects
 
 
 def main(argv):
@@ -184,8 +209,10 @@ def main(argv):
         return 2
     index, per_tree, pieces, item_lines = build(*load_inputs(re_dir))
     write(index, per_tree, pieces, item_lines)
-    print("skills: %d trees, %d armour lines, %d decoration lines, %d automatic, %d Road skills, %d sigils" % (
-        len(per_tree), sum(len(t["armour"]) for t in per_tree.values()),
+    levels = [l for t in per_tree.values() for l in t["levels"]]
+    print("skills: %d trees, %d levels (%d with a verified effect), %d armour lines, %d decoration lines, "
+          "%d automatic, %d Road skills, %d sigils" % (
+        len(per_tree), len(levels), sum(1 for l in levels if l[4]), sum(len(t["armour"]) for t in per_tree.values()),
         sum(len(t["decorations"]) for t in per_tree.values()), sum(len(t["automatic"]) for t in per_tree.values()),
         len(index["road"]), len(index["sigils"])))
     return 0

@@ -7,12 +7,14 @@
    names, an armour piece, a decoration and a Road gem are listed under each tree they give points to (most
    points first, minus points last), a "Dummy" piece is left out, an automatic skill goes to the tree of its
    skill, the equipment and item chunk files say the same, a tree with no category row is "Other", and an
-   unknown category is refused, a tree listed twice on one piece is added up.
+   unknown category is refused, a tree listed twice on one piece is added up, a verified effect lands on its level
+   with its basis (other levels get ""), and an effect for a skill in no tree is refused.
 2. Checks the data against the input (hvmhfz_re data/skills_db.json, when present): every tree and level is in
    data/skills/index.json and its tree file; every armour piece's, decoration's and Road gem's points appear once
    in the tree file of each tree and in its chunk file; every automatic skill row is on its tree's page and in
    its piece's chunk; equipment links point at pieces with an equipment page, item ids are in the item index;
-   the Road skills and Tower sigils are all there.
+   the Road skills and Tower sigils are all there; every row of hvmhfz_re data/skill_effects.tsv is on its level
+   (effect and basis) and every other level has none.
 """
 import importlib.util
 import json
@@ -61,8 +63,16 @@ def test_script(m):
     }
     pages = {s: set() for s in m.SLOTS}
     pages["head"].add(3)
-    index, trees, pieces, items = m.build(db, {7: "Offensive"}, [[100, "Para Jewel", "icon-1", "", 1]], pages)
+    index, trees, pieces, items = m.build(db, {7: "Offensive"}, [[100, "Para Jewel", "icon-1", "", 1]], pages,
+                                          {1: ("Paralysis time halved", "0x10000000")})
     para, issen = trees[5], trees[7]
+    check(para["levels"][1][4:] == ["Paralysis time halved", "0x10000000"] and para["levels"][0][4:] == ["", ""]
+          and issen["levels"][0][4:] == ["", ""], "test: effects %r" % para["levels"])
+    try:
+        m.build(db, {}, [], pages, {4: ("x", "y")})
+        check(False, "test: an effect for a skill in no tree was accepted")
+    except ValueError:
+        pass
     check(para["category"] == "Other" and issen["category"] == "Offensive", "test: categories")
     check(para["levels"][0][:3] == [-10, 3, "Para Doubled"], "test: levels %r" % para["levels"])
     check([r[2] for r in para["armour"]] == ["Rath Helm", "Bad Greaves"], "test: armour order / dummy %r" % para["armour"])
@@ -148,6 +158,17 @@ def check_data(m, re_dir):
               "automatic %s %d not in its chunk" % (a["slot"], a["id"]))
     check(len(index["road"]) == len(db["road_skills"]) and len(index["sigils"]) == len(db["sigils"]),
           "Road skills or sigils missing")
+    effects_tsv = re_dir / "data" / "skill_effects.tsv"
+    if not effects_tsv.exists():
+        check(False, "%s missing (hvmhfz_re part 313): the level effects cannot be checked" % effects_tsv)
+        return len(trees)
+    effects = m.read_effects(effects_tsv)
+    for tid, t in trees.items():
+        for l in t["levels"]:
+            check(len(l) == 6 and tuple(l[4:]) == effects.get(l[1], ("", "")),
+                  "tree %d: skill %d effect differs from skill_effects.tsv" % (tid, l[1]))
+    on_pages = sum(1 for t in trees.values() for l in t["levels"] if l[4])
+    check(on_pages == len(effects), "%d verified effects on the pages, %d in skill_effects.tsv" % (on_pages, len(effects)))
     return len(trees)
 
 
