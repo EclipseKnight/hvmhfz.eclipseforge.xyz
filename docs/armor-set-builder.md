@@ -14,7 +14,7 @@ use (A: decoded rules in `hvmhfz_re`; C: the API's `/builder` and "missing" endp
 | `js/armor-rank.js` | The rank the smithy needs (a piece's or weapon's `craft`) and whether the hunter's rank reaches it; the list texts. Page, worker and node (see "Rank needed to craft") |
 | `js/armor-rules.js` | The game's rules for one row at a time (activation, weapon gate, Zenith, limit parts, defence and slot growth, gender), read from `data/armor/rules.json` |
 | `dev/make-armor-data.py` | Writes `data/armor/` from `hvmhfz_re` `data/armor_rules.json`, `data/armor_builder.json` and `data/armor_craft_rank.json`; stops when their data version is not the patch zip's `mhfdat.bin` |
-| `dev/armor_upgrade_rank.py` | Used by `dev/make-armor-data.py`: the rank of upgraded pieces from where their upgrade materials can be obtained (see "Upgraded pieces"); writes `dev/armor-upgrade-unknown.tsv`, the upgrade materials with no source that has a rank |
+| `dev/armor_upgrade_rank.py` | Used by `dev/make-armor-data.py`: the rank of upgraded pieces from where their upgrade materials can be obtained (see "Upgraded pieces"); writes `dev/armor-upgrade-rank.tsv` (the material that decides each raised piece, and the zenny-only upgrades to check in game) and `dev/armor-upgrade-unknown.tsv` (the upgrade materials with no source that has a rank). `python3 dev/armor_upgrade_rank.py --why "Gravios LX Helm"` explains one piece |
 | `dev/check-set-builder.js` | All 3,000 client answers of `hvmhfz_re` `data/armor_calc_cases.json`, the data rows against `hvmhfz_re`'s, rules, page checks including Find sets (node + headless Chromium) |
 | `js/armor-owned.js` | Character import helpers (no page code; node runs it): import pieces to a set, what is owned, the "missing" request body |
 | `js/set-builder-mine.js` | The "Your character" panel, the "Only what I own" filter hooks and the "Missing for this set" panel |
@@ -190,8 +190,7 @@ rank at which the smithy offers every armour piece and weapon. `dev/make-armor-d
 `craft` (the last field of `data/armor/<slot>.json`) and per weapon in `data/armor/weapon-craft.json`: 0 = never
 offered (event, transmog-only, unused), else `[rank "hr"|"gr", value, band 1-7, how, (GSR class, GSR level)]`; `how`
 r rank, m materials, o open, g GSR gate, u upgraded from a piece of that rank, U an upgrade raised to where its
-upgrade materials can be obtained (see "Upgraded pieces"). `index.json` `rank` holds the HR bands
-(HR1, HR2-30, HR31-50, HR51-99, HR100-299, HR300-998, HR999) and the GSR classes' names.
+upgrade materials can be obtained (see "Upgraded pieces"). `index.json` `rank` holds the HR bands (HR1, HR2-30, HR31-50, HR51-99, HR100-299, HR300-998, HR999) and the GSR classes' names.
 
 The rule (hvmhfz_re "Site filter"), in `js/armor-rank.js` for the lists, Find sets and the search engine: a hunter
 with HR band b (G Rank = band 7) and GR g reaches a piece when it is `hr` with band <= b or `gr` with value <= g; a
@@ -231,6 +230,11 @@ whole chain from its base piece (the one made from scratch) to it, and never les
 (the value is the HR or GR the hardest material needs) when it is a higher band or GR than hvmhfz_re's; otherwise
 the piece keeps hvmhfz_re's rank.
 
+**To review it:** `dev/armor-upgrade-rank.tsv` has one row per deciding material (the chain's material with the
+highest rank): its rank, the source that gives it that rank, how many pieces it raised and from which bands, one
+example; then "To check in game" (below). `python3 dev/armor_upgrade_rank.py --why "<piece name>"` (or `head:2574`)
+prints one piece's chain, every material's rank and source, and the result.
+
 - **Steps**: the upgrade rows of `data/equipment/<slot>/` (`["u", from piece, [[item, qty]], zenny]`). A piece with
   several upgrade rows takes the cheapest path.
 - **A material's rank** = the lowest rank of any of its sources that has one, from `data/items/<id>.json`
@@ -251,13 +255,31 @@ the piece keeps hvmhfz_re's rank.
     the data and do not count. A material with no counted source does not raise the piece (its base piece's rank
     stays) and is listed in `dev/armor-upgrade-unknown.tsv` (27 items on 29 Nov: mostly the event pack tickets of
     campaign 1003 and unreleased items).
+  - **Decision (30 Nov):** the Road shop counts at its gate (at least GR 1), like every shop. Events, gacha and
+    exchanges are luck- or time-limited, so they never lower a material below a quest, drop or shop source (a
+    hunter cannot plan a set on them); a material whose only sources are these counts as available at any rank:
+    it does not raise the piece.
+- **Zenny-only upgrades keep their base piece's rank** (lead, 30 Nov; no rarity guess): 11,573 of the client's armour
+  upgrade rows take no material (zenny only, or nothing: colour swaps and the "U", "S", "Soul", "F" lines), so 7,686
+  obtainable upgraded pieces (of 29,461) have no material with a ranked source along the whole chain; 1,805 of them
+  are G-rank or Zenith pieces (`pieceCraft`). The decoded recipe is the best evidence we have: Golden Moon Helm's
+  only make row is `["u", 25, [], 50000]`, an upgrade from Rathian Helm (HR 8) for 50,000 z and nothing else, so on
+  our server it can be made at the Rathian Helm's rank, and a rank from its rarity would hide pieces players can
+  really make. These keep their base piece's rank because the game's upgrade row takes only zenny.
+- **To check in game:** `dev/armor-upgrade-rank.tsv` lists the 1,050 obtainable HR ones that are rarer than their
+  chain's base piece (e.g. Golden Moon Helm, rarity 7 from the rarity 4 Rathian Helm), the 663 that sit below the
+  usual HR band of their rarity first (the median band of the smithy's from-scratch pieces: rarity 4-5 HR2-30, 6
+  HR31-50, 7 HR100-299), and names the two quickest to verify at the smithy (on 30 Nov: Hunter's U Arms from
+  Hunter's Arms, HR1, 850 z; Gold Lune Arms from Rathian Arms, HR 8, 50,000 z, the arms of Golden Moon Helm's line).
 - Ranks compare as HR bands 1-7, then GR: HR n is the band whose cap reaches n (HR 31 = HR31-50, HR 100 =
   HR100-299), GR n comes after HR999.
-- **Result on 29 Nov** (obtainable pieces, rank the lists and Find sets use, after `pieceCraft`): 6,062 pieces moved
-  up, none down. Risaaza HS (Netcafe Token, Road shop only) now needs GR 1; Eguiene HS (Peach Festi Memory,
+- **Result on 30 Nov** (obtainable pieces, rank the lists and Find sets use, after `pieceCraft`, against hvmhfz_re's
+  ranks): 6,062 pieces moved up, none down (the same data as on 29 Nov). Risaaza HS (Netcafe Token, Road shop only) now needs GR 1; Eguiene HS (Peach Festi Memory,
   F.Wyvern Broth), Rodokuru HS (Fermium Note, F.Wyvern Bone) and Gravios LX (F.Wyvern Hardtail) need HR100-299
-  (HR 100 quests and HR100+ drops). Zenith upgrades moved from GR 200 to GR 300 (our Zenith quests). `dev/check-set-builder.js` checks the four reported pieces, a few pieces that must not move,
-  and that every piece keeps hvmhfz_re's rank except upgrades, which only go up.
+  (HR 100 quests and HR100+ drops). Zenith upgrades moved from GR 200 to GR 300 (our Zenith quests). `dev/check-set-builder.js` checks the four reported pieces with their band and deciding
+  material (through `--why`), two zenny-only upgrades that keep their base piece's rank (Golden Moon Helm, rarer than
+  its base, and the colour swap Rath Soul Helm), a few pieces that must not move, and that
+  every piece keeps hvmhfz_re's rank except upgrades, which only go up.
 
 ## Not built yet
 

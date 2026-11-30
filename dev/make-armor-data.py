@@ -19,7 +19,8 @@ Inputs (all read here, never copied whole; hvmhfz_re is private, its game data m
   - data/weapons/<type>.json (this site): a weapon's slots must equal the re file's; the script stops if not.
   - this site's data/items/, data/quests.json, data/quest-ranks.json, data/quest-where.json, data/sources/index.json
     and data/equipment/: an upgraded piece's craft is raised to where its upgrade materials can be obtained
-    (dev/armor_upgrade_rank.py, docs/armor-set-builder.md "Upgraded pieces"; how U).
+    (dev/armor_upgrade_rank.py, docs/armor-set-builder.md "Upgraded pieces"; how U). Also writes
+    dev/armor-upgrade-rank.tsv and dev/armor-upgrade-unknown.tsv for review.
 
 Writes:
   - data/armor/<slot>.json for head, chest, arms, waist, legs: {"_about", "fields", "pieces": [[id, name, rarity,
@@ -278,12 +279,17 @@ def main(argv):
     # upgraded pieces (how "u"): the rank where their upgrade materials can be obtained (docs/armor-set-builder.md
     # "Upgraded pieces"), from this site's item sources, quests and equipment recipes
     sources = armor_upgrade_rank.Sources([b[0] for b in craft_doc["hr_bands"]])
-    moves, unknown = armor_upgrade_rank.apply(pieces, armor_upgrade_rank.load_upgrades(), sources)
-    armor_upgrade_rank.write_unknown(unknown, sources)
-    print("upgraded pieces raised by their materials: %d" % sum(moves.values()))
-    for (old, new), n in sorted(moves.items()):
+    raised = armor_upgrade_rank.apply(pieces, armor_upgrade_rank.load_upgrades(), sources)
+    armor_upgrade_rank.write_unknown(raised.unknown, sources)
+    armor_upgrade_rank.write_review(raised, pieces, sources)
+    print("upgraded pieces raised by their materials: %d (%s)" % (sum(raised.moves.values()),
+                                                                  armor_upgrade_rank.REVIEW_FILE.name))
+    for (old, new), n in sorted(raised.moves.items()):
         print("  %s -> %s: %d" % (old, new, n))
-    print("materials without a ranked source: %d (%s)" % (len(unknown), armor_upgrade_rank.UNKNOWN_FILE.name))
+    print("materials without a ranked source: %d (%s)" % (len(raised.unknown), armor_upgrade_rank.UNKNOWN_FILE.name))
+    print("upgrades whose materials have no ranked source at all (keep their base piece's rank): %d; rarer than "
+          "their base: %d (\"To check in game\" in %s)" % (len(raised.silent), len(raised.rarer),
+                                                           armor_upgrade_rank.REVIEW_FILE.name))
     for slot, rs in pieces.items():
         write(OUT / (slot + ".json"), {"_about": "dev/make-armor-data.py: every %s armour piece; fields below, "
                                                  "res in the order of index.json res" % slot,

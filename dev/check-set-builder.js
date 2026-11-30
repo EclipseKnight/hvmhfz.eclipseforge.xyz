@@ -256,13 +256,34 @@ if (!reFiles.every(fs.existsSync)) {
   const bands = index.rank.bands;
   const hunter = function (band, gr) { return Rank.hunter({ band: band, gr: gr }, bands); };
   const site = function (slot, id) { const p = pieceById[slot][id]; return Rank.pieceCraft(p[16], p[2], p[14]); };
-  // the four reported pieces: upgrades of HR1 / HR2-30 lines whose materials drop from HR100 (or G Rank) on
-  [["head", 8824, "Risaaza HS Head"], ["head", 11122, "Eguiene HS Head"], ["head", 8924, "Rodokuru HS Head"],
-   ["head", 2574, "Gravios LX Helm"]].forEach(function (t) {
+  // the four reported pieces: upgrades of HR1 / HR2-30 lines whose materials drop from HR100 (or G Rank) on our
+  // server; the band and the material that sets it (dev/armor_upgrade_rank.py --why, the owner's review aid)
+  const why = function (name) {
+    try {
+      return require("child_process").execFileSync("python3", [path.join(ROOT, "dev/armor_upgrade_rank.py"), "--why",
+        name], { encoding: "utf8", env: Object.assign({}, process.env, { PYTHONDONTWRITEBYTECODE: "1" }) });
+    } catch (e) { return String(e.stdout || e); }
+  };
+  [["head", 8824, "Risaaza HS Head", "GR 1", "Netcafe Token"],
+   ["head", 11122, "Eguiene HS Head", "HR band 5", "Peach Festi Memory"],
+   ["head", 8924, "Rodokuru HS Head", "HR band 5", "Fermium Note"],
+   ["head", 2574, "Gravios LX Helm", "HR band 5", "F.Wyvern Hardtail"]].forEach(function (t) {
     const p = pieceById[t[0]][t[1]], c = site(t[0], t[1]);
+    const out = why(t[2]), m = /decided by ([^:]+): (.*?)\); the lists/.exec(out);
     check(p && p[1] === t[2] && c && c[3] === "U" && !Rank.fits(c, hunter(3, 0)) && !Rank.fits(c, hunter(4, 0)) &&
-          Rank.fits(c, hunter(7, 1)) && (c[0] === "gr" || c[2] === 5),
-          t[2] + " needs HR100-299 or G Rank (raised by its upgrade materials), not HR31-50: " + Rank.text(c));
+          Rank.fits(c, hunter(7, 1)) && Rank.text(c) === t[3] && m && m[1] === t[4],
+          t[2] + " is " + t[3] + " (was HR1 / HR2-30), set by " + t[4] + ", not HR31-50: " + Rank.text(c) + ", " +
+          (m ? m[1] + " (" + m[2] + ")" : out.trim().split("\n").pop()));
+  });
+  // zenny-only upgrades keep their base piece's rank (no rarity guess; the game's row asks only for zenny):
+  // Golden Moon Helm (rarity 7) = ["u", 25, [], 50000] from Rathian Helm (rarity 4, HR 8), and a same-rarity colour
+  // swap (Rath Soul Helm from Rathalos Helm)
+  [["head", 125, "Golden Moon Helm", "head", 25], ["head", 101, "Rath Soul Helm", "head", 29]].forEach(function (t) {
+    const p = pieceById[t[0]][t[1]], b = pieceById[t[3]][t[4]], c = p && p[16];
+    check(p && p[1] === t[2] && b && c && c[3] === "u" && JSON.stringify(c.slice(0, 3)) ===
+          JSON.stringify(b[16].slice(0, 3)) && /its upgrade rows take only zenny/.test(why(t[2])),
+          t[2] + " keeps its base piece's rank (how u, zenny-only upgrade): " + JSON.stringify(c) + " vs " +
+          (b && b[1]) + " " + JSON.stringify(b && b[16]));
   });
   // pieces that must not move: made from scratch, or upgrades whose materials are no rarer than their base
   [["head", 1, ["hr", 1, 1, "o"]], ["head", 40, ["hr", 15, 2, "r"]], ["head", 169, ["hr", 15, 2, "u"]],

@@ -1,0 +1,1399 @@
+# The material that decides each raised upgrade's rank (dev/armor_upgrade_rank.py, written by
+# dev/make-armor-data.py; docs/armor-set-builder.md "Upgraded pieces"). One row per material, most
+# pieces first. Explain one piece: python3 dev/armor_upgrade_rank.py --why "Gravios LX Helm"
+item	name	rank	source that gives the rank	pieces raised	from	example
+13063	Strong Armor Sphere	HR 100 (HR100-299)	reward of quest 22142 Daily: Strong & Heaven Spheres	5653	HR band 1 5653	head 3432 Zodic HS Helm・Blue
+14858	Absolute Armor Sphere	GR 1	reward of quest 23698 Easy Upgrade! Bonus Armor	4855	HR band 1 4855	head 4901 Secuti GP Helm・Black
+4920	Fermium Note	HR 100 (HR100-299)	reward of quest 21663 Cephadrome and Fermi Memo	750	HR band 1 750	head 2738 Harubadaa HC Head
+11420	UBW Tkt	GR 1	Hunting Road shop: Limited (GR1)	400	HR band 1 400	head 9261 CE Kevlar FZ BM Head Blue
+13404	Felyne Ticket	GR 1	Hunting Road shop: Limited (GR1)	400	HR band 1 400	head 10865 Melynx FZ Head
+6655	GR1 Gem	GR 1	reward of quest 23462 Obtain It! Anti-Chameleos Gear!	370	HR band 5 360, HR band 6 10	head 4864 Altera GF Helm
+5387	Secret Guide	GR 1	reward of quest 54309 Easy Upgrade! Bonus Armor 1	347	HR band 1 120, HR band 2 62, HR band 3 20, HR band 4 90, HR band 5 55	head 3394 Raviente HS Head
+6793	Unique Monst.Bone	GR 1	reward of quest 23169 One Who Masters the Summit	340	HR band 1 340	head 4997 Shoko GP Head
+11159	Courage gem	GR 1	Hyujikiki drop (Road/Sky quests)	300	HR band 1 300	head 9541 Ranvuo FY Helm
+1227	Netcafe Token	GR 1	Hunting Road shop: Limited (GR1)	277	HR band 1 277	head 582 Crowley Head・Blue
+10750	Madoka Tkt	GR 1	Hunting Road shop: Limited (GR1)	200	HR band 1 200	head 8746 Ruban FZ Band
+14069	Saga Tkt	GR 1	Hunting Road shop: Limited (GR1)	200	HR band 1 200	head 11741 Adel FZ Head
+15027	Saga II Ticket	GR 1	Hunting Road shop: Limited (GR1)	200	HR band 1 200	head 13173 Gray FZ Head
+15285	PSO2 Ticket	GR 1	Hunting Road shop: Limited (GR1)	200	HR band 1 200	head 14187 Kireek FZ Head
+1795	Paria Hide	HR 31 (HR31-50)	reward of quest 62855 Gorgeous Hunters: Pariapuria	152	HR band 1 152	head 1569 Himeros F Helm
+14905	Fate AP Ⅱ Tkt	GR 1	Hunting Road shop: Limited (GR1)	130	HR band 1 130	head 12897 Twelve Paladins' Armor FZ・BM Yelow
+1412	E.Dragon Tail	HR 100 (HR100-299)	reward of quest 21136 Mighty Storm	122	HR band 1 10, HR band 2 52, HR band 3 10, HR band 4 50	head 3290 Espinas HC Brain
+13508	Chiarim Ticket	GR 1	Hunting Road shop: Limited (GR1)	100	HR band 1 100	head 11075 Chiarim FZ Head
+13770	Rathalos L.Plate	GR 300	reward of quest 23677 Zenith Rathalos Materials	100	GR 200 100	head 11416 Rathalos ZY Helm
+13960	Snow Miku Tkt	GR 1	Hunting Road shop: Limited (GR1)	100	HR band 1 100	head 11488 Yukine FZ Head
+14659	EXTELLA Tkt	GR 1	Hunting Road shop: Limited (GR1)	100	HR band 1 100	head 12641 Silver Armour FZ・Helm
+14904	Fate AP Ⅰ Tkt	GR 1	Hunting Road shop: Limited (GR1)	100	HR band 1 100	head 12947 Holy Maiden Armor FZ・Hairtie
+2644	Armorer's Secret	HR 100 (HR100-299)	reward of quest 21345 Hammer and Anvil	90	HR band 1 90	head 2723 Jess FY Helm
+5730	Rusted Heavy Wing	HR 300 (HR300-998)	reward of quest 50828 Endless Raid: Yama Kurai	80	HR band 5 80	head 6280 Meraginasu FX Helm
+7234	SnS Ribbon Low	GR 1	reward of quest 23449 Weapon Ribbon Quest [Sword & Shield]	80	HR band 1 80	head 4240 Byakko・Kensei GF Helm
+7237	DS Ribbon Low	GR 1	reward of quest 23450 Weapon Ribbon Quest [Dual Blades]	80	HR band 1 80	head 4248 Byakko・Soryu GF Helm
+7240	GS Ribbon Low	GR 1	reward of quest 23451 Weapon Ribbon Quest [Great Sword]	80	HR band 1 80	head 4256 Byakko・Kenou GF Helm
+7243	LS Ribbon Low	GR 1	reward of quest 23452 Weapon Ribbon Quest [Long Sword]	80	HR band 1 80	head 4264 Byakko・Toshin GF Helm
+7246	Hammer Ribbon Low	GR 1	reward of quest 23453 Weapon Ribbon Quest [Hammer]	80	HR band 1 80	head 4288 Byakko・Donkiju GF Helm
+7249	HH Ribbon Low	GR 1	reward of quest 23454 Weapon Ribbon Quest [Hunting Horn]	80	HR band 1 80	head 4296 Byakko・Sotei GF Helm
+7252	Lance Ribbon Low	GR 1	reward of quest 23455 Weapon Ribbon Quest [Lance]	80	HR band 1 80	head 4272 Byakko・Heaven Lance GF Helm
+7255	GL Ribbon Low	GR 1	reward of quest 23456 Weapon Ribbon Quest [Gunlance]	80	HR band 1 80	head 4280 Byakko・Hoou GF Helm
+7258	LBG Ribbon low	GR 1	reward of quest 23459 Weapon Ribbon Quest [Light Bowgun]	80	HR band 1 80	head 4304 Byakko・Juketsu GF Mask
+7261	HBG Ribbon Low	GR 1	reward of quest 23460 Weapon Ribbon Quest [Heavy Bowgun]	80	HR band 1 80	head 4312 Byakko・Jusen GF Mask
+7264	Bow Ribbon Low	GR 1	reward of quest 23461 Weapon Ribbon Quest [Bow]	80	HR band 1 80	head 4320 Byakko・Bow Demon GF Mask
+9022	Tonfa Ribbon Low	GR 1	reward of quest 23458 Weapon Ribbon Quest [Tonfa]	80	HR band 1 80	head 6999 Byakko・Senou GF Helm
+12969	SAF Ribbon Low	GR 1	reward of quest 23457 Weapon Ribbon Quest [Switch Axe]	80	HR band 1 80	head 10500 Byakko・Zansho GF Helm
+13023	Kaiji Tkt	GR 1	Hunting Road shop: Limited (GR1)	80	HR band 1 80	head 10623 Kaiji FZ Mask
+15260	MS Ribbon Low	GR 1	reward of quest 23722 Weapon Ribbon Quest [Magnet Spike]	80	HR band 1 80	head 13667 Byakko・Jisei GF Helm
+375	Rubbery Hide+	HR 31 (HR31-50)	reward of quest 26442 Hypnocatrice and Gypceros	70	HR band 1 60, HR band 2 10	head 615 Gypceros L Cap
+739	Comradery Proof	HR 50 (HR31-50)	reward of quest 22045 [Urgent] Defense: Twin Threats	65	HR band 2 65	head 616 Guardian R Helm
+9596	W.Espi Direshard	GR 1	reward of quest 23322 White Inferno, Purple Venom	60	HR band 1 60	head 8201 Kaioru GF Helm
+13738	Khezu SoftPearlSkn	GR 300	reward of quest 23673 Zenith Khezu Materials	60	GR 200 60	head 11167 Khezu ZY Helm
+14269	Shrunken Poison Sac	GR 300	reward of quest 55691 Zenith Hyujikiki Materials	60	GR 200 60	head 11924 Hyujikiki ZY Helm
+14515	Plesioth Muddy Gel	GR 300	reward of quest 55695 Zenith Plesioth Materials	60	GR 200 60	head 12333 Plesioth ZY Helm
+14877	Dora Erosion Gem	GR 300	reward of quest 55698 Zenith Doragyurosu Materials	60	GR 200 60	head 12817 Doragyurosu ZY Helm
+4964	Gogomoa Pelt+	HR 31 (HR31-50)	reward of quest 26676 Leaping Shadow, Fierce Kin	56	HR band 1 56	head 2528 Gogomoa FX Helm
+2703	Strong Beak	HR 300 (HR300-998)	reward of quest 50756 Endless Raid: Kirin Gear	50	HR band 1 10, HR band 5 40	head 5550 Yupuk G Helm
+9700	Zuibei Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 7981 Zuibei FZ Brain
+10380	Harze Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 8514 Harze FZ Band
+10811	Revenants Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 8806 Revenants FZ Brain
+11438	Rapinu Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 9381 Lapine FZ Band
+12505	Kaila Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 10184 Kaila FZ Helm
+12509	Veitch Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 10060 Vichi FZ Head
+12853	Gagachu Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 10379 Gagachu FZ Piercing
+12872	Cielo Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 10367 Cielo FZ Head
+13177	Arbden Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 10791 Arben FZ Head
+13178	Keravuno Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 10803 Keravuno FZ Head
+13326	Waka Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 10815 Waka Cap FZ
+13449	Aura Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 10973 Aura FZ Head
+13450	Wasou Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 10985 Wasou Cap FZ
+13453	Clofi Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 11057 Kurofi FZ Head
+13790	Sakufi Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 11253 Sakufi FZ Head
+13791	Asumo Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 11267 Asumo FZ Head
+13962	Muruta Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 11432 Muruta FZ Head
+13963	Howla Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 11446 Howla FZ Head
+13964	Panse Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 11460 Panse FZ Head
+13965	Marriage Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 11474 Marriage FZ Head
+14089	Hesham Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 11797 Hesyumu FZ Head
+14091	Kasamie Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 11811 Kasamie FZ Head
+14196	Penre Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 11954 Penre FZ Head
+14198	Rokka Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 11940 Rokka FZ Helm
+14406	Zakka Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 12092 Zakka FZ Helm
+14407	Rantana Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 12197 Rantana FZ Helm
+14500	Scharf Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 12341 Sharufu FZ Helm
+14501	Kamara Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 12355 Kamara FZ Helm
+14502	Ruche Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 12369 Ruche FZ Helm
+14503	Levin Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 12627 Levin FZ Helm
+14662	Shui Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 12669 Shui FZ Helm
+14855	Alfi Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 12825 Alfi FZ Head
+14891	Kaifa Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 12839 Kaifa FZ Helm
+14913	Straza Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 12853 Straza FZ Head
+15030	Saine Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13087 Saine FZ Helm
+15062	Wing Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13101 Wing FZ Head
+15064	Pinbi Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13145 Pinbi FZ Head
+15066	Pribu Ticket	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13159 Pribu FZ Head
+15113	Dylan Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13481 Dylan FZ Head
+15115	Dibble Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13495 Dibble FZ Head
+15118	Sharuru Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13431 Sharuru FZ Helm
+15220	Fins Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13509 Fins FZ Head
+15222	Dins Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13523 Dins FZ Head
+15224	Lenigan Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13581 Lenigan FZ Head
+15507	Alicia Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13638 Alicia FZ Head
+15524	Favila Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 13595 Favila FZ Head
+15774	Alisys Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14127 Alisys FZ Head
+15776	Loli Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14141 Loli FZ Head
+15819	Rabius Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14099 Rabius FZ Head
+15821	Rocras Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14113 Rocras FZ Head
+15823	Recolis Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14155 Recolis FZ Head
+16342	Finis Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14412 Finis FZ Head
+16344	Firl Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14426 Firl FZ Head
+16348	Alisha Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14468 Alisha FZ Head
+16352	Ricca Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14482 Ricca FZ Helm
+16442	Kinkou Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14350 Kinkou FZ Head
+16444	Anbu Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14364 Anbu FZ Head
+16446	Ryoso Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14440 Ryoso Cap FZ
+16448	Gems Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14454 Gems FZ Head
+16450	Fine Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14384 Fine FZ Head
+16454	Kotona Tkt	GR 1	Hunting Road shop: Limited (GR1)	50	HR band 1 50	head 14398 Kotona FZ Head
+1797	Paria Acid	HR 31 (HR31-50)	reward of quest 22040 Avatar of Gluttony	46	HR band 1 46	head 2883 Oorowa FY Helm
+1303	F.Wyvern Hardfang	HR 100 (HR100-299)	reward of quest 26398 Carving Secrets: Flame Sac	45	HR band 2 40, HR band 4 5	head 2229 Rathalos LX Helm
+4915	Gallium Note	HR 31 (HR31-50)	reward of quest 21656 Daimyo Hermitaur and Garm Memo	44	HR band 1 44	head 7382 Coord FY Helm
+393	Rathian Scale+	HR 31 (HR31-50)	reward of quest 26168 Land Battle Queen Again	40	HR band 1 30, HR band 2 10	head 721 Rathian L Helm
+1006	Hypnoc Pelt+	HR 31 (HR31-50)	reward of quest 26224 Dream-Colored Orange Fur	40	HR band 1 40	head 8184 Kinioru FY Helm
+1314	F.Wyvern Wing+	HR 100 (HR100-299)	reward of quest 26388 Hunt Rathalos Variant [4P]	40	HR band 2 20, HR band 4 20	head 1149 Raviente FX Head
+3715	Cham.Speckled Skin	GR 1	Hunting Road shop: HR5-7 materials	40	HR band 5 40	head 3286 Wadatsumi FX【Eboshi】
+4320	Daora Desolate Shl	GR 1	Hunting Road shop: HR5-7 materials	40	HR band 5 40	head 3282 Wind FX Glare
+5727	Guren Rough Horn	GR 1	Hunting Road shop: HR5-7 materials	40	HR band 5 40	head 10839 Voljang FX Helm
+6149	Gogo Scarlet Fur	GR 1	Hunting Road shop: HR5-7 materials	40	HR band 5 40	head 3789 Diboa FX Helm
+6714	Tgrx.Supreme Scale	GR 1	reward of quest 23235 Jaws Gouging the Silver Peaks	40	HR band 1 40	head 8173 Pale Sakura GF Hachigane
+6766	Rebidiora Shard	GR 1	reward of quest 23266 Golden Wings in the Night Sky	40	HR band 1 40	head 8856 Kalais GF Head
+6767	Rebidiora Cortex	GR 1	reward of quest 23265 Thunderbolt to the Stronghold	40	HR band 1 40	head 7385 Coord GF Helm
+10642	Luna. Lovely Fang	GR 1	Hunting Road shop: HR5-7 materials	40	HR band 5 40	head 10531 Guan FX Head
+13432	Elegant Tkt	GR 1	Hunting Road shop: Limited (GR1)	40	HR band 1 40	head 10961 Elegant FZ Head
+13451	Taruta Tkt	GR 1	reward of quest 56153 Force of Nature	40	HR band 1 40	head 11033 Taruta FZ Head
+13722	Deadly Poison Sac	GR 300	reward of quest 23672 Zenith Espinas Materials	40	GR 200 40	head 11151 Espinas ZY Brain
+13922	Blang Noble Beard	GR 300	reward of quest 23676 Zenith Blangonga Materials	40	GR 200 40	head 11424 Blango ZY Helm
+14045	Deadly Paralysis Sac	GR 300	reward of quest 23678 Zenith Akura Vashimu Materials	40	GR 200 40	head 11725 Vashimu ZY Helm
+14253	Giaorugu Frost Blood	GR 300	reward of quest 55692 Zenith Giaorugu Materials	40	GR 200 40	head 11932 Gear ZY Helm
+14531	Rukodiora Null Blood	GR 300	reward of quest 55694 Zenith Rukodiora Materials	40	GR 200 40	head 12325 Ruko ZY Helm
+14954	Anoru Silver Gem	GR 300	reward of quest 23718 Anorupatisu's Extreme Saw Horn	40	GR 200 40	head 13453 Anorupatisu ZY Helm
+16495	Taikun Orange Shl	GR 300	reward of quest 55923 Crab with Extreme Claws	40	GR 200 40	head 14320 Zamuza ZY Helm
+4905	Yel. Festi Memento	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	36	HR band 1 36	head 3164 Breo HC Head
+401	P.Rathian Scale+	HR 31 (HR31-50)	reward of quest 21091 A Hundred Flowers Bloom	30	HR band 1 30	head 7424 Perce FY Helm
+409	Rathalos Scale+	HR 31 (HR31-50)	reward of quest 21134 The Dragons' Nest	30	HR band 1 20, HR band 2 10	head 609 Rathalos L Helm
+442	B.Gravios Carpace	HR 31 (HR31-50)	reward of quest 21116 Twin Threats	30	HR band 1 30	head 2513 Craft FX Head
+1366	Piscine Hvy Gill	HR 100 (HR100-299)	reward of quest 28090 Guild Request! Piscine Wyvern Carving	30	HR band 1 30	head 2350 Hermitaur RX Helm
+1381	B.Wyvern Riptalon	HR 100 (HR100-299)	reward of quest 26338 [Hunt] Jungle Yian Garuga	30	HR band 1 30	head 2223 Himeros FX Helm
+1400	E.Dragon Shell	HR 100 (HR100-299)	reward of quest 21136 Mighty Storm	30	HR band 1 20, HR band 3 10	head 2729 Eques HC Helm
+3513	Very Rubbery Hide	HR 300 (HR300-998)	reward of quest 50815 Endless Raid: Gasurabazura	30	HR band 1 10, HR band 5 20	head 5522 Oleum G Helm
+4460	Indigo Festi Mem.	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	30	HR band 1 30	head 7425 Perce HS Helm
+4461	Peach Festi Memory	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	30	HR band 1 30	head 7369 Nisuru HS Helm
+6711	Paria Supreme Hide	GR 1	reward of quest 23237 Appetite Like a Maelstrom	30	HR band 1 30	head 6317 Blize GF Helm
+6994	Blango Prime Fang	GR 1	reward of quest 23225 Blangonga Leaping on Silver Snow	30	HR band 1 30	head 8926 Rodokuru GF Head
+9075	S.Rath Cortex	GR 1	reward of quest 23307 The Tower's Majestic Silver Rathalos	30	HR band 1 30	head 10209 Otono GF Head
+12460	Raviente Blk Hide	GR 1	reward of quest 55796 Berserk!Solitude Depths	30	HR band 1 30	head 13617 Desutora ZP Helm
+1330	F.Wyvern Pureblood	HR 100 (HR100-299)	reward of quest 21146 Hardcore Feast	25	HR band 2 5, HR band 4 20	head 1619 Beru FX Helm
+14730	Inagami Bamboo Shell	GR 300	reward of quest 55696 Zenith Inagami Materials	24	GR 200 24	head 12611 Inagami ZY Helm
+2651	Dyuragaua Scale+	HR 51 (HR51-99)	reward of quest 21405 Poogie and Me: Dayflower	22	HR band 1 10, HR band 2 12	head 1563 Inari FX Kabuto
+9025	Kamu Hardfang	GR 1	reward of quest 55771 Counterattack！Kamu	22	HR band 1 22	head 8215 Yurisu GF Helm
+429	Khezu Pearl Hide	HR 31 (HR31-50)	reward of quest 21808 Pale Soft Hide in Ice	20	HR band 1 10, HR band 2 10	head 606 Khezu L Helm
+509	Blangonga Fang+	HR 31 (HR31-50)	reward of quest 26711 White, Black, Gold	20	HR band 1 10, HR band 2 10	head 728 Blango R Helm
+511	Blangonga Pelt+	HR 30 (HR2-30)	Blango drop (HR quests)	20	HR band 1 20	head 11135 Vakusu FY Head
+532	Hermitaur Carpace	HR 31 (HR31-50)	reward of quest 21085 Daimyo at the Water's Edge	20	HR band 1 20	head 620 Hermitaur R Helm
+1010	B.Hypnoc Pelt	HR 31 (HR31-50)	reward of quest 26229 Azure Hypnocatrice	20	HR band 1 20	head 745 Hypnoc R Helm
+1057	B.Espinas Tail	HR 51 (HR51-99)	reward of quest 26521 Strike That Pierces the Canyon	20	HR band 1 20	head 604 Strega F Helm
+1362	Piscine Tusk+	HR 99 (HR51-99)	Cephalos drop (HR100+ quests)	20	HR band 3 20	head 1993 Paria FX Helm
+1654	Amonite Ore	HR 31 (HR31-50)	reward of quest 50024 Gather Score Repair Materials	20	HR band 1 20	head 2515 Moss Covered FX Helm
+1691	Event Assist Tkt	GR 1	Hunting Road shop: Special (GR1)	20	HR band 1 20	head 6326 Mixes FY Helm
+2718	Ian Steel Shell	HR 300 (HR300-998)	reward of quest 50815 Endless Raid: Gasurabazura	20	HR band 5 20	head 3430 Lils FX Head
+2724	Blango Crush Fang	HR 300 (HR300-998)	reward of quest 50828 Endless Raid: Yama Kurai	20	HR band 5 20	head 9073 Harudo FX Helm
+3516	Teostra Fine Horn	HR 300 (HR300-998)	reward of quest 50815 Endless Raid: Gasurabazura	20	HR band 5 20	head 3280 Flame FX Crown
+3712	Kirin Piel	HR 300 (HR300-998)	reward of quest 50756 Endless Raid: Kirin Gear	20	HR band 5 20	head 3278 Blitz FX Horn
+3735	A.Rath Doom Scale	HR 300 (HR300-998)	reward of quest 50905 Endless Raid: Toa Gear	20	HR band 5 20	head 3284 Warrior FX Kabuto
+4459	Scarlet Festi Mem.	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	20	HR band 1 20	head 2893 Strega HC Helm
+4904	Gray Festi Memento	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	20	HR band 1 20	head 3159 Vinen HC Head
+4907	Orn. Festi Memento	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	20	HR band 1 20	head 2895 Zaakaa HC Head
+4927	Bulldrome Apex Fng	HR 300 (HR300-998)	reward of quest 50905 Endless Raid: Toa Gear	20	HR band 5 20	head 3783 Emit FX Helm
+5192	FestiMemory Purple	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	20	HR band 1 20	head 3151 Madaru HC Helm
+5422	Paria Sup. Stone	HR 300 (HR300-998)	reward of quest 21979 [Repel] Endless Mad Feast	20	HR band 5 20	head 6913 Diore G Helm
+5598	Festi Memory Black	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	20	HR band 1 20	head 3156 Diru HC Head
+5599	Festi Memory White	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	20	HR band 1 20	head 2884 Oorowa HC Helm
+6672	Rath.Glitter Scale	GR 1	reward of quest 23213 Queen Dancing in the Blue Sky	20	HR band 1 20	head 5551 Yupuk GF Helm
+6678	Hyuji Bristle Pelt	GR 1	reward of quest 23258 Needles Honed by Torrential Rain	20	HR band 1 20	head 8159 Brooke GF Head
+6887	Deviljho Ripper	GR 100	reward of quest 23498 Tyrant Who Came from That Land	20	HR band 5 20	head 9974 Vangis GF Helm
+6992	Rathian Shineshell	GR 1	reward of quest 23214 Queen Dwelling in the Desert	20	HR band 1 20	head 6303 Young Crimson Leaf GF【Horns】
+6996	Gravios Mega Shell	GR 1	reward of quest 23233 Gravios Charging Through Blaze	20	HR band 1 20	head 5509 Luxt GF Helm
+6999	Volga Divine Fin	GR 1	reward of quest 23239 Lord of the Lava Sea	20	HR band 1 20	head 5523 Oleum GF Helm
+7002	Rajang Everhide	GR 1	reward of quest 23243 Lion Dancing on the Scorched Land	20	HR band 1 20	head 8884 Haragan GF Helm
+7003	Garuga Powerscale	GR 1	reward of quest 23245 Mad Cry Piercing the Canyon	20	HR band 1 20	head 7413 Suforu GF Helm
+7004	Dyura Powerclaw	GR 1	reward of quest 23250 Tower of Dancing Ice Dust	20	HR band 1 20	head 8898 Rios GF Helm
+7005	Vashimu Mega Shell	GR 1	reward of quest 23247 Crystal Sinking in the Marsh	20	HR band 1 20	head 5537 Kuranto GF Helm
+8124	G.Rath Shard	GR 1	reward of quest 23275 Gold Rathian Dancing in the Tower	20	HR band 1 20	head 7343 Deliver GF Helm
+8151	Baru Purple Scale	GR 1	reward of quest 28086 Deepening Bonds: Blood Drinker	20	HR band 1 20	head 7357 Asaku GF Helm
+9036	Bulldrome Finepelt	GR 1	reward of quest 58116 Continuous Intercept - Dos War	20	HR band 1 20	head 11090 Rohokku GF Head
+9050	Foro Fine Pelt	GR 1	reward of quest 23309 Forokururu Over the Blooms	20	HR band 1 20	head 11104 Cure GF Head
+9076	S.Rath Shard	GR 1	reward of quest 23307 The Tower's Majestic Silver Rathalos	20	HR band 1 20	head 8229 Desordre GF Helm
+9082	Jebia Cortex	GR 1	reward of quest 23313 Desolate Blood Crystal Under Moon	20	HR band 1 20	head 11321 Blize GF Helm
+9636	Inagami Piel	GR 1	reward of quest 23318 Dragon-Sleeping Bamboo Depths	20	HR band 1 20	head 9512 Shimashima GF Head
+10585	Poborubarumu Piel	GR 1	reward of quest 23342 Blast Sound! Poborubarumu Above	20	HR band 1 20	head 10258 Harimeno GF Helm
+10586	Poboru. Emulsion	GR 1	reward of quest 23343 Echoing Creation Sound in Dark	20	HR band 1 20	head 8842 Quoiz GF Head
+10645	Kuaru. Ever Scale	GR 1	reward of quest 23345 Bursting Scattered Flashes	20	HR band 1 20	head 9480 Abuyado GF Helm
+10653	A. Rath Supr Scle	GR 1	reward of quest 23348 Burst! Azure Rathalos Fireball	20	HR band 1 20	head 9494 Gorukku GF Head
+11343	Harudo.Sharp Scale	GR 1	reward of quest 23368 Flowing Silver in the Dark Night	20	HR band 1 20	head 9438 Meirida GF Helm
+11462	Heaven Book [BluPnk]	GR 1	reward of quest 23377 Secret Art of Twin Fire Wyverns	20	HR band 5 20	head 9524 Rath Duo GF Helm
+12374	Hvy Amber Tusks	GR 100	Barioth drop (G quests)	20	HR band 5 20	head 10275 Barioth GF Helm
+12411	Glowing Slime	GR 100	reward of quest 23497 Iron Fist Bursting in Polar Sea!	20	HR band 5 20	head 9994 Brachy GF Helm
+12848	Uragaan Shard	GR 1	Hunting Road shop: G materials (gate 7)	20	HR band 5 20	head 10427 Uragaan GF Helm
+13051	Narga Heavy Fang	GR 100	reward of quest 55921 Speed to Rend the Heavens	20	HR band 5 20	head 10567 Nargacuga GF Helm
+13698	Daimyo Huge Feeler	GR 300	reward of quest 23675 Zenith Daimyo Hermitaur Materials	20	GR 200 20	head 11175 Hermitaur ZY Helm
+13710	Hypnoc Dark Bezoar	GR 300	reward of quest 23674 Zenith Hypnocatrice Materials	20	GR 200 20	head 11159 Hypnoc ZY Helm
+13726	Espi Psn Gland	GR 300	reward of quest 23672 Zenith Espinas Materials	20	GR 200 20	head 12257 Renka Headguard ZY
+13742	Khezu Stomach	GR 300	reward of quest 23673 Zenith Khezu Materials	20	GR 200 20	head 13079 Nerihi Headguard ZY
+13761	Gore Magala Shredder	GR 100	reward of quest 23513 Calamity-Bringing Gore Magala	20	HR band 5 20	head 11402 Gore GF Helm
+14076	Tigrex Rage Sac	GR 300	reward of quest 23679 Zenith Tigrex Materials	20	GR 200 20	head 11733 Tigrex ZY Helm
+14222	S.Magala Purifier	GR 100	reward of quest 23528 Sent to Heaven in That Land	20	HR band 5 20	head 11916 Shagaru GF Helm
+14376	Mido Soft Tendon	GR 300	reward of quest 55693 Zenith Midogaron Materials	20	GR 200 20	head 12076 Midogaron ZY Helm
+14722	Storm Vesicle+	GR 100	reward of quest 23643 Black Calamity Storm Peak	20	HR band 5 20	head 12619 Tempest GF [Crown】
+14863	Torid Bright Roots	GR 300	reward of quest 55697 Zenith Toridcless Materials	20	GR 200 20	head 12809 Toridcless ZY Helm
+14971	Gasura Venom Sac	GR 300	reward of quest 55738 Zenith Gasurabazura Materials	20	GR 200 20	head 13115 Gasura ZY Helm
+15059	Seregios Sunderer+	GR 100	reward of quest 55772 Seregios GX Upgrade	20	HR band 5 20	head 13123 Seregios GF Helm
+15383	Boga Emission Powder	GR 300	reward of quest 23705 Bogabadorumu with Extreme Arms	20	GR 200 20	head 13630 Bogabado ZY Helm
+15466	Gravios Blasting Sac	GR 300	reward of quest 23709 Gravios with Extreme Body	20	GR 200 20	head 14091 Gravios ZY Helm
+15480	Baru Special Blood Sac	GR 300	reward of quest 23713 Baruragaru with Extreme Head	20	GR 200 20	head 14083 Baruragaru ZY Helm
+16424	Harudo Heavy Skin	GR 300	reward of quest 55929 Harudomerugu with Extreme Head	20	GR 200 20	head 14328 Harudo ZY Helm
+373	B.Kut-Ku Carapace	HR 31 (HR31-50)	reward of quest 21083 Blue Yian Kut-Ku Sighting	15	HR band 1 15	head 8923 Rodokuru FY Head
+1282	Insect Cortex	HR 99 (HR51-99)	Vespoid drop (HR100+ quests)	15	HR band 1 15	head 2235 Hornetaur LX Cap
+2707	Conga Choice Claw	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 1588 Garnet FX Helm
+2710	Volga Blade Fin	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 1591 Amethyst FX Helm
+2713	Khezu Ghost Hide	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 1594 Coral FX Helm
+2716	Los Stygian Scale	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 1597 Quartz FX Helm
+2719	Ian Radiant Shell	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 1606 Emerald FX Helm
+2722	Contorted Direhorn	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 1609 Pearl FX Helm
+3511	Basarios Firm Shl	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 1600 Ruby FX Helm
+3520	Plesioth Bladefin	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 1603 Sapphire FX Helm
+3523	Daimyo Slice Claw	HR 100 (HR100-299)	reward of quest 22166 Secret Art F Mats [Gunner]	15	HR band 1 15	head 1615 Tourmaline FX Cap
+3526	Tigrex Gouge Claw	HR 100 (HR100-299)	reward of quest 22166 Secret Art F Mats [Gunner]	15	HR band 1 15	head 1612 Topaz FX Cap
+3535	O.Espi Rage Spike	HR 100 (HR100-299)	reward of quest 22166 Secret Art F Mats [Gunner]	15	HR band 1 15	head 1618 Lapis FX Cap
+3718	Garuga Purple Wing	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 2849 Iolite FX Helm
+3720	Espinas Rage Spike	HR 100 (HR100-299)	reward of quest 22166 Secret Art F Mats [Gunner]	15	HR band 1 15	head 2864 Turquoise FX Cap
+3723	Dyura Frost Shell	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 2843 Spinel FX Helm
+3736	A.Rath Prison Scl	HR 300 (HR300-998)	reward of quest 50756 Endless Raid: Kirin Gear	15	HR band 1 15	head 13665 Hematite FX Helm
+4323	Orugaron Bld. Fang	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 2840 Zircon FX Helm
+4325	Orugaron P.WhtFur	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 2846 Pyrope FX Helm
+4328	P.Rath Res. Shell	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 2855 Agate FX Helm
+4330	Supple Red Leather	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 2852 Jade FX Helm
+4332	Hypn.Platinum Fthr	HR 100 (HR100-299)	reward of quest 22166 Secret Art F Mats [Gunner]	15	HR band 1 15	head 2858 Citrine FX Cap
+4925	Gravios Heat Shl	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 2837 Lazurite FX Helm
+4930	Akantor Death Scl	HR 100 (HR100-299)	reward of quest 22166 Secret Art F Mats [Gunner]	15	HR band 1 15	head 2861 Peridot FX Cap
+4936	Horrid Warped Horn	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 2834 Rubellite FX Helm
+8079	B.Gravios Fire Mrw	HR 300 (HR300-998)	reward of quest 50905 Endless Raid: Toa Gear	15	HR band 1 15	head 13662 Tanzanite FX Helm
+8086	Gold Rathian Plate	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 6997 Blood FX Helm
+9074	S.Rath Plate	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 6994 Hisui FX Helm
+12332	R. Volga Finblade	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 10495 Onyx FX Helm
+12381	Hypnoc Silver Hair	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 10498 Rutile FX Helm
+4057	Pure Wht Star Iron	HR 100 (HR100-299)	reward of quest 63120 Stars in the Highlands	12	HR band 1 12	head 2918 Buran FY Piercing
+324	Wyvern Gem	HR 31 (HR31-50)	reward of quest 21102 Four Horns	10	HR band 2 10	head 724 Monoblos L Cap
+336	Bulldrome Hide+	HR 31 (HR31-50)	reward of quest 21080 Hunt the Boar Chief!	10	HR band 1 10	head 6300 Young Crimson Leaf FY【Horns】
+365	Kut-Ku Carapace	HR 31 (HR31-50)	reward of quest 21082 Chasing the Yian Kut-Ku's Cry	10	HR band 1 10	head 8895 Rios FY Helm
+372	B.Kut-Ku Shell	HR 5 (HR2-30)	reward of quest 21007 Blue Yian Kut-Ku Sighting	10	HR band 1 10	head 1408 Kut-Ku R Cap
+404	G.Rathian Scale+	HR 51 (HR51-99)	reward of quest 26152 Gold's Single Cry	10	HR band 1 10	head 5544 Yupuk FY Helm
+439	Gravios Carapace	HR 31 (HR31-50)	reward of quest 21837 Crimson-Mawed Armor	10	HR band 2 10	head 900 Gravios L Helm
+447	Diablos Carapace	HR 31 (HR31-50)	reward of quest 21102 Four Horns	10	HR band 2 10	head 899 Diablos L Helm
+465	HornetaurInnrWng	HR 30 (HR2-30)	Hornetaur drop (HR quests)	10	HR band 1 10	head 906 Hornetaur R Helm
+479	Kirin Hide+	HR 41 (HR31-50)	reward of quest 21821 Kirin Racing the Snow	10	HR band 2 10	head 897 Kirin L Horn
+518	Congalala Pelt+	HR 30 (HR2-30)	Conga drop (HR quests)	10	HR band 1 10	head 1815 Conga R Helm
+522	Rajang Fang	HR 31 (HR31-50)	reward of quest 22038 Rajang	10	HR band 1 10	head 8226 Desordre FY Helm
+541	Ceanataur Claw+	HR 31 (HR31-50)	reward of quest 21832 Blue Scythe of the Red Mountain	10	HR band 2 10	head 907 Ceanataur R Helm
+960	Velociprey Hide+	HR 31 (HR31-50)	reward of quest 21078 Habitat of the Azure Hunter	10	HR band 1 10	head 3873 Tandress FY Head
+1017	Volganos Carapace	HR 31 (HR31-50)	reward of quest 21833 Volganos	10	HR band 1 10	head 9025 Lucchese FY Head
+1037	R.Volganos Shell	HR 31 (HR31-50)	reward of quest 21835 Crimson Volganos	10	HR band 2 10	head 729 Lava Helm R
+1047	Espinas Carapace	HR 30 (HR2-30)	reward of quest 21974 [Urgent] Great Forest Lord Awakens	10	HR band 1 10	head 2519 Blue Sky Headguard・True
+1049	Espinas Scalp	HR 30 (HR2-30)	reward of quest 21974 [Urgent] Great Forest Lord Awakens	10	HR band 1 10	head 464 Eques F Helm
+1053	B.Espinas Scale	HR 51 (HR51-99)	reward of quest 28069 Tested Bonds: Black Brown	10	HR band 2 10	head 914 Espinas R Brain
+1071	S.Hypnoc Pelt	HR 71 (HR51-99)	reward of quest 21701 Pale Hypnocatrice Sighting Report	10	HR band 1 10	head 1542 Hypnoc L Cap
+1075	Porta Ore Red	HR 31 (HR31-50)	reward of quest 61345 Rajangs Dance in the Canyon	10	HR band 1 10	head 543 Requiem Head
+1078	Porta Ore Wht	HR 31 (HR31-50)	reward of quest 61345 Rajangs Dance in the Canyon	10	HR band 1 10	head 2581 White Snake Headguard・Vanguard
+1285	Insect Stinger	HR 99 (HR51-99)	Vespoid drop (HR100+ quests)	10	HR band 1 10	head 2348 Vespoid RX Cap
+1290	Carapaceon Cpc	HR 99 (HR51-99)	reward of quest 21976 [Urgent] Desert Crystal Scorpion	10	HR band 2 10	head 1237 Espinas FX Brain
+1291	Carapaceon Cortex	HR 99 (HR51-99)	reward of quest 21976 [Urgent] Desert Crystal Scorpion	10	HR band 1 5, HR band 2 5	head 2351 Hermitaur LX Helm
+1318	F.Wyvern Hardtail	HR 100 (HR100-299)	reward of quest 26398 Carving Secrets: Flame Sac	10	HR band 2 10	head 2353 Diablos LX Helm
+1333	F.Wyvern Puregem	HR 100 (HR100-299)	reward of quest 26386 Hunt Rathian Variant [4P]	10	HR band 1 5, HR band 2 5	head 2575 Bone LX Cap
+1360	Piscine Thck Blood	HR 100 (HR100-299)	reward of quest 28090 Guild Request! Piscine Wyvern Carving	10	HR band 1 10	head 8150 Harokyu HS Head
+1367	B.Wyvern Shell	HR 100 (HR100-299)	reward of quest 22153 Two Birds, One Stone! Yian Kut-Ku	10	HR band 1 10	head 2868 Valued Word Headguard・Flower
+1396	B.Wyvern Hardtail	HR 99 (HR51-99)	Genprey drop (HR100+ quests)	10	HR band 1 10	head 1565 Eques FX Helm
+1656	Wind Stone	HR 31 (HR31-50)	reward of quest 26522 Twin Fire Wyverns Scorch the Canyon	10	HR band 1 10	head 2907 Royal FY Head
+1658	Firefly Stone	HR 31 (HR31-50)	reward of quest 26522 Twin Fire Wyverns Scorch the Canyon	10	HR band 1 10	head 5502 Luxt FY Helm
+1796	Paria Fang	HR 31 (HR31-50)	reward of quest 22152 Two Birds, One Stone! Pariapuria	10	HR band 1 10	head 8839 Quoiz FY Head
+3544	Guren Scale+	HR 71 (HR51-99)	reward of quest 26551 Furious Gurenzeburu!	10	HR band 2 10	head 1995 Guren FX Head
+3990	Rukodiora Scale+	HR 50 (HR31-50)	Rukodiora drop (HR quests)	10	HR band 2 10	head 2542 Ruko FX Head
+3991	Rukodiora Claw+	HR 50 (HR31-50)	reward of quest 22045 [Urgent] Defense: Twin Threats	10	HR band 1 10	head 4878 Iriku FX Helm
+4906	Grn. Festi Memento	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	10	HR band 1 10	head 10691 Valier HS Head
+5302	Zamuza Carapace	HR 31 (HR31-50)	reward of quest 26686 Guardian of the Abyss	10	HR band 1 10	head 2556 Zamuza FX Helm
+5303	Zamuza Claw+	HR 31 (HR31-50)	reward of quest 26686 Guardian of the Abyss	10	HR band 1 10	head 8853 Kalais FY Head
+5307	Carapaceon Jewel	HR 100 (HR100-299)	reward of quest 21158 Hardcore Crush! Taikun Zamuza	10	HR band 1 10	head 3314 Zamuza HC Helm
+5316	Abiorugu Scale+	HR 71 (HR51-99)	reward of quest 26692 Tyranny! The Invading Fierce Wyvern	10	HR band 2 10	head 2562 Abiorugu FX Helm
+5380	Clown Knowledge	GR 1	Hunting Road shop: Special (GR1)	10	HR band 1 10	head 2724 Jess HC Helm
+5421	Teostra Sup. Wing	HR 300 (HR300-998)	reward of quest 21982 [Repel] Blazing Bloom	10	HR band 5 10	head 6897 Furoru G Head
+5423	Dora Sup. Scale	HR 300 (HR300-998)	reward of quest 21980 [Repel] Heaven-Shaking Thunder	10	HR band 5 10	head 7628 Elegance G【Charm】
+6113	Black Wyvern Claw	HR 300 (HR300-998)	reward of quest 21978 [Repel] Calamitous Hour	10	HR band 5 10	head 4863 Altera G Helm
+6437	Arugoru Fuse Shell	HR 300 (HR300-998)	reward of quest 21981 [Repel] Radiant Glory	10	HR band 5 10	head 4849 Stroma G Helm
+6717	Giaorugu Scale	GR 1	reward of quest 28052 Raging Dragon of the Polar Sea	10	HR band 1 10	head 8835 Anteka GF Head
+9612	Hypnoc Finehide	GR 1	reward of quest 23326 Fading Breaths in the Night Desert	10	HR band 5 10	head 8931 Noir GF Piercing
+12007	Zinogre Cortex	GR 1	Hunting Road shop: G materials (gate 7)	10	HR band 5 10	head 9644 Zinogre GF Helm
+12010	Zinogre D.Shocker	GR 100	reward of quest 23499 Swift Thunder in Great Forest	10	HR band 5 10	head 9645 Zinogre GX Helm
+13383	S.Zin Cortex	GR 1	Hunting Road shop: G materials (gate 7)	10	HR band 5 10	head 10857 Stygian GF Helm
+13386	S.Zin Pulsing Shl	GR 100	reward of quest 23493 Dragon Thunder Rolls, Light Freed	10	HR band 5 10	head 10858 Stygian GX Helm
+8096	Gendrome Scale	GR 1	reward of quest 23272 Numbing Claws Menacing the Desert	6	HR band 1 6	head 12742 Elzelion GF Corsage
+230	Dosbiscus	HR 22 (HR2-30)	gathered in quest 21655	5	HR band 1 5	head 725 Melahoa R Vizor
+405	G.Rathian Carpace	HR 51 (HR51-99)	reward of quest 26152 Gold's Single Cry	5	HR band 2 5	head 1807 G・Lune R Cap
+413	Rathalos Carpace	HR 31 (HR31-50)	reward of quest 26226 Crimson Racing Across Heaven	5	HR band 1 5	head 8149 Harokyu FY Head
+424	S.Rathalos Cpc	HR 51 (HR51-99)	reward of quest 26153 Silver's Single Cry	5	HR band 2 5	head 1808 S・Sol R Cap
+1076	Porta Ore Blue	HR 31 (HR31-50)	reward of quest 61345 Rajangs Dance in the Canyon	5	HR band 1 5	head 748 Salvacion Head
+1270	Pelagus Tough Hide	HR 99 (HR51-99)	Bullfango drop (HR100+ quests)	5	HR band 2 5	head 2577 Blango RX Helm
+1279	Pelagus Hard Tail	HR 99 (HR51-99)	Conga drop (HR100+ quests)	5	HR band 2 5	head 2573 Blango LX Helm
+1288	Insect Thick Fluid	HR 99 (HR51-99)	Hornetaur drop (HR100+ quests)	5	HR band 1 5	head 2236 Hornetaur RX Cap
+1294	Carapaceon T.Pincr	HR 99 (HR51-99)	reward of quest 21976 [Urgent] Desert Crystal Scorpion	5	HR band 2 5	head 2925 Ceanataur RX Helm
+1306	F.Wyvern Riptalon	HR 100 (HR100-299)	reward of quest 26495 Co-op Capture: Wyvern Hardclaw	5	HR band 1 5	head 2233 High Metal LX Helm
+1312	F.Wyvern Finehide	HR 99 (HR51-99)	Remobra drop (HR100+ quests)	5	HR band 2 5	head 2231 Khezu LX Helm
+1342	F.Wyvern Hvy Liver	HR 100 (HR100-299)	reward of quest 21152 Hardcore Charge! Gurenzeburu	5	HR band 1 5	head 2234 High Metal RX Helm
+1354	Piscine Thck Scale	HR 99 (HR51-99)	Cephalos drop (HR100+ quests)	5	HR band 1 5	head 2572 Cepha LX Helm
+1372	B.Wyvern Finehide	HR 100 (HR100-299)	reward of quest 26349 [Hunt] Swamp Gypceros	5	HR band 2 5	head 2920 Gypceros LX Helm
+1384	B.Wyvern Hardbone	HR 100 (HR100-299)	reward of quest 28046 Bird Catchin'	5	HR band 1 5	head 2579 Bone RX Cap
+1387	B.Wyvern Fine Gem	HR 100 (HR100-299)	reward of quest 26417 Slay Hypnocatrice Variant [4P]	5	HR band 2 5	head 2924 Gypceros RX Helm
+1657	Evening Stone	HR 31 (HR31-50)	reward of quest 26519 Golden Leap Across the Canyon	5	HR band 1 5	head 2646 Jisutoreru F Head
+6708	Volg.Scoria Scale	GR 1	reward of quest 23238 Shadow Afloat on the Burning Sea	4	HR band 1 4	head 9923 Vol Yamato GF
+6987	Kut-Ku Fine Scale	GR 1	reward of quest 23202 Yian Kut-Ku Racing the Swamp	4	HR band 1 4	head 9917 Brooke Mask GF
+8092	Velocidrome Scale	GR 1	reward of quest 23270 Blue Shadow in the Moonlit Night	4	HR band 1 4	head 10782 Guan Beretta GF
+1800	Paria Bone	HR 31 (HR31-50)	reward of quest 22040 Avatar of Gluttony	3	HR band 1 3	head 2220 Ocean Piercing
+719	Guild Coin	HR 31 (HR31-50)	reward of quest 10105 Fierce Fight! Two Horns, Two Tyrants!	2	HR band 1 2	chest 3550 Famitsu T Shirt FZ
+1420	E.Dragon Fellwing	HR 100 (HR100-299)	reward of quest 21136 Mighty Storm	2	HR band 1 2	head 9922 Vol Yamato G
+5239	Silken White Hair	HR 22 (HR2-30)	reward of quest 53311 We are Uruki, Good Luck Rookie	2	HR band 1 2	head 9919 Erupe Mask G
+6643	Kut-Ku Bone	GR 1	reward of quest 23199 Neighing Across the Azure Sea	2	HR band 1 2	head 9920 Erupe Mask GF
+8093	Velocidrome Fang	GR 1	reward of quest 23269 Bird Wyvern Leading the Blue Pack	2	HR band 1 2	head 10787 Torid GF Corsage
+8100	Iodrome Scale	GR 1	reward of quest 23274 Red Wind Racing the Volcano	2	HR band 1 2	head 11314 Guan GF Corsage
+9037	Bulldrome Long Fur	GR 1	reward of quest 23304 Fierce Great Fang of the Jungle	2	HR band 1 2	head 12266 Elzelion GF Beretta
+9708	Nyananite	GR 1	Hunting Road shop: Special (GR1)	2	HR band 1 2	head 8400 Cat HS Piercing 【Reward】
+395	Rathian Ruby	HR 31 (HR31-50)	reward of quest 21090 Land Where the Queen Dwells	1	HR band 2 1	arms 1303 Shinobi Kote・R
+411	Rathalos Ruby	HR 31 (HR31-50)	reward of quest 21131 Land Where the Sky King Dwells	1	HR band 2 1	head 1548 Shinobi Mask・R
+556	Daora Jewel	HR 31 (HR31-50)	reward of quest 21695 Defense Plan: Ice Storm Kushala	1	HR band 2 1	legs 1305 Shinobi Tabi・R
+567	Chameleos Jewel	HR 41 (HR31-50)	reward of quest 21768 Phantom of the Deep Forest	1	HR band 2 1	chest 1311 Shinobi Shozoku・R
+572	Fire Dragon Jewel	HR 41 (HR31-50)	reward of quest 21793 Blaze That Burns Hot Sand	1	HR band 2 1	waist 1396 Shinobi Obi・R
+599	Garuga Shell	HR 51 (HR51-99)	reward of quest 21771 Lawless Black-Purple	1	HR band 1 1	head 13652 Boga G Beretta
+4914	Titanium Note	HR 22 (HR2-30)	reward of quest 21655 Rathalos and Titan Memo	1	HR band 1 1	head 13657 Boga G Corsage
+5240	Big Black Horn	HR 22 (HR2-30)	reward of quest 53323 Run Again！Brooke Tower	1	HR band 1 1	head 9916 Brooke Mask G
+
+# To check in game: 1050 obtainable upgrades whose upgrade rows, along the whole chain, take only zenny
+# and that are rarer than their chain's base piece. They keep the base piece's rank: the game's upgrade
+# row asks only for zenny (e.g. Golden Moon Helm = ["u", 25, [], 50000] from Rathian Helm), so the set
+# builder lists them from that rank. 663 sit below the usual HR band of their rarity (the median band of
+# the smithy's from-scratch pieces of that rarity: 1: 1, 2: 1, 3: 1, 4: 2, 5: 2, 6: 3, 7: 5); they come first.
+# Quickest to verify: Hunter's U Arms (HR 1 (HR1) from Hunter's Arms, 850 z) and Gold Lune Arms (HR 8 (HR2-30) from Rathian Arms, 50,000 z).
+# Make (or own) the base piece, then open the smithy's upgrade: it should be offered for that zenny
+# alone, with no material, at the base piece's rank.
+slot	id	name	rarity	rank (the base piece's)	below its rarity's usual band	upgrade from	zenny	chain's base piece	base rarity
+arms	68	Hunter's U Arms	4	HR 1 (HR1)	yes	3 Hunter's Arms	850	3 Hunter's Arms	1
+arms	69	Hunter's U Guard	4	HR 1 (HR1)	yes	4 Hunter's Guard	850	4 Hunter's Guard	1
+arms	70	Bone U Arms	4	HR 1 (HR1)	yes	5 Bone Arms	850	5 Bone Arms	1
+arms	71	Bone U Guard	4	HR 1 (HR1)	yes	6 Bone Guard	850	6 Bone Guard	1
+arms	127	Hunter's S Arms	4	HR 1 (HR1)	yes	3 Hunter's Arms	850	3 Hunter's Arms	1
+arms	128	Hunter's S Guard	4	HR 1 (HR1)	yes	4 Hunter's Guard	850	4 Hunter's Guard	1
+arms	129	Bone S Arms	4	HR 1 (HR1)	yes	5 Bone Arms	850	5 Bone Arms	1
+arms	130	Bone S Guard	4	HR 1 (HR1)	yes	6 Bone Guard	850	6 Bone Guard	1
+chest	70	Hunter's U Mail	4	HR 1 (HR1)	yes	3 Hunter's Mail	850	3 Hunter's Mail	1
+chest	71	Hunter's U Vest	4	HR 1 (HR1)	yes	4 Hunter's Vest	850	4 Hunter's Vest	1
+chest	72	Bone U Mail	4	HR 1 (HR1)	yes	5 Bone Mail	850	5 Bone Mail	1
+chest	73	Bone U Vest	4	HR 1 (HR1)	yes	6 Bone Vest	850	6 Bone Vest	1
+chest	129	Hunter's S Mail	4	HR 1 (HR1)	yes	3 Hunter's Mail	850	3 Hunter's Mail	1
+chest	130	Hunter's S Vest	4	HR 1 (HR1)	yes	4 Hunter's Vest	850	4 Hunter's Vest	1
+chest	131	Bone S Mail	4	HR 1 (HR1)	yes	5 Bone Mail	850	5 Bone Mail	1
+chest	132	Bone S Vest	4	HR 1 (HR1)	yes	6 Bone Vest	850	6 Bone Vest	1
+head	75	Hunter's U Helm	4	HR 1 (HR1)	yes	3 Hunter's Helm	850	3 Hunter's Helm	1
+head	76	Hunter's U Cap	4	HR 1 (HR1)	yes	4 Hunter's Cap	850	4 Hunter's Cap	1
+head	77	Bone U Helm	4	HR 1 (HR1)	yes	5 Bone Helm	850	5 Bone Helm	1
+head	78	Bone U Cap	4	HR 1 (HR1)	yes	6 Bone Cap	850	6 Bone Cap	1
+head	131	Hunter's S Helm	4	HR 1 (HR1)	yes	3 Hunter's Helm	850	3 Hunter's Helm	1
+head	132	Hunter's S Cap	4	HR 1 (HR1)	yes	4 Hunter's Cap	850	4 Hunter's Cap	1
+head	133	Bone S Helm	4	HR 1 (HR1)	yes	5 Bone Helm	850	5 Bone Helm	1
+head	134	Bone S Cap	4	HR 1 (HR1)	yes	6 Bone Cap	850	6 Bone Cap	1
+legs	68	Hunter's U Greaves	4	HR 1 (HR1)	yes	3 Hunter's Greaves	850	3 Hunter's Greaves	1
+legs	69	Hunter's U Leggings	4	HR 1 (HR1)	yes	4 Hunter's Leggings	850	4 Hunter's Leggings	1
+legs	70	Bone U Greaves	4	HR 1 (HR1)	yes	5 Bone Greaves	850	5 Bone Greaves	1
+legs	71	Bone U Leggings	4	HR 1 (HR1)	yes	6 Bone Leggings	850	6 Bone Leggings	1
+legs	124	Hunter's S Greaves	4	HR 1 (HR1)	yes	3 Hunter's Greaves	850	3 Hunter's Greaves	1
+legs	125	Hunter's S Leggings	4	HR 1 (HR1)	yes	4 Hunter's Leggings	850	4 Hunter's Leggings	1
+legs	126	Bone S Greaves	4	HR 1 (HR1)	yes	5 Bone Greaves	850	5 Bone Greaves	1
+legs	127	Bone S Leggings	4	HR 1 (HR1)	yes	6 Bone Leggings	850	6 Bone Leggings	1
+waist	68	Hunter's U Faulds	4	HR 1 (HR1)	yes	5 Hunter's Faulds	850	5 Hunter's Faulds	1
+waist	69	Hunter's U Coat	4	HR 1 (HR1)	yes	6 Hunter's Coat	850	6 Hunter's Coat	1
+waist	70	Bone U Faulds	4	HR 1 (HR1)	yes	7 Bone Faulds	850	7 Bone Faulds	1
+waist	71	Bone U Coat	4	HR 1 (HR1)	yes	8 Bone Coat	850	8 Bone Coat	1
+waist	125	Hunter's S Faulds	4	HR 1 (HR1)	yes	5 Hunter's Faulds	850	5 Hunter's Faulds	1
+waist	126	Hunter's S Coat	4	HR 1 (HR1)	yes	6 Hunter's Coat	850	6 Hunter's Coat	1
+waist	127	Bone S Faulds	4	HR 1 (HR1)	yes	7 Bone Faulds	850	7 Bone Faulds	1
+waist	128	Bone S Coat	4	HR 1 (HR1)	yes	8 Bone Coat	850	8 Bone Coat	1
+arms	72	Gia Arms	4	HR 1 (HR1)	yes	7 Veloci Arms	1300	7 Veloci Arms	2
+arms	73	Gia Guard	4	HR 1 (HR1)	yes	8 Veloci Guard	1300	8 Veloci Guard	2
+arms	82	Gen U Arms	4	HR 1 (HR1)	yes	17 Gen Arms	1300	17 Gen Arms	2
+arms	83	Gen U Guard	4	HR 1 (HR1)	yes	18 Gen Guard	1300	18 Gen Guard	2
+arms	131	Veloci S Arms	4	HR 1 (HR1)	yes	7 Veloci Arms	1300	7 Veloci Arms	2
+arms	132	Veloci S Guard	4	HR 1 (HR1)	yes	8 Veloci Guard	1300	8 Veloci Guard	2
+arms	141	Gen S Arms	4	HR 1 (HR1)	yes	17 Gen Arms	1300	17 Gen Arms	2
+arms	142	Gen S Guard	4	HR 1 (HR1)	yes	18 Gen Guard	1300	18 Gen Guard	2
+chest	74	Gia Mail	4	HR 1 (HR1)	yes	7 Veloci Mail	1300	7 Veloci Mail	2
+chest	75	Gia Vest	4	HR 1 (HR1)	yes	8 Veloci Vest	1300	8 Veloci Vest	2
+chest	84	Gen U Mail	4	HR 1 (HR1)	yes	17 Gen Mail	1300	17 Gen Mail	2
+chest	85	Gen U Vest	4	HR 1 (HR1)	yes	18 Gen Vest	1300	18 Gen Vest	2
+chest	133	Veloci S Mail	4	HR 1 (HR1)	yes	7 Veloci Mail	1300	7 Veloci Mail	2
+chest	134	Veloci S Vest	4	HR 1 (HR1)	yes	8 Veloci Vest	1300	8 Veloci Vest	2
+chest	143	Gen S Mail	4	HR 1 (HR1)	yes	17 Gen Mail	1300	17 Gen Mail	2
+chest	144	Gen S Vest	4	HR 1 (HR1)	yes	18 Gen Vest	1300	18 Gen Vest	2
+head	79	Gia Helm	4	HR 1 (HR1)	yes	7 Veloci Helm	1300	7 Veloci Helm	2
+head	80	Gia Cap	4	HR 1 (HR1)	yes	8 Veloci Cap	1300	8 Veloci Cap	2
+head	89	Gen U Helm	4	HR 1 (HR1)	yes	17 Gen Helm	1300	17 Gen Helm	2
+head	90	Gen U Cap	4	HR 1 (HR1)	yes	18 Gen Cap	1300	18 Gen Cap	2
+head	135	Veloci S Helm	4	HR 1 (HR1)	yes	7 Veloci Helm	1300	7 Veloci Helm	2
+head	136	Veloci S Cap	4	HR 1 (HR1)	yes	8 Veloci Cap	1300	8 Veloci Cap	2
+head	145	Gen S Helm	4	HR 1 (HR1)	yes	17 Gen Helm	1300	17 Gen Helm	2
+head	146	Gen S Cap	4	HR 1 (HR1)	yes	18 Gen Cap	1300	18 Gen Cap	2
+legs	72	Gia Greaves	4	HR 1 (HR1)	yes	7 Veloci Greaves	1300	7 Veloci Greaves	2
+legs	73	Gia Leggings	4	HR 1 (HR1)	yes	8 Veloci Leggings	1300	8 Veloci Leggings	2
+legs	82	Gen U Greaves	4	HR 1 (HR1)	yes	19 Gen Greaves	1300	19 Gen Greaves	2
+legs	83	Gen U Leggings	4	HR 1 (HR1)	yes	20 Gen Leggings	1300	20 Gen Leggings	2
+legs	128	Veloci S Greaves	4	HR 1 (HR1)	yes	7 Veloci Greaves	1300	7 Veloci Greaves	2
+legs	129	Veloci S Leggings	4	HR 1 (HR1)	yes	8 Veloci Leggings	1300	8 Veloci Leggings	2
+legs	138	Gen S Greaves	4	HR 1 (HR1)	yes	19 Gen Greaves	1300	19 Gen Greaves	2
+legs	139	Gen S Leggings	4	HR 1 (HR1)	yes	20 Gen Leggings	1300	20 Gen Leggings	2
+waist	72	Gia Faulds	4	HR 1 (HR1)	yes	9 Veloci Faulds	1300	9 Veloci Faulds	2
+waist	73	Gia Coat	4	HR 1 (HR1)	yes	10 Veloci Coat	1300	10 Veloci Coat	2
+waist	82	Gen U Faulds	4	HR 1 (HR1)	yes	20 Gen Faulds	1300	20 Gen Faulds	2
+waist	83	Gen U Coat	4	HR 1 (HR1)	yes	21 Gen Coat	1300	21 Gen Coat	2
+waist	129	Veloci S Faulds	4	HR 1 (HR1)	yes	9 Veloci Faulds	1300	9 Veloci Faulds	2
+waist	130	Veloci S Coat	4	HR 1 (HR1)	yes	10 Veloci Coat	1300	10 Veloci Coat	2
+waist	139	Gen S Faulds	4	HR 1 (HR1)	yes	20 Gen Faulds	1300	20 Gen Faulds	2
+waist	140	Gen S Coat	4	HR 1 (HR1)	yes	21 Gen Coat	1300	21 Gen Coat	2
+arms	86	Io U Arms	4	HR 1 (HR1)	yes	21 Io Arms	1575	21 Io Arms	2
+arms	87	Io U Guard	4	HR 1 (HR1)	yes	22 Io Guard	1575	22 Io Guard	2
+arms	145	Io S Arms	4	HR 1 (HR1)	yes	21 Io Arms	1575	21 Io Arms	2
+arms	146	Io S Guard	4	HR 1 (HR1)	yes	22 Io Guard	1575	22 Io Guard	2
+chest	88	Io U Mail	4	HR 1 (HR1)	yes	21 Io Mail	1575	21 Io Mail	2
+chest	89	Io U Vest	4	HR 1 (HR1)	yes	22 Io Vest	1575	22 Io Vest	2
+chest	147	Io S Mail	4	HR 1 (HR1)	yes	21 Io Mail	1575	21 Io Mail	2
+chest	148	Io S Vest	4	HR 1 (HR1)	yes	22 Io Vest	1575	22 Io Vest	2
+head	91	Io U Helm	4	HR 1 (HR1)	yes	19 Io Helm	1575	19 Io Helm	2
+head	92	Io U Cap	4	HR 1 (HR1)	yes	20 Io Cap	1575	20 Io Cap	2
+head	149	Io S Helm	4	HR 1 (HR1)	yes	19 Io Helm	1575	19 Io Helm	2
+head	150	Io S Cap	4	HR 1 (HR1)	yes	20 Io Cap	1575	20 Io Cap	2
+legs	84	Io U Greaves	4	HR 1 (HR1)	yes	23 Io Greaves	1575	23 Io Greaves	2
+legs	85	Io U Leggings	4	HR 1 (HR1)	yes	24 Io Leggings	1575	24 Io Leggings	2
+legs	142	Io S Greaves	4	HR 1 (HR1)	yes	23 Io Greaves	1575	23 Io Greaves	2
+legs	143	Io S Leggings	4	HR 1 (HR1)	yes	24 Io Leggings	1575	24 Io Leggings	2
+waist	86	Io U Faulds	4	HR 1 (HR1)	yes	25 Io Faulds	1575	25 Io Faulds	2
+waist	87	Io U Coat	4	HR 1 (HR1)	yes	26 Io Coat	1575	26 Io Coat	2
+waist	143	Io S Faulds	4	HR 1 (HR1)	yes	25 Io Faulds	1575	25 Io Faulds	2
+waist	144	Io S Coat	4	HR 1 (HR1)	yes	26 Io Coat	1575	26 Io Coat	2
+arms	76	Vespoid U Arms	4	HR 1 (HR1)	yes	11 Vespoid Arms	2050	11 Vespoid Arms	3
+arms	77	Vespoid U Guard	4	HR 1 (HR1)	yes	12 Vespoid Guard	2050	12 Vespoid Guard	3
+arms	135	Vespoid S Arms	4	HR 1 (HR1)	yes	11 Vespoid Arms	2050	11 Vespoid Arms	3
+arms	136	Vespoid S Guard	4	HR 1 (HR1)	yes	12 Vespoid Guard	2050	12 Vespoid Guard	3
+chest	78	Vespoid U Mail	4	HR 1 (HR1)	yes	11 Vespoid Mail	2050	11 Vespoid Mail	3
+chest	79	Vespoid U Vest	4	HR 1 (HR1)	yes	12 Vespoid Vest	2050	12 Vespoid Vest	3
+chest	137	Vespoid S Mail	4	HR 1 (HR1)	yes	11 Vespoid Mail	2050	11 Vespoid Mail	3
+chest	138	Vespoid S Vest	4	HR 1 (HR1)	yes	12 Vespoid Vest	2050	12 Vespoid Vest	3
+head	83	Vespoid U Helm	4	HR 1 (HR1)	yes	11 Vespoid Helm	2050	11 Vespoid Helm	3
+head	84	Vespoid U Cap	4	HR 1 (HR1)	yes	12 Vespoid Cap	2050	12 Vespoid Cap	3
+head	139	Vespoid S Helm	4	HR 1 (HR1)	yes	11 Vespoid Helm	2050	11 Vespoid Helm	3
+head	140	Vespoid S Cap	4	HR 1 (HR1)	yes	12 Vespoid Cap	2050	12 Vespoid Cap	3
+legs	76	Vespoid U Greaves	4	HR 1 (HR1)	yes	12 Vespoid Greaves	2050	12 Vespoid Greaves	3
+legs	77	Vespoid U Leggings	4	HR 1 (HR1)	yes	13 Vespoid Leggings	2050	13 Vespoid Leggings	3
+legs	132	Vespoid S Greaves	4	HR 1 (HR1)	yes	12 Vespoid Greaves	2050	12 Vespoid Greaves	3
+legs	133	Vespoid S Leggings	4	HR 1 (HR1)	yes	13 Vespoid Leggings	2050	13 Vespoid Leggings	3
+waist	76	Vespoid U Faulds	4	HR 1 (HR1)	yes	14 Vespoid Faulds	2050	14 Vespoid Faulds	3
+waist	77	Vespoid U Coat	4	HR 1 (HR1)	yes	15 Vespoid Coat	2050	15 Vespoid Coat	3
+waist	133	Vespoid S Faulds	4	HR 1 (HR1)	yes	14 Vespoid Faulds	2050	14 Vespoid Faulds	3
+waist	134	Vespoid S Coat	4	HR 1 (HR1)	yes	15 Vespoid Coat	2050	15 Vespoid Coat	3
+arms	74	Battle U Arms	4	HR 1 (HR1)	yes	9 Battle Arms	2375	9 Battle Arms	2
+arms	75	Battle U Guard	4	HR 1 (HR1)	yes	10 Battle Guard	2375	10 Battle Guard	2
+arms	133	Battle S Arms	4	HR 1 (HR1)	yes	9 Battle Arms	2375	9 Battle Arms	2
+arms	134	Battle S Guard	4	HR 1 (HR1)	yes	10 Battle Guard	2375	10 Battle Guard	2
+chest	76	Battle U Mail	4	HR 1 (HR1)	yes	9 Battle Mail	2375	9 Battle Mail	2
+chest	77	Battle U Vest	4	HR 1 (HR1)	yes	10 Battle Vest	2375	10 Battle Vest	2
+chest	135	Battle S Mail	4	HR 1 (HR1)	yes	9 Battle Mail	2375	9 Battle Mail	2
+chest	136	Battle S Vest	4	HR 1 (HR1)	yes	10 Battle Vest	2375	10 Battle Vest	2
+head	81	Battle U Helm	4	HR 1 (HR1)	yes	9 Battle Helm	2375	9 Battle Helm	2
+head	82	Battle U Cap	4	HR 1 (HR1)	yes	10 Battle Cap	2375	10 Battle Cap	2
+head	137	Battle S Helm	4	HR 1 (HR1)	yes	9 Battle Helm	2375	9 Battle Helm	2
+head	138	Battle S Cap	4	HR 1 (HR1)	yes	10 Battle Cap	2375	10 Battle Cap	2
+legs	74	Battle U Greaves	4	HR 1 (HR1)	yes	9 Battle Greaves	2375	9 Battle Greaves	2
+legs	75	Battle U Leggings	4	HR 1 (HR1)	yes	10 Battle Leggings	2375	10 Battle Leggings	2
+legs	130	Battle S Greaves	4	HR 1 (HR1)	yes	9 Battle Greaves	2375	9 Battle Greaves	2
+legs	131	Battle S Leggings	4	HR 1 (HR1)	yes	10 Battle Leggings	2375	10 Battle Leggings	2
+waist	74	Battle U Faulds	4	HR 1 (HR1)	yes	11 Battle Faulds	2375	11 Battle Faulds	2
+waist	75	Battle U Coat	4	HR 1 (HR1)	yes	12 Battle Coat	2375	12 Battle Coat	2
+waist	131	Battle S Faulds	4	HR 1 (HR1)	yes	11 Battle Faulds	2375	11 Battle Faulds	2
+waist	132	Battle S Coat	4	HR 1 (HR1)	yes	12 Battle Coat	2375	12 Battle Coat	2
+arms	78	Hornetaur U Arms	4	HR 1 (HR1)	yes	13 Hornetaur Arms	3200	13 Hornetaur Arms	3
+arms	79	Hornetaur U Guard	4	HR 1 (HR1)	yes	14 Hornetaur Guard	3200	14 Hornetaur Guard	3
+arms	137	Hornetaur S Arms	4	HR 1 (HR1)	yes	13 Hornetaur Arms	3200	13 Hornetaur Arms	3
+arms	138	Hornetaur S Guard	4	HR 1 (HR1)	yes	14 Hornetaur Guard	3200	14 Hornetaur Guard	3
+chest	80	Hornetaur U Mail	4	HR 1 (HR1)	yes	13 Hornetaur Mail	3200	13 Hornetaur Mail	3
+chest	81	Hornetaur U Vest	4	HR 1 (HR1)	yes	14 Hornetaur Vest	3200	14 Hornetaur Vest	3
+chest	139	Hornetaur S Mail	4	HR 1 (HR1)	yes	13 Hornetaur Mail	3200	13 Hornetaur Mail	3
+chest	140	Hornetaur S Vest	4	HR 1 (HR1)	yes	14 Hornetaur Vest	3200	14 Hornetaur Vest	3
+head	85	Hornetaur U Helm	4	HR 1 (HR1)	yes	13 Hornetaur Helm	3200	13 Hornetaur Helm	3
+head	86	Hornetaur U Cap	4	HR 1 (HR1)	yes	14 Hornetaur Cap	3200	14 Hornetaur Cap	3
+head	141	Hornetaur S Helm	4	HR 1 (HR1)	yes	13 Hornetaur Helm	3200	13 Hornetaur Helm	3
+head	142	Hornetaur S Cap	4	HR 1 (HR1)	yes	14 Hornetaur Cap	3200	14 Hornetaur Cap	3
+legs	78	Hornetaur U Greaves	4	HR 1 (HR1)	yes	14 Hornetaur Greaves	3200	14 Hornetaur Greaves	3
+legs	79	Hornetaur U Leggings	4	HR 1 (HR1)	yes	15 Hornetaur Leggings	3200	15 Hornetaur Leggings	3
+legs	134	Hornetaur S Greaves	4	HR 1 (HR1)	yes	14 Hornetaur Greaves	3200	14 Hornetaur Greaves	3
+legs	135	Hornetaur S Leggings	4	HR 1 (HR1)	yes	15 Hornetaur Leggings	3200	15 Hornetaur Leggings	3
+waist	78	Hornetaur U Faulds	4	HR 1 (HR1)	yes	16 Hornetaur Faulds	3200	16 Hornetaur Faulds	3
+waist	79	Hornetaur U Coat	4	HR 1 (HR1)	yes	17 Hornetaur Coat	3200	17 Hornetaur Coat	3
+waist	135	Hornetaur S Faulds	4	HR 1 (HR1)	yes	16 Hornetaur Faulds	3200	16 Hornetaur Faulds	3
+waist	136	Hornetaur S Coat	4	HR 1 (HR1)	yes	17 Hornetaur Coat	3200	17 Hornetaur Coat	3
+arms	90	Cepha U Arms	5	HR 1 (HR1)	yes	25 Cepha Arms	4000	25 Cepha Arms	4
+arms	91	Cepha U Guard	5	HR 1 (HR1)	yes	26 Cepha Guard	4000	26 Cepha Guard	4
+arms	149	Cepha S Arms	5	HR 1 (HR1)	yes	25 Cepha Arms	4000	25 Cepha Arms	4
+arms	150	Cepha S Guard	5	HR 1 (HR1)	yes	26 Cepha Guard	4000	26 Cepha Guard	4
+chest	92	Cepha U Mail	5	HR 1 (HR1)	yes	25 Cepha Mail	4000	25 Cepha Mail	4
+chest	93	Cepha U Vest	5	HR 1 (HR1)	yes	26 Cepha Vest	4000	26 Cepha Vest	4
+chest	151	Cepha S Mail	5	HR 1 (HR1)	yes	25 Cepha Mail	4000	25 Cepha Mail	4
+chest	152	Cepha S Vest	5	HR 1 (HR1)	yes	26 Cepha Vest	4000	26 Cepha Vest	4
+head	95	Cepha U Helm	5	HR 1 (HR1)	yes	23 Cepha Helm	4000	23 Cepha Helm	4
+head	96	Cepha U Cap	5	HR 1 (HR1)	yes	24 Cepha Cap	4000	24 Cepha Cap	4
+head	153	Cepha S Helm	5	HR 1 (HR1)	yes	23 Cepha Helm	4000	23 Cepha Helm	4
+head	154	Cepha S Cap	5	HR 1 (HR1)	yes	24 Cepha Cap	4000	24 Cepha Cap	4
+legs	88	Cepha U Greaves	5	HR 1 (HR1)	yes	27 Cepha Greaves	4000	27 Cepha Greaves	4
+legs	89	Cepha U Leggings	5	HR 1 (HR1)	yes	28 Cepha Leggings	4000	28 Cepha Leggings	4
+legs	146	Cepha S Greaves	5	HR 1 (HR1)	yes	27 Cepha Greaves	4000	27 Cepha Greaves	4
+legs	147	Cepha S Leggings	5	HR 1 (HR1)	yes	28 Cepha Leggings	4000	28 Cepha Leggings	4
+waist	90	Cepha U Faulds	5	HR 1 (HR1)	yes	29 Cepha Faulds	4000	29 Cepha Faulds	4
+waist	91	Cepha U Coat	5	HR 1 (HR1)	yes	30 Cepha Coat	4000	30 Cepha Coat	4
+waist	147	Cepha S Faulds	5	HR 1 (HR1)	yes	29 Cepha Faulds	4000	29 Cepha Faulds	4
+waist	148	Cepha S Coat	5	HR 1 (HR1)	yes	30 Cepha Coat	4000	30 Cepha Coat	4
+arms	80	High Metal U Arms	4	HR 1 (HR1)	yes	15 High Metal Arms	4250	15 High Metal Arms	2
+arms	81	High Metal U Guard	4	HR 1 (HR1)	yes	16 High Metal Guard	4250	16 High Metal Guard	2
+arms	139	High Metal S Arms	4	HR 1 (HR1)	yes	15 High Metal Arms	4250	15 High Metal Arms	2
+arms	140	High Metal S Guard	4	HR 1 (HR1)	yes	16 High Metal Guard	4250	16 High Metal Guard	2
+chest	82	High Metal U Mail	4	HR 1 (HR1)	yes	15 High Metal Mail	4250	15 High Metal Mail	2
+chest	83	High Metal U Vest	4	HR 1 (HR1)	yes	16 High Metal Vest	4250	16 High Metal Vest	2
+chest	141	High Metal S Mail	4	HR 1 (HR1)	yes	15 High Metal Mail	4250	15 High Metal Mail	2
+chest	142	High Metal S Vest	4	HR 1 (HR1)	yes	16 High Metal Vest	4250	16 High Metal Vest	2
+head	87	High Metal U Helm	4	HR 1 (HR1)	yes	15 High Metal Helm	4250	15 High Metal Helm	2
+head	88	High Metal U Cap	4	HR 1 (HR1)	yes	16 High Metal Cap	4250	16 High Metal Cap	2
+head	143	High Metal S Helm	4	HR 1 (HR1)	yes	15 High Metal Helm	4250	15 High Metal Helm	2
+head	144	High Metal S Cap	4	HR 1 (HR1)	yes	16 High Metal Cap	4250	16 High Metal Cap	2
+legs	80	High Metal U Greaves	4	HR 1 (HR1)	yes	16 High Metal Greaves	4250	16 High Metal Greaves	2
+legs	81	High Metal U Leggings	4	HR 1 (HR1)	yes	17 High Metal Leggings	4250	17 High Metal Leggings	2
+legs	136	High Metal S Greaves	4	HR 1 (HR1)	yes	16 High Metal Greaves	4250	16 High Metal Greaves	2
+legs	137	High Metal S Leggings	4	HR 1 (HR1)	yes	17 High Metal Leggings	4250	17 High Metal Leggings	2
+waist	80	High Metal U Faulds	4	HR 1 (HR1)	yes	18 High Metal Faulds	4250	18 High Metal Faulds	2
+waist	81	High Metal U Coat	4	HR 1 (HR1)	yes	19 High Metal Coat	4250	19 High Metal Coat	2
+waist	137	High Metal S Faulds	4	HR 1 (HR1)	yes	18 High Metal Faulds	4250	18 High Metal Faulds	2
+waist	138	High Metal S Coat	4	HR 1 (HR1)	yes	19 High Metal Coat	4250	19 High Metal Coat	2
+arms	92	Steel U Arms	5	HR 1 (HR1)	yes	27 Steel Arms	4625	27 Steel Arms	4
+arms	151	Steel S Arms	5	HR 1 (HR1)	yes	27 Steel Arms	4625	27 Steel Arms	4
+chest	94	Steel U Mail	5	HR 1 (HR1)	yes	27 Steel Mail	4625	27 Steel Mail	4
+chest	153	Steel S Mail	5	HR 1 (HR1)	yes	27 Steel Mail	4625	27 Steel Mail	4
+waist	92	Steel U Belt	5	HR 1 (HR1)	yes	31 Steel Belt	4625	31 Steel Belt	4
+waist	149	Steel S Belt	5	HR 1 (HR1)	yes	31 Steel Belt	4625	31 Steel Belt	4
+arms	284	Melahoa U Creeper	5	HR 1 (HR1)	yes	283 Melahoa Creeper	5250	283 Melahoa Creeper	3
+chest	288	Melahoa U Ribplate	5	HR 1 (HR1)	yes	48 Melahoa Ribplate	5250	48 Melahoa Ribplate	3
+head	306	Melahoa U Vizor	5	HR 1 (HR1)	yes	46 Melahoa Vizor	5250	46 Melahoa Vizor	3
+legs	286	Melahoa U Roots	5	HR 1 (HR1)	yes	285 Melahoa Roots	5250	285 Melahoa Roots	3
+waist	282	Melahoa U Folia	5	HR 1 (HR1)	yes	48 Melahoa Folia	5250	48 Melahoa Folia	3
+arms	1505	Kukubo F Arms	6	HR 1 (HR1)	yes	1504 Kukubo Arms	7500	1504 Kukubo Arms	4
+arms	1507	Kukubo F Guard	6	HR 1 (HR1)	yes	1506 Kukubo Guard	7500	1506 Kukubo Guard	4
+arms	2376	Aruru F Arms	6	HR 1 (HR1)	yes	2375 Aruru Arms	7500	2375 Aruru Arms	4
+arms	2380	Aruru F Guard	6	HR 1 (HR1)	yes	2379 Aruru Guard	7500	2379 Aruru Guard	4
+chest	1518	Kukubo F Mail	6	HR 1 (HR1)	yes	1517 Kukubo Mail	7500	1517 Kukubo Mail	4
+chest	1520	Kukubo F Vest	6	HR 1 (HR1)	yes	1519 Kukubo Vest	7500	1519 Kukubo Vest	4
+chest	2389	Aruru F Mail	6	HR 1 (HR1)	yes	2388 Aruru Mail	7500	2388 Aruru Mail	4
+chest	2393	Aruru F Vest	6	HR 1 (HR1)	yes	2392 Aruru Vest	7500	2392 Aruru Vest	4
+head	1853	Kukubo F Head	6	HR 1 (HR1)	yes	1852 Kukubo Head	7500	1852 Kukubo Head	4
+head	1855	Kukubo F Cap	6	HR 1 (HR1)	yes	1854 Kukubo Cap	7500	1854 Kukubo Cap	4
+head	2874	Aruru F Head	6	HR 1 (HR1)	yes	2873 Aruru Head	7500	2873 Aruru Head	4
+head	2878	Aruru F Cap	6	HR 1 (HR1)	yes	2877 Aruru Cap	7500	2877 Aruru Cap	4
+legs	1510	Kukubo F Feet	6	HR 1 (HR1)	yes	1509 Kukubo Feet	7500	1509 Kukubo Feet	4
+legs	1512	Kukubo F Leggings	6	HR 1 (HR1)	yes	1511 Kukubo Leggings	7500	1511 Kukubo Leggings	4
+legs	2380	Aruru F Feet	6	HR 1 (HR1)	yes	2379 Aruru Feet	7500	2379 Aruru Feet	4
+legs	2384	Aruru F Leggings	6	HR 1 (HR1)	yes	2383 Aruru Leggings	7500	2383 Aruru Leggings	4
+waist	1664	Kukubo F Coil	6	HR 1 (HR1)	yes	1663 Kukubo Coil	7500	1663 Kukubo Coil	4
+waist	1666	Kukubo F Coat	6	HR 1 (HR1)	yes	1665 Kukubo Coat	7500	1665 Kukubo Coat	4
+waist	2534	Aruru F Coil	6	HR 1 (HR1)	yes	2533 Aruru Coil	7500	2533 Aruru Coil	4
+waist	2538	Aruru F Coat	6	HR 1 (HR1)	yes	2537 Aruru Coat	7500	2537 Aruru Coat	4
+arms	188	Conga U Arms	5	HR 1 (HR1)	yes	186 Conga Arms	8000	186 Conga Arms	4
+arms	189	Conga U Guard	5	HR 1 (HR1)	yes	187 Conga Guard	8000	187 Conga Guard	4
+arms	190	Conga S Arms	5	HR 1 (HR1)	yes	186 Conga Arms	8000	186 Conga Arms	4
+arms	191	Conga S Guard	5	HR 1 (HR1)	yes	187 Conga Guard	8000	187 Conga Guard	4
+arms	2087	Zamuza F Arms	6	HR 1 (HR1)	yes	2086 Zamuza Arms	8000	2086 Zamuza Arms	4
+arms	2090	Zamuza F Guard	6	HR 1 (HR1)	yes	2089 Zamuza Guard	8000	2089 Zamuza Guard	4
+chest	190	Conga U Mail	5	HR 1 (HR1)	yes	188 Conga Mail	8000	188 Conga Mail	4
+chest	191	Conga U Vest	5	HR 1 (HR1)	yes	189 Conga Vest	8000	189 Conga Vest	4
+chest	192	Conga S Mail	5	HR 1 (HR1)	yes	188 Conga Mail	8000	188 Conga Mail	4
+chest	193	Conga S Vest	5	HR 1 (HR1)	yes	189 Conga Vest	8000	189 Conga Vest	4
+chest	2100	Zamuza F Mail	6	HR 1 (HR1)	yes	2099 Zamuza Mail	8000	2099 Zamuza Mail	4
+chest	2103	Zamuza F Vest	6	HR 1 (HR1)	yes	2102 Zamuza Vest	8000	2102 Zamuza Vest	4
+head	191	Conga U Helm	5	HR 1 (HR1)	yes	189 Conga Helm	8000	189 Conga Helm	4
+head	192	Conga U Cap	5	HR 1 (HR1)	yes	190 Conga Cap	8000	190 Conga Cap	4
+head	193	Conga S Helm	5	HR 1 (HR1)	yes	189 Conga Helm	8000	189 Conga Helm	4
+head	194	Conga S Cap	5	HR 1 (HR1)	yes	190 Conga Cap	8000	190 Conga Cap	4
+head	2555	Zamuza F Helm	6	HR 1 (HR1)	yes	2554 Zamuza Helm	8000	2554 Zamuza Helm	4
+head	2558	Zamuza F Cap	6	HR 1 (HR1)	yes	2557 Zamuza Cap	8000	2557 Zamuza Cap	4
+legs	184	Conga U Greaves	5	HR 1 (HR1)	yes	182 Conga Greaves	8000	182 Conga Greaves	4
+legs	185	Conga U Leggings	5	HR 1 (HR1)	yes	183 Conga Leggings	8000	183 Conga Leggings	4
+legs	186	Conga S Greaves	5	HR 1 (HR1)	yes	182 Conga Greaves	8000	182 Conga Greaves	4
+legs	187	Conga S Leggings	5	HR 1 (HR1)	yes	183 Conga Leggings	8000	183 Conga Leggings	4
+legs	2092	Zamuza F Greaves	6	HR 1 (HR1)	yes	2091 Zamuza Greaves	8000	2091 Zamuza Greaves	4
+legs	2095	Zamuza F Leggings	6	HR 1 (HR1)	yes	2094 Zamuza Leggings	8000	2094 Zamuza Leggings	4
+waist	184	Conga U Faulds	5	HR 1 (HR1)	yes	182 Conga Faulds	8000	182 Conga Faulds	4
+waist	185	Conga U Coat	5	HR 1 (HR1)	yes	183 Conga Coat	8000	183 Conga Coat	4
+waist	186	Conga S Faulds	5	HR 1 (HR1)	yes	182 Conga Faulds	8000	182 Conga Faulds	4
+waist	187	Conga S Coat	5	HR 1 (HR1)	yes	183 Conga Coat	8000	183 Conga Coat	4
+waist	2246	Zamuza F Faulds	6	HR 1 (HR1)	yes	2245 Zamuza Faulds	8000	2245 Zamuza Faulds	4
+waist	2249	Zamuza F Coat	6	HR 1 (HR1)	yes	2248 Zamuza Coat	8000	2248 Zamuza Coat	4
+arms	84	Kut-Ku U Arms	5	HR 1 (HR1)	yes	19 Kut-Ku Arms	8500	19 Kut-Ku Arms	4
+arms	85	Kut-Ku U Guard	5	HR 1 (HR1)	yes	20 Kut-Ku Guard	8500	20 Kut-Ku Guard	4
+arms	143	Kut-Ku S Arms	5	HR 1 (HR1)	yes	19 Kut-Ku Arms	8500	19 Kut-Ku Arms	4
+arms	144	Kut-Ku S Guard	5	HR 1 (HR1)	yes	20 Kut-Ku Guard	8500	20 Kut-Ku Guard	4
+chest	86	Kut-Ku U Mail	5	HR 1 (HR1)	yes	19 Kut-Ku Mail	8500	19 Kut-Ku Mail	4
+chest	87	Kut-Ku U Vest	5	HR 1 (HR1)	yes	20 Kut-Ku Vest	8500	20 Kut-Ku Vest	4
+chest	145	Kut-Ku S Mail	5	HR 1 (HR1)	yes	19 Kut-Ku Mail	8500	19 Kut-Ku Mail	4
+chest	146	Kut-Ku S Vest	5	HR 1 (HR1)	yes	20 Kut-Ku Vest	8500	20 Kut-Ku Vest	4
+head	147	Kut-Ku S Helm	5	HR 1 (HR1)	yes	253 Kut-Ku Ear Cuffs	8500	253 Kut-Ku Ear Cuffs	4
+head	148	Kut-Ku S Cap	5	HR 1 (HR1)	yes	254 Kut-Ku Earrings	8500	254 Kut-Ku Earrings	4
+head	255	Kut-Ku U Helm	5	HR 1 (HR1)	yes	253 Kut-Ku Ear Cuffs	8500	253 Kut-Ku Ear Cuffs	4
+head	256	Kut-Ku U Cap	5	HR 1 (HR1)	yes	254 Kut-Ku Earrings	8500	254 Kut-Ku Earrings	4
+legs	140	Kut-Ku S Greaves	5	HR 1 (HR1)	yes	236 Kut-Ku Greaves	8500	236 Kut-Ku Greaves	4
+legs	141	Kut-Ku S Leggings	5	HR 1 (HR1)	yes	237 Kut-Ku Leggings	8500	237 Kut-Ku Leggings	4
+legs	238	Kut-Ku U Greaves	5	HR 1 (HR1)	yes	236 Kut-Ku Greaves	8500	236 Kut-Ku Greaves	4
+legs	239	Kut-Ku U Leggings	5	HR 1 (HR1)	yes	237 Kut-Ku Leggings	8500	237 Kut-Ku Leggings	4
+waist	84	Kut-Ku U Faulds	5	HR 1 (HR1)	yes	23 Kut-Ku Faulds	8500	23 Kut-Ku Faulds	4
+waist	85	Kut-Ku U Coat	5	HR 1 (HR1)	yes	24 Kut-Ku Coat	8500	24 Kut-Ku Coat	4
+waist	141	Kut-Ku S Faulds	5	HR 1 (HR1)	yes	23 Kut-Ku Faulds	8500	23 Kut-Ku Faulds	4
+waist	142	Kut-Ku S Coat	5	HR 1 (HR1)	yes	24 Kut-Ku Coat	8500	24 Kut-Ku Coat	4
+arms	1934	Gogomoa F Arms	6	HR 1 (HR1)	yes	1933 Gogomoa Arms	9000	1933 Gogomoa Arms	4
+arms	1936	Gogomoa F Guard	6	HR 1 (HR1)	yes	1935 Gogomoa Guard	9000	1935 Gogomoa Guard	4
+chest	1947	Gogomoa F Mail	6	HR 1 (HR1)	yes	1946 Gogomoa Mail	9000	1946 Gogomoa Mail	4
+chest	1949	Gogomoa F Vest	6	HR 1 (HR1)	yes	1948 Gogomoa Vest	9000	1948 Gogomoa Vest	4
+head	2370	Gogomoa F Helm	6	HR 1 (HR1)	yes	2369 Gogomoa Helm	9000	2369 Gogomoa Helm	4
+head	2372	Gogomoa F Cap	6	HR 1 (HR1)	yes	2371 Gogomoa Cap	9000	2371 Gogomoa Cap	4
+legs	1939	Gogomoa F Greaves	6	HR 1 (HR1)	yes	1938 Gogomoa Greaves	9000	1938 Gogomoa Greaves	4
+legs	1941	Gogomoa F Leggings	6	HR 1 (HR1)	yes	1940 Gogomoa Leggings	9000	1940 Gogomoa Leggings	4
+waist	2093	Gogomoa F Faulds	6	HR 1 (HR1)	yes	2092 Gogomoa Faulds	9000	2092 Gogomoa Faulds	4
+waist	2095	Gogomoa F Coat	6	HR 1 (HR1)	yes	2094 Gogomoa Coat	9000	2094 Gogomoa Coat	4
+arms	240	Hypnoc U Arms	5	HR 1 (HR1)	yes	238 Hypnoc Arms	9250	238 Hypnoc Arms	4
+arms	241	Hypnoc U Guard	5	HR 1 (HR1)	yes	239 Hypnoc Guard	9250	239 Hypnoc Guard	4
+chest	245	Hypnoc U Mail	5	HR 1 (HR1)	yes	243 Hypnoc Mail	9250	243 Hypnoc Mail	4
+chest	246	Hypnoc U Vest	5	HR 1 (HR1)	yes	244 Hypnoc Vest	9250	244 Hypnoc Vest	4
+head	259	Hypnoc U Helm	5	HR 1 (HR1)	yes	257 Hypnoc Helm	9250	257 Hypnoc Helm	4
+head	260	Hypnoc U Cap	5	HR 1 (HR1)	yes	258 Hypnoc Cap	9250	258 Hypnoc Cap	4
+legs	242	Hypnoc U Greaves	5	HR 1 (HR1)	yes	240 Hypnoc Greaves	9250	240 Hypnoc Greaves	4
+legs	243	Hypnoc U Leggings	5	HR 1 (HR1)	yes	241 Hypnoc Leggings	9250	241 Hypnoc Leggings	4
+waist	239	Hypnoc U Faulds	5	HR 1 (HR1)	yes	237 Hypnoc Faulds	9250	237 Hypnoc Faulds	4
+waist	240	Hypnoc U Coat	5	HR 1 (HR1)	yes	238 Hypnoc Coat	9250	238 Hypnoc Coat	4
+arms	182	Hermitaur U Arms	5	HR 1 (HR1)	yes	180 Hermitaur Arms	10250	180 Hermitaur Arms	4
+arms	183	Hermitaur U Guard	5	HR 1 (HR1)	yes	181 Hermitaur Guard	10250	181 Hermitaur Guard	4
+arms	184	Hermitaur S Arms	5	HR 1 (HR1)	yes	180 Hermitaur Arms	10250	180 Hermitaur Arms	4
+arms	185	Hermitaur S Guard	5	HR 1 (HR1)	yes	181 Hermitaur Guard	10250	181 Hermitaur Guard	4
+chest	184	Hermitaur U Mail	5	HR 1 (HR1)	yes	182 Hermitaur Mail	10250	182 Hermitaur Mail	4
+chest	185	Hermitaur U Vest	5	HR 1 (HR1)	yes	183 Hermitaur Vest	10250	183 Hermitaur Vest	4
+chest	186	Hermitaur S Mail	5	HR 1 (HR1)	yes	182 Hermitaur Mail	10250	182 Hermitaur Mail	4
+chest	187	Hermitaur S Vest	5	HR 1 (HR1)	yes	183 Hermitaur Vest	10250	183 Hermitaur Vest	4
+head	185	Hermitaur U Helm	5	HR 1 (HR1)	yes	183 Hermitaur Helm	10250	183 Hermitaur Helm	4
+head	186	Hermitaur U Cap	5	HR 1 (HR1)	yes	184 Hermitaur Cap	10250	184 Hermitaur Cap	4
+head	187	Hermitaur S Helm	5	HR 1 (HR1)	yes	183 Hermitaur Helm	10250	183 Hermitaur Helm	4
+head	188	Hermitaur S Cap	5	HR 1 (HR1)	yes	184 Hermitaur Cap	10250	184 Hermitaur Cap	4
+legs	178	Hermitaur U Greaves	5	HR 1 (HR1)	yes	176 Hermitaur Greaves	10250	176 Hermitaur Greaves	4
+legs	179	Hermitaur U Leggings	5	HR 1 (HR1)	yes	177 Hermitaur Leggings	10250	177 Hermitaur Leggings	4
+legs	180	Hermitaur S Greaves	5	HR 1 (HR1)	yes	176 Hermitaur Greaves	10250	176 Hermitaur Greaves	4
+legs	181	Hermitaur S Leggings	5	HR 1 (HR1)	yes	177 Hermitaur Leggings	10250	177 Hermitaur Leggings	4
+waist	178	Hermitaur U Faulds	5	HR 1 (HR1)	yes	176 Hermitaur Faulds	10250	176 Hermitaur Faulds	4
+waist	179	Hermitaur U Coat	5	HR 1 (HR1)	yes	177 Hermitaur Coat	10250	177 Hermitaur Coat	4
+waist	180	Hermitaur S Faulds	5	HR 1 (HR1)	yes	176 Hermitaur Faulds	10250	176 Hermitaur Faulds	4
+waist	181	Hermitaur S Coat	5	HR 1 (HR1)	yes	177 Hermitaur Coat	10250	177 Hermitaur Coat	4
+arms	461	Hypnoc S Arms	6	HR 1 (HR1)	yes	238 Hypnoc Arms	15000	238 Hypnoc Arms	4
+arms	462	Hypnoc S Guard	6	HR 1 (HR1)	yes	239 Hypnoc Guard	15000	239 Hypnoc Guard	4
+arms	2644	Kakabu F Arms	7	HR 1 (HR1)	yes	2116 Kakabu Arms	15000	2116 Kakabu Arms	6
+arms	2647	Kakabu F Guard	7	HR 1 (HR1)	yes	2117 Kakabu Guard	15000	2117 Kakabu Guard	6
+chest	466	Hypnoc S Mail	6	HR 1 (HR1)	yes	243 Hypnoc Mail	15000	243 Hypnoc Mail	4
+chest	467	Hypnoc S Vest	6	HR 1 (HR1)	yes	244 Hypnoc Vest	15000	244 Hypnoc Vest	4
+chest	2649	Kakabu F Mail	7	HR 1 (HR1)	yes	2129 Kakabu Mail	15000	2129 Kakabu Mail	6
+chest	2652	Kakabu F Vest	7	HR 1 (HR1)	yes	2130 Kakabu Vest	15000	2130 Kakabu Vest	6
+head	502	Hypnoc S Helm	6	HR 1 (HR1)	yes	257 Hypnoc Helm	15000	257 Hypnoc Helm	4
+head	503	Hypnoc S Cap	6	HR 1 (HR1)	yes	258 Hypnoc Cap	15000	258 Hypnoc Cap	4
+head	3166	Kakabu F Head	7	HR 1 (HR1)	yes	2584 Kakabu Head	15000	2584 Kakabu Head	6
+head	3169	Kakabu F Cap	7	HR 1 (HR1)	yes	2585 Kakabu Cap	15000	2585 Kakabu Cap	6
+legs	464	Hypnoc S Greaves	6	HR 1 (HR1)	yes	240 Hypnoc Greaves	15000	240 Hypnoc Greaves	4
+legs	465	Hypnoc S Leggings	6	HR 1 (HR1)	yes	241 Hypnoc Leggings	15000	241 Hypnoc Leggings	4
+legs	2644	Kakabu F Feet	7	HR 1 (HR1)	yes	2121 Kakabu Feet	15000	2121 Kakabu Feet	6
+legs	2647	Kakabu F Leggings	7	HR 1 (HR1)	yes	2122 Kakabu Leggings	15000	2122 Kakabu Leggings	6
+waist	468	Hypnoc S Faulds	6	HR 1 (HR1)	yes	237 Hypnoc Faulds	15000	237 Hypnoc Faulds	4
+waist	469	Hypnoc S Coat	6	HR 1 (HR1)	yes	238 Hypnoc Coat	15000	238 Hypnoc Coat	4
+waist	2798	Kakabu F Coil	7	HR 1 (HR1)	yes	2275 Kakabu Coil	15000	2275 Kakabu Coil	6
+waist	2801	Kakabu F Coat	7	HR 1 (HR1)	yes	2276 Kakabu Coat	15000	2276 Kakabu Coat	6
+arms	421	Eques Arms Kai	6	HR 1 (HR1)	yes	419 Eques Arms	30000	419 Eques Arms	5
+arms	422	Eques Guard Kai	6	HR 1 (HR1)	yes	420 Eques Guard	30000	420 Eques Guard	5
+arms	521	Strega Arms Kai	6	HR 1 (HR1)	yes	519 Strega Arms	30000	519 Strega Arms	5
+arms	522	Strega Guard Kai	6	HR 1 (HR1)	yes	520 Strega Guard	30000	520 Strega Guard	5
+arms	737	Kuraaji Arms Kai	6	HR 1 (HR1)	yes	736 Kuraaji Arms	30000	736 Kuraaji Arms	5
+arms	740	Kuraaji Guard Kai	6	HR 1 (HR1)	yes	739 Kuraaji Guard	30000	739 Kuraaji Guard	5
+chest	426	Eques Mail Kai	6	HR 1 (HR1)	yes	424 Eques Mail	30000	424 Eques Mail	5
+chest	427	Eques Vest Kai	6	HR 1 (HR1)	yes	425 Eques Vest	30000	425 Eques Vest	5
+chest	526	Strega Mail Kai	6	HR 1 (HR1)	yes	524 Strega Mail	30000	524 Strega Mail	5
+chest	527	Strega Vest Kai	6	HR 1 (HR1)	yes	525 Strega Vest	30000	525 Strega Vest	5
+chest	741	Kuraaji Mail Kai	6	HR 1 (HR1)	yes	740 Kuraaji Mail	30000	740 Kuraaji Mail	5
+chest	744	Kuraaji Vest Kai	6	HR 1 (HR1)	yes	743 Kuraaji Vest	30000	743 Kuraaji Vest	5
+head	462	Eques Helm Kai	6	HR 1 (HR1)	yes	460 Eques Helm	30000	460 Eques Helm	5
+head	463	Eques Cap Kai	6	HR 1 (HR1)	yes	461 Eques Cap	30000	461 Eques Cap	5
+head	602	Strega Helm Kai	6	HR 1 (HR1)	yes	600 Strega Helm	30000	600 Strega Helm	5
+head	603	Strega Cap Kai	6	HR 1 (HR1)	yes	601 Strega Cap	30000	601 Strega Cap	5
+head	931	Kuraaji Helm Kai	6	HR 1 (HR1)	yes	930 Kuraaji Helm	30000	930 Kuraaji Helm	5
+head	934	Kuraaji Cap Kai	6	HR 1 (HR1)	yes	933 Kuraaji Cap	30000	933 Kuraaji Cap	5
+legs	424	Eques Greaves Kai	6	HR 1 (HR1)	yes	422 Eques Greaves	30000	422 Eques Greaves	5
+legs	425	Eques Leggings Kai	6	HR 1 (HR1)	yes	423 Eques Leggings	30000	423 Eques Leggings	5
+legs	524	Strega Greaves Kai	6	HR 1 (HR1)	yes	522 Strega Greaves	30000	522 Strega Greaves	5
+legs	525	Strega Leggings Kai	6	HR 1 (HR1)	yes	523 Strega Leggings	30000	523 Strega Leggings	5
+legs	740	Kuraaji Greaves Kai	6	HR 1 (HR1)	yes	739 Kuraaji Greaves	30000	739 Kuraaji Greaves	5
+legs	743	Kuraaji Leggings Kai	6	HR 1 (HR1)	yes	742 Kuraaji Leggings	30000	742 Kuraaji Leggings	5
+waist	428	Eques Faulds Kai	6	HR 1 (HR1)	yes	426 Eques Faulds	30000	426 Eques Faulds	5
+waist	429	Eques Coat Kai	6	HR 1 (HR1)	yes	427 Eques Coat	30000	427 Eques Coat	5
+waist	552	Strega Faulds Kai	6	HR 1 (HR1)	yes	550 Strega Faulds	30000	550 Strega Faulds	5
+waist	553	Strega Coat Kai	6	HR 1 (HR1)	yes	551 Strega Coat	30000	551 Strega Coat	5
+waist	827	Kuraaji Faulds Kai	6	HR 1 (HR1)	yes	826 Kuraaji Faulds	30000	826 Kuraaji Faulds	5
+waist	830	Kuraaji Coat Kai	6	HR 1 (HR1)	yes	829 Kuraaji Coat	30000	829 Kuraaji Coat	5
+arms	121	Gold Lune Arms	7	HR 8 (HR2-30)	yes	28 Rathian Arms	50000	28 Rathian Arms	4
+arms	122	Gold Lune Guard	7	HR 8 (HR2-30)	yes	29 Rathian Guard	50000	29 Rathian Guard	4
+chest	123	Gold Lune Mail	7	HR 8 (HR2-30)	yes	28 Rathian Mail	50000	28 Rathian Mail	4
+chest	124	Gold Lune Vest	7	HR 8 (HR2-30)	yes	29 Rathian Vest	50000	29 Rathian Vest	4
+head	125	Golden Moon Helm	7	HR 8 (HR2-30)	yes	25 Rathian Helm	50000	25 Rathian Helm	4
+head	126	Golden Moon Cap	7	HR 8 (HR2-30)	yes	26 Rathian Cap	50000	26 Rathian Cap	4
+legs	118	Gold Lune Greaves	7	HR 8 (HR2-30)	yes	29 Rathian Greaves	50000	29 Rathian Greaves	4
+legs	119	Gold Lune Leggings	7	HR 8 (HR2-30)	yes	30 Rathian Leggings	50000	30 Rathian Leggings	4
+waist	119	Gold Lune Coil	7	HR 8 (HR2-30)	yes	32 Rathian Faulds	50000	32 Rathian Faulds	4
+waist	120	Gold Lune Coat	7	HR 8 (HR2-30)	yes	33 Rathian Coat	50000	33 Rathian Coat	4
+arms	2093	Abiorugu F Arms	6	HR 17 (HR2-30)	yes	2092 Abiorugu Arms	10000	2092 Abiorugu Arms	4
+arms	2096	Abiorugu F Guard	6	HR 17 (HR2-30)	yes	2095 Abiorugu Guard	10000	2095 Abiorugu Guard	4
+chest	2106	Abiorugu F Mail	6	HR 17 (HR2-30)	yes	2105 Abiorugu Mail	10000	2105 Abiorugu Mail	4
+chest	2109	Abiorugu F Vest	6	HR 17 (HR2-30)	yes	2108 Abiorugu Vest	10000	2108 Abiorugu Vest	4
+head	2561	Abiorugu F Helm	6	HR 17 (HR2-30)	yes	2560 Abiorugu Helm	10000	2560 Abiorugu Helm	4
+head	2564	Abiorugu F Cap	6	HR 17 (HR2-30)	yes	2563 Abiorugu Cap	10000	2563 Abiorugu Cap	4
+legs	2098	Abiorugu F Greaves	6	HR 17 (HR2-30)	yes	2097 Abiorugu Greaves	10000	2097 Abiorugu Greaves	4
+legs	2101	Abiorugu F Leggings	6	HR 17 (HR2-30)	yes	2100 Abiorugu Leggings	10000	2100 Abiorugu Leggings	4
+waist	2252	Abiorugu F Faulds	6	HR 17 (HR2-30)	yes	2251 Abiorugu Faulds	10000	2251 Abiorugu Faulds	4
+waist	2255	Abiorugu F Coat	6	HR 17 (HR2-30)	yes	2254 Abiorugu Coat	10000	2254 Abiorugu Coat	4
+arms	938	Raviente F Arms	6	HR 17 (HR2-30)	yes	937 Raviente Arms	12500	937 Raviente Arms	5
+arms	941	Raviente F Guard	6	HR 17 (HR2-30)	yes	940 Raviente Guard	12500	940 Raviente Guard	5
+chest	946	Raviente F Mail	6	HR 17 (HR2-30)	yes	945 Raviente Mail	12500	945 Raviente Mail	5
+chest	949	Raviente F Vest	6	HR 17 (HR2-30)	yes	948 Raviente Vest	12500	948 Raviente Vest	5
+head	1148	Raviente F Head	6	HR 17 (HR2-30)	yes	1147 Raviente Head	12500	1147 Raviente Head	5
+head	1151	Raviente F Cap	6	HR 17 (HR2-30)	yes	1150 Raviente Cap	12500	1150 Raviente Cap	5
+legs	940	Raviente F Greaves	6	HR 17 (HR2-30)	yes	939 Raviente Greaves	12500	939 Raviente Greaves	5
+legs	943	Raviente F Leggings	6	HR 17 (HR2-30)	yes	942 Raviente Leggings	12500	942 Raviente Leggings	5
+waist	1032	Raviente F Faulds	6	HR 17 (HR2-30)	yes	1031 Raviente Faulds	12500	1031 Raviente Faulds	5
+waist	1035	Raviente F Coat	6	HR 17 (HR2-30)	yes	1034 Raviente Coat	12500	1034 Raviente Coat	5
+arms	115	Akemaru・Imperial 【Kote】	6	HR 17 (HR2-30)	yes	60 Akemaru 【Kote】	23250	60 Akemaru 【Kote】	5
+arms	116	Akebono Maru・Imperial 【Kote】	6	HR 17 (HR2-30)	yes	61 Akebono Maru 【Kote】	23250	61 Akebono Maru 【Kote】	5
+arms	117	Rin・Imperial 【Kote】	6	HR 17 (HR2-30)	yes	62 Rin 【Kote】	23250	62 Rin 【Kote】	5
+arms	118	Tsuya・Imperial 【Kote】	6	HR 17 (HR2-30)	yes	63 Tsuya 【Kote】	23250	63 Tsuya 【Kote】	5
+arms	174	Akemaru・Supreme 【Kote】	6	HR 17 (HR2-30)	yes	60 Akemaru 【Kote】	23250	60 Akemaru 【Kote】	5
+arms	175	Akebono Maru・Supreme 【Kote】	6	HR 17 (HR2-30)	yes	61 Akebono Maru 【Kote】	23250	61 Akebono Maru 【Kote】	5
+arms	176	Rin・Supreme 【Kote】	6	HR 17 (HR2-30)	yes	62 Rin 【Kote】	23250	62 Rin 【Kote】	5
+arms	177	Tsuya・Supreme 【Kote】	6	HR 17 (HR2-30)	yes	63 Tsuya 【Kote】	23250	63 Tsuya 【Kote】	5
+chest	117	Akemaru・Imperial 【Chestplate】	6	HR 17 (HR2-30)	yes	62 Akemaru 【Chestplate】	23250	62 Akemaru 【Chestplate】	5
+chest	118	Akebono Maru・Imperial 【Chestplate】	6	HR 17 (HR2-30)	yes	63 Akebono Maru 【Chestplate】	23250	63 Akebono Maru 【Chestplate】	5
+chest	119	Rin・Imperial 【Breastplate】	6	HR 17 (HR2-30)	yes	64 Rin 【Breastplate】	23250	64 Rin 【Breastplate】	5
+chest	120	Tsuya・Imperial 【Breastplate】	6	HR 17 (HR2-30)	yes	65 Tsuya 【Breastplate】	23250	65 Tsuya 【Breastplate】	5
+chest	176	Akemaru・Supreme 【Chestplate】	6	HR 17 (HR2-30)	yes	62 Akemaru 【Chestplate】	23250	62 Akemaru 【Chestplate】	5
+chest	177	Akebono Maru・Supreme 【Chestplate】	6	HR 17 (HR2-30)	yes	63 Akebono Maru 【Chestplate】	23250	63 Akebono Maru 【Chestplate】	5
+chest	178	Rin・Supreme 【Breastplate】	6	HR 17 (HR2-30)	yes	64 Rin 【Breastplate】	23250	64 Rin 【Breastplate】	5
+chest	179	Tsuya・Supreme 【Breastplate】	6	HR 17 (HR2-30)	yes	65 Tsuya 【Breastplate】	23250	65 Tsuya 【Breastplate】	5
+head	119	Emperor Auroros Helm	6	HR 17 (HR2-30)	yes	67 Auroros Helm	23250	67 Auroros Helm	5
+head	120	Emperor Genesis Helm	6	HR 17 (HR2-30)	yes	68 Genesis Headpiece	23250	68 Genesis Headpiece	5
+head	121	Emprr Borealis Crown	6	HR 17 (HR2-30)	yes	69 Borealis Crown	23250	69 Borealis Crown	5
+head	122	Emperor Glyph Crown	6	HR 17 (HR2-30)	yes	70 Glyph Crown	23250	70 Glyph Crown	5
+head	177	Titan Auroros Helm	6	HR 17 (HR2-30)	yes	67 Auroros Helm	23250	67 Auroros Helm	5
+head	178	Titan Genesis Hdpce	6	HR 17 (HR2-30)	yes	68 Genesis Headpiece	23250	68 Genesis Headpiece	5
+head	179	Titan Borealis Crown	6	HR 17 (HR2-30)	yes	69 Borealis Crown	23250	69 Borealis Crown	5
+head	180	Titan Glyph Crown	6	HR 17 (HR2-30)	yes	70 Glyph Crown	23250	70 Glyph Crown	5
+legs	112	Akemaru・Imperial 【Greaves】	6	HR 17 (HR2-30)	yes	58 Akemaru 【Greaves】	23250	58 Akemaru 【Greaves】	5
+legs	113	Akebono Maru・Imperial 【Greaves】	6	HR 17 (HR2-30)	yes	59 Akebono Maru 【Greaves】	23250	59 Akebono Maru 【Greaves】	5
+legs	114	Rin・Imperial 【Hakama】	6	HR 17 (HR2-30)	yes	60 Rin 【Hakama】	23250	60 Rin 【Hakama】	5
+legs	115	Tsuya・Imperial 【Hakama】	6	HR 17 (HR2-30)	yes	61 Tsuya 【Hakama】	23250	61 Tsuya 【Hakama】	5
+legs	170	Akemaru・Supreme 【Greaves】	6	HR 17 (HR2-30)	yes	58 Akemaru 【Greaves】	23250	58 Akemaru 【Greaves】	5
+legs	171	Akebono Maru・Supreme 【Greaves】	6	HR 17 (HR2-30)	yes	59 Akebono Maru 【Greaves】	23250	59 Akebono Maru 【Greaves】	5
+legs	172	Rin・Supreme 【Hakama】	6	HR 17 (HR2-30)	yes	60 Rin 【Hakama】	23250	60 Rin 【Hakama】	5
+legs	173	Tsuya・Supreme 【Hakama】	6	HR 17 (HR2-30)	yes	61 Tsuya 【Hakama】	23250	61 Tsuya 【Hakama】	5
+waist	113	Akemaru・Imperial 【Waistguard】	6	HR 17 (HR2-30)	yes	58 Akemaru 【Waistguard】	23250	58 Akemaru 【Waistguard】	5
+waist	114	Akebono Maru・Imperial 【Waistguard】	6	HR 17 (HR2-30)	yes	59 Akebono Maru 【Waistguard】	23250	59 Akebono Maru 【Waistguard】	5
+waist	115	Rin・Imperial 【Waistguard】	6	HR 17 (HR2-30)	yes	60 Rin 【Waistguard】	23250	60 Rin 【Waistguard】	5
+waist	116	Tsuya・Imperial 【Waistguard】	6	HR 17 (HR2-30)	yes	61 Tsuya 【Waistguard】	23250	61 Tsuya 【Waistguard】	5
+waist	170	Akemaru・Supreme 【Waistguard】	6	HR 17 (HR2-30)	yes	58 Akemaru 【Waistguard】	23250	58 Akemaru 【Waistguard】	5
+waist	171	Akebono Maru・Supreme 【Waistguard】	6	HR 17 (HR2-30)	yes	59 Akebono Maru 【Waistguard】	23250	59 Akebono Maru 【Waistguard】	5
+waist	172	Rin・Supreme 【Waistguard】	6	HR 17 (HR2-30)	yes	60 Rin 【Waistguard】	23250	60 Rin 【Waistguard】	5
+waist	173	Tsuya・Supreme 【Waistguard】	6	HR 17 (HR2-30)	yes	61 Tsuya 【Waistguard】	23250	61 Tsuya 【Waistguard】	5
+arms	341	Espinas F Grip	6	HR 20 (HR2-30)	yes	339 Espinas Grip	11000	339 Espinas Grip	5
+arms	342	Espinas F Grasp	6	HR 20 (HR2-30)	yes	340 Espinas Grasp	11000	340 Espinas Grasp	5
+arms	392	Espinas U Grip	6	HR 20 (HR2-30)	yes	339 Espinas Grip	11000	339 Espinas Grip	5
+arms	393	Espinas U Grasp	6	HR 20 (HR2-30)	yes	340 Espinas Grasp	11000	340 Espinas Grasp	5
+chest	346	Espinas F Muscle	6	HR 20 (HR2-30)	yes	344 Espinas Muscle	11000	344 Espinas Muscle	5
+chest	347	Espinas F Heart	6	HR 20 (HR2-30)	yes	345 Espinas Heart	11000	345 Espinas Heart	5
+chest	397	Espinas U Muscle	6	HR 20 (HR2-30)	yes	344 Espinas Muscle	11000	344 Espinas Muscle	5
+chest	398	Espinas U Heart	6	HR 20 (HR2-30)	yes	345 Espinas Heart	11000	345 Espinas Heart	5
+head	373	Espinas F Brain	6	HR 20 (HR2-30)	yes	371 Espinas Brain	11000	371 Espinas Brain	5
+head	374	Espinas F Soul	6	HR 20 (HR2-30)	yes	372 Espinas Soul	11000	372 Espinas Soul	5
+head	426	Espinas U Brain	6	HR 20 (HR2-30)	yes	371 Espinas Brain	11000	371 Espinas Brain	5
+head	427	Espinas U Soul	6	HR 20 (HR2-30)	yes	372 Espinas Soul	11000	372 Espinas Soul	5
+legs	344	Espinas F Heel	6	HR 20 (HR2-30)	yes	342 Espinas Heel	11000	342 Espinas Heel	5
+legs	345	Espinas F March	6	HR 20 (HR2-30)	yes	343 Espinas March	11000	343 Espinas March	5
+legs	395	Espinas U Heel	6	HR 20 (HR2-30)	yes	342 Espinas Heel	11000	342 Espinas Heel	5
+legs	396	Espinas U March	6	HR 20 (HR2-30)	yes	343 Espinas March	11000	343 Espinas March	5
+waist	341	Espinas F Navel	6	HR 20 (HR2-30)	yes	339 Espinas Navel	11000	339 Espinas Navel	5
+waist	342	Espinas F Belly	6	HR 20 (HR2-30)	yes	340 Espinas Belly	11000	340 Espinas Belly	5
+waist	392	Espinas U Navel	6	HR 20 (HR2-30)	yes	339 Espinas Navel	11000	339 Espinas Navel	5
+waist	393	Espinas U Belly	6	HR 20 (HR2-30)	yes	340 Espinas Belly	11000	340 Espinas Belly	5
+arms	718	Weiss Grip	7	HR 20 (HR2-30)	yes	339 Espinas Grip	30000	339 Espinas Grip	5
+arms	719	Weiss Grasp	7	HR 20 (HR2-30)	yes	340 Espinas Grasp	30000	340 Espinas Grasp	5
+chest	722	Weiss Muscle	7	HR 20 (HR2-30)	yes	344 Espinas Muscle	30000	344 Espinas Muscle	5
+chest	723	Weiss Heart	7	HR 20 (HR2-30)	yes	345 Espinas Heart	30000	345 Espinas Heart	5
+head	912	Weiss Brain	7	HR 20 (HR2-30)	yes	371 Espinas Brain	30000	371 Espinas Brain	5
+head	913	Weiss Soul	7	HR 20 (HR2-30)	yes	372 Espinas Soul	30000	372 Espinas Soul	5
+legs	721	Weiss Heel	7	HR 20 (HR2-30)	yes	342 Espinas Heel	30000	342 Espinas Heel	5
+legs	722	Weiss March	7	HR 20 (HR2-30)	yes	343 Espinas March	30000	343 Espinas March	5
+waist	808	Weiss Navel	7	HR 20 (HR2-30)	yes	339 Espinas Navel	30000	339 Espinas Navel	5
+waist	809	Weiss Belly	7	HR 20 (HR2-30)	yes	340 Espinas Belly	30000	340 Espinas Belly	5
+arms	1059	Inari Supreme 【Kote】	6	HR 22 (HR2-30)	yes	1058 Dyuragaua 【 Kote 】	9000	1058 Dyuragaua 【 Kote 】	4
+arms	1061	Tamamo Supreme 【Kote】	6	HR 22 (HR2-30)	yes	1060 Dyuragaua 【 Kote 】	9000	1060 Dyuragaua 【 Kote 】	4
+chest	1067	Inari Supreme 【Chestplate】	6	HR 22 (HR2-30)	yes	1066 Inari 【Chestplate】	9000	1066 Inari 【Chestplate】	4
+chest	1069	Tamamo Supreme 【Chestplate】	6	HR 22 (HR2-30)	yes	1068 Tamamo [Chestplate 】	9000	1068 Tamamo [Chestplate 】	4
+head	1291	Inari Supreme Kabuto	6	HR 22 (HR2-30)	yes	1290 Dyuragaua Kabuto	9000	1290 Dyuragaua Kabuto	4
+head	1293	Tamamo Supreme 【Mask】	6	HR 22 (HR2-30)	yes	1292 Dyuragaua 【Mask】	9000	1292 Dyuragaua 【Mask】	4
+head	1295	Inari Supreme 【Eboshi】	6	HR 22 (HR2-30)	yes	1294 Dyuragaua【Eboshi】	9000	1294 Dyuragaua【Eboshi】	4
+head	1297	Tamamo Supreme 【Veil】	6	HR 22 (HR2-30)	yes	1296 Dyuragaua 【Veil】	9000	1296 Dyuragaua 【Veil】	4
+legs	1061	Inari Supreme 【Greaves】	6	HR 22 (HR2-30)	yes	1060 Inari [Greaves 】	9000	1060 Inari [Greaves 】	4
+legs	1063	Tamamo Supreme 【Greaves】	6	HR 22 (HR2-30)	yes	1062 Tamamo [Greaves 】	9000	1062 Tamamo [Greaves 】	4
+waist	1153	Inari Supreme 【Waistguard】	6	HR 22 (HR2-30)	yes	1152 Inari【Waistguard】	9000	1152 Inari【Waistguard】	4
+waist	1155	Tamamo Supreme 【Waistguard】	6	HR 22 (HR2-30)	yes	1154 Tamamo【Waistguard】	9000	1154 Tamamo【Waistguard】	4
+arms	1327	Guren F Arms	6	HR 22 (HR2-30)	yes	1326 Guren Arms	9500	1326 Guren Arms	4
+arms	1329	Guren F Guard	6	HR 22 (HR2-30)	yes	1328 Guren Guard	9500	1328 Guren Guard	4
+chest	1336	Guren F Mail	6	HR 22 (HR2-30)	yes	1335 Guren Mail	9500	1335 Guren Mail	4
+chest	1338	Guren F Vest	6	HR 22 (HR2-30)	yes	1337 Guren Vest	9500	1337 Guren Vest	4
+head	1583	Guren F Head	6	HR 22 (HR2-30)	yes	1582 Guren Head	9500	1582 Guren Head	4
+head	1585	Guren F Cap	6	HR 22 (HR2-30)	yes	1584 Guren Cap	9500	1584 Guren Cap	4
+legs	1328	Guren F Greaves	6	HR 22 (HR2-30)	yes	1327 Guren Greaves	9500	1327 Guren Greaves	4
+legs	1330	Guren F Leggings	6	HR 22 (HR2-30)	yes	1329 Guren Leggings	9500	1329 Guren Leggings	4
+waist	1423	Guren F Faulds	6	HR 22 (HR2-30)	yes	1422 Guren Faulds	9500	1422 Guren Faulds	4
+waist	1425	Guren F Coat	6	HR 22 (HR2-30)	yes	1424 Guren Coat	9500	1424 Guren Coat	4
+arms	314	Kaiser F Arms	7	HR 22 (HR2-30)	yes	216 Kaiser Arms	12500	216 Kaiser Arms	6
+arms	315	Kaiser F Guard	7	HR 22 (HR2-30)	yes	217 Kaiser Guard	12500	217 Kaiser Guard	6
+arms	316	Mizuha Vanguard 【Large Sleeves】	7	HR 22 (HR2-30)	yes	210 Mizuha [Sleeves 】	12500	210 Mizuha [Sleeves 】	6
+arms	317	Toyotama Vanguard 【Large Sleeves】	7	HR 22 (HR2-30)	yes	211 Toyotama [Sleeves 】	12500	211 Toyotama [Sleeves 】	6
+arms	322	Empress F Arms	7	HR 22 (HR2-30)	yes	212 Empress Arms	12500	212 Empress Arms	6
+arms	323	Empress F Guard	7	HR 22 (HR2-30)	yes	213 Empress Guard	12500	213 Empress Guard	6
+chest	319	Kaiser F Mail	7	HR 22 (HR2-30)	yes	218 Kaiser Mail	12500	218 Kaiser Mail	6
+chest	320	Kaiser F Vest	7	HR 22 (HR2-30)	yes	219 Kaiser Vest	12500	219 Kaiser Vest	6
+chest	321	Mizuha Vanguard 【Chestplate】	7	HR 22 (HR2-30)	yes	212 Mizuha [Chestplate 】	12500	212 Mizuha [Chestplate 】	6
+chest	322	Toyotama Vanguard 【Chestplate】	7	HR 22 (HR2-30)	yes	213 Toyotama [Chestplate 】	12500	213 Toyotama [Chestplate 】	6
+chest	327	Empress F Mail	7	HR 22 (HR2-30)	yes	214 Empress Mail	12500	214 Empress Mail	6
+chest	328	Empress F Vest	7	HR 22 (HR2-30)	yes	215 Empress Vest	12500	215 Empress Vest	6
+head	339	Kaiser F Crown	7	HR 22 (HR2-30)	yes	219 Kaiser Crown	12500	219 Kaiser Crown	6
+head	340	Kaiser F Mask	7	HR 22 (HR2-30)	yes	220 Kaiser Mask	12500	220 Kaiser Mask	6
+head	341	Ace Mizuha Cap	7	HR 22 (HR2-30)	yes	213 Mizuha [Eboshi 】	12500	213 Mizuha [Eboshi 】	6
+head	342	Ace Extravagant Cap	7	HR 22 (HR2-30)	yes	214 Toyotama [Eboshi 】	12500	214 Toyotama [Eboshi 】	6
+head	347	Empress F Sector	7	HR 22 (HR2-30)	yes	215 Empress Crown	12500	215 Empress Crown	6
+head	348	Empress F Mask	7	HR 22 (HR2-30)	yes	216 Empress Mask	12500	216 Empress Mask	6
+legs	317	Kaiser F Greaves	7	HR 22 (HR2-30)	yes	212 Kaiser Greaves	12500	212 Kaiser Greaves	6
+legs	318	Kaiser F Leggings	7	HR 22 (HR2-30)	yes	213 Kaiser Leggings	12500	213 Kaiser Leggings	6
+legs	319	Mizuha Vanguard 【Greaves】	7	HR 22 (HR2-30)	yes	206 Mizuha [Greaves 】	12500	206 Mizuha [Greaves 】	6
+legs	320	Toyotama Vanguard 【Greaves】	7	HR 22 (HR2-30)	yes	207 Toyotama [Greaves 】	12500	207 Toyotama [Greaves 】	6
+legs	325	Empress F Greaves	7	HR 22 (HR2-30)	yes	208 Empress Greaves	12500	208 Empress Greaves	6
+legs	326	Empress F Leggings	7	HR 22 (HR2-30)	yes	209 Empress Leggings	12500	209 Empress Leggings	6
+waist	314	Kaiser F Faulds	7	HR 22 (HR2-30)	yes	212 Kaiser Faulds	12500	212 Kaiser Faulds	6
+waist	315	Kaiser F Coat	7	HR 22 (HR2-30)	yes	213 Kaiser Coat	12500	213 Kaiser Coat	6
+waist	316	Mizuha Vanguard 【Maru Obi】	7	HR 22 (HR2-30)	yes	206 Mizuha 【Maru Obi】	12500	206 Mizuha 【Maru Obi】	6
+waist	317	Toyotama Vanguard 【Maru Obi】	7	HR 22 (HR2-30)	yes	207 Toyotama 【Maru Obi】	12500	207 Toyotama 【Maru Obi】	6
+waist	322	Empress F Coil	7	HR 22 (HR2-30)	yes	208 Empress Faulds	12500	208 Empress Faulds	6
+waist	323	Empress F Coat	7	HR 22 (HR2-30)	yes	209 Empress Coat	12500	209 Empress Coat	6
+arms	312	Kushala F Hatu	7	HR 22 (HR2-30)	yes	208 Kushala Hatu	13750	208 Kushala Hatu	6
+arms	313	Kushala F Makan	7	HR 22 (HR2-30)	yes	209 Kushala Makan	13750	209 Kushala Makan	6
+chest	317	Kushala F Diru	7	HR 22 (HR2-30)	yes	210 Kushala Diru	13750	210 Kushala Diru	6
+chest	318	Kushala F Badal	7	HR 22 (HR2-30)	yes	211 Kushala Badal	13750	211 Kushala Badal	6
+head	337	Kushala F Glare	7	HR 22 (HR2-30)	yes	211 Kushala Glare	13750	211 Kushala Glare	6
+head	338	Kushala F Snarl	7	HR 22 (HR2-30)	yes	212 Kushala Snarl	13750	212 Kushala Snarl	6
+legs	315	Kushala F Pale	7	HR 22 (HR2-30)	yes	204 Kushala Pale	13750	204 Kushala Pale	6
+legs	316	Kushala F Hadi	7	HR 22 (HR2-30)	yes	205 Kushala Hadi	13750	205 Kushala Hadi	6
+waist	312	Kushala F Anda	7	HR 22 (HR2-30)	yes	204 Kushala Anda	13750	204 Kushala Anda	6
+waist	313	Kushala F Admi	7	HR 22 (HR2-30)	yes	205 Kushala Admi	13750	205 Kushala Admi	6
+arms	170	Guild Guard Claws Crimson	6	HR 22 (HR2-30)	yes	54 Guardian Arms	17500	54 Guardian Arms	4
+arms	171	Guild Guard Cuffs Crimson	6	HR 22 (HR2-30)	yes	55 Guardian Guard	17500	55 Guardian Guard	4
+arms	172	Guild Guard Claws Crimson	6	HR 22 (HR2-30)	yes	56 Helper Cuffs	17500	56 Helper Cuffs	4
+arms	173	Guild Guard Cuffs Crimson	6	HR 22 (HR2-30)	yes	57 Healer Cuffs	17500	57 Healer Cuffs	4
+chest	172	Guild Guard Suit Crimson	6	HR 22 (HR2-30)	yes	56 Guardian Suit	17500	56 Guardian Suit	4
+chest	173	Guild Guard Vest Crimson	6	HR 22 (HR2-30)	yes	57 Guardian Vest	17500	57 Guardian Vest	4
+chest	174	Guild Guard Suit Crimson	6	HR 22 (HR2-30)	yes	58 Helper Vest	17500	58 Helper Vest	4
+chest	175	Guild Guard Vest Crimson	6	HR 22 (HR2-30)	yes	59 Healer Vest	17500	59 Healer Vest	4
+head	173	Red Guild Tricorne	6	HR 22 (HR2-30)	yes	59 Guardian Helm	17500	59 Guardian Helm	4
+head	174	Red Guild Mask	6	HR 22 (HR2-30)	yes	60 Guardian Mask	17500	60 Guardian Mask	4
+head	175	Red Guild Hat	6	HR 22 (HR2-30)	yes	61 Helper Hood	17500	61 Helper Hood	4
+head	176	Red Guild Piercing	6	HR 22 (HR2-30)	yes	62 Healer Glasses	17500	62 Healer Glasses	4
+legs	166	Guild Guard Boots Crimson	6	HR 22 (HR2-30)	yes	52 Guardian Boots	17500	52 Guardian Boots	4
+legs	167	Guild Guard Tights Crimson	6	HR 22 (HR2-30)	yes	53 Guardian Feet	17500	53 Guardian Feet	4
+legs	168	Guild Guard Boots Crimson	6	HR 22 (HR2-30)	yes	54 Helper Socks	17500	54 Helper Socks	4
+legs	169	Guild Guard Tights Crimson	6	HR 22 (HR2-30)	yes	55 Healer Socks	17500	55 Healer Socks	4
+waist	166	Guild Guard Coil Crimson	6	HR 22 (HR2-30)	yes	52 Guardian Coil	17500	52 Guardian Coil	4
+waist	167	Guild Guard Coat Crimson	6	HR 22 (HR2-30)	yes	53 Guardian Coat	17500	53 Guardian Coat	4
+waist	168	Guild Guard Coil Crimson	6	HR 22 (HR2-30)	yes	54 Helper Skirt	17500	54 Helper Skirt	4
+waist	169	Guild Guard Coat Crimson	6	HR 22 (HR2-30)	yes	55 Healer Frill	17500	55 Healer Frill	4
+arms	109	Shinobi Kote・Sky	6	HR 22 (HR2-30)	yes	52 Shinobi Kote・Sun	18750	52 Shinobi Kote・Sun	5
+arms	110	Shinobi Kote・Sea	6	HR 22 (HR2-30)	yes	53 Shinobi Kote・Shade	18750	53 Shinobi Kote・Shade	5
+chest	111	Shinobi Shozoku・Sky	6	HR 22 (HR2-30)	yes	54 Shinobi Shozoku・Sun	18750	54 Shinobi Shozoku・Sun	5
+chest	112	Shinobi Shozoku・Sea	6	HR 22 (HR2-30)	yes	55 Shinobi Shozoku・Shade	18750	55 Shinobi Shozoku・Shade	5
+head	113	Shinobi Mask・Sky	6	HR 22 (HR2-30)	yes	57 Solar Shinobi Mask	18750	57 Solar Shinobi Mask	5
+head	114	Shinobi Mask・Sea	6	HR 22 (HR2-30)	yes	58 Shadow Shinobi Mask	18750	58 Shadow Shinobi Mask	5
+legs	106	Shinobi Tabi・Sky	6	HR 22 (HR2-30)	yes	50 Shinobi Tabi・Sun	18750	50 Shinobi Tabi・Sun	5
+legs	107	Shinobi Tabi・Sea	6	HR 22 (HR2-30)	yes	51 Shinobi Tabi・Shade	18750	51 Shinobi Tabi・Shade	5
+waist	107	Shinobi Obi・Sky	6	HR 22 (HR2-30)	yes	50 Shinobi Obi・Sun	18750	50 Shinobi Obi・Sun	5
+waist	108	Shinobi Obi・Sea	6	HR 22 (HR2-30)	yes	51 Shinobi Obi・Shade	18750	51 Shinobi Obi・Shade	5
+arms	111	Guardian U Arms	6	HR 22 (HR2-30)	yes	54 Guardian Arms	20000	54 Guardian Arms	4
+arms	112	Guardian U Guard	6	HR 22 (HR2-30)	yes	55 Guardian Guard	20000	55 Guardian Guard	4
+arms	113	Helper U Cuffs	6	HR 22 (HR2-30)	yes	56 Helper Cuffs	20000	56 Helper Cuffs	4
+arms	114	Healer U Cuffs	6	HR 22 (HR2-30)	yes	57 Healer Cuffs	20000	57 Healer Cuffs	4
+chest	113	Guardian U Suit	6	HR 22 (HR2-30)	yes	56 Guardian Suit	20000	56 Guardian Suit	4
+chest	114	Guardian U Vest	6	HR 22 (HR2-30)	yes	57 Guardian Vest	20000	57 Guardian Vest	4
+chest	115	Helper U Vest	6	HR 22 (HR2-30)	yes	58 Helper Vest	20000	58 Helper Vest	4
+chest	116	Healer U Vest	6	HR 22 (HR2-30)	yes	59 Healer Vest	20000	59 Healer Vest	4
+head	115	Guardian U Helm	6	HR 22 (HR2-30)	yes	59 Guardian Helm	20000	59 Guardian Helm	4
+head	116	Guardian U Mask	6	HR 22 (HR2-30)	yes	60 Guardian Mask	20000	60 Guardian Mask	4
+head	117	Helper U Hood	6	HR 22 (HR2-30)	yes	61 Helper Hood	20000	61 Helper Hood	4
+head	118	Healer U Beret	6	HR 22 (HR2-30)	yes	62 Healer Glasses	20000	62 Healer Glasses	4
+legs	108	Guardian U Boots	6	HR 22 (HR2-30)	yes	52 Guardian Boots	20000	52 Guardian Boots	4
+legs	109	Guardian U Feet	6	HR 22 (HR2-30)	yes	53 Guardian Feet	20000	53 Guardian Feet	4
+legs	110	Helper U Socks	6	HR 22 (HR2-30)	yes	54 Helper Socks	20000	54 Helper Socks	4
+legs	111	Healer U Socks	6	HR 22 (HR2-30)	yes	55 Healer Socks	20000	55 Healer Socks	4
+waist	109	Guardian U Coil	6	HR 22 (HR2-30)	yes	52 Guardian Coil	20000	52 Guardian Coil	4
+waist	110	Guardian U Coat	6	HR 22 (HR2-30)	yes	53 Guardian Coat	20000	53 Guardian Coat	4
+waist	111	Helper U Skirt	6	HR 22 (HR2-30)	yes	54 Helper Skirt	20000	54 Helper Skirt	4
+waist	112	Healer U Frill	6	HR 22 (HR2-30)	yes	55 Healer Frill	20000	55 Healer Frill	4
+arms	206	Kirin S Arms Long	6	HR 22 (HR2-30)	yes	204 Kirin Arms Long	20750	204 Kirin Arms Long	5
+arms	207	Kirin S Gloves	6	HR 22 (HR2-30)	yes	205 Kirin Gloves	20750	205 Kirin Gloves	5
+chest	208	Kirin S Vest	6	HR 22 (HR2-30)	yes	206 Kirin Vest	20750	206 Kirin Vest	5
+chest	209	Kirin S Cape	6	HR 22 (HR2-30)	yes	207 Kirin Cape	20750	207 Kirin Cape	5
+head	209	Kirin S Horn	6	HR 22 (HR2-30)	yes	207 Kirin Horn	20750	207 Kirin Horn	5
+head	210	Kirin S Corno	6	HR 22 (HR2-30)	yes	208 Kirin Corno	20750	208 Kirin Corno	5
+legs	202	Kirin S Leggings	6	HR 22 (HR2-30)	yes	200 Kirin Leggings	20750	200 Kirin Leggings	5
+legs	203	Kirin S Boots	6	HR 22 (HR2-30)	yes	201 Kirin Boots	20750	201 Kirin Boots	5
+waist	202	Kirin S Hoop	6	HR 22 (HR2-30)	yes	200 Kirin Hoop	20750	200 Kirin Hoop	5
+waist	203	Kirin S Shorts	6	HR 22 (HR2-30)	yes	201 Kirin Shorts	20750	201 Kirin Shorts	5
+arms	168	Shinobi Kote・Heaven	6	HR 22 (HR2-30)	yes	52 Shinobi Kote・Sun	31250	52 Shinobi Kote・Sun	5
+arms	169	Shinobi Kote・Earth	6	HR 22 (HR2-30)	yes	53 Shinobi Kote・Shade	31250	53 Shinobi Kote・Shade	5
+chest	170	Shinobi Shozoku・Heaven	6	HR 22 (HR2-30)	yes	54 Shinobi Shozoku・Sun	31250	54 Shinobi Shozoku・Sun	5
+chest	171	Shinobi Shozoku・Earth	6	HR 22 (HR2-30)	yes	55 Shinobi Shozoku・Shade	31250	55 Shinobi Shozoku・Shade	5
+head	171	Shinobi Mask・Heaven	6	HR 22 (HR2-30)	yes	57 Solar Shinobi Mask	31250	57 Solar Shinobi Mask	5
+head	172	Shinobi Mask・Earth	6	HR 22 (HR2-30)	yes	58 Shadow Shinobi Mask	31250	58 Shadow Shinobi Mask	5
+legs	164	Shinobi Tabi・Heaven	6	HR 22 (HR2-30)	yes	50 Shinobi Tabi・Sun	31250	50 Shinobi Tabi・Sun	5
+legs	165	Shinobi Tabi・Earth	6	HR 22 (HR2-30)	yes	51 Shinobi Tabi・Shade	31250	51 Shinobi Tabi・Shade	5
+waist	164	Shinobi Obi・Heaven	6	HR 22 (HR2-30)	yes	50 Shinobi Obi・Sun	31250	50 Shinobi Obi・Sun	5
+waist	165	Shinobi Obi・Earth	6	HR 22 (HR2-30)	yes	51 Shinobi Obi・Shade	31250	51 Shinobi Obi・Shade	5
+arms	231	Guild Guard Claws Green	6	HR 22 (HR2-30)	yes	54 Guardian Arms	32500	54 Guardian Arms	4
+arms	232	Guild Guard Cuffs Green	6	HR 22 (HR2-30)	yes	55 Guardian Guard	32500	55 Guardian Guard	4
+arms	233	Guild Guard Claws Green	6	HR 22 (HR2-30)	yes	56 Helper Cuffs	32500	56 Helper Cuffs	4
+arms	234	Guild Guard Cuffs Green	6	HR 22 (HR2-30)	yes	57 Healer Cuffs	32500	57 Healer Cuffs	4
+chest	236	Guild Guard Suit Green	6	HR 22 (HR2-30)	yes	56 Guardian Suit	32500	56 Guardian Suit	4
+chest	237	Guild Guard Vest Green	6	HR 22 (HR2-30)	yes	57 Guardian Vest	32500	57 Guardian Vest	4
+chest	238	Guild Guard Suit Green	6	HR 22 (HR2-30)	yes	58 Helper Vest	32500	58 Helper Vest	4
+chest	239	Guild Guard Vest Green	6	HR 22 (HR2-30)	yes	59 Healer Vest	32500	59 Healer Vest	4
+head	235	Blue Guild Tricorne	6	HR 22 (HR2-30)	yes	59 Guardian Helm	32500	59 Guardian Helm	4
+head	236	Blue Guild Mask	6	HR 22 (HR2-30)	yes	60 Guardian Mask	32500	60 Guardian Mask	4
+head	237	Blue Guild Hat	6	HR 22 (HR2-30)	yes	61 Helper Hood	32500	61 Helper Hood	4
+head	238	Blue Guild Piercing	6	HR 22 (HR2-30)	yes	62 Healer Glasses	32500	62 Healer Glasses	4
+legs	227	Guild Guard Boots Green	6	HR 22 (HR2-30)	yes	52 Guardian Boots	32500	52 Guardian Boots	4
+legs	228	Guild Guard Tights Green	6	HR 22 (HR2-30)	yes	53 Guardian Feet	32500	53 Guardian Feet	4
+legs	229	Guild Guard Boots Green	6	HR 22 (HR2-30)	yes	54 Helper Socks	32500	54 Helper Socks	4
+legs	230	Guild Guard Tights Green	6	HR 22 (HR2-30)	yes	55 Healer Socks	32500	55 Healer Socks	4
+waist	228	Guild Guard Coil Green	6	HR 22 (HR2-30)	yes	52 Guardian Coil	32500	52 Guardian Coil	4
+waist	229	Guild Guard Coat Green	6	HR 22 (HR2-30)	yes	53 Guardian Coat	32500	53 Guardian Coat	4
+waist	230	Guild Guard Coil Green	6	HR 22 (HR2-30)	yes	54 Helper Skirt	32500	54 Helper Skirt	4
+waist	231	Guild Guard Coat Green	6	HR 22 (HR2-30)	yes	55 Healer Frill	32500	55 Healer Frill	4
+arms	123	Silver Sol Arms	7	HR 22 (HR2-30)	yes	32 Rathalos Arms	50000	32 Rathalos Arms	5
+arms	124	Silver Sol Guard	7	HR 22 (HR2-30)	yes	33 Rathalos Guard	50000	33 Rathalos Guard	5
+chest	125	Silver Sol Mail	7	HR 22 (HR2-30)	yes	32 Rathalos Mail	50000	32 Rathalos Mail	5
+chest	126	Silver Sol Vest	7	HR 22 (HR2-30)	yes	33 Rathalos Vest	50000	33 Rathalos Vest	5
+head	127	Silver Sol Helm	7	HR 22 (HR2-30)	yes	29 Rathalos Helm	50000	29 Rathalos Helm	5
+head	128	Silver Sol Cap	7	HR 22 (HR2-30)	yes	30 Rathalos Cap	50000	30 Rathalos Cap	5
+legs	120	Silver Sol Greaves	7	HR 22 (HR2-30)	yes	33 Rathalos Greaves	50000	33 Rathalos Greaves	5
+legs	121	Silver Sol Leggings	7	HR 22 (HR2-30)	yes	34 Rathalos Leggings	50000	34 Rathalos Leggings	5
+waist	121	Silver Sol Coil	7	HR 22 (HR2-30)	yes	36 Rathalos Faulds	50000	36 Rathalos Faulds	5
+waist	122	Silver Sol Coat	7	HR 22 (HR2-30)	yes	37 Rathalos Coat	50000	37 Rathalos Coat	5
+arms	318	Gold Go・Vanguard 【Kote】	7	HR 31 (HR31-50)	yes	214 Gold Go 【Kote】	12500	214 Gold Go 【Kote】	6
+arms	319	Fudo・Vanguard 【Kote】	7	HR 31 (HR31-50)	yes	215 Fudo 【Kote】	12500	215 Fudo 【Kote】	6
+chest	323	Gold Go・Vanguard 【Chestplate】	7	HR 31 (HR31-50)	yes	216 Gold Go 【Chestplate】	12500	216 Gold Go 【Chestplate】	6
+chest	324	Fudo・Vanguard 【Chestplate】	7	HR 31 (HR31-50)	yes	217 Fudo 【Chestplate】	12500	217 Fudo 【Chestplate】	6
+head	343	Ace Indra Helm	7	HR 31 (HR31-50)	yes	217 Indra Helm	12500	217 Indra Helm	6
+head	344	Ace Steadfast Helm	7	HR 31 (HR31-50)	yes	218 Steadfast Helm	12500	218 Steadfast Helm	6
+legs	321	Gold Go・Vanguard 【Greaves】	7	HR 31 (HR31-50)	yes	210 Gold Go 【Greaves】	12500	210 Gold Go 【Greaves】	6
+legs	322	Fudo・Vanguard 【Greaves】	7	HR 31 (HR31-50)	yes	211 Fudo 【Greaves】	12500	211 Fudo 【Greaves】	6
+waist	318	Gold Go・Vanguard 【Waistguard】	7	HR 31 (HR31-50)	yes	210 Gold Go 【Waistguard】	12500	210 Gold Go 【Waistguard】	6
+waist	319	Fudo・Vanguard 【Waistguard】	7	HR 31 (HR31-50)	yes	211 Fudo 【Waistguard】	12500	211 Fudo 【Waistguard】	6
+arms	324	Golden Kote・Vanguard	7	HR 31 (HR31-50)	yes	220 Golden Kote	21250	220 Golden Kote	6
+arms	325	Puppeteer Kote・Vanguard	7	HR 31 (HR31-50)	yes	221 Black Cub Kote	21250	221 Black Cub Kote	6
+chest	329	Golden Haori・Vanguard	7	HR 31 (HR31-50)	yes	222 Golden Haori	21250	222 Golden Haori	6
+chest	330	Puppeteer Garb・Vanguard	7	HR 31 (HR31-50)	yes	223 Black Cub Shozoku	21250	223 Black Cub Shozoku	6
+head	349	Ace Golden Hair Tie	7	HR 31 (HR31-50)	yes	223 Golden Hair Tie	21250	223 Golden Hair Tie	6
+head	350	Ace Puppetmstr Mask	7	HR 31 (HR31-50)	yes	224 Puppetmaster Mask	21250	224 Puppetmaster Mask	6
+legs	327	Golden Hakama・Vanguard	7	HR 31 (HR31-50)	yes	216 Golden Hakama	21250	216 Golden Hakama	6
+legs	328	Puppeteer Tabi・Vanguard	7	HR 31 (HR31-50)	yes	217 Black Cub Tabi	21250	217 Black Cub Tabi	6
+waist	324	Golden Obi・Vanguard	7	HR 31 (HR31-50)	yes	216 Golden Obi	21250	216 Golden Obi	6
+waist	325	Puppeteer Obi・Vanguard	7	HR 31 (HR31-50)	yes	217 Black Cub Obi	21250	217 Black Cub Obi	6
+arms	320	Yasha・Vanguard 【Hands】	7	HR 41 (HR31-50)	yes	218 Yasha 【Vambraces】	21250	218 Yasha 【Vambraces】	6
+arms	321	Shura・Vanguard 【Hands】	7	HR 41 (HR31-50)	yes	219 Shura 【Vambraces】	21250	219 Shura 【Vambraces】	6
+chest	325	Yasha・Vanguard 【Feather Robe】	7	HR 41 (HR31-50)	yes	220 Yasha 【Feather Robe】	21250	220 Yasha 【Feather Robe】	6
+chest	326	Shura・Vanguard 【Feather Robe】	7	HR 41 (HR31-50)	yes	221 Shura 【Feather Robe】	21250	221 Shura 【Feather Robe】	6
+head	345	Ace Guardian Mask	7	HR 41 (HR31-50)	yes	221 Guardian Mask	21250	221 Guardian Mask	6
+head	346	Ace Carnage Mask	7	HR 41 (HR31-50)	yes	222 Carnage Mask	21250	222 Carnage Mask	6
+legs	323	Yasha・Vanguard 【Legs】	7	HR 41 (HR31-50)	yes	214 Yasha 【Legs】	21250	214 Yasha 【Legs】	6
+legs	324	Shura・Vanguard 【Legs】	7	HR 41 (HR31-50)	yes	215 Shura 【Legs】	21250	215 Shura 【Legs】	6
+waist	320	Yasha・Vanguard 【Waist Wrap】	7	HR 41 (HR31-50)	yes	214 Yasha 【Waist Wrap】	21250	214 Yasha 【Waist Wrap】	6
+waist	321	Shura・Vanguard 【Waist Wrap】	7	HR 41 (HR31-50)	yes	215 Shura 【Waist Wrap】	21250	215 Shura 【Waist Wrap】	6
+arms	125	Leather S Arms	3	HR 1 (HR1)	no	1 Leather Arms	562	1 Leather Arms	1
+chest	127	Leather S Mail	3	HR 1 (HR1)	no	1 Leather Mail	562	1 Leather Mail	1
+head	129	Leather S Helm	3	HR 1 (HR1)	no	1 Leather Helm	562	1 Leather Helm	1
+legs	122	Green S Jersey	3	HR 1 (HR1)	no	1 Green Jersey	562	1 Green Jersey	1
+waist	123	Leather S Belt	3	HR 1 (HR1)	no	1 Leather Belt	562	1 Leather Belt	1
+arms	126	Chainmail S Arms	3	HR 1 (HR1)	no	2 Chainmail Arms	575	2 Chainmail Arms	1
+chest	128	Chainmail S Mail	3	HR 1 (HR1)	no	2 Chainmail Mail	575	2 Chainmail Mail	1
+head	130	Chainmail S Helm	3	HR 1 (HR1)	no	2 Chainmail Helm	575	2 Chainmail Helm	1
+legs	123	Blue S Jersey	3	HR 1 (HR1)	no	2 Blue Jersey	575	2 Blue Jersey	1
+waist	124	C・Light S Belt	3	HR 1 (HR1)	no	3 Chainmail Belt	575	3 Chainmail Belt	1
+arms	66	Leather U Arms	3	HR 1 (HR1)	no	1 Leather Arms	1100	1 Leather Arms	1
+chest	68	Leather U Mail	3	HR 1 (HR1)	no	1 Leather Mail	1100	1 Leather Mail	1
+head	73	Leather U Helm	3	HR 1 (HR1)	no	1 Leather Helm	1100	1 Leather Helm	1
+legs	66	Cream Jersey	3	HR 1 (HR1)	no	1 Green Jersey	1100	1 Green Jersey	1
+waist	66	Leather U Belt	3	HR 1 (HR1)	no	1 Leather Belt	1100	1 Leather Belt	1
+arms	67	Chainmail U Arms	3	HR 1 (HR1)	no	2 Chainmail Arms	1125	2 Chainmail Arms	1
+chest	69	Chainmail U Mail	3	HR 1 (HR1)	no	2 Chainmail Mail	1125	2 Chainmail Mail	1
+head	74	Chainmail U Helm	3	HR 1 (HR1)	no	2 Chainmail Helm	1125	2 Chainmail Helm	1
+legs	67	Coffee Jersey	3	HR 1 (HR1)	no	2 Blue Jersey	1125	2 Blue Jersey	1
+waist	67	Chainmail U Belt	3	HR 1 (HR1)	no	3 Chainmail Belt	1125	3 Chainmail Belt	1
+arms	147	Gypceros S Arms	5	HR 5 (HR2-30)	no	23 Gypceros Arms	6075	23 Gypceros Arms	4
+arms	148	Gypceros S Guard	5	HR 5 (HR2-30)	no	24 Gypceros Guard	6075	24 Gypceros Guard	4
+chest	149	Gypceros S Mail	5	HR 5 (HR2-30)	no	23 Gypceros Mail	6075	23 Gypceros Mail	4
+chest	150	Gypceros S Vest	5	HR 5 (HR2-30)	no	24 Gypceros Vest	6075	24 Gypceros Vest	4
+head	151	Gypceros S Helm	5	HR 5 (HR2-30)	no	21 Gypceros Helm	6075	21 Gypceros Helm	4
+head	152	Gypceros S Cap	5	HR 5 (HR2-30)	no	22 Gypceros Cap	6075	22 Gypceros Cap	4
+legs	144	Gypceros S Greaves	5	HR 5 (HR2-30)	no	25 Gypceros Greaves	6075	25 Gypceros Greaves	4
+legs	145	Gypceros S Leggings	5	HR 5 (HR2-30)	no	26 Gypceros Leggings	6075	26 Gypceros Leggings	4
+waist	145	Gypceros S Faulds	5	HR 5 (HR2-30)	no	27 Gypceros Faulds	6075	27 Gypceros Faulds	4
+waist	146	Gypceros S Coat	5	HR 5 (HR2-30)	no	28 Gypceros Coat	6075	28 Gypceros Coat	4
+arms	224	Black Belt S Arms	5	HR 5 (HR2-30)	no	46 Black Belt Arms	8000	46 Black Belt Arms	3
+chest	226	Black Belt S Mail	5	HR 5 (HR2-30)	no	46 Black Belt Mail	8000	46 Black Belt Mail	3
+head	227	Black Belt S Helm	5	HR 5 (HR2-30)	no	42 Black Belt Helm	8000	42 Black Belt Helm	3
+legs	220	Black Belt S Greaves	5	HR 5 (HR2-30)	no	45 Black Belt Greaves	8000	45 Black Belt Greaves	3
+waist	222	Black Belt S Faulds	5	HR 5 (HR2-30)	no	46 Black Belt Faulds	8000	46 Black Belt Faulds	3
+arms	88	Gypceros U Arms	5	HR 5 (HR2-30)	no	23 Gypceros Arms	8325	23 Gypceros Arms	4
+arms	89	Gypceros U Guard	5	HR 5 (HR2-30)	no	24 Gypceros Guard	8325	24 Gypceros Guard	4
+chest	90	Gypceros U Mail	5	HR 5 (HR2-30)	no	23 Gypceros Mail	8325	23 Gypceros Mail	4
+chest	91	Gypceros U Vest	5	HR 5 (HR2-30)	no	24 Gypceros Vest	8325	24 Gypceros Vest	4
+head	93	Gypceros U Helm	5	HR 5 (HR2-30)	no	21 Gypceros Helm	8325	21 Gypceros Helm	4
+head	94	Gypceros U Cap	5	HR 5 (HR2-30)	no	22 Gypceros Cap	8325	22 Gypceros Cap	4
+legs	86	Gypceros U Greaves	5	HR 5 (HR2-30)	no	25 Gypceros Greaves	8325	25 Gypceros Greaves	4
+legs	87	Gypceros U Leggings	5	HR 5 (HR2-30)	no	26 Gypceros Leggings	8325	26 Gypceros Leggings	4
+waist	88	Gypceros U Faulds	5	HR 5 (HR2-30)	no	27 Gypceros Faulds	8325	27 Gypceros Faulds	4
+waist	89	Gypceros U Coat	5	HR 5 (HR2-30)	no	28 Gypceros Coat	8325	28 Gypceros Coat	4
+arms	194	Blango U Arms	5	HR 8 (HR2-30)	no	192 Blango Arms	7000	192 Blango Arms	4
+arms	195	Blango U Guard	5	HR 8 (HR2-30)	no	193 Blango Guard	7000	193 Blango Guard	4
+arms	196	Blango S Arms	5	HR 8 (HR2-30)	no	192 Blango Arms	7000	192 Blango Arms	4
+arms	197	Blango S Guard	5	HR 8 (HR2-30)	no	193 Blango Guard	7000	193 Blango Guard	4
+chest	196	Blango U Mail	5	HR 8 (HR2-30)	no	194 Blango Mail	7000	194 Blango Mail	4
+chest	197	Blango U Vest	5	HR 8 (HR2-30)	no	195 Blango Vest	7000	195 Blango Vest	4
+chest	198	Blango S Mail	5	HR 8 (HR2-30)	no	194 Blango Mail	7000	194 Blango Mail	4
+chest	199	Blango S Vest	5	HR 8 (HR2-30)	no	195 Blango Vest	7000	195 Blango Vest	4
+head	197	Blango U Helm	5	HR 8 (HR2-30)	no	195 Blango Helm	7000	195 Blango Helm	4
+head	198	Blango U Cap	5	HR 8 (HR2-30)	no	196 Blango Cap	7000	196 Blango Cap	4
+head	199	Blango S Helm	5	HR 8 (HR2-30)	no	195 Blango Helm	7000	195 Blango Helm	4
+head	200	Blango S Cap	5	HR 8 (HR2-30)	no	196 Blango Cap	7000	196 Blango Cap	4
+legs	190	Blango U Greaves	5	HR 8 (HR2-30)	no	188 Blango Greaves	7000	188 Blango Greaves	4
+legs	191	Blango U Leggings	5	HR 8 (HR2-30)	no	189 Blango Leggings	7000	189 Blango Leggings	4
+legs	192	Blango S Greaves	5	HR 8 (HR2-30)	no	188 Blango Greaves	7000	188 Blango Greaves	4
+legs	193	Blango S Leggings	5	HR 8 (HR2-30)	no	189 Blango Leggings	7000	189 Blango Leggings	4
+waist	190	Blango U Faulds	5	HR 8 (HR2-30)	no	188 Blango Faulds	7000	188 Blango Faulds	4
+waist	191	Blango U Coat	5	HR 8 (HR2-30)	no	189 Blango Coat	7000	189 Blango Coat	4
+waist	192	Blango S Faulds	5	HR 8 (HR2-30)	no	188 Blango Faulds	7000	188 Blango Faulds	4
+waist	193	Blango S Coat	5	HR 8 (HR2-30)	no	189 Blango Coat	7000	189 Blango Coat	4
+arms	152	Rathian S Arms	5	HR 8 (HR2-30)	no	28 Rathian Arms	8000	28 Rathian Arms	4
+arms	153	Rathian S Guard	5	HR 8 (HR2-30)	no	29 Rathian Guard	8000	29 Rathian Guard	4
+chest	154	Rathian S Mail	5	HR 8 (HR2-30)	no	28 Rathian Mail	8000	28 Rathian Mail	4
+chest	155	Rathian S Vest	5	HR 8 (HR2-30)	no	29 Rathian Vest	8000	29 Rathian Vest	4
+head	155	Rathian S Helm	5	HR 8 (HR2-30)	no	25 Rathian Helm	8000	25 Rathian Helm	4
+head	156	Rathian S Cap	5	HR 8 (HR2-30)	no	26 Rathian Cap	8000	26 Rathian Cap	4
+legs	148	Rathian S Greaves	5	HR 8 (HR2-30)	no	29 Rathian Greaves	8000	29 Rathian Greaves	4
+legs	149	Rathian S Leggings	5	HR 8 (HR2-30)	no	30 Rathian Leggings	8000	30 Rathian Leggings	4
+waist	150	Rathian S Faulds	5	HR 8 (HR2-30)	no	32 Rathian Faulds	8000	32 Rathian Faulds	4
+waist	151	Rathian S Coat	5	HR 8 (HR2-30)	no	33 Rathian Coat	8000	33 Rathian Coat	4
+arms	93	Rath Heart Arms	5	HR 8 (HR2-30)	no	28 Rathian Arms	12000	28 Rathian Arms	4
+arms	154	Khezu S Arms	5	HR 8 (HR2-30)	no	30 Khezu Arms	12000	30 Khezu Arms	4
+arms	155	Khezu S Guard	5	HR 8 (HR2-30)	no	31 Khezu Guard	12000	31 Khezu Guard	4
+chest	95	Rath Heart Mail	5	HR 8 (HR2-30)	no	28 Rathian Mail	12000	28 Rathian Mail	4
+chest	156	Khezu S Mail	5	HR 8 (HR2-30)	no	30 Khezu Mail	12000	30 Khezu Mail	4
+chest	157	Khezu S Vest	5	HR 8 (HR2-30)	no	31 Khezu Vest	12000	31 Khezu Vest	4
+head	97	Rath Heart Helm	5	HR 8 (HR2-30)	no	25 Rathian Helm	12000	25 Rathian Helm	4
+head	157	Khezu S Helm	5	HR 8 (HR2-30)	no	27 Khezu Helm	12000	27 Khezu Helm	4
+head	158	Khezu S Cap	5	HR 8 (HR2-30)	no	28 Khezu Cap	12000	28 Khezu Cap	4
+legs	90	Rath Heart Greaves	5	HR 8 (HR2-30)	no	29 Rathian Greaves	12000	29 Rathian Greaves	4
+legs	150	Khezu S Greaves	5	HR 8 (HR2-30)	no	31 Khezu Greaves	12000	31 Khezu Greaves	4
+legs	151	Khezu S Leggings	5	HR 8 (HR2-30)	no	32 Khezu Leggings	12000	32 Khezu Leggings	4
+waist	93	Rath Heart Faulds	5	HR 8 (HR2-30)	no	32 Rathian Faulds	12000	32 Rathian Faulds	4
+waist	152	Khezu S Faulds	5	HR 8 (HR2-30)	no	34 Khezu Faulds	12000	34 Khezu Faulds	4
+waist	153	Khezu S Coat	5	HR 8 (HR2-30)	no	35 Khezu Coat	12000	35 Khezu Coat	4
+arms	94	Rath Heart Guard	5	HR 8 (HR2-30)	no	29 Rathian Guard	14000	29 Rathian Guard	4
+chest	96	Rath Heart Vest	5	HR 8 (HR2-30)	no	29 Rathian Vest	14000	29 Rathian Vest	4
+head	98	Rath Heart Cap	5	HR 8 (HR2-30)	no	26 Rathian Cap	14000	26 Rathian Cap	4
+legs	91	Rath Heart Leggings	5	HR 8 (HR2-30)	no	30 Rathian Leggings	14000	30 Rathian Leggings	4
+waist	94	Rath Heart Coat	5	HR 8 (HR2-30)	no	33 Rathian Coat	14000	33 Rathian Coat	4
+arms	95	Khezu U Arms	5	HR 8 (HR2-30)	no	30 Khezu Arms	17000	30 Khezu Arms	4
+arms	96	Khezu U Guard	5	HR 8 (HR2-30)	no	31 Khezu Guard	17000	31 Khezu Guard	4
+chest	97	Khezu U Mail	5	HR 8 (HR2-30)	no	30 Khezu Mail	17000	30 Khezu Mail	4
+chest	98	Khezu U Vest	5	HR 8 (HR2-30)	no	31 Khezu Vest	17000	31 Khezu Vest	4
+head	99	Khezu U Helm	5	HR 8 (HR2-30)	no	27 Khezu Helm	17000	27 Khezu Helm	4
+head	100	Khezu U Cap	5	HR 8 (HR2-30)	no	28 Khezu Cap	17000	28 Khezu Cap	4
+legs	92	Khezu U Greaves	5	HR 8 (HR2-30)	no	31 Khezu Greaves	17000	31 Khezu Greaves	4
+legs	93	Khezu U Leggings	5	HR 8 (HR2-30)	no	32 Khezu Leggings	17000	32 Khezu Leggings	4
+waist	95	Khezu U Faulds	5	HR 8 (HR2-30)	no	34 Khezu Faulds	17000	34 Khezu Faulds	4
+waist	96	Khezu U Coat	5	HR 8 (HR2-30)	no	35 Khezu Coat	17000	35 Khezu Coat	4
+arms	101	Basarios U Arms	5	HR 11 (HR2-30)	no	38 Basarios Arms	12700	38 Basarios Arms	4
+arms	102	Basarios U Guard	5	HR 11 (HR2-30)	no	39 Basarios Guard	12700	39 Basarios Guard	4
+arms	160	Basarios S Arms	5	HR 11 (HR2-30)	no	38 Basarios Arms	12700	38 Basarios Arms	4
+arms	161	Basarios S Guard	5	HR 11 (HR2-30)	no	39 Basarios Guard	12700	39 Basarios Guard	4
+chest	103	Basarios U Mail	5	HR 11 (HR2-30)	no	38 Basarios Mail	12700	38 Basarios Mail	4
+chest	104	Basarios U Vest	5	HR 11 (HR2-30)	no	39 Basarios Vest	12700	39 Basarios Vest	4
+chest	162	Basarios S Mail	5	HR 11 (HR2-30)	no	38 Basarios Mail	12700	38 Basarios Mail	4
+chest	163	Basarios S Vest	5	HR 11 (HR2-30)	no	39 Basarios Vest	12700	39 Basarios Vest	4
+head	105	Basarios U Helm	5	HR 11 (HR2-30)	no	34 Basarios Helm	12700	34 Basarios Helm	4
+head	106	Basarios U Cap	5	HR 11 (HR2-30)	no	35 Basarios Cap	12700	35 Basarios Cap	4
+head	163	Basarios S Helm	5	HR 11 (HR2-30)	no	34 Basarios Helm	12700	34 Basarios Helm	4
+head	164	Basarios S Cap	5	HR 11 (HR2-30)	no	35 Basarios Cap	12700	35 Basarios Cap	4
+legs	98	Basarios U Greaves	5	HR 11 (HR2-30)	no	37 Basarios Greaves	12700	37 Basarios Greaves	4
+legs	99	Basarios U Leggings	5	HR 11 (HR2-30)	no	38 Basarios Leggings	12700	38 Basarios Leggings	4
+legs	156	Basarios S Greaves	5	HR 11 (HR2-30)	no	37 Basarios Greaves	12700	37 Basarios Greaves	4
+legs	157	Basarios S Leggings	5	HR 11 (HR2-30)	no	38 Basarios Leggings	12700	38 Basarios Leggings	4
+waist	99	Basarios U Faulds	5	HR 11 (HR2-30)	no	38 Basarios Faulds	12700	38 Basarios Faulds	4
+waist	100	Basarios U Coat	5	HR 11 (HR2-30)	no	39 Basarios Coat	12700	39 Basarios Coat	4
+waist	156	Basarios S Faulds	5	HR 11 (HR2-30)	no	38 Basarios Faulds	12700	38 Basarios Faulds	4
+waist	157	Basarios S Coat	5	HR 11 (HR2-30)	no	39 Basarios Coat	12700	39 Basarios Coat	4
+arms	99	Plesioth U Arms	5	HR 15 (HR2-30)	no	34 Plesioth Arms	4400	34 Plesioth Arms	4
+arms	100	Plesioth U Guard	5	HR 15 (HR2-30)	no	35 Plesioth Guard	4400	35 Plesioth Guard	4
+arms	158	Plesioth S Arms	5	HR 15 (HR2-30)	no	34 Plesioth Arms	4400	34 Plesioth Arms	4
+arms	159	Plesioth S Guard	5	HR 15 (HR2-30)	no	35 Plesioth Guard	4400	35 Plesioth Guard	4
+chest	101	Plesioth U Mail	5	HR 15 (HR2-30)	no	34 Plesioth Mail	4400	34 Plesioth Mail	4
+chest	102	Plesioth U Vest	5	HR 15 (HR2-30)	no	35 Plesioth Vest	4400	35 Plesioth Vest	4
+chest	160	Plesioth S Mail	5	HR 15 (HR2-30)	no	34 Plesioth Mail	4400	34 Plesioth Mail	4
+chest	161	Plesioth S Vest	5	HR 15 (HR2-30)	no	35 Plesioth Vest	4400	35 Plesioth Vest	4
+head	103	Plesioth U Helm	5	HR 15 (HR2-30)	no	31 Plesioth Helm	4400	31 Plesioth Helm	4
+head	104	Plesioth U Cap	5	HR 15 (HR2-30)	no	32 Plesioth Cap	4400	32 Plesioth Cap	4
+head	161	Plesioth S Helm	5	HR 15 (HR2-30)	no	31 Plesioth Helm	4400	31 Plesioth Helm	4
+head	162	Plesioth S Cap	5	HR 15 (HR2-30)	no	32 Plesioth Cap	4400	32 Plesioth Cap	4
+legs	96	Plesioth U Greaves	5	HR 15 (HR2-30)	no	35 Plesioth Greaves	4400	35 Plesioth Greaves	4
+legs	97	Plesioth U Leggings	5	HR 15 (HR2-30)	no	36 Plesioth Leggings	4400	36 Plesioth Leggings	4
+legs	154	Plesioth S Greaves	5	HR 15 (HR2-30)	no	35 Plesioth Greaves	4400	35 Plesioth Greaves	4
+legs	155	Plesioth S Leggings	5	HR 15 (HR2-30)	no	36 Plesioth Leggings	4400	36 Plesioth Leggings	4
+arms	285	Makluva U Sleeve	5	HR 15 (HR2-30)	no	48 Makluva Sleeve	5250	48 Makluva Sleeve	3
+chest	289	Makluva U Cover	5	HR 15 (HR2-30)	no	49 Makluva Cover	5250	49 Makluva Cover	3
+head	307	Makluva U Hood	5	HR 15 (HR2-30)	no	47 Makluva Hood	5250	47 Makluva Hood	3
+legs	288	Makluva U Pants	5	HR 15 (HR2-30)	no	287 Makluva Pants	5250	287 Makluva Pants	3
+waist	284	Makluva U Coil	5	HR 15 (HR2-30)	no	283 Makluva Coil	5250	283 Makluva Coil	3
+arms	200	Ceanataur U Arms	5	HR 15 (HR2-30)	no	198 Ceanataur Arms	10000	198 Ceanataur Arms	4
+arms	201	Ceanataur U Guard	5	HR 15 (HR2-30)	no	199 Ceanataur Guard	10000	199 Ceanataur Guard	4
+arms	202	Ceanataur S Arms	5	HR 15 (HR2-30)	no	198 Ceanataur Arms	10000	198 Ceanataur Arms	4
+arms	203	Ceanataur S Guard	5	HR 15 (HR2-30)	no	199 Ceanataur Guard	10000	199 Ceanataur Guard	4
+chest	202	Ceanataur U Mail	5	HR 15 (HR2-30)	no	200 Ceanataur Mail	10000	200 Ceanataur Mail	4
+chest	203	Ceanataur U Vest	5	HR 15 (HR2-30)	no	201 Ceanataur Vest	10000	201 Ceanataur Vest	4
+chest	204	Ceanataur S Mail	5	HR 15 (HR2-30)	no	200 Ceanataur Mail	10000	200 Ceanataur Mail	4
+chest	205	Ceanataur S Vest	5	HR 15 (HR2-30)	no	201 Ceanataur Vest	10000	201 Ceanataur Vest	4
+head	203	Ceanataur U Helm	5	HR 15 (HR2-30)	no	201 Ceanataur Helm	10000	201 Ceanataur Helm	4
+head	204	Ceanataur U Cap	5	HR 15 (HR2-30)	no	202 Ceanataur Cap	10000	202 Ceanataur Cap	4
+head	205	Ceanataur S Helm	5	HR 15 (HR2-30)	no	201 Ceanataur Helm	10000	201 Ceanataur Helm	4
+head	206	Ceanataur S Cap	5	HR 15 (HR2-30)	no	202 Ceanataur Cap	10000	202 Ceanataur Cap	4
+legs	196	Ceanataur U Greaves	5	HR 15 (HR2-30)	no	194 Ceanataur Greaves	10000	194 Ceanataur Greaves	4
+legs	197	Ceanataur U Leggings	5	HR 15 (HR2-30)	no	195 Ceanataur Leggings	10000	195 Ceanataur Leggings	4
+legs	198	Ceanataur S Greaves	5	HR 15 (HR2-30)	no	194 Ceanataur Greaves	10000	194 Ceanataur Greaves	4
+legs	199	Ceanataur S Leggings	5	HR 15 (HR2-30)	no	195 Ceanataur Leggings	10000	195 Ceanataur Leggings	4
+waist	196	Ceanataur U Faulds	5	HR 15 (HR2-30)	no	194 Ceanataur Faulds	10000	194 Ceanataur Faulds	4
+waist	197	Ceanataur U Coat	5	HR 15 (HR2-30)	no	195 Ceanataur Coat	10000	195 Ceanataur Coat	4
+waist	198	Ceanataur S Faulds	5	HR 15 (HR2-30)	no	194 Ceanataur Faulds	10000	194 Ceanataur Faulds	4
+waist	199	Ceanataur S Coat	5	HR 15 (HR2-30)	no	195 Ceanataur Coat	10000	195 Ceanataur Coat	4
+arms	162	Diablos S Arms	5	HR 15 (HR2-30)	no	40 Diablos Arms	10875	40 Diablos Arms	4
+arms	163	Diablos S Guard	5	HR 15 (HR2-30)	no	41 Diablos Guard	10875	41 Diablos Guard	4
+chest	164	Diablos S Mail	5	HR 15 (HR2-30)	no	40 Diablos Mail	10875	40 Diablos Mail	4
+chest	165	Diablos S Vest	5	HR 15 (HR2-30)	no	41 Diablos Vest	10875	41 Diablos Vest	4
+head	165	Diablos S Helm	5	HR 15 (HR2-30)	no	36 Diablos Helm	10875	36 Diablos Helm	4
+head	166	Diablos S Cap	5	HR 15 (HR2-30)	no	37 Diablos Cap	10875	37 Diablos Cap	4
+legs	158	Diablos S Greaves	5	HR 15 (HR2-30)	no	39 Diablos Greaves	10875	39 Diablos Greaves	4
+legs	159	Diablos S Leggings	5	HR 15 (HR2-30)	no	40 Diablos Leggings	10875	40 Diablos Leggings	4
+waist	158	Diablos S Coil	5	HR 15 (HR2-30)	no	40 Diablos Coil	10875	40 Diablos Coil	4
+waist	159	Diablos S Coat	5	HR 15 (HR2-30)	no	41 Diablos Coat	10875	41 Diablos Coat	4
+arms	103	Diablos U Arms	5	HR 15 (HR2-30)	no	40 Diablos Arms	11625	40 Diablos Arms	4
+arms	104	Diablos U Guard	5	HR 15 (HR2-30)	no	41 Diablos Guard	11625	41 Diablos Guard	4
+chest	105	Diablos U Mail	5	HR 15 (HR2-30)	no	40 Diablos Mail	11625	40 Diablos Mail	4
+chest	106	Diablos U Vest	5	HR 15 (HR2-30)	no	41 Diablos Vest	11625	41 Diablos Vest	4
+head	107	Diablos U Helm	5	HR 15 (HR2-30)	no	36 Diablos Helm	11625	36 Diablos Helm	4
+head	108	Diablos U Cap	5	HR 15 (HR2-30)	no	37 Diablos Cap	11625	37 Diablos Cap	4
+legs	100	Diablos U Greaves	5	HR 15 (HR2-30)	no	39 Diablos Greaves	11625	39 Diablos Greaves	4
+legs	101	Diablos U Leggings	5	HR 15 (HR2-30)	no	40 Diablos Leggings	11625	40 Diablos Leggings	4
+waist	101	Diablos U Coil	5	HR 15 (HR2-30)	no	40 Diablos Coil	11625	40 Diablos Coil	4
+waist	102	Diablos U Coat	5	HR 15 (HR2-30)	no	41 Diablos Coat	11625	41 Diablos Coat	4
+arms	166	Gravios S Arms	5	HR 15 (HR2-30)	no	44 Gravios Arms	12000	44 Gravios Arms	4
+arms	167	Gravios S Guard	5	HR 15 (HR2-30)	no	45 Gravios Guard	12000	45 Gravios Guard	4
+chest	168	Gravios S Mail	5	HR 15 (HR2-30)	no	44 Gravios Mail	12000	44 Gravios Mail	4
+chest	169	Gravios S Vest	5	HR 15 (HR2-30)	no	45 Gravios Vest	12000	45 Gravios Vest	4
+head	169	Gravios S Helm	5	HR 15 (HR2-30)	no	40 Gravios Helm	12000	40 Gravios Helm	4
+head	170	Gravios S Cap	5	HR 15 (HR2-30)	no	41 Gravios Cap	12000	41 Gravios Cap	4
+legs	162	Gravios S Greaves	5	HR 15 (HR2-30)	no	43 Gravios Greaves	12000	43 Gravios Greaves	4
+legs	163	Gravios S Leggings	5	HR 15 (HR2-30)	no	44 Gravios Leggings	12000	44 Gravios Leggings	4
+waist	162	Gravios S Faulds	5	HR 15 (HR2-30)	no	44 Gravios Faulds	12000	44 Gravios Faulds	4
+waist	163	Gravios S Coat	5	HR 15 (HR2-30)	no	45 Gravios Coat	12000	45 Gravios Coat	4
+arms	107	Gravios U Arms	5	HR 15 (HR2-30)	no	44 Gravios Arms	13000	44 Gravios Arms	4
+arms	108	Gravios U Guard	5	HR 15 (HR2-30)	no	45 Gravios Guard	13000	45 Gravios Guard	4
+chest	109	Gravios U Mail	5	HR 15 (HR2-30)	no	44 Gravios Mail	13000	44 Gravios Mail	4
+chest	110	Gravios U Vest	5	HR 15 (HR2-30)	no	45 Gravios Vest	13000	45 Gravios Vest	4
+head	111	Gravios U Helm	5	HR 15 (HR2-30)	no	40 Gravios Helm	13000	40 Gravios Helm	4
+head	112	Gravios U Cap	5	HR 15 (HR2-30)	no	41 Gravios Cap	13000	41 Gravios Cap	4
+legs	104	Gravios U Greaves	5	HR 15 (HR2-30)	no	43 Gravios Greaves	13000	43 Gravios Greaves	4
+legs	105	Gravios U Leggings	5	HR 15 (HR2-30)	no	44 Gravios Leggings	13000	44 Gravios Leggings	4
+waist	105	Gravios U Faulds	5	HR 15 (HR2-30)	no	44 Gravios Faulds	13000	44 Gravios Faulds	4
+waist	106	Gravios U Coat	5	HR 15 (HR2-30)	no	45 Gravios Coat	13000	45 Gravios Coat	4
+arms	244	Lavasioth S Arms	5	HR 17 (HR2-30)	no	242 Lavasioth Arms	11050	242 Lavasioth Arms	4
+arms	245	Lavasioth S Guard	5	HR 17 (HR2-30)	no	243 Lavasioth Guard	11050	243 Lavasioth Guard	4
+arms	328	Lavasioth U Arms	5	HR 17 (HR2-30)	no	242 Lavasioth Arms	11050	242 Lavasioth Arms	4
+arms	329	Lavasioth U Guard	5	HR 17 (HR2-30)	no	243 Lavasioth Guard	11050	243 Lavasioth Guard	4
+chest	249	Lavasioth S Mail	5	HR 17 (HR2-30)	no	247 Lavasioth Mail	11050	247 Lavasioth Mail	4
+chest	250	Lavasioth S Vest	5	HR 17 (HR2-30)	no	248 Lavasioth Vest	11050	248 Lavasioth Vest	4
+chest	333	Lavasioth U Mail	5	HR 17 (HR2-30)	no	247 Lavasioth Mail	11050	247 Lavasioth Mail	4
+chest	334	Lavasioth U Vest	5	HR 17 (HR2-30)	no	248 Lavasioth Vest	11050	248 Lavasioth Vest	4
+head	263	Lava Helm S	5	HR 17 (HR2-30)	no	261 Lava Helm	11050	261 Lava Helm	4
+head	264	Lava Cap S	5	HR 17 (HR2-30)	no	262 Lava Cap	11050	262 Lava Cap	4
+head	353	Lavasioth U Helm	5	HR 17 (HR2-30)	no	261 Lava Helm	11050	261 Lava Helm	4
+head	354	Lavasioth U Cap	5	HR 17 (HR2-30)	no	262 Lava Cap	11050	262 Lava Cap	4
+legs	246	Lavasioth S Greaves	5	HR 17 (HR2-30)	no	244 Lavasioth Greaves	11050	244 Lavasioth Greaves	4
+legs	247	Lavasioth S Leggings	5	HR 17 (HR2-30)	no	245 Lavasioth Leggings	11050	245 Lavasioth Leggings	4
+legs	331	Lavasioth U Greaves	5	HR 17 (HR2-30)	no	244 Lavasioth Greaves	11050	244 Lavasioth Greaves	4
+legs	332	Lavasioth U Leggings	5	HR 17 (HR2-30)	no	245 Lavasioth Leggings	11050	245 Lavasioth Leggings	4
+waist	243	Lavasioth S Faulds	5	HR 17 (HR2-30)	no	241 Lavasioth Faulds	11050	241 Lavasioth Faulds	4
+waist	244	Lavasioth S Coat	5	HR 17 (HR2-30)	no	242 Lavasioth Coat	11050	242 Lavasioth Coat	4
+waist	328	Lavasioth U Faulds	5	HR 17 (HR2-30)	no	241 Lavasioth Faulds	11050	241 Lavasioth Faulds	4
+waist	329	Lavasioth U Coat	5	HR 17 (HR2-30)	no	242 Lavasioth Coat	11050	242 Lavasioth Coat	4
+arms	164	Monoblos S Arms	5	HR 22 (HR2-30)	no	42 Monoblos Arms	7750	42 Monoblos Arms	4
+arms	165	Monoblos S Guard	5	HR 22 (HR2-30)	no	43 Monoblos Guard	7750	43 Monoblos Guard	4
+chest	166	Monoblos S Mail	5	HR 22 (HR2-30)	no	42 Monoblos Mail	7750	42 Monoblos Mail	4
+chest	167	Monoblos S Vest	5	HR 22 (HR2-30)	no	43 Monoblos Vest	7750	43 Monoblos Vest	4
+head	167	Monoblos S Helm	5	HR 22 (HR2-30)	no	38 Monoblos Helm	7750	38 Monoblos Helm	4
+head	168	Monoblos S Cap	5	HR 22 (HR2-30)	no	39 Monoblos Cap	7750	39 Monoblos Cap	4
+legs	160	Monoblos S Greaves	5	HR 22 (HR2-30)	no	41 Monoblos Greaves	7750	41 Monoblos Greaves	4
+legs	161	Monoblos S Leggings	5	HR 22 (HR2-30)	no	42 Monoblos Leggings	7750	42 Monoblos Leggings	4
+waist	160	Monoblos S Coil	5	HR 22 (HR2-30)	no	42 Monoblos Coil	7750	42 Monoblos Coil	4
+waist	161	Monoblos S Coat	5	HR 22 (HR2-30)	no	43 Monoblos Coat	7750	43 Monoblos Coat	4
+arms	105	Monodevil Arms	5	HR 22 (HR2-30)	no	42 Monoblos Arms	9000	42 Monoblos Arms	4
+arms	106	Monodevil Guard	5	HR 22 (HR2-30)	no	43 Monoblos Guard	9000	43 Monoblos Guard	4
+chest	107	Monodevil Mail	5	HR 22 (HR2-30)	no	42 Monoblos Mail	9000	42 Monoblos Mail	4
+chest	108	Monodevil Vest	5	HR 22 (HR2-30)	no	43 Monoblos Vest	9000	43 Monoblos Vest	4
+head	109	Monodevil Helm	5	HR 22 (HR2-30)	no	38 Monoblos Helm	9000	38 Monoblos Helm	4
+head	110	Monodevil Cap	5	HR 22 (HR2-30)	no	39 Monoblos Cap	9000	39 Monoblos Cap	4
+legs	102	Monodevil Greaves	5	HR 22 (HR2-30)	no	41 Monoblos Greaves	9000	41 Monoblos Greaves	4
+legs	103	Monodevil Leggings	5	HR 22 (HR2-30)	no	42 Monoblos Leggings	9000	42 Monoblos Leggings	4
+waist	103	Monodevil Coil	5	HR 22 (HR2-30)	no	42 Monoblos Coil	9000	42 Monoblos Coil	4
+waist	104	Monodevil Coat	5	HR 22 (HR2-30)	no	43 Monoblos Coat	9000	43 Monoblos Coat	4
+chest	290	Bistro U Vest	5	HR 31 (HR31-50)	no	50 Bistro Vest	5250	50 Bistro Vest	3
+arms	659	Paria F Arms	6	HR 31 (HR31-50)	no	658 Paria Arms	10000	658 Paria Arms	5
+arms	661	Paria F Guard	6	HR 31 (HR31-50)	no	660 Paria Guard	10000	660 Paria Guard	5
+chest	663	Paria F Mail	6	HR 31 (HR31-50)	no	662 Paria Mail	10000	662 Paria Mail	5
+chest	665	Paria F Vest	6	HR 31 (HR31-50)	no	664 Paria Vest	10000	664 Paria Vest	5
+head	834	Pariapuria F Helm	6	HR 31 (HR31-50)	no	833 Pariapuria Helm	10000	833 Pariapuria Helm	5
+head	836	Pariapuria F Cap	6	HR 31 (HR31-50)	no	835 Pariapuria Cap	10000	835 Pariapuria Cap	5
+legs	662	Paria F Greaves	6	HR 31 (HR31-50)	no	661 Paria Greaves	10000	661 Paria Greaves	5
+legs	664	Paria F Leggings	6	HR 31 (HR31-50)	no	663 Paria Leggings	10000	663 Paria Leggings	5
+waist	749	Pariapuria F Faulds	6	HR 31 (HR31-50)	no	748 Pariapuria Faulds	10000	748 Pariapuria Faulds	5
+waist	751	Pariapuria F Coat	6	HR 31 (HR31-50)	no	750 Pariapuria Coat	10000	750 Pariapuria Coat	5
+arms	828	Kagura・Supreme 【Kote】	6	HR 38 (HR31-50)	no	827 Kagura 【 Kote 】	13000	827 Kagura 【 Kote 】	5
+arms	830	Kamiza・Supreme 【Kote】	6	HR 38 (HR31-50)	no	829 Kamiza 【 Kote 】	13000	829 Kamiza 【 Kote 】	5
+chest	832	Kagura・Supreme 【Chestplate】	6	HR 38 (HR31-50)	no	831 Kagura 【Chestplate】	13000	831 Kagura 【Chestplate】	5
+chest	834	Kamiza・Supreme 【Chestplate】	6	HR 38 (HR31-50)	no	833 Kamiza [Chestplate 】	13000	833 Kamiza [Chestplate 】	5
+head	1032	Titan Elegy Helm	6	HR 38 (HR31-50)	no	1031 Elegy Helm	13000	1031 Elegy Helm	5
+head	1034	Titan Divine Crown	6	HR 38 (HR31-50)	no	1033 Divine Crown	13000	1033 Divine Crown	5
+legs	830	Kagura・Supreme 【Hakama】	6	HR 38 (HR31-50)	no	829 Kagura 【 Hakama 】	13000	829 Kagura 【 Hakama 】	5
+legs	832	Kamiza・Supreme 【Hakama】	6	HR 38 (HR31-50)	no	831 Kamiza 【 Hakama 】	13000	831 Kamiza 【 Hakama 】	5
+waist	918	Kagura・Supreme 【Waistguard】	6	HR 38 (HR31-50)	no	917 Kagura 【Waistguard】	13000	917 Kagura 【Waistguard】	5
+waist	920	Kamiza・Supreme 【Waistguard】	6	HR 38 (HR31-50)	no	919 Kamiza 【Waistguard】	13000	919 Kamiza 【Waistguard】	5
+arms	326	Garuga F Arms	6	HR 51 (HR51-99)	no	58 Garuga Arms	5437	58 Garuga Arms	5
+arms	327	Garuga F Guard	6	HR 51 (HR51-99)	no	59 Garuga Guard	5437	59 Garuga Guard	5
+chest	331	Garuga F Mail	6	HR 51 (HR51-99)	no	60 Garuga Mail	5437	60 Garuga Mail	5
+chest	332	Garuga F Vest	6	HR 51 (HR51-99)	no	61 Garuga Vest	5437	61 Garuga Vest	5
+head	351	Garuga F Helm	6	HR 51 (HR51-99)	no	64 Garuga Helm	5437	64 Garuga Helm	5
+head	352	Garuga F Cap	6	HR 51 (HR51-99)	no	65 Garuga Cap	5437	65 Garuga Cap	5
+legs	329	Garuga F Greaves	6	HR 51 (HR51-99)	no	56 Garuga Greaves	5437	56 Garuga Greaves	5
+legs	330	Garuga F Leggings	6	HR 51 (HR51-99)	no	57 Garuga Leggings	5437	57 Garuga Leggings	5
+waist	326	Garuga F Faulds	6	HR 51 (HR51-99)	no	56 Garuga Faulds	5437	56 Garuga Faulds	5
+waist	327	Garuga F Coat	6	HR 51 (HR51-99)	no	57 Garuga Coat	5437	57 Garuga Coat	5
+arms	466	Vashimu U Arms	6	HR 51 (HR51-99)	no	403 Vashimu Arms	10000	403 Vashimu Arms	5
+arms	467	Vashimu U Arms Yellow	6	HR 51 (HR51-99)	no	404 Vashimu Arms Yellow	10000	404 Vashimu Arms Yellow	5
+arms	468	Vashimu U Arms Green	6	HR 51 (HR51-99)	no	405 Vashimu Arms Green	10000	405 Vashimu Arms Green	5
+arms	469	Vashimu U Arms Crimson	6	HR 51 (HR51-99)	no	406 Vashimu Arms Crimson	10000	406 Vashimu Arms Crimson	5
+arms	470	Vashimu U Guard	6	HR 51 (HR51-99)	no	407 Vashimu Guard	10000	407 Vashimu Guard	5
+arms	471	Vashimu U Guard Yellow	6	HR 51 (HR51-99)	no	408 Vashimu Guard Yellow	10000	408 Vashimu Guard Yellow	5
+arms	472	Vashimu U Guard Green	6	HR 51 (HR51-99)	no	409 Vashimu Guard Green	10000	409 Vashimu Guard Green	5
+arms	473	Vashimu U Guard Crimson	6	HR 51 (HR51-99)	no	410 Vashimu Guard Crimson	10000	410 Vashimu Guard Crimson	5
+chest	471	Vashimu U Mail	6	HR 51 (HR51-99)	no	408 Vashimu Mail	10000	408 Vashimu Mail	5
+chest	472	Vashimu U Mail Yellow	6	HR 51 (HR51-99)	no	409 Vashimu Mail Yellow	10000	409 Vashimu Mail Yellow	5
+chest	473	Vashimu U Mail Green	6	HR 51 (HR51-99)	no	410 Vashimu Mail Green	10000	410 Vashimu Mail Green	5
+chest	474	Vashimu U Mail Crimson	6	HR 51 (HR51-99)	no	411 Vashimu Mail Crimson	10000	411 Vashimu Mail Crimson	5
+chest	475	Vashimu U Vest	6	HR 51 (HR51-99)	no	412 Vashimu Vest	10000	412 Vashimu Vest	5
+chest	476	Vashimu U Vest Yellow	6	HR 51 (HR51-99)	no	413 Vashimu Vest Yellow	10000	413 Vashimu Vest Yellow	5
+chest	477	Vashimu U Vest Green	6	HR 51 (HR51-99)	no	414 Vashimu Vest Green	10000	414 Vashimu Vest Green	5
+chest	478	Vashimu U Vest Crimson	6	HR 51 (HR51-99)	no	415 Vashimu Vest Crimson	10000	415 Vashimu Vest Crimson	5
+head	547	Vashimu U Helm	6	HR 51 (HR51-99)	no	444 Vashimu Helm	10000	444 Vashimu Helm	5
+head	548	Vashimu U Helm Yell	6	HR 51 (HR51-99)	no	445 Vashimu Helm Ylw	10000	445 Vashimu Helm Ylw	5
+head	549	Vashimu U Helm Green	6	HR 51 (HR51-99)	no	446 Vashimu Helm Green	10000	446 Vashimu Helm Green	5
+head	550	Vashimu U Helm Red	6	HR 51 (HR51-99)	no	447 Vashimu Helm Red	10000	447 Vashimu Helm Red	5
+head	551	Vashimu U Cap	6	HR 51 (HR51-99)	no	448 Vashimu Cap	10000	448 Vashimu Cap	5
+head	552	Vashimu U Cap Yell	6	HR 51 (HR51-99)	no	449 Vashimu Cap Ylw	10000	449 Vashimu Cap Ylw	5
+head	553	Vashimu U Cap Green	6	HR 51 (HR51-99)	no	450 Vashimu Cap Green	10000	450 Vashimu Cap Green	5
+head	554	Vashimu U Cap Red	6	HR 51 (HR51-99)	no	451 Vashimu Cap Red	10000	451 Vashimu Cap Red	5
+legs	469	Vashimu U Greaves	6	HR 51 (HR51-99)	no	406 Vashimu Greaves	10000	406 Vashimu Greaves	5
+legs	470	Vashimu U Greaves Yellow	6	HR 51 (HR51-99)	no	407 Vashimu Greaves Yellow	10000	407 Vashimu Greaves Yellow	5
+legs	471	Vashimu U Greaves Green	6	HR 51 (HR51-99)	no	408 Vashimu Greaves Green	10000	408 Vashimu Greaves Green	5
+legs	472	Vashimu U Greaves Crimson	6	HR 51 (HR51-99)	no	409 Vashimu Greaves Crimson	10000	409 Vashimu Greaves Crimson	5
+legs	473	Vashimu U Leggings	6	HR 51 (HR51-99)	no	410 Vashimu Leggings	10000	410 Vashimu Leggings	5
+legs	474	Vashimu U Leggings Yellow	6	HR 51 (HR51-99)	no	411 Vashimu Leggings Yellow	10000	411 Vashimu Leggings Yellow	5
+legs	475	Vashimu U Leggings Green	6	HR 51 (HR51-99)	no	412 Vashimu Leggings Green	10000	412 Vashimu Leggings Green	5
+legs	476	Vashimu U Leggings Crimson	6	HR 51 (HR51-99)	no	413 Vashimu Leggings Crimson	10000	413 Vashimu Leggings Crimson	5
+waist	497	Vashimu U Faulds	6	HR 51 (HR51-99)	no	410 Vashimu Faulds	10000	410 Vashimu Faulds	5
+waist	498	Vashimu U Faulds Yellow	6	HR 51 (HR51-99)	no	411 Vashimu Faulds Yellow	10000	411 Vashimu Faulds Yellow	5
+waist	499	Vashimu U Faulds Green	6	HR 51 (HR51-99)	no	412 Vashimu Faulds Green	10000	412 Vashimu Faulds Green	5
+waist	500	Vashimu U Faulds Crimson	6	HR 51 (HR51-99)	no	413 Vashimu Faulds Crimson	10000	413 Vashimu Faulds Crimson	5
+waist	501	Vashimu U Coat	6	HR 51 (HR51-99)	no	414 Vashimu Coat	10000	414 Vashimu Coat	5
+waist	502	Vashimu U Coat Yellow	6	HR 51 (HR51-99)	no	415 Vashimu Coat Yellow	10000	415 Vashimu Coat Yellow	5
+waist	503	Vashimu U Coat Green	6	HR 51 (HR51-99)	no	416 Vashimu Coat Green	10000	416 Vashimu Coat Green	5
+waist	504	Vashimu U Coat Crimson	6	HR 51 (HR51-99)	no	417 Vashimu Coat Crimson	10000	417 Vashimu Coat Crimson	5
+arms	411	Vashimu F Arms	6	HR 51 (HR51-99)	no	403 Vashimu Arms	11000	403 Vashimu Arms	5
+arms	412	Vashimu F Arms Yellow	6	HR 51 (HR51-99)	no	404 Vashimu Arms Yellow	11000	404 Vashimu Arms Yellow	5
+arms	413	Vashimu F Arms Green	6	HR 51 (HR51-99)	no	405 Vashimu Arms Green	11000	405 Vashimu Arms Green	5
+arms	414	Vashimu F Arms Crimson	6	HR 51 (HR51-99)	no	406 Vashimu Arms Crimson	11000	406 Vashimu Arms Crimson	5
+arms	415	Vashimu F Guard	6	HR 51 (HR51-99)	no	407 Vashimu Guard	11000	407 Vashimu Guard	5
+arms	416	Vashimu F Guard Yellow	6	HR 51 (HR51-99)	no	408 Vashimu Guard Yellow	11000	408 Vashimu Guard Yellow	5
+arms	417	Vashimu F Guard Green	6	HR 51 (HR51-99)	no	409 Vashimu Guard Green	11000	409 Vashimu Guard Green	5
+arms	418	Vashimu F Guard Crimson	6	HR 51 (HR51-99)	no	410 Vashimu Guard Crimson	11000	410 Vashimu Guard Crimson	5
+chest	416	Vashimu F Mail	6	HR 51 (HR51-99)	no	408 Vashimu Mail	11000	408 Vashimu Mail	5
+chest	417	Vashimu F Mail Yellow	6	HR 51 (HR51-99)	no	409 Vashimu Mail Yellow	11000	409 Vashimu Mail Yellow	5
+chest	418	Vashimu F Mail Green	6	HR 51 (HR51-99)	no	410 Vashimu Mail Green	11000	410 Vashimu Mail Green	5
+chest	419	Vashimu F Mail Crimson	6	HR 51 (HR51-99)	no	411 Vashimu Mail Crimson	11000	411 Vashimu Mail Crimson	5
+chest	420	Vashimu F Vest	6	HR 51 (HR51-99)	no	412 Vashimu Vest	11000	412 Vashimu Vest	5
+chest	421	Vashimu F Vest Yellow	6	HR 51 (HR51-99)	no	413 Vashimu Vest Yellow	11000	413 Vashimu Vest Yellow	5
+chest	422	Vashimu F Vest Green	6	HR 51 (HR51-99)	no	414 Vashimu Vest Green	11000	414 Vashimu Vest Green	5
+chest	423	Vashimu F Vest Crimson	6	HR 51 (HR51-99)	no	415 Vashimu Vest Crimson	11000	415 Vashimu Vest Crimson	5
+head	452	Vashimu F Helm	6	HR 51 (HR51-99)	no	444 Vashimu Helm	11000	444 Vashimu Helm	5
+head	453	Vashimu F Helm Ylw	6	HR 51 (HR51-99)	no	445 Vashimu Helm Ylw	11000	445 Vashimu Helm Ylw	5
+head	454	Vashimu F Helm Green	6	HR 51 (HR51-99)	no	446 Vashimu Helm Green	11000	446 Vashimu Helm Green	5
+head	455	Vashimu F Helm Red	6	HR 51 (HR51-99)	no	447 Vashimu Helm Red	11000	447 Vashimu Helm Red	5
+head	456	Vashimu F Cap	6	HR 51 (HR51-99)	no	448 Vashimu Cap	11000	448 Vashimu Cap	5
+head	457	Vashimu F Cap Ylw	6	HR 51 (HR51-99)	no	449 Vashimu Cap Ylw	11000	449 Vashimu Cap Ylw	5
+head	458	Vashimu F Cap Green	6	HR 51 (HR51-99)	no	450 Vashimu Cap Green	11000	450 Vashimu Cap Green	5
+head	459	Vashimu F Cap Red	6	HR 51 (HR51-99)	no	451 Vashimu Cap Red	11000	451 Vashimu Cap Red	5
+legs	414	Vashimu F Greaves	6	HR 51 (HR51-99)	no	406 Vashimu Greaves	11000	406 Vashimu Greaves	5
+legs	415	Vashimu F Greaves Yellow	6	HR 51 (HR51-99)	no	407 Vashimu Greaves Yellow	11000	407 Vashimu Greaves Yellow	5
+legs	416	Vashimu F Greaves Green	6	HR 51 (HR51-99)	no	408 Vashimu Greaves Green	11000	408 Vashimu Greaves Green	5
+legs	417	Vashimu F Greaves Crimson	6	HR 51 (HR51-99)	no	409 Vashimu Greaves Crimson	11000	409 Vashimu Greaves Crimson	5
+legs	418	Vashimu F Leggings	6	HR 51 (HR51-99)	no	410 Vashimu Leggings	11000	410 Vashimu Leggings	5
+legs	419	Vashimu F Leggings Yellow	6	HR 51 (HR51-99)	no	411 Vashimu Leggings Yellow	11000	411 Vashimu Leggings Yellow	5
+legs	420	Vashimu F Leggings Green	6	HR 51 (HR51-99)	no	412 Vashimu Leggings Green	11000	412 Vashimu Leggings Green	5
+legs	421	Vashimu F Leggings Crimson	6	HR 51 (HR51-99)	no	413 Vashimu Leggings Crimson	11000	413 Vashimu Leggings Crimson	5
+waist	418	Vashimu F Faulds	6	HR 51 (HR51-99)	no	410 Vashimu Faulds	11000	410 Vashimu Faulds	5
+waist	419	Vashimu F Faulds Yellow	6	HR 51 (HR51-99)	no	411 Vashimu Faulds Yellow	11000	411 Vashimu Faulds Yellow	5
+waist	420	Vashimu F Faulds Green	6	HR 51 (HR51-99)	no	412 Vashimu Faulds Green	11000	412 Vashimu Faulds Green	5
+waist	421	Vashimu F Faulds Crimson	6	HR 51 (HR51-99)	no	413 Vashimu Faulds Crimson	11000	413 Vashimu Faulds Crimson	5
+waist	422	Vashimu F Coat	6	HR 51 (HR51-99)	no	414 Vashimu Coat	11000	414 Vashimu Coat	5
+waist	423	Vashimu F Coat Yellow	6	HR 51 (HR51-99)	no	415 Vashimu Coat Yellow	11000	415 Vashimu Coat Yellow	5
+waist	424	Vashimu F Coat Green	6	HR 51 (HR51-99)	no	416 Vashimu Coat Green	11000	416 Vashimu Coat Green	5
+waist	425	Vashimu F Coat Crimson	6	HR 51 (HR51-99)	no	417 Vashimu Coat Crimson	11000	417 Vashimu Coat Crimson	5
+arms	2318	Kuaru F Arms	6	HR 71 (HR51-99)	no	2317 Kuaru Arms	12500	2317 Kuaru Arms	5
+arms	2321	Kuaru F Guard	6	HR 71 (HR51-99)	no	2320 Kuaru Guard	12500	2320 Kuaru Guard	5
+chest	2331	Kuaru F Mail	6	HR 71 (HR51-99)	no	2330 Kuaru Mail	12500	2330 Kuaru Mail	5
+chest	2334	Kuaru F Vest	6	HR 71 (HR51-99)	no	2333 Kuaru Vest	12500	2333 Kuaru Vest	5
+head	2816	Kuaru F Helm	6	HR 71 (HR51-99)	no	2815 Kuaru Helm	12500	2815 Kuaru Helm	5
+head	2819	Kuaru F Cap	6	HR 71 (HR51-99)	no	2818 Kuaru Cap	12500	2818 Kuaru Cap	5
+legs	2322	Kuaru F Greaves	6	HR 71 (HR51-99)	no	2321 Kuaru Greaves	12500	2321 Kuaru Greaves	5
+legs	2325	Kuaru F Leggings	6	HR 71 (HR51-99)	no	2324 Kuaru Leggings	12500	2324 Kuaru Leggings	5
+waist	2476	Kuaru F Faulds	6	HR 71 (HR51-99)	no	2475 Kuaru Faulds	12500	2475 Kuaru Faulds	5
+waist	2479	Kuaru F Coat	6	HR 71 (HR51-99)	no	2478 Kuaru Coat	12500	2478 Kuaru Coat	5
+arms	1221	Veldora Arms	6	HR 81 (HR51-99)	no	547 Beru Arms	11000	547 Beru Arms	5
+arms	1222	Veldora Guard	6	HR 81 (HR51-99)	no	548 Beru Guard	11000	548 Beru Guard	5
+chest	1229	Veldora Mail	6	HR 81 (HR51-99)	no	552 Beru Mail	11000	552 Beru Mail	5
+chest	1230	Veldora Vest	6	HR 81 (HR51-99)	no	553 Beru Vest	11000	553 Beru Vest	5
+head	1466	Veldora Helm	6	HR 81 (HR51-99)	no	689 Beru Helm	11000	689 Beru Helm	5
+head	1467	Veldora Cap	6	HR 81 (HR51-99)	no	690 Beru Cap	11000	690 Beru Cap	5
+legs	1223	Veldora Greaves	6	HR 81 (HR51-99)	no	550 Beru Greaves	11000	550 Beru Greaves	5
+legs	1224	Veldora Leggings	6	HR 81 (HR51-99)	no	551 Beru Leggings	11000	551 Beru Leggings	5
+waist	1314	Veldora Faulds	6	HR 81 (HR51-99)	no	638 Beru Faulds	11000	638 Beru Faulds	5
+waist	1315	Veldora Coat	6	HR 81 (HR51-99)	no	639 Beru Coat	11000	639 Beru Coat	5
+arms	549	Beru F Arms	6	HR 81 (HR51-99)	no	547 Beru Arms	12000	547 Beru Arms	5
+arms	550	Beru F Guard	6	HR 81 (HR51-99)	no	548 Beru Guard	12000	548 Beru Guard	5
+chest	554	Beru F Mail	6	HR 81 (HR51-99)	no	552 Beru Mail	12000	552 Beru Mail	5
+chest	555	Beru F Vest	6	HR 81 (HR51-99)	no	553 Beru Vest	12000	553 Beru Vest	5
+head	691	Beru F Helm	6	HR 81 (HR51-99)	no	689 Beru Helm	12000	689 Beru Helm	5
+head	692	Beru F Cap	6	HR 81 (HR51-99)	no	690 Beru Cap	12000	690 Beru Cap	5
+legs	552	Beru F Greaves	6	HR 81 (HR51-99)	no	550 Beru Greaves	12000	550 Beru Greaves	5
+legs	553	Beru F Leggings	6	HR 81 (HR51-99)	no	551 Beru Leggings	12000	551 Beru Leggings	5
+waist	640	Beru F Faulds	6	HR 81 (HR51-99)	no	638 Beru Faulds	12000	638 Beru Faulds	5
+waist	641	Beru F Coat	6	HR 81 (HR51-99)	no	639 Beru Coat	12000	639 Beru Coat	5
