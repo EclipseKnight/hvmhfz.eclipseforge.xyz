@@ -125,8 +125,9 @@ function dataChecks() {
     data.gems.forEach((g, i) => check(data.sky.districts[d].kill[i] > data.sky.districts[+d - 1].kill[i],
       "data: District " + d + " does not pay more of gem " + g + " than District " + (d - 1)));
   }
-  // the design's 3rd District kill clear (about 300 Courage at 20 draws; 19.25 here) and the 1st (about 150)
-  check(Math.round(data.sky.districts["3"].kill[0]) === 291 && Math.round(data.sky.districts["1"].kill[0]) === 144,
+  // the design's 3rd District kill clear (about 300 Courage at 20 draws; 19.25 here) and the 1st (about 150; 142 since
+  // Entrusted Secret Text took 0.72% of the 1st District's main table, 30 Nov)
+  check(Math.round(data.sky.districts["3"].kill[0]) === 291 && Math.round(data.sky.districts["1"].kill[0]) === 142,
     "data: Courage a kill clear " + data.sky.districts["1"].kill[0] + " (1st), " + data.sky.districts["3"].kill[0] + " (3rd)");
   // hvmhfz_re's table, when the checkout is here
   const tsv = path.join(process.env.HVMHFZ_RE || "/root/mhfz/hvmhfz_re", "data", "tower_upgrades.tsv");
