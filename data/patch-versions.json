@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.40",
+      "published": "2026-11-30T04:26Z",
+      "sha256": "545836bb3d371ba6d91f293be6d01c0182f2951e0d00c210a29b2988fd29f479",
+      "size": 132190742,
+      "files": 139,
+      "changes": "Every town NPC's dialogue in English (about 27,700 lines in 32 town maps), the Beginner quest help text back in English, and the Sky Corridor 2nd District description now says Tower Rank 51+ or G Rank 500+.",
+      "changelog": "/changelog.html#d-2026-11-30-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.40/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.39",
       "published": "2026-11-30T00:32Z",
       "sha256": "b67938afebffce0698428e318d9c5af8a415b7f6c0e14fd3d3611cfff208dfbc",
@@ -11,7 +22,7 @@
       "changes": "Sky Corridor: thunder balls light the crystal again, so the rooms with that puzzle no longer lock you in (tower traps still do not knock out monsters).",
       "changelog": "/changelog.html#d-2026-11-30-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.39/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.38",
