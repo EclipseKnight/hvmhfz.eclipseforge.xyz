@@ -2189,6 +2189,57 @@ main.sheet > .breadcrumbs [aria-current]{color:var(--ink)}
 .detail-piece-text{display:flex;flex-direction:column;gap:3px;min-width:0}
 .detail-set-weapon{display:inline-flex;align-items:center;gap:6px}
 .char-tabs{margin:4px 0 10px}
+/* Account page, Characters tab (account.html, js/account.js, js/account-details.js): the character cards, then the
+   character bar (name, ranks, Switch, the sections) that sticks under the sub-tabs bar while the section scrolls. */
+.char-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.char-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;text-align:left;padding:14px 16px;cursor:pointer;
+  font:inherit;color:var(--ink);background:var(--parchment-3);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:3px}
+.char-card:hover{border-color:var(--gold);box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.char-card:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.char-card[aria-current="true"]{background:linear-gradient(#2c1c11,#1a110a);color:var(--parchment);border-color:var(--frame);border-left-color:var(--gold-bright)}
+.char-card[hidden]{display:none}
+.char-card-name{font-size:1.15rem;font-weight:700;overflow-wrap:anywhere}
+.char-card-ranks{font-weight:600;font-variant-numeric:tabular-nums}
+.char-card-weapon,.char-card-login{font-size:.9rem;color:var(--ink-soft)}
+.char-card-guild{font:600 .66rem/1.3 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.char-card[aria-current="true"] .char-card-weapon,.char-card[aria-current="true"] .char-card-login,.char-card[aria-current="true"] .char-card-guild{color:#b79a6a}
+.char-card.skeleton{cursor:default;min-height:96px}
+.char-picker .fold{margin-top:18px}
+.char-bar{position:sticky;top:calc(var(--site-nav-h, var(--nav-h)) + var(--subtabs-h, 0px));z-index:19;margin:-14px 0 22px;padding:8px 0 0;
+  background:var(--bg-0);box-shadow:0 8px 12px -10px rgba(0,0,0,.6)}
+.char-bar-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;margin-bottom:8px}
+.char-bar-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-width:0}
+.char-bar-name{font-size:1.35rem;line-height:1.2;color:var(--parchment)}
+.char-bar-ranks{color:var(--gold-pale);font-weight:600;font-variant-numeric:tabular-nums}
+.char-bar-actions{display:flex;align-items:center;gap:14px}
+.char-bar-link{font:600 .74rem/1 var(--font-ui);letter-spacing:.06em;text-transform:uppercase}
+.char-bar .char-tabs{margin:0;padding-bottom:10px}
+.char-picker + .char-bar{margin-top:0}
+.char-stats{grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:20px}
+.char-stats .stat-card{padding:8px 12px;gap:3px}
+.char-stats .stat-value{font-size:1.02rem;overflow-wrap:anywhere}
+.char-overview-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:0 26px;align-items:start}
+.char-box-switch{margin-bottom:16px}
+.char-part{scroll-margin-top:120px}
+.guild-card.char-other{display:none}
+.guild-card.char-other + .guild-card{margin-top:0}
+/* Game setup tab: a row of links to its parts */
+.setup-contents{display:flex;flex-wrap:wrap;gap:6px 20px;margin:-10px 0 22px;font:600 .74rem/1.4 var(--font-ui);letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:720px){
+  /* phones: the five account tabs in two rows rather than a row that hides some; the character bar scrolls away
+     (two bars stuck at the top would take a third of the screen) */
+  .account-page .subtabs-bar .tabs{flex-wrap:wrap;overflow:visible;row-gap:2px}
+  .account-page .subtabs-bar .tab{padding:11px 12px;letter-spacing:.1em}
+  .char-bar{position:static;margin-top:-10px;box-shadow:none}
+  .char-bar-head{flex-wrap:nowrap;align-items:flex-start}
+  .char-bar-name{font-size:1.15rem}
+  .char-bar-ranks{font-size:.9rem}
+  .char-bar-link{white-space:nowrap}
+  .char-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px}
+  .char-stats .stat-card{padding:6px 8px}
+  .char-stats .stat-value{font-size:.92rem}
+  .char-bar .chips[role="group"].char-tabs,.chips[role="group"].char-box-switch{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}
+}
 .chip-count{margin-left:4px;opacity:.75;font-variant-numeric:tabular-nums}
 .chip-count:empty{display:none}
 .char-view-switch{margin:0;flex:none}

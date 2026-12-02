@@ -8,20 +8,25 @@
      slot and rarity, unknown ids, item keys) and that every icon they name exists (assets/icons/1x and 2x);
    - the page's tabs: no Storage or Details tab any more; old #storage and #details links land on Characters
      (#storage on the item box);
-   - the character list: each name links to its hunter card (/hunters.html?id=), each row has View; the TR
-     (Tower Rank) column only when the list sends towerRank ("-" for null), its cells in line with the head;
+   - the character cards: one per character (name, HR/GR, weapon, last login, guild), TR (Tower Rank) on a card
+     only when the list sends towerRank (not for null); the character bar (name, ranks, the hunter card link
+     /hunters.html?id=, Switch back to the cards, the picked card marked);
+   - which character opens: the first of the list on a first visit, the one picked last on this device on a
+     return, ?char=<id> over that (and it opens the Characters tab), another account's ?char= ignored for a
+     player;
    - nothing asks for details or storage until the Characters tab is shown, then both load once;
-   - the seven sections: Overview (ranks, playtime, money, stamps, guild, coins, house, hunter card link, the
+   - the sections: Overview (a short stats row at the top, above the next step and the bounties: playtime,
+     money, monsters hunted, the ranks being in the bar; then stamps, guild, coins, house, hunter card link, the
      Sky Corridor block from /api/public/sky/hunter/{id}: Tower Rank, next rank, districts open; none on a 404),
      Equipment (six slots, names, ids for unknown pieces, armour level, decorations, the game's type icon in
      its rarity colour on every piece, 1x and 2x files, an empty frame for an empty slot), Loadouts (named sets, a piece no longer in the box,
-     cuffs), Item box (the grid with pages, icons, counts, search that jumps to the page; the list),
-     Pouch and Warehouse (icon, name, count, search), Equipment box (icons, class, rarity, filter chips,
-     search); counts on the section chips; an item without a picture or with a missing file gets the
+     cuffs), Boxes with its switch and counts: Item box (the grid with pages, icons, counts, search that jumps
+     to the page; the list), Pouch and Warehouse (icon, name, count, search), Equipment box (icons, class,
+     rarity, filter chips, search); Hunts and Guild; an item without a picture or with a missing file gets the
      placeholder; the gift list's icons;
    - a character without a save, an API without /details ("coming soon" there, the boxes still shown), and
-     the admin box (shown to admins only; another account's character opens without item lists, an unknown
-     id says so);
+     the admin box (in a fold under the cards, shown to admins only; another account's character opens without
+     item lists, an unknown id says so);
    - a 375 px phone: the item box opens as a list, and nothing in the view reaches past the screen (tables
      and chip rows scroll in their own box).
 
@@ -125,13 +130,13 @@ const GIFTS = { gifts: [{ eventName: "Welcome", listName: "Gifts", description: 
 
 /* A signed-in account page with the fake API. o.missing: no details endpoint (Spring's 404); o.admin: the
    account has ROLE_ADMIN. Records the details and storage calls. */
-async function open(browser, o, width, hash) {
-  const ctx = await browser.newContext({ viewport: { width: width || 1280, height: 900 } });
+async function open(browser, o, width, hash, ctxIn) {
+  const ctx = ctxIn || await browser.newContext({ viewport: { width: width || 1280, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
   const calls = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript((t) => {
+  if (!ctxIn) await page.addInitScript((t) => {
     localStorage.setItem("hvmhfz.token", t);
     localStorage.setItem("hvmhfz.consent", JSON.stringify({ choice: "declined", at: new Date().toISOString() }));
   }, TOKEN);
@@ -169,16 +174,27 @@ async function open(browser, o, width, hash) {
     return reply(404, { status: 404, error: "Not Found", path: p });
   });
   await page.goto("http://localhost:" + server.address().port + "/account.html" + (hash || ""));
-  await page.waitForSelector("#characters-body tr", { state: "attached" });
+  await page.waitForSelector("#characters-body [data-details-id]", { state: "attached" });
   return { ctx, page, errors, calls };
 }
 
 const text = (page, sel) => page.$eval(sel, (n) => n.textContent.trim()).catch(() => "");
 const count = (page, sel) => page.$$eval(sel, (n) => n.length);
 const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, name), fullPage: true }); };
+/* A section of the character bar; a box (itembox, pouch, warehouse, equipbox) is Boxes and then its switch. */
+const BOXES = ["itembox", "pouch", "warehouse", "equipbox"];
 const section = async (page, name, waitFor) => {
-  await page.click('#details-sections [data-section="' + name + '"]');
+  if (BOXES.includes(name)) {
+    await page.click('#details-sections [data-section="boxes"]');
+    await page.click('#details-body .char-box-switch [data-box="' + name + '"]');
+  } else {
+    await page.click('#details-sections [data-section="' + name + '"]');
+  }
   if (waitFor) await page.waitForSelector(waitFor);
+};
+/* Switch: the cards again (they hide once a character is open). */
+const cards = async (page) => {
+  if (await page.$eval("#char-picker", (n) => n.hidden)) await page.click("#char-switch");
 };
 /* Every picture in the view has loaded (a missing file has been swapped for the placeholder). */
 const brokenImages = (page) => page.evaluate(async () => {
@@ -271,27 +287,51 @@ async function run() {
     check("gift rows have icons", (await count(s.page, "#gifts-body .gift-row .gi img")) === 2);
     check("gift without a picture: placeholder", (await s.page.$$eval("#gifts-body .gi img", (n) => n.map((i) => i.getAttribute("src"))))[1] === Icons.FALLBACK);
     await s.page.click("#tab-characters");
-    await s.page.waitForSelector("#details-body .stat-grid");
+    await s.page.waitForSelector("#char-stats .stat-card");
+    check("first visit: the first character opens", (await text(s.page, "#char-bar-name")) === "Aldra", await text(s.page, "#char-bar-name"));
     check("both load once", s.calls.slice().sort().join(",") === "details 10,storage 10", s.calls.join(","));
-    const cardHref = await s.page.$eval("#characters-body tr .cell-name a", (a) => a.getAttribute("href"));
-    check("name links to the hunter card", cardHref === "/hunters.html?id=10", cardHref);
-    check("each row has View", (await count(s.page, "#characters-body [data-details-id]")) === 2);
-    check("TR column shown", !(await s.page.$eval("#characters-tr-head", (n) => n.hidden)));
-    const trCells = await s.page.$$eval("#characters-body tr", (rows) => rows.map((r) => {
-      const i = Array.from(r.closest("table").querySelectorAll("thead th")).findIndex((th) => th.textContent === "TR");
-      return r.cells[i].textContent + "/" + r.cells[i + 1].textContent;
-    }));
-    check("TR cells under their head", trCells.join() === "57/Long Sword,-/Great Sword", trCells.join());
+    check("the cards hide once a character is open", await s.page.$eval("#char-picker", (n) => n.hidden));
+    check("bar ranks", (await text(s.page, "#char-bar-ranks")) === "HR999 (HR7) · GR 120 · TR 57 · Long Sword", await text(s.page, "#char-bar-ranks"));
     check("card link", (await s.page.$eval("#details-card-link", (a) => a.getAttribute("href"))) === "/hunters.html?id=10");
-    check("section counts", (await text(s.page, '#details-sections [data-count="itembox"]')) === "4"
-      && (await text(s.page, '#details-sections [data-count="equipbox"]')) === "5");
+    await s.page.click("#char-switch");
+    check("Switch shows the cards", !(await s.page.$eval("#char-picker", (n) => n.hidden))
+      && (await s.page.$eval("#char-switch", (n) => n.getAttribute("aria-expanded"))) === "true");
+    check("one card per character", (await count(s.page, "#characters-body .char-card[data-details-id]")) === 2);
+    const cardTexts = await s.page.$$eval("#characters-body .char-card", (n) => n.map((c) => c.textContent));
+    check("card: name, ranks, TR, weapon, guild", cardTexts[0].includes("Aldra") && cardTexts[0].includes("HR999 (HR7) · GR 120 · TR 57")
+      && cardTexts[0].includes("Long Sword") && cardTexts[0].includes("Last login") && cardTexts[0].includes("Test Guild · Leader"), cardTexts[0]);
+    check("no TR on a card with towerRank null", cardTexts[1].includes("HR7 (HR1) · GR 0") && !cardTexts[1].includes("TR"), cardTexts[1]);
+    check("the open character's card is marked", (await s.page.$eval('#characters-body [data-details-id="10"]', (n) => n.getAttribute("aria-current"))) === "true");
+    await s.page.click("#char-switch");
+    check("Switch again hides the cards", await s.page.$eval("#char-picker", (n) => n.hidden));
+    await section(s.page, "boxes", "#details-body .char-box-switch");
+    check("box counts on the switch", (await text(s.page, '#details-body [data-box="itembox"] .chip-count')) === "4"
+      && (await text(s.page, '#details-body [data-box="equipbox"] .chip-count')) === "5"
+      && (await text(s.page, '#details-body [data-box="pouch"] .chip-count')) === "2");
+    await section(s.page, "overview", "#char-stats .stat-card");
 
-    // Overview
-    const overview = await text(s.page, "#details-body");
+    // Overview: the short stats row at the top, above the next step and the bounties
+    const statsText = await text(s.page, "#char-stats");
+    ["Playtime", "1,307 h 40 min", "Zenny", "3,392", "G zenny", "CP", "Monsters hunted", "14,312"]
+      .forEach((v) => check("stats row shows " + v, statsText.includes(v), statsText));
+    check("stats row is short (the ranks are in the bar)", (await count(s.page, "#char-stats .stat-card")) === 5
+      && !/\bHR\b|Weapon/.test(statsText), statsText);
+    check("stats row above the next step and the bounties", await s.page.evaluate(() => {
+      const st = document.getElementById("char-stats");
+      const top = document.getElementById("char-overview-top");
+      return !st.hidden && !top.hidden && (st.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING)
+        && st.getBoundingClientRect().bottom <= top.getBoundingClientRect().top + 1;
+    }));
+    check("stats row right under the character bar", await s.page.evaluate(() => {
+      const bar = document.getElementById("details-live").getBoundingClientRect();
+      const st = document.getElementById("char-stats").getBoundingClientRect();
+      return st.top >= bar.bottom - 1 && st.top - bar.bottom < 60;
+    }));
+    const overview = (await text(s.page, "#char-stats")) + " " + (await text(s.page, "#details-body"));
     ["1,307 h 40 min", "3,392", "14,312", "Test Guild (Leader)", "5,600", "Female", "HL 4 / EX 9", "64 bytes stored"]
       .forEach((v) => check("overview shows " + v, overview.includes(v)));
     check("overview hunter card link", (await s.page.$eval("#details-body a[href^='/hunters.html']", (a) => a.getAttribute("href"))) === "/hunters.html?id=10");
-    check("admin box hidden for players", await s.page.$eval("#details-admin-form", (n) => n.hidden));
+    check("admin box hidden for players", await s.page.$eval("#details-admin", (n) => n.hidden));
     await s.page.waitForSelector("#details-body .sky-tower");
     const tower = await text(s.page, "#details-body .sky-tower");
     check("overview Sky Corridor block", tower.includes("Tower Rank57") && tower.includes("Tower Points107,250")
@@ -303,6 +343,8 @@ async function run() {
 
     // Equipment
     await section(s.page, "equipment", "#details-body .detail-piece");
+    check("stats row only on the Overview", await s.page.$eval("#char-stats", (n) => n.hidden)
+      && await s.page.$eval("#char-overview-top", (n) => n.hidden));
     check("six slots", (await count(s.page, "#details-body .detail-piece")) === 6);
     const names = await s.page.$$eval("#details-body .detail-name", (n) => n.map((x) => x.textContent));
     check("names in slot order", JSON.stringify(names) === JSON.stringify(["Iron Katana", "Leather Helm", "Chest piece #515", "Test Arms", "Empty", "Test Greaves"]), JSON.stringify(names));
@@ -387,10 +429,20 @@ async function run() {
     await s.page.fill("#details-box-search", "");
     await shot(s.page, "character-equipbox-1280.png");
 
-    // View on the second row: the character without a save
+    // Hunts and Guild: parts of the character view
+    await section(s.page, "hunts", "#hunts:not([hidden])");
+    check("hunts part shown alone", await s.page.$eval("#guild", (n) => n.hidden) && (await text(s.page, "#details-body")) === "");
+    await section(s.page, "guild", "#guild:not([hidden])");
+    check("guild part shown alone", await s.page.$eval("#hunts", (n) => n.hidden));
+
+    // the second card: the character without a save
+    await cards(s.page);
     await s.page.click('#characters-body [data-details-id="11"]');
-    await s.page.waitForFunction(() => document.getElementById("details-note").textContent === "Bexo");
-    check("view link picks the character", (await s.page.$eval("#details-character", (n) => n.value)) === "11");
+    await s.page.waitForFunction(() => document.getElementById("char-bar-name").textContent === "Bexo"
+      && !document.getElementById("details-sections").hidden);
+    check("the card picks the character", (await s.page.$eval('#characters-body [data-details-id="11"]', (n) => n.getAttribute("aria-current"))) === "true"
+      && !(await s.page.$eval('#characters-body [data-details-id="10"]', (n) => n.hasAttribute("aria-current"))));
+    await section(s.page, "overview");
     await s.page.waitForTimeout(300);
     check("no Sky Corridor block on a 404", (await count(s.page, "#details-body .sky-tower")) === 0);
     await section(s.page, "equipment");
@@ -398,25 +450,54 @@ async function run() {
     await section(s.page, "pouch");
     check("empty pouch", (await text(s.page, "#details-body")).includes("Nothing here."));
     check("no page errors", s.errors.length === 0, s.errors.join("; "));
-    await s.ctx.close();
+
+    // a return to the page: the character picked last on this device
+    const ctx = s.ctx;
+    s = await open(browser, {}, 1280, "#characters", ctx);
+    await s.page.waitForFunction(() => document.getElementById("char-bar-name").textContent === "Bexo"
+      && !document.getElementById("details-sections").hidden);
+    check("return: the character picked last", s.calls.slice().sort().join(",") === "details 11,storage 11", s.calls.join(","));
+    await shot(s.page, "return-last-character-1280.png");
+    await s.page.close();
+    // ?char= wins over the remembered one, and opens the Characters tab (the address had no #tab)
+    s = await open(browser, {}, 1280, "?char=10", ctx);
+    await s.page.waitForFunction(() => document.getElementById("char-bar-name").textContent === "Aldra"
+      && !document.getElementById("details-sections").hidden);
+    check("?char= over the remembered character", !(await s.page.$eval("#panel-characters", (n) => n.hidden))
+      && s.calls.slice().sort().join(",") === "details 10,storage 10", s.calls.join(","));
+    // picking another character keeps the address in step
+    await cards(s.page);
+    await s.page.click('#characters-body [data-details-id="11"]');
+    await s.page.waitForFunction(() => document.getElementById("char-bar-name").textContent === "Bexo"
+      && !document.getElementById("details-sections").hidden);
+    check("?char= follows the pick", (await s.page.evaluate(() => location.search)) === "?char=11", await s.page.evaluate(() => location.search));
+    await s.page.close();
+    // another account's id: a player gets their own (the remembered one)
+    s = await open(browser, {}, 1280, "?char=20#characters", ctx);
+    await s.page.waitForFunction(() => document.getElementById("char-bar-name").textContent === "Bexo"
+      && !document.getElementById("details-sections").hidden);
+    check("?char= of another account ignored for a player", !s.calls.some((c) => / 20$/.test(c)), s.calls.join(","));
+    check("remembered and ?char=: no page errors", s.errors.length === 0, s.errors.join("; "));
+    await ctx.close();
 
     // old addresses
     s = await open(browser, {}, 1280, "#storage");
     await s.page.waitForSelector("#details-body .mbox-grid, #details-body .char-items");
     check("#storage lands on the item box", !(await s.page.$eval("#panel-characters", (n) => n.hidden))
-      && (await s.page.$eval('#details-sections [data-section="itembox"]', (n) => n.getAttribute("aria-pressed"))) === "true");
+      && (await s.page.$eval('#details-sections [data-section="boxes"]', (n) => n.getAttribute("aria-pressed"))) === "true"
+      && (await s.page.$eval('#details-body [data-box="itembox"]', (n) => n.getAttribute("aria-pressed"))) === "true");
     await s.ctx.close();
     s = await open(browser, {}, 1280, "#details");
-    await s.page.waitForSelector("#details-body .stat-grid");
+    await s.page.waitForSelector("#char-stats .stat-card");
     check("#details lands on the overview", s.calls.slice().sort().join(",") === "details 10,storage 10", s.calls.join(","));
     await s.ctx.close();
 
     // today's API: no towerRank in the list, no public Sky Corridor answer
     s = await open(browser, { noTower: true }, 1280, "#characters");
-    await s.page.waitForSelector("#details-body .stat-grid");
+    await s.page.waitForSelector("#char-stats .stat-card");
     await s.page.waitForTimeout(300);
-    check("no TR column without towerRank", await s.page.$eval("#characters-tr-head", (n) => n.hidden)
-      && (await s.page.$$eval("#characters-body td[hidden]", (n) => n.length)) === 2);
+    check("no TR without towerRank", !(await text(s.page, "#characters-body")).includes("TR")
+      && !(await text(s.page, "#char-bar-ranks")).includes("TR"), await text(s.page, "#char-bar-ranks"));
     check("no Sky Corridor block without the answer", (await count(s.page, "#details-body .sky-tower")) === 0);
     check("no TR: no page errors", s.errors.length === 0, s.errors.join("; "));
     await s.ctx.close();
@@ -426,7 +507,7 @@ async function run() {
     await s.page.waitForSelector("#details-sections:not([hidden])");
     check("missing: no alert", await s.page.$eval("#details-alert", (n) => n.hidden));
     check("missing: overview from the list and storage", (await text(s.page, "#details-body")).includes("coming soon")
-      && (await text(s.page, "#details-body")).includes("3,392"));
+      && (await text(s.page, "#char-stats")).includes("3,392"));
     await section(s.page, "equipment");
     check("missing: equipment coming soon", (await text(s.page, "#details-body")).includes("coming soon"));
     await section(s.page, "itembox", "#details-body .slot.filled, #details-body .char-item");
@@ -435,14 +516,18 @@ async function run() {
 
     // admin
     s = await open(browser, { admin: true }, 1280, "#characters");
-    await s.page.waitForSelector("#details-admin-form:not([hidden])");
+    await s.page.waitForSelector("#details-admin:not([hidden])", { state: "attached" });
+    await s.page.waitForSelector("#details-sections:not([hidden])");
+    await cards(s.page);
+    await s.page.click("#details-admin summary");
     await s.page.fill("#details-admin-id", "20");
     await s.page.click("#details-admin-form button");
-    await s.page.waitForFunction(() => document.getElementById("details-note").textContent.includes("Stranger"));
+    await s.page.waitForFunction(() => document.getElementById("char-bar-name").textContent.includes("Stranger"));
     check("admin view marked", (await text(s.page, "#details-note")).includes("admin view"));
     check("no storage call for another account", !s.calls.includes("storage 20"), s.calls.join(","));
     await section(s.page, "itembox");
     check("admin: item lists for own characters only", (await text(s.page, "#details-body")).includes("your own characters only"));
+    await cards(s.page);
     await s.page.fill("#details-admin-id", "99");
     await s.page.click("#details-admin-form button");
     await s.page.waitForSelector("#details-alert:not([hidden])");
@@ -451,8 +536,8 @@ async function run() {
 
     // phone
     s = await open(browser, {}, 375, "#characters");
-    await s.page.waitForSelector("#details-body .stat-grid");
-    for (const name of Helpers.SECTIONS) {
+    await s.page.waitForSelector("#char-stats .stat-card");
+    for (const name of Helpers.SECTIONS.concat(["hunts", "guild"])) {
       await section(s.page, name);
       await s.page.waitForTimeout(150);
       if (name === "itembox") check("phone: item box opens as a list", (await count(s.page, "#details-body .char-items")) === 1);
@@ -461,7 +546,7 @@ async function run() {
       // 375 px on every page (not this view's doing; check-account-transfer.js reports it too).
       const wide = await s.page.evaluate(() => {
         let right = 0;
-        document.querySelectorAll("#details-live *, #details-body *").forEach((n) => {
+        document.querySelectorAll("#details-live *, #char-stats *, #char-overview-top *, #details-body *, #hunts *, #guild *").forEach((n) => {
           for (let up = n.parentElement; up && up.id !== "panel-characters"; up = up.parentElement) {
             if (/auto|scroll/.test(getComputedStyle(up).overflowX)) return;
           }

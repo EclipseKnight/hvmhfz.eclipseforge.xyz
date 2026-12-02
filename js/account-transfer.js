@@ -270,7 +270,7 @@
       doneText.textContent = (plan.newCharacter
         ? plan.characterName + " is on your account now as a new character (id " + plan.characterId + ")."
         : "Imported into " + plan.characterName + " (id " + plan.characterId + ").") +
-        " Import #" + plan.importId + " is in the Backups tab's list.";
+        " Import #" + plan.importId + " is in the Backups list above.";
       $("wz-done-who").textContent = accountName() || "your account";
       $("wz-done-hunter").textContent = plan.characterName || "your hunter";
       if (View.reloadHistory) View.reloadHistory();

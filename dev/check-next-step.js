@@ -9,7 +9,7 @@
      sections #hr1..#hr7, #gr1, #gr50, #gr100, #zenith, #gr900, #end-game and the Game systems sections, each one
      an anchor that exists on its page; ★ shown as is), the "Also in game" line with its Game options link (it
      opens that tab); an answer of the API before the guide window (no "overlay") with a coming game update note:
-     the note, no "Also in game" line; it follows the character picker and a list row's View; nothing loads
+     the note, no "Also in game" line; it follows the character picked on the cards (Switch, then a card); nothing loads
      before the Characters tab is shown;
      a link that is not a site path is dropped and markup shows as text; a 404 hides the panel; a 500 says so
      with Try again, which loads it again;
@@ -121,8 +121,14 @@ async function openAccount(browser, width) {
     return reply(404, { status: 404, error: "Not Found", path: p });
   });
   await page.goto("http://localhost:" + server.address().port + "/account.html#overview");
-  await page.waitForSelector("#characters-body tr", { state: "attached" });
+  await page.waitForSelector("#characters-body [data-details-id]", { state: "attached" });
   return { ctx, page, errors, calls };
+}
+
+/* Pick a character on the cards: Switch shows them (they hide once a character is open), then the card. */
+async function pick(page, id) {
+  if (await page.$eval("#char-picker", (n) => n.hidden)) await page.click("#char-switch");
+  await page.click('#characters-body [data-details-id="' + id + '"]');
 }
 
 const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, name), fullPage: true }); };
@@ -228,7 +234,7 @@ async function run() {
 
       for (const [id, key, name] of [[11, "hr4", "Bexo"], [12, "gr37", "Cirra"], [13, "gr650", "Dovan"], [17, "hr7", "Hale"],
         [18, "gr912", "Ivo"], [19, "gr999", "Juna"], [20, "old", "Kel"]]) {
-        await s.page.selectOption("#details-character", String(id));
+        await pick(s.page, id);
         await waitPanel(s.page, name);
         const shown = await panelText(s.page);
         samePanel(width + " px " + key, shown, key === "old" ? OLD_API : FIX[key]);
@@ -239,13 +245,13 @@ async function run() {
       }
       await shot(s.page, "account-characters-" + width + ".png");
 
-      // a list row's View opens the character and the panel follows
-      await s.page.click('#characters-body [data-details-id="11"]');
+      // a card opens the character and the panel follows
+      await pick(s.page, 11);
       await waitPanel(s.page, "Bexo");
-      check(width + " px: View moves the panel", (await panelText(s.page)).summary === FIX.hr4.summary);
+      check(width + " px: a card moves the panel", (await panelText(s.page)).summary === FIX.hr4.summary);
 
       // 500, then Try again
-      await s.page.selectOption("#details-character", "14");
+      await pick(s.page, "14");
       await s.page.waitForSelector("#next-step-body .form-alert");
       check(width + " px: a failure says so", /Could not work out/.test((await panelText(s.page)).alert));
       await s.page.click("#next-step-body button");
@@ -253,24 +259,28 @@ async function run() {
       check(width + " px: Try again loads it", (await panelText(s.page)).summary === FIX.hr1.summary);
 
       // 404 hides the panel
-      await s.page.selectOption("#details-character", "15");
+      await pick(s.page, "15");
       await s.page.waitForFunction(() => document.getElementById("next-step-panel").hidden, null, { timeout: 5000 }).catch(() => {});
       check(width + " px: a 404 hides the panel", (await panelText(s.page)).hidden);
 
       // only site links, markup as text
-      await s.page.selectOption("#details-character", "16");
+      await pick(s.page, "16");
       await waitPanel(s.page, "Gyre");
       const hostile = await panelText(s.page);
       check(width + " px: only site paths are links", JSON.stringify(hostile.links) === JSON.stringify([["Guide", "/guide-frontier-progression.html#hr1"]]),
         JSON.stringify(hostile.links));
       check(width + " px: markup shows as text", hostile.summary === "<b>bold</b> summary" && !/<b>/.test(hostile.html));
 
-      // "Also in game": its link opens the Game options tab
-      await s.page.selectOption("#details-character", "19");
+      // "Also in game": its link opens Game options (on the Game setup tab) and scrolls to it
+      await pick(s.page, 19);
       await waitPanel(s.page, "Juna");
       await s.page.click("#next-step-body .next-step-ingame a");
-      await s.page.waitForFunction(() => !document.getElementById("panel-game-options").hidden, null, { timeout: 5000 }).catch(() => {});
-      check(width + " px: the Game options link opens that tab", await s.page.evaluate(() => !document.getElementById("panel-game-options").hidden));
+      await s.page.waitForFunction(() => !document.getElementById("panel-game-setup").hidden, null, { timeout: 5000 }).catch(() => {});
+      await s.page.waitForTimeout(400);
+      check(width + " px: the Game options link opens that tab", await s.page.evaluate(() => {
+        const box = document.getElementById("game-options").getBoundingClientRect();
+        return !document.getElementById("panel-game-setup").hidden && box.top >= 0 && box.top < window.innerHeight;
+      }));
 
       check(width + " px: account page has no page errors", s.errors.length === 0, s.errors.join("; "));
       await s.ctx.close();

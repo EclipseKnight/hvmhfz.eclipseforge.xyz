@@ -191,7 +191,7 @@ async function flows(browser, base, shots) {
   const page = r.page;
   await page.goto(base + "/account.html#transfer");
   await page.waitForSelector("#wz-file:not([hidden])", { timeout: 5000 }).catch(() => {});
-  check("start: tab shown", await visible(page, "#panel-transfer"));
+  check("start: tab shown", await visible(page, "#panel-account") && await visible(page, "#transfer"));
   check("start: account step", /Signed in as tester/.test(await text(page, "#wz-account")), await text(page, "#wz-account"));
   check("start: steps 1 and 2 only", (await shown(page)) === "account,file", await shown(page));
 
@@ -227,11 +227,13 @@ async function flows(browser, base, shots) {
   check("done: who and hunter", /log in as tester and pick Rook/.test(done), done);
   check("done: play link", (await page.getAttribute("#wz-play", "href")) === "/play.html" && /Now install and play/.test(await page.textContent("#wz-play")));
   check("done: confirm gone", !(await visible(page, "#wz-confirm-btn")));
-  await page.click("#tab-backups");
+  // Backups: the part above the wizard on the same Account tab (its old #backups link)
+  await page.evaluate(() => { window.location.hash = "#backups"; });
+  check("#backups on the Account tab", await visible(page, "#panel-account") && await visible(page, "#backup-panel"));
   await page.waitForFunction(() => /new character/.test(document.getElementById("import-history").textContent), null, { timeout: 5000 }).catch(() => {});
   check("backups history: as a new character", /Rook \(id 500\)/.test(await text(page, "#import-history"))
     && /website, as a new character/.test(await text(page, "#import-history")), await text(page, "#import-history"));
-  await page.click("#tab-transfer");
+  await page.evaluate(() => { window.location.hash = "#transfer"; });
 
   // an older zip into a character on the account
   await page.click("#wz-again");

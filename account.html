@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
-    <link rel="stylesheet" href="/css/styles.css?v=32" />
+    <link rel="stylesheet" href="/css/styles.css?v=33" />
     <link rel="stylesheet" href="/css/guild.css?v=1" />
     <link rel="stylesheet" href="/css/bounties.css?v=2" />
     <script src="/js/loading.js?v=1"></script>
@@ -148,28 +148,23 @@
       <!-- Reminders before a testing quest expires: js/quest-submissions.js -->
       <div class="form-alert quest-reminders" id="quest-reminders" role="status" hidden></div>
 
-      <!-- Sub-tabs: js/subtabs.js (deep links, Back/Forward, keyboard, last tab remembered, "Jump to" on phones).
-           Old and short links: #storage and #details open Characters, #qol/#options/#settings Game options, #patch Client patch,
-           #diag Diagnostics; any id inside a tab (#diag-panel, #game-options-keys) opens its tab and scrolls to it. -->
+      <!-- Sub-tabs: js/subtabs.js (deep links, Back/Forward, keyboard, last tab remembered). Five tabs since Dec 2026;
+           every old tab name still works: a name that is no longer a tab is an alias below or the id of the part it
+           became (#hunts, #guild in the character view; #game-options, #client-patch, #diagnostics in Game setup;
+           #backups, #transfer in Account), so js/subtabs.js opens its tab and scrolls to it. -->
       <div class="subtabs-bar">
       <nav class="tabs" role="tablist" aria-label="Account sections" data-subtabs="account"
-           data-subtabs-aliases='{"storage": "characters", "details": "characters", "qol": "game-options", "options": "game-options", "settings": "game-options", "patch": "client-patch", "patch-channel": "client-patch", "diag": "diagnostics", "discord": "discord-panel", "game-options-keys": "qol-keys", "game-options-viewer": "qol-viewer", "game-options-pre": "qol-pre"}'>
-        <a class="tab" id="tab-overview" role="tab" aria-controls="panel-overview" aria-selected="true" href="#overview">Overview</a>
+           data-subtabs-aliases='{"overview": "home", "storage": "characters", "details": "characters", "qol": "qol-panel", "options": "qol-panel", "settings": "qol-panel", "patch": "client-patch", "patch-channel": "client-patch", "diag": "diagnostics", "discord": "discord-panel", "game-options-keys": "qol-keys", "game-options-viewer": "qol-viewer", "game-options-pre": "qol-pre"}'>
+        <a class="tab" id="tab-home" role="tab" aria-controls="panel-home" aria-selected="true" href="#home">Home</a>
         <a class="tab" id="tab-characters" role="tab" aria-controls="panel-characters" aria-selected="false" href="#characters">Characters <span class="tab-count" id="count-characters"></span></a>
-        <a class="tab" id="tab-hunts" role="tab" aria-controls="panel-hunts" aria-selected="false" href="#hunts">Hunts</a>
-        <a class="tab" id="tab-guild" role="tab" aria-controls="panel-guild" aria-selected="false" href="#guild">Guild <span class="tab-count" id="count-guild"></span></a>
-        <a class="tab" id="tab-quests" role="tab" aria-controls="panel-quests" aria-selected="false" href="#quests">Custom quests</a>
-        <a class="tab" id="tab-backups" role="tab" aria-controls="panel-backups" aria-selected="false" href="#backups">Backups</a>
-        <a class="tab" id="tab-transfer" role="tab" aria-controls="panel-transfer" aria-selected="false" href="#transfer">Transfer</a>
-        <a class="tab" id="tab-game-options" role="tab" aria-controls="panel-game-options" aria-selected="false" href="#game-options">Game options</a>
-        <a class="tab" id="tab-client-patch" role="tab" aria-controls="panel-client-patch" aria-selected="false" href="#client-patch">Client patch</a>
-        <a class="tab" id="tab-diagnostics" role="tab" aria-controls="panel-diagnostics" aria-selected="false" href="#diagnostics">Diagnostics</a>
+        <a class="tab" id="tab-quests" role="tab" aria-controls="panel-quests" aria-selected="false" href="#quests">Quests</a>
+        <a class="tab" id="tab-game-setup" role="tab" aria-controls="panel-game-setup" aria-selected="false" href="#game-setup">Game setup</a>
         <a class="tab" id="tab-account" role="tab" aria-controls="panel-account" aria-selected="false" href="#account">Account</a>
       </nav>
       </div>
 
-      <!-- Overview -->
-      <section class="tab-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <!-- Home: the account at a glance -->
+      <section class="tab-panel" id="panel-home" role="tabpanel" aria-labelledby="tab-home">
         <div class="stat-grid" role="group" aria-label="Account summary">
           <div class="stat-card skeleton" id="stat-discord"><span class="stat-label">Discord</span><span class="stat-value">&nbsp;</span></div>
           <div class="stat-card skeleton" id="stat-characters"><span class="stat-label">Characters</span><span class="stat-value">&nbsp;</span></div>
@@ -188,6 +183,18 @@
           </div>
         </section>
 
+        <section class="panel" id="gifts-panel" aria-live="polite">
+          <div class="panel-head">
+            <h2>Gifts</h2>
+            <span class="panel-note" id="gifts-note">checking</span>
+          </div>
+          <div id="gifts-body">
+            <span class="skeleton-line w60"></span>
+            <span class="skeleton-line w40"></span>
+          </div>
+          <p class="note-text">These lists match the game's gift screens, both menus of them. Gifts whose deadline passed stay listed, marked ended, until they are removed.</p>
+        </section>
+
         <section class="panel" id="road-rewards-panel" aria-live="polite">
           <div class="panel-head">
             <h2>Hunting Road rewards</h2>
@@ -201,18 +208,6 @@
           <p class="note-text">Places on a Road's design vote and floor clear board earn a reward in the in-game gift list. <a href="/road-vote.html">See the current rotation</a>.</p>
         </section>
 
-        <section class="panel" id="gifts-panel" aria-live="polite">
-          <div class="panel-head">
-            <h2>Gifts</h2>
-            <span class="panel-note" id="gifts-note">checking</span>
-          </div>
-          <div id="gifts-body">
-            <span class="skeleton-line w60"></span>
-            <span class="skeleton-line w40"></span>
-          </div>
-          <p class="note-text">These lists match the game's gift screens, both menus of them. Gifts whose deadline passed stay listed, marked ended, until they are removed.</p>
-        </section>
-
         <section class="panel">
           <div class="panel-head"><h2>Recent activity</h2></div>
           <ul class="activity-list" id="activity">
@@ -222,108 +217,94 @@
         </section>
       </section>
 
-      <!-- Characters -->
+      <!-- Characters: pick a character once (the cards), then its own sub-tabs right under the character bar
+           (js/account-details.js; the cards come from js/account.js). -->
       <section class="tab-panel" id="panel-characters" role="tabpanel" aria-labelledby="tab-characters" hidden>
-        <section class="panel">
+        <section class="panel char-picker" id="char-picker">
           <div class="panel-head">
-            <h2>Characters</h2>
+            <h2>Your characters</h2>
             <span class="panel-note" id="characters-note"></span>
           </div>
-          <div class="toolbar">
+          <div class="toolbar" id="character-search-bar" hidden>
             <label class="search">
               <span class="search-label">Search</span>
               <input type="search" id="character-search" placeholder="Name, weapon or guild" autocomplete="off" />
             </label>
             <span class="toolbar-note" id="character-results"></span>
           </div>
-          <div class="table-wrap">
-            <table class="data-table" id="characters-table">
-              <thead>
-                <tr>
-                  <th>Hunter</th><th>HR</th><th>GR</th><th id="characters-tr-head" title="Tower Rank" hidden>TR</th><th>Weapon</th><th>Sex</th>
-                  <th>GCP</th><th>Kouryou</th><th>Daily quests</th><th>Guild</th><th>Last login</th>
-                </tr>
-              </thead>
-              <tbody id="characters-body">
-                <tr><td colspan="10"><span class="skeleton-line w80"></span></td></tr>
-                <tr><td colspan="10"><span class="skeleton-line w60"></span></td></tr>
-              </tbody>
-            </table>
+          <div class="char-cards" id="characters-body" role="list" aria-label="Characters">
+            <div class="char-card skeleton" role="listitem"><span class="skeleton-line w60"></span><span class="skeleton-line w40"></span></div>
+            <div class="char-card skeleton" role="listitem"><span class="skeleton-line w60"></span><span class="skeleton-line w40"></span></div>
           </div>
+          <details class="fold char-admin" id="details-admin" hidden>
+            <summary><h3>Admin: any character id</h3><span class="fold-hint">open another account's character</span></summary>
+            <form class="toolbar" id="details-admin-form">
+              <label class="search">
+                <span class="search-label">Character id</span>
+                <input type="text" inputmode="numeric" id="details-admin-id" placeholder="Character id" autocomplete="off" />
+              </label>
+              <button class="btn btn-small" type="submit">Open</button>
+            </form>
+          </details>
         </section>
 
-        <!-- One character's view (js/account-details.js): its stats, equipment, My Sets and every box,
-             from /details and /storage, loaded when this tab is first shown. -->
-        <section class="panel" id="details-live">
-          <div class="panel-head">
-            <h2>Character</h2>
-            <span class="panel-note" id="details-note" aria-live="polite"></span>
+        <!-- The picked character: name and ranks, Switch, then its sections. Sticks under the tab bar. -->
+        <div class="char-bar" id="details-live" hidden>
+          <div class="char-bar-head">
+            <div class="char-bar-who">
+              <strong class="char-bar-name" id="char-bar-name"></strong>
+              <span class="char-bar-ranks" id="char-bar-ranks"></span>
+              <span class="panel-note" id="details-note" aria-live="polite"></span>
+            </div>
+            <div class="char-bar-actions">
+              <a class="char-bar-link" id="details-card-link" href="/hunters.html">Hunter card</a>
+              <button type="button" class="ghost-btn small" id="char-switch" aria-expanded="false" aria-controls="char-picker">Switch</button>
+            </div>
           </div>
-          <div class="toolbar">
-            <label class="select-wrap">
-              <span class="search-label">Character</span>
-              <select id="details-character"></select>
-            </label>
-            <a class="toolbar-note" id="details-card-link" href="/hunters.html" hidden>Open the hunter card</a>
-          </div>
-          <form class="toolbar" id="details-admin-form" hidden>
-            <label class="search">
-              <span class="search-label">Admin: any character id</span>
-              <input type="text" inputmode="numeric" id="details-admin-id" placeholder="Character id" autocomplete="off" />
-            </label>
-            <button class="btn btn-small" type="submit">Open</button>
-          </form>
-          <p class="form-alert" id="details-alert" role="alert" hidden></p>
-          <div class="chips char-tabs" id="details-sections" role="group" aria-label="Character sections" hidden>
+          <div class="chips char-tabs" id="details-sections" role="group" aria-label="Character sections">
             <button type="button" class="chip" data-section="overview" aria-pressed="true">Overview</button>
             <button type="button" class="chip" data-section="equipment" aria-pressed="false">Equipment</button>
             <button type="button" class="chip" data-section="loadouts" aria-pressed="false">Loadouts</button>
-            <button type="button" class="chip" data-section="itembox" aria-pressed="false">Item box <span class="chip-count" data-count="itembox"></span></button>
-            <button type="button" class="chip" data-section="pouch" aria-pressed="false">Pouch <span class="chip-count" data-count="pouch"></span></button>
-            <button type="button" class="chip" data-section="warehouse" aria-pressed="false">Warehouse <span class="chip-count" data-count="warehouse"></span></button>
-            <button type="button" class="chip" data-section="equipbox" aria-pressed="false">Equipment box <span class="chip-count" data-count="equipbox"></span></button>
+            <button type="button" class="chip" data-section="boxes" aria-pressed="false">Boxes</button>
+            <button type="button" class="chip" data-section="hunts" aria-pressed="false">Hunts</button>
+            <button type="button" class="chip" data-section="guild" aria-pressed="false">Guild</button>
           </div>
-          <p class="note-text">What the game saved at this character's last save, read by the server. Only you (and the server's admins) can see this.</p>
-        </section>
+        </div>
+        <p class="form-alert" id="details-alert" role="alert" hidden></p>
 
-        <!-- The character's next step (js/account-next-step.js): GET /api/account/characters/{id}/next-step, the
-             same words as the bot's /next; loads with the character view above. -->
-        <section class="panel next-step" id="next-step-panel" aria-labelledby="next-step-title" hidden>
-          <div class="panel-head">
-            <h2 id="next-step-title">Your next step</h2>
-            <span class="panel-note" id="next-step-note" aria-live="polite"></span>
-          </div>
-          <div id="next-step-body" aria-live="polite"></div>
-          <p class="note-text">The whole path, from your first quest to the end game: <a href="/guide-frontier-progression.html">Progression: HR1 to end game</a>.</p>
-        </section>
+        <!-- Overview, first: a short stats row, then the next step and the bounties side by side (stacked on a phone) -->
+        <div class="stat-grid char-stats" id="char-stats" role="group" aria-label="Character summary" hidden></div>
+        <div class="char-overview-top" id="char-overview-top" hidden>
+          <!-- The character's next step (js/account-next-step.js): GET /api/account/characters/{id}/next-step, the
+               same words as the bot's /next; loads with the character view above. -->
+          <section class="panel next-step" id="next-step-panel" aria-labelledby="next-step-title" hidden>
+            <div class="panel-head">
+              <h2 id="next-step-title">Your next step</h2>
+              <span class="panel-note" id="next-step-note" aria-live="polite"></span>
+            </div>
+            <div id="next-step-body" aria-live="polite"></div>
+            <p class="note-text">The whole path, from your first quest to the end game: <a href="/guide-frontier-progression.html">Progression: HR1 to end game</a>.</p>
+          </section>
 
-        <!-- The character's bounties and badges (js/account-bounties.js): GET /api/account/characters/{id}/bounties,
-             the reroll and the badges shown on the hunter page; hidden while the API has no bounties (404). -->
-        <section class="panel bounties" id="bounties-panel" aria-labelledby="bounties-title" hidden>
-          <div class="panel-head">
-            <h2 id="bounties-title">Bounties</h2>
-            <span class="panel-note" id="bounties-note" aria-live="polite"></span>
-          </div>
-          <div id="bounties-body" aria-live="polite"></div>
-          <p class="note-text">Rewards arrive as gifts: claim them in game at Claim Items (the Guide or the Gacha Cat). <a href="/achievements.html">Achievement board</a>.</p>
-        </section>
+          <!-- The character's bounties and badges (js/account-bounties.js): GET /api/account/characters/{id}/bounties,
+               the reroll and the badges shown on the hunter page; hidden while the API has no bounties (404). -->
+          <section class="panel bounties" id="bounties-panel" aria-labelledby="bounties-title" hidden>
+            <div class="panel-head">
+              <h2 id="bounties-title">Bounties</h2>
+              <span class="panel-note" id="bounties-note" aria-live="polite"></span>
+            </div>
+            <div id="bounties-body" aria-live="polite"></div>
+            <p class="note-text">Rewards arrive as gifts: claim them in game at Claim Items (the Guide or the Gacha Cat). <a href="/achievements.html">Achievement board</a>.</p>
+          </section>
+        </div>
         <div id="details-body"></div>
-      </section>
 
-
-      <!-- Hunts -->
-      <section class="tab-panel" id="panel-hunts" role="tabpanel" aria-labelledby="tab-hunts" hidden>
+        <!-- Hunts: the character's hunt log (js/account.js) and quest log (js/questlog.js) -->
+        <div class="char-part" id="hunts" hidden>
         <section class="panel">
           <div class="panel-head">
             <h2>Hunt log</h2>
             <span class="panel-note" id="hunts-note"></span>
-          </div>
-          <div class="toolbar">
-            <label class="select-wrap">
-              <span class="search-label">Character</span>
-              <select id="hunts-character"></select>
-            </label>
-            <span class="toolbar-note" id="hunts-summary"></span>
           </div>
           <div class="stat-grid" id="hunts-stats">
             <div class="stat-card skeleton" id="stat-kills"><span class="stat-label">Hunts logged</span><span class="stat-value">&nbsp;</span></div>
@@ -343,15 +324,14 @@
             <li class="skeleton-line w70"></li>
           </ul>
         </section>
+        <div id="hunts-quests"></div>
+        </div>
 
-      <div id="hunts-quests"></div>
-      </section>
-
-      <!-- Guild -->
-      <section class="tab-panel" id="panel-guild" role="tabpanel" aria-labelledby="tab-guild" hidden>
+        <!-- Guild: the picked character's guild (js/account.js shows only its card) and the account's applications -->
+        <div class="char-part" id="guild" hidden>
         <section class="panel">
           <div class="panel-head">
-            <h2>Guild</h2>
+            <h2 id="guild-title">Guild</h2>
             <span class="panel-note" id="guild-note"></span>
           </div>
           <div class="toolbar">
@@ -361,6 +341,7 @@
             </label>
             <span class="toolbar-note" id="guild-results"></span>
           </div>
+          <p class="empty-state" id="guild-none" hidden>This character is not in a guild.</p>
           <div id="guilds">
             <div class="guild-card skeleton"><span class="skeleton-line w50"></span><span class="skeleton-line w80"></span></div>
           </div>
@@ -373,6 +354,8 @@
           <p class="guild-manage-status" id="guild-apps-status" role="status" aria-live="polite"></p>
           <div id="guild-apps"></div>
         </section>
+        </div>
+        <p class="note-text char-foot" id="details-foot" hidden>What the game saved at this character's last save, read by the server. Only you (and the server's admins) can see this.</p>
       </section>
 
       <!-- Custom quests -->
@@ -406,125 +389,12 @@
 
       </section>
 
-      <!-- Backups: js/account-backup.js; files made and read by js/backup-file.js -->
-      <section class="tab-panel" id="panel-backups" role="tabpanel" aria-labelledby="tab-backups" hidden>
-        <section class="panel" id="backup-panel" aria-live="polite">
-          <div class="panel-head">
-            <h2>Backups</h2>
-            <span class="panel-note" id="backup-note">checking</span>
-          </div>
-          <p class="note-text" id="backup-soon" hidden>Backups on the website are coming soon. Until then, use <code>/backup</code> and <code>/import</code> in our Discord.</p>
-          <div id="backup-live" hidden>
-            <p class="form-alert" id="backup-alert" hidden></p>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>Hunter</th><th>ID</th><th>HR</th><th>GR</th><th>Last login</th><th data-nosort>Backup</th></tr></thead>
-                <tbody id="backup-characters"></tbody>
-              </table>
-            </div>
-
-            <p class="subhead">Import a backup</p>
-            <p class="note-text">Our backup zip, an older backup, or a character export JSON from a newer Erupe server. You see exactly what changes before anything is written. Log out of the game first.</p>
-            <div class="field"><label for="import-file">Backup file</label><input id="import-file" type="file" accept=".zip,.json,application/zip,application/json" /></div>
-            <p class="note-text" id="import-file-note" aria-live="polite"></p>
-            <div class="field"><label for="import-target">Import into</label><select id="import-target"></select></div>
-            <button type="button" class="btn btn-primary btn-small" id="import-preview-btn">Preview</button>
-
-            <div class="backup-preview" id="import-preview" hidden>
-              <p class="form-alert" id="import-preview-alert" hidden></p>
-              <div class="preview-body"></div>
-              <div class="backup-actions">
-                <button type="button" class="btn btn-primary btn-small" id="import-confirm">Confirm import</button>
-                <button type="button" class="ghost-btn dark" id="import-cancel">Cancel</button>
-              </div>
-            </div>
-            <p class="road-ok" id="import-done" hidden></p>
-
-            <p class="subhead">Imports on this account</p>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>When</th><th>Character</th><th>File</th><th>What changed</th><th>From</th></tr></thead>
-                <tbody id="import-history"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <section class="panel" id="backup-about">
-          <div class="panel-head"><h2>What is in your backup</h2></div>
-          <p class="note-text">A backup holds your character's save files: equipment, item box and pouch, zenny, Hunter and G Rank progress, Road points and your equipped Road skills, your house layout, your Partner, Felynes, decoration sets, plates, Hunter Navi, story progress and favourite quests, and your Gu-ku (My Garden pets; backups made from 25 Nov 2026 on). Backups made before 25 Nov 2026 and files from other servers have no Gu-ku. Download it here, or use <code>/backup</code> in our Discord, which DMs you one zip per character.</p>
-          <p class="note-text">It does <strong>not</strong> hold what the server keeps for you: your warehouse, the shared item box of your account, your guild and its box, your Road skill levels, your Road and Sky Corridor records, rewards you already claimed, titles, mail and friends.</p>
-          <p class="note-text">Importing replaces your character's save files with the ones in the file. Log out first. Your server-side data stays as it is: anything you moved to your warehouse or guild box after the backup is still there. Road skill levels go back to what they were when the backup was made if the file is our own unchanged backup of that same character; any other file clears them, and you buy them again with the Road points in the save. If the file has Gu-ku, your garden becomes the file's; if it has none, your Gu-ku stay as they are. Every import is logged.</p>
-          <p class="note-text">Taking your character to another server: our backup works on servers running the ZZ client, and its <code>character.json</code> is in the export format newer Erupe servers use. Ask that server's staff how they import saves.</p>
-        </section>
-      </section>
-
-      <!-- Transfer: the transfer wizard (js/account-transfer.js). A signed-out visitor to #transfer goes to the
-           sign-in (or sign-up) and comes back here. -->
-      <section class="tab-panel" id="panel-transfer" role="tabpanel" aria-labelledby="tab-transfer" hidden>
-        <section class="panel" id="transfer-panel" aria-live="polite">
-          <div class="panel-head">
-            <h2>Bring a character to Hunsterverse</h2>
-            <span class="panel-note" id="transfer-note">checking</span>
-          </div>
-          <p class="note-text">Bring your hunter from another server, or from one of our backups, before you install anything. No throwaway character and no first login: the file becomes a character on your account.</p>
-          <p class="note-text" id="transfer-soon" hidden>The transfer wizard is coming soon. Until then, log in once with a new character, then use the Backups tab or <code>/import</code> in our Discord.</p>
-          <ol class="wizard" id="transfer-steps">
-            <li class="wizard-step" id="wz-account" data-state="done">
-              <h3 class="wizard-title">1. Your game account</h3>
-              <p class="note-text">Signed in as <strong id="wz-username"></strong>. The character goes to this account; it is also the username and password you type in the game launcher. <button type="button" class="link-btn" id="wz-switch">Use another account, or create one</button></p>
-            </li>
-            <li class="wizard-step" id="wz-file" hidden>
-              <h3 class="wizard-title">2. Your file</h3>
-              <p class="note-text">Use the file exactly as you got it, without unzipping it:</p>
-              <ul class="note-text wizard-list">
-                <li><strong>Our backup zip</strong>: the Backups tab's download, or <code>/backup</code> in our Discord.</li>
-                <li><strong>Another server's zip</strong> of save files (<code>savedata.bin</code> and the like), such as a Discord bot backup. Ask that server's staff for it.</li>
-                <li><strong>A character export JSON</strong> from a server running a newer Erupe (the Mezeporta launcher's character Export there).</li>
-                <li><strong>A bare <code>savedata</code> file</strong>: the save alone. Partner, Felynes and the like then start empty.</li>
-              </ul>
-              <p class="note-text">Saves from the ZZ client only: G-rank-era and older saves can't be used.</p>
-              <div class="field"><label for="wz-file-input">File</label><input id="wz-file-input" type="file" accept=".zip,.json,.bin,application/zip,application/json,application/octet-stream" /></div>
-              <p class="note-text" id="wz-file-note" aria-live="polite"></p>
-            </li>
-            <li class="wizard-step" id="wz-preview" hidden>
-              <h3 class="wizard-title">3. What is in it</h3>
-              <p class="form-alert" id="wz-preview-alert" hidden></p>
-              <div class="backup-preview" id="wz-preview-body"></div>
-            </li>
-            <li class="wizard-step" id="wz-target" hidden>
-              <h3 class="wizard-title">4. Where it goes</h3>
-              <div class="wizard-choice">
-                <label><input type="radio" name="wz-target" id="wz-target-new" value="new" /> <span id="wz-target-new-label">A new character</span></label>
-                <label><input type="radio" name="wz-target" id="wz-target-old" value="old" /> Replace the save of a character I have now:</label>
-                <select id="wz-character" aria-label="Character to replace"></select>
-              </div>
-            </li>
-            <li class="wizard-step" id="wz-confirm" hidden>
-              <h3 class="wizard-title">5. Confirm</h3>
-              <p class="form-alert" id="wz-confirm-alert" hidden></p>
-              <div class="backup-preview" id="wz-confirm-body"></div>
-              <div class="backup-actions">
-                <button type="button" class="btn btn-primary btn-small" id="wz-confirm-btn" hidden>Confirm</button>
-                <button type="button" class="ghost-btn dark" id="wz-restart">Start over</button>
-              </div>
-            </li>
-            <li class="wizard-step" id="wz-done" hidden>
-              <h3 class="wizard-title">6. Now install and play</h3>
-              <p class="road-ok" id="wz-done-text"></p>
-              <p class="note-text">Install the game and our launcher, then log in as <strong id="wz-done-who"></strong> and pick <strong id="wz-done-hunter"></strong> in the character list.</p>
-              <div class="backup-actions">
-                <a class="btn btn-primary btn-small" id="wz-play" href="/play.html">Now install and play</a>
-                <button type="button" class="ghost-btn dark" id="wz-again">Bring another character</button>
-              </div>
-            </li>
-          </ol>
-        </section>
-      </section>
-
-      <!-- Account -->
-      <!-- Game options -->
-      <section class="tab-panel" id="panel-game-options" role="tabpanel" aria-labelledby="tab-game-options" hidden>
+      <!-- Game setup: Roads and game options, client patch, diagnostics and live reports -->
+      <section class="tab-panel" id="panel-game-setup" role="tabpanel" aria-labelledby="tab-game-setup" hidden>
+        <nav class="setup-contents" aria-label="On this tab">
+          <a href="#game-options">Roads and game options</a><a href="#client-patch">Client patch</a><a href="#diagnostics">Diagnostics</a><a href="#live-reports">Live reports</a>
+        </nav>
+        <div class="setup-part" id="game-options">
         <section class="panel" id="road-pref-panel">
           <div class="panel-head"><h2>Roads you play</h2><span class="panel-note">applies to rooms you open</span></div>
           <p class="note-text">Erupe pins your party Road when you open a quest room. A room can still change it in game with <code>!road</code>, and that choice lasts for that room only. Your solo Road is yours alone: change it in game with <code>!road solo</code>.</p>
@@ -561,11 +431,9 @@
           </details>
           <p class="note-text" id="qol-note" aria-live="polite"></p>
         </section>
+        </div>
 
-      </section>
-
-      <!-- Client patch -->
-      <section class="tab-panel" id="panel-client-patch" role="tabpanel" aria-labelledby="tab-client-patch" hidden>
+        <div class="setup-part" id="client-patch">
         <p class="note-text" id="patch-channel-off" hidden>Your client patch choice could not be loaded right now. Try again in a moment.</p>
         <section class="panel" id="patch-channel-panel" hidden>
           <div class="panel-head"><h2>Client patch</h2></div>
@@ -594,11 +462,10 @@
             <p class="note-text" id="patch-channel-note" aria-live="polite"></p>
           </div>
         </section>
+        </div>
 
-      </section>
-
+        <div class="setup-part" id="diagnostics">
       <!-- Diagnostics upload: js/account-diag.js (POST /api/account/diagnostics) -->
-      <section class="tab-panel" id="panel-diagnostics" role="tabpanel" aria-labelledby="tab-diagnostics" hidden>
         <section class="panel" id="diag-panel">
           <div class="panel-head"><h2>Diagnostics</h2></div>
           <p class="note-text">The game crashed, loaded Mezeporta instead of a map, or lost the connection? The game writes a report of what happened. Upload it here for a plain answer; staff see it too. The game also sends these automatically unless you turned that off (Ctrl+F10 in the game, Game options, Data tab; <a href="/diagnostics-data.html">what is sent</a>). You can see and delete those reports below, under <a href="#live-reports">Live reports from your game</a>.</p>
@@ -660,10 +527,10 @@
             </div>
           </div>
         </section>
-
+        </div>
       </section>
 
-      <!-- Account -->
+      <!-- Account: details, session, backups, transfer -->
       <section class="tab-panel" id="panel-account" role="tabpanel" aria-labelledby="tab-account" hidden>
         <section class="panel">
           <div class="panel-head"><h2>Account</h2></div>
@@ -680,7 +547,124 @@
           <p class="note-text">You stay signed in on this device for 7 days. Signing out clears the session immediately.</p>
           <button type="button" class="ghost-btn dark" id="signout-2">Sign out of this device</button>
         </section>
+
+        <!-- Backups: js/account-backup.js; files made and read by js/backup-file.js -->
+        <div class="setup-part" id="backups">
+        <section class="panel" id="backup-panel" aria-live="polite">
+          <div class="panel-head">
+            <h2>Backups</h2>
+            <span class="panel-note" id="backup-note">checking</span>
+          </div>
+          <p class="note-text" id="backup-soon" hidden>Backups on the website are coming soon. Until then, use <code>/backup</code> and <code>/import</code> in our Discord.</p>
+          <div id="backup-live" hidden>
+            <p class="form-alert" id="backup-alert" hidden></p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Hunter</th><th>ID</th><th>HR</th><th>GR</th><th>Last login</th><th data-nosort>Backup</th></tr></thead>
+                <tbody id="backup-characters"></tbody>
+              </table>
+            </div>
+
+            <p class="subhead">Import a backup</p>
+            <p class="note-text">Our backup zip, an older backup, or a character export JSON from a newer Erupe server. You see exactly what changes before anything is written. Log out of the game first.</p>
+            <div class="field"><label for="import-file">Backup file</label><input id="import-file" type="file" accept=".zip,.json,application/zip,application/json" /></div>
+            <p class="note-text" id="import-file-note" aria-live="polite"></p>
+            <div class="field"><label for="import-target">Import into</label><select id="import-target"></select></div>
+            <button type="button" class="btn btn-primary btn-small" id="import-preview-btn">Preview</button>
+
+            <div class="backup-preview" id="import-preview" hidden>
+              <p class="form-alert" id="import-preview-alert" hidden></p>
+              <div class="preview-body"></div>
+              <div class="backup-actions">
+                <button type="button" class="btn btn-primary btn-small" id="import-confirm">Confirm import</button>
+                <button type="button" class="ghost-btn dark" id="import-cancel">Cancel</button>
+              </div>
+            </div>
+            <p class="road-ok" id="import-done" hidden></p>
+
+            <p class="subhead">Imports on this account</p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>When</th><th>Character</th><th>File</th><th>What changed</th><th>From</th></tr></thead>
+                <tbody id="import-history"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="backup-about">
+          <div class="panel-head"><h2>What is in your backup</h2></div>
+          <p class="note-text">A backup holds your character's save files: equipment, item box and pouch, zenny, Hunter and G Rank progress, Road points and your equipped Road skills, your house layout, your Partner, Felynes, decoration sets, plates, Hunter Navi, story progress and favourite quests, and your Gu-ku (My Garden pets; backups made from 25 Nov 2026 on). Backups made before 25 Nov 2026 and files from other servers have no Gu-ku. Download it here, or use <code>/backup</code> in our Discord, which DMs you one zip per character.</p>
+          <p class="note-text">It does <strong>not</strong> hold what the server keeps for you: your warehouse, the shared item box of your account, your guild and its box, your Road skill levels, your Road and Sky Corridor records, rewards you already claimed, titles, mail and friends.</p>
+          <p class="note-text">Importing replaces your character's save files with the ones in the file. Log out first. Your server-side data stays as it is: anything you moved to your warehouse or guild box after the backup is still there. Road skill levels go back to what they were when the backup was made if the file is our own unchanged backup of that same character; any other file clears them, and you buy them again with the Road points in the save. If the file has Gu-ku, your garden becomes the file's; if it has none, your Gu-ku stay as they are. Every import is logged.</p>
+          <p class="note-text">Taking your character to another server: our backup works on servers running the ZZ client, and its <code>character.json</code> is in the export format newer Erupe servers use. Ask that server's staff how they import saves.</p>
+        </section>
+        </div>
+
+        <!-- Transfer: the transfer wizard (js/account-transfer.js). A signed-out visitor to #transfer goes to the
+             sign-in (or sign-up) and comes back here. -->
+        <div class="setup-part" id="transfer">
+        <section class="panel" id="transfer-panel" aria-live="polite">
+          <div class="panel-head">
+            <h2>Bring a character to Hunsterverse</h2>
+            <span class="panel-note" id="transfer-note">checking</span>
+          </div>
+          <p class="note-text">Bring your hunter from another server, or from one of our backups, before you install anything. No throwaway character and no first login: the file becomes a character on your account.</p>
+          <p class="note-text" id="transfer-soon" hidden>The transfer wizard is coming soon. Until then, log in once with a new character, then use Backups above or <code>/import</code> in our Discord.</p>
+          <ol class="wizard" id="transfer-steps">
+            <li class="wizard-step" id="wz-account" data-state="done">
+              <h3 class="wizard-title">1. Your game account</h3>
+              <p class="note-text">Signed in as <strong id="wz-username"></strong>. The character goes to this account; it is also the username and password you type in the game launcher. <button type="button" class="link-btn" id="wz-switch">Use another account, or create one</button></p>
+            </li>
+            <li class="wizard-step" id="wz-file" hidden>
+              <h3 class="wizard-title">2. Your file</h3>
+              <p class="note-text">Use the file exactly as you got it, without unzipping it:</p>
+              <ul class="note-text wizard-list">
+                <li><strong>Our backup zip</strong>: the Backups download above, or <code>/backup</code> in our Discord.</li>
+                <li><strong>Another server's zip</strong> of save files (<code>savedata.bin</code> and the like), such as a Discord bot backup. Ask that server's staff for it.</li>
+                <li><strong>A character export JSON</strong> from a server running a newer Erupe (the Mezeporta launcher's character Export there).</li>
+                <li><strong>A bare <code>savedata</code> file</strong>: the save alone. Partner, Felynes and the like then start empty.</li>
+              </ul>
+              <p class="note-text">Saves from the ZZ client only: G-rank-era and older saves can't be used.</p>
+              <div class="field"><label for="wz-file-input">File</label><input id="wz-file-input" type="file" accept=".zip,.json,.bin,application/zip,application/json,application/octet-stream" /></div>
+              <p class="note-text" id="wz-file-note" aria-live="polite"></p>
+            </li>
+            <li class="wizard-step" id="wz-preview" hidden>
+              <h3 class="wizard-title">3. What is in it</h3>
+              <p class="form-alert" id="wz-preview-alert" hidden></p>
+              <div class="backup-preview" id="wz-preview-body"></div>
+            </li>
+            <li class="wizard-step" id="wz-target" hidden>
+              <h3 class="wizard-title">4. Where it goes</h3>
+              <div class="wizard-choice">
+                <label><input type="radio" name="wz-target" id="wz-target-new" value="new" /> <span id="wz-target-new-label">A new character</span></label>
+                <label><input type="radio" name="wz-target" id="wz-target-old" value="old" /> Replace the save of a character I have now:</label>
+                <select id="wz-character" aria-label="Character to replace"></select>
+              </div>
+            </li>
+            <li class="wizard-step" id="wz-confirm" hidden>
+              <h3 class="wizard-title">5. Confirm</h3>
+              <p class="form-alert" id="wz-confirm-alert" hidden></p>
+              <div class="backup-preview" id="wz-confirm-body"></div>
+              <div class="backup-actions">
+                <button type="button" class="btn btn-primary btn-small" id="wz-confirm-btn" hidden>Confirm</button>
+                <button type="button" class="ghost-btn dark" id="wz-restart">Start over</button>
+              </div>
+            </li>
+            <li class="wizard-step" id="wz-done" hidden>
+              <h3 class="wizard-title">6. Now install and play</h3>
+              <p class="road-ok" id="wz-done-text"></p>
+              <p class="note-text">Install the game and our launcher, then log in as <strong id="wz-done-who"></strong> and pick <strong id="wz-done-hunter"></strong> in the character list.</p>
+              <div class="backup-actions">
+                <a class="btn btn-primary btn-small" id="wz-play" href="/play.html">Now install and play</a>
+                <button type="button" class="ghost-btn dark" id="wz-again">Bring another character</button>
+              </div>
+            </li>
+          </ol>
+        </section>
+        </div>
       </section>
+
 
       <p class="account-error" id="account-error" hidden></p>
     </main>
@@ -729,7 +713,7 @@
     <script src="/js/monster-links.js"></script>
     <script src="/js/questlog.js?v=3"></script>
     <script src="/js/road-preference.js?v=5"></script>
-    <script src="/js/subtabs.js?v=2"></script>
+    <script src="/js/subtabs.js?v=3"></script>
     <script src="/js/account-qol.js?v=14"></script>
     <script src="/js/account-patch-channel.js?v=7"></script>
     <script src="/js/account-diag.js?v=6"></script>
@@ -742,15 +726,15 @@
     <script src="/js/hr.js?v=1"></script>
     <script src="/js/account-guild.js?v=1"></script>
     <script src="/js/pager.js?v=1"></script>
-    <script src="/js/account.js?v=16"></script>
+    <script src="/js/account.js?v=17"></script>
     <script src="/js/sky.js?v=4"></script>
-    <script src="/js/account-details.js?v=7"></script>
+    <script src="/js/account-details.js?v=8"></script>
     <script src="/js/account-next-step.js?v=2"></script>
     <script src="/js/badges.js?v=4"></script>
     <script src="/js/account-bounties.js?v=3"></script>
     <script src="/js/backup-file.js?v=3"></script>
     <script src="/js/account-backup.js?v=5"></script>
-    <script src="/js/account-transfer.js?v=2"></script>
+    <script src="/js/account-transfer.js?v=3"></script>
     <script src="/js/search.js?v=9" defer></script>
   </body>
 </html>

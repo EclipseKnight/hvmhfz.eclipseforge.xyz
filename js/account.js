@@ -1,17 +1,20 @@
-/* Hunsterverse account portal: tabs, search, characters, guild and Discord linking. */
+/* Hunsterverse account portal: the Home tab (stats, Discord, gifts, Road rewards, activity), the character cards on
+   the Characters tab, and the Hunts and Guild parts of the character view (for the character picked there). */
 (function () {
   "use strict";
 
   var API = "https://api.hvmhfz.eclipseforge.xyz";
   var TOKEN_KEY = "hvmhfz.token";
-  /* The Storage and Details tabs became the character view on the Characters tab (9 Nov 2026); old links
-     to them land there (alias in account.html; js/account-details.js opens the matching section). */
+  /* The Storage and Details tabs became the character view on the Characters tab (9 Nov 2026), and the Hunts and
+     Guild tabs parts of it (Dec 2026); old links land there (aliases and ids in account.html; js/account-details.js
+     opens the matching section). */
 
   var state = {
     account: null,
     characters: [],
     guilds: [],
-    discord: null
+    discord: null,
+    characterId: null // the character picked in the character view
   };
 
   /* ---------- session ---------- */
@@ -251,58 +254,46 @@
     body.appendChild(el("p", "note-text", "The command is valid for 24 hours. Linking lets the bot back up and restore your characters."));
   }
 
-  function characterRow(character, showTr) {
-    var row = el("tr");
-    row.dataset.search = [character.name, character.weaponType, character.guildName, character.guildRank]
+  /* One character as a card for the picker on the Characters tab: name, HR/GR (TR when the list sends it), weapon,
+     last login, guild small. The whole card is a button: js/account-details.js opens the character
+     ([data-details-id]); the hunter card link is in the character bar. */
+  function characterCard(character, showTr) {
+    var card = el("button", "char-card");
+    card.type = "button";
+    card.setAttribute("role", "listitem");
+    card.setAttribute("data-details-id", String(character.id));
+    card.dataset.search = [character.name, character.weaponType, character.guildName, character.guildRank]
       .filter(Boolean).join(" ").toLowerCase();
-
-    // The name opens the public hunter card (the page the leaderboards and Worlds link to); "View" opens
-    // this character in the character view below the list (js/account-details.js).
-    var nameCell = el("td", "cell-name");
-    var card = el("a", null, character.name || "Unnamed");
-    card.href = "/hunters.html?id=" + encodeURIComponent(character.id);
-    card.title = "Hunter card";
-    nameCell.appendChild(card);
-    if (character.guildRank) nameCell.appendChild(el("span", "badge", character.guildRank));
-    var details = el("a", "char-details-link", "View");
-    details.href = "#characters";
-    details.setAttribute("data-details-id", String(character.id));
-    nameCell.appendChild(details);
-    row.appendChild(nameCell);
-
-    [hrText(character.hr), number(character.gr), number(character.towerRank), character.weaponType || "Unknown",
-     character.female ? "Female" : "Male", number(character.gcp), number(character.kouryouPoints),
-     number(character.dailyQuests), character.guildName || "-", when(character.lastLogin)]
-      .forEach(function (value, i) {
-        var cell = cellOf("td", null, value);
-        if (i === 0) cell.dataset.sort = String(character.hr || 0); // the header sorts by the stored number
-        if (i === 2) cell.hidden = !showTr; // hidden with its head, so the sort's column numbers stay right
-        row.appendChild(cell);
-      });
-
-    return row;
+    card.appendChild(el("span", "char-card-name", character.name || "Unnamed"));
+    var ranks = [hrText(character.hr), "GR " + number(character.gr)];
+    if (showTr && character.towerRank !== null && character.towerRank !== undefined) ranks.push("TR " + number(character.towerRank));
+    card.appendChild(el("span", "char-card-ranks", ranks.join(" · ")));
+    card.appendChild(el("span", "char-card-weapon", character.weaponType || "Unknown weapon"));
+    var login = el("span", "char-card-login", "Last login ");
+    login.appendChild(whenNode(character.lastLogin));
+    card.appendChild(login);
+    if (character.guildName) {
+      card.appendChild(el("span", "char-card-guild", character.guildName + (character.guildRank ? " · " + character.guildRank : "")));
+    }
+    return card;
   }
 
   function renderCharacters(list) {
     var body = document.getElementById("characters-body");
     clear(body);
-    // Tower Rank column only once the API's character list sends towerRank (null shows "-").
+    // TR (Tower Rank) only once the API's character list sends towerRank (null shows "-").
     var showTr = list.some(function (c) { return "towerRank" in c; });
-    var trHead = document.getElementById("characters-tr-head");
-    if (trHead) trHead.hidden = !showTr;
+    var searchBar = document.getElementById("character-search-bar");
+    if (searchBar) searchBar.hidden = list.length <= 6; // a search only helps a long list
 
     if (!list.length) {
-      var empty = el("tr");
-      var cell = el("td", "empty-cell", "No characters on this account yet.");
-      cell.colSpan = showTr ? 11 : 10;
-      empty.appendChild(cell);
-      body.appendChild(empty);
+      body.appendChild(el("p", "empty-state", "No characters on this account yet."));
       document.getElementById("characters-note").textContent = "none";
       document.getElementById("character-results").textContent = "";
       return;
     }
 
-    list.forEach(function (character) { body.appendChild(characterRow(character, showTr)); });
+    list.forEach(function (character) { body.appendChild(characterCard(character, showTr)); });
     document.getElementById("characters-note").textContent = list.length + (list.length === 1 ? " hunter" : " hunters");
     document.getElementById("character-results").textContent = list.length + " shown";
   }
@@ -314,11 +305,9 @@
     if (!guilds.length) {
       container.appendChild(el("p", "empty-state", "No guild yet. Your characters are not in a guild."));
       document.getElementById("guild-note").textContent = "none";
-      document.getElementById("count-guild").textContent = "";
       return;
     }
 
-    document.getElementById("count-guild").textContent = "(" + guilds.length + ")";
     document.getElementById("guild-note").textContent = guilds.length === 1 ? "1 guild" : guilds.length + " guilds";
 
     var totalMembers = 0;
@@ -403,6 +392,29 @@
     });
 
     document.getElementById("guild-results").textContent = totalMembers + " members";
+    showCharacterGuild();
+  }
+
+  /* The Guild part of the character view shows only the picked character's guild: the card whose roster has
+     that character as one of the account's own (member.own and its characterId). */
+  function showCharacterGuild() {
+    var id = state.characterId;
+    var shown = 0;
+    var name = "";
+    var members = 0;
+    Array.prototype.forEach.call(document.querySelectorAll("#guilds .guild-card[data-guild]"), function (card) {
+      var guild = state.guilds.filter(function (g) { return String(g.id) === card.dataset.guild; })[0];
+      var mine = !id || !!(guild && (guild.members || []).some(function (m) { return m.own && String(m.characterId) === id; }));
+      card.classList.toggle("char-other", !mine);
+      if (mine) { shown++; name = guild ? guild.name : ""; members += guild ? (guild.members || []).length : 0; }
+    });
+    var results = document.getElementById("guild-results");
+    if (results && !(document.getElementById("guild-search") || {}).value) results.textContent = members + " members";
+    var none = document.getElementById("guild-none");
+    if (none) none.hidden = !id || shown > 0 || !state.guilds.length;
+    if (id) document.getElementById("guild-note").textContent = shown ? name : "no guild";
+    var search = document.getElementById("guild-search");
+    if (search) search.closest(".toolbar").hidden = !!id && !shown;
   }
 
   function renderActivity(characters, guilds) {
@@ -540,29 +552,28 @@
       });
   }
 
+  /* The Hunts and Guild parts of the character view follow the character picked there (js/account-details.js
+     sends "hv:character"). The hunt log is read for the account's own characters only. */
   function wireCharacters(characters) {
-    ["hunts-character"].forEach(function (id) {
-      var select = document.getElementById(id);
-      if (!select) return;
-      clear(select);
-      characters.forEach(function (character) {
-        var option = document.createElement("option");
-        option.value = character.id;
-        option.textContent = character.name + (character.hr ? " · " + hrText(character.hr) : "");
-        select.appendChild(option);
-      });
-    });
-
-    var huntsSelect = document.getElementById("hunts-character");
-    if (huntsSelect) huntsSelect.addEventListener("change", function () { loadHunts(huntsSelect.value); });
-
-    if (characters.length) {
-      loadHunts(characters[0].id);
-    } else {
+    if (!characters.length) {
       renderHunts({ totalKills: 0, monsters: [], recent: [] }); // the hunt log's own "nothing recorded" rows
       document.getElementById("hunts-note").textContent = "no characters";
     }
+    if (state.characterId) pickCharacter(state.characterId);
   }
+
+  function pickCharacter(id) {
+    state.characterId = id ? String(id) : null;
+    showCharacterGuild();
+    if (!state.account) return; // wireCharacters picks it up once the account is in
+    var own = state.characters.some(function (c) { return String(c.id) === state.characterId; });
+    if (own) { loadHunts(state.characterId); return; }
+    var questBox = document.getElementById("hunts-quests");
+    if (questBox) questBox.innerHTML = "";
+    renderHunts({ totalKills: 0, monsters: [], recent: [] });
+    document.getElementById("hunts-note").textContent = "shown for your own characters only";
+  }
+  document.addEventListener("hv:character", function (event) { pickCharacter(event.detail && event.detail.id); });
 
   /* ---------- Gifts ---------- */
 
@@ -760,7 +771,13 @@
     if (second) second.addEventListener("click", signOut);
 
     wireSearch("character-search", "character-results", function (term, resultsId) {
-      filterRows("#characters-body", term, resultsId, "No characters match that search.");
+      var shown = 0;
+      Array.prototype.forEach.call(document.querySelectorAll("#characters-body [data-search]"), function (card) {
+        card.hidden = !!term && card.dataset.search.indexOf(term) === -1;
+        if (!card.hidden) shown++;
+      });
+      var results = document.getElementById(resultsId);
+      if (results) results.textContent = term ? shown + " matching" : "";
     });
     wireSearch("guild-search", "guild-results", function (term, resultsId) {
       filterRows("#guilds", term, resultsId, "No members match that search.");

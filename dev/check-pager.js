@@ -303,7 +303,9 @@ async function account(browser) {
   await page.click("table:has(#hunts-monsters) thead th:nth-child(2)"); // Hunts, fewest first
   got = await names();
   check("account: a sort by hunts sorts every row, from page 1", got[0] === "Monster60" && got[24] === "Monster36", got[0] + ".." + got[24]);
-  await page.selectOption("#hunts-character", "11");
+  // another character: Switch shows the cards, then its card (the Hunts part stays open)
+  await page.click("#char-switch");
+  await page.click('#characters-body [data-details-id="11"]');
   await page.waitForFunction(() => ((document.querySelector("#hunts-pager .pager-note") || {}).textContent || "").indexOf("of 30") !== -1,
     null, { timeout: 5000 }).catch(() => {});
   check("account: another character on page 1", (await note()) === "Showing 1\u201325 of 30 monsters", await note());

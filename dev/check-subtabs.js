@@ -1,25 +1,27 @@
 #!/usr/bin/env node
 /* Checks the sub-tabs (js/subtabs.js) on the account page in headless Chromium against a fake API:
 
-   - roles: one tablist, 11 tabs with aria-controls, each panel a tabpanel labelled by its tab; one panel shows at a
-     time; only the selected tab is in the Tab order (roving tabindex);
-   - no hash and nothing remembered: Overview;
+   - roles: one tablist, 5 tabs (Home, Characters, Quests, Game setup, Account; 11 until Dec 2026) with aria-controls,
+     each panel a tabpanel labelled by its tab; one panel shows at a time; only the selected tab is in the Tab order
+     (roving tabindex);
+   - no hash and nothing remembered: Home;
    - a click opens the tab and puts #name in the address; Back and Forward step through the tabs, Back to the entry
      without a hash shows the tab the page opened with;
    - the last tab is remembered per page (localStorage "hv.subtabs.account") and opens on the next visit without a hash;
-   - every hash that worked before still works (#overview #characters #hunts #guild #quests #backups #transfer #account,
-     #storage and #details to Characters), and the short ones (#qol #options #settings to Game options, #patch to
-     Client patch, #diag to Diagnostics, #discord to the Discord box on Overview);
-   - nested anchors: #game-options-keys opens Game options, opens the closed Keys fold and scrolls it into view below
-     the sticky bar; #diag-drop opens Diagnostics and scrolls to the drop box; a hash change in the page does the same;
-     the skip link (#content) leaves the tab alone;
+   - every hash that worked before still works and opens the tab its part moved to: #overview to Home; #characters,
+     #storage, #details, #hunts, #guild to Characters (#hunts and #guild on that section of the character view);
+     #quests; #game-options, #qol, #options, #settings, #client-patch, #patch, #patch-channel, #diagnostics, #diag,
+     #live-reports to Game setup; #backups, #transfer, #account to Account; #discord to Home;
+   - nested anchors: #game-options-keys opens Game setup, opens the closed Keys fold and scrolls it into view below
+     the sticky bar; #client-patch, #diagnostics, #diag-drop, #backups, #transfer, #hunts and #guild scroll to their
+     part below the bar (and stay there while the lazy parts above them load); a hash change in the page does the
+     same; the skip link (#content) leaves the tab alone;
    - keyboard: ArrowRight/ArrowLeft move and open (wrapping), Home and End go to the first and last; focus follows;
      no history entry per key press;
    - the bar sticks under the site bar while a long tab scrolls (1280px), and a tab change made from below the bar
      brings the new panel's top back under it;
-   - lazy panels: GET /api/account/qol only once Game options opens, GET /api/account/patch-channel only once Client
-     patch opens;
-   - 375px: the row gives way to a "Jump to" select (11 options, current one chosen), choosing one opens it and puts
+   - lazy panels: GET /api/account/qol and /api/account/patch-channel only once Game setup opens;
+   - 375px: the five tabs show (two rows, no "Jump to" select), every one inside the screen; a tap opens it and puts
      the hash in the address; the bar sticks under the site bar; nothing is wider than the screen;
    - no page errors.
 
@@ -55,11 +57,14 @@ const failures = [];
 const check = (label, ok, detail) => { if (!ok) failures.push(label + (detail ? ": " + detail : "")); };
 const J = JSON.stringify;
 
-const TABS = ["overview", "characters", "hunts", "guild", "quests", "backups", "transfer", "game-options", "client-patch", "diagnostics", "account"];
+const TABS = ["home", "characters", "quests", "game-setup", "account"];
 const CHARACTERS = [
   { id: 10, name: "Aldra", hr: 999, gr: 120, weaponType: "Long Sword", female: true, lastLogin: "2026-11-02T10:00:00Z", guildName: "Test Guild", guildRank: "Leader" },
   { id: 11, name: "Bexo", hr: 7, gr: 0, weaponType: "Great Sword", female: false, lastLogin: null }
 ];
+const GUILDS = [{ id: 100, name: "Test Guild", comment: "", rankRp: 0, eventRp: 0, towerRp: 0, roomRp: 0, recruiting: false,
+  createdAt: "2026-01-01T00:00:00Z", roomExpiry: null, leaderName: "Aldra", memberLimit: 30, myRole: "Leader", applications: [],
+  members: [{ characterId: 10, name: "Aldra", rank: "Leader", own: true, hr: 999, gr: 120, weapon: "Long Sword" }] }];
 const QOL = {
   features: [
     { id: "trueRaw", bit: 0, name: "True raw attack", description: "Shows the true raw.", enabled: false, revealsHiddenInfo: false, minPatch: "1.20" },
@@ -93,6 +98,8 @@ async function open(browser, width, hash, opts) {
     const reply = (status, body) => route.fulfill({ status, contentType: "application/json", headers: CORS, body: JSON.stringify(body) });
     if (p === "/api/account") return reply(200, { username: "tester", roles: ["ROLE_USER"], characters: 2, lastLogin: null, discordLinked: true });
     if (p === "/api/account/characters") return reply(200, CHARACTERS);
+    if (p === "/api/account/guilds") return reply(200, GUILDS);
+    if (/^\/api\/account\/characters\/\d+\/hunts$/.test(p)) return reply(200, { totalKills: 1, monsters: [], recent: [] });
     if (p === "/api/account/discord") return reply(200, { linked: true });
     if (p === "/api/account/qol") return reply(200, QOL);
     if (p === "/api/account/patch-channel") return reply(200, PATCH);
@@ -126,64 +133,68 @@ async function run(browser) {
     };
   });
   check("one tablist", roles.lists === 1, roles.lists);
-  check("the 11 tabs in order", J(roles.tabs) === J(TABS), J(roles.tabs));
+  check("the 5 tabs in order", J(roles.tabs) === J(TABS), J(roles.tabs));
   check("each tab controls a tabpanel labelled by it", roles.paired);
-  check("roving tabindex: only Overview is 0", J(roles.tabindex) === J(["0"].concat(Array(10).fill("-1"))), J(roles.tabindex));
-  check("no hash: Overview", (await state(page)) === on("overview"), await state(page));
-  check("lazy: no qol or patch-channel GET on Overview", !a.gets.includes("/api/account/qol") && !a.gets.includes("/api/account/patch-channel"), J(a.gets));
+  check("roving tabindex: only Home is 0", J(roles.tabindex) === J(["0"].concat(Array(4).fill("-1"))), J(roles.tabindex));
+  check("no hash: Home", (await state(page)) === on("home"), await state(page));
+  check("lazy: no qol or patch-channel GET on Home", !a.gets.includes("/api/account/qol") && !a.gets.includes("/api/account/patch-channel"), J(a.gets));
 
   const before = await page.evaluate(() => history.length);
-  await page.click("#tab-game-options");
+  await page.click("#tab-game-setup");
   await page.waitForSelector("#qol-list input", { timeout: 5000 }).catch(() => {});
-  check("click: Game options and #game-options", (await state(page)) === on("game-options") && (await hash(page)) === "#game-options", await state(page));
-  check("lazy: qol loaded once Game options opened", a.gets.includes("/api/account/qol"), J(a.gets));
-  check("the Road and Game options boxes are on Game options", await page.isVisible("#road-pref-panel") && await page.isVisible("#qol-panel"));
+  await page.waitForSelector("#patch-channel-panel:not([hidden])", { timeout: 5000 }).catch(() => {});
+  check("click: Game setup and #game-setup", (await state(page)) === on("game-setup") && (await hash(page)) === "#game-setup", await state(page));
+  check("lazy: qol and patch channel loaded once Game setup opened", a.gets.includes("/api/account/qol") && a.gets.includes("/api/account/patch-channel"), J(a.gets));
+  check("Roads, Game options, Client patch, Diagnostics and Live reports are on Game setup",
+    await page.isVisible("#road-pref-panel") && await page.isVisible("#qol-panel") && await page.isVisible("#patch-channel-panel") &&
+    await page.isVisible("#diag-panel") && await page.isVisible("#live-reports"));
   check("Keys and Viewer options are closed folds", await page.$$eval("#qol-keys, #qol-viewer", (n) => n.length === 2 && n.every((d) => d.tagName === "DETAILS" && !d.open && !d.hidden)));
   check("click adds a history entry", (await page.evaluate(() => history.length)) === before + 1);
-  check("remembered", (await page.evaluate(() => localStorage.getItem("hv.subtabs.account"))) === "game-options");
-  await page.click("#tab-client-patch");
-  await page.waitForSelector("#patch-channel-panel:not([hidden])", { timeout: 5000 }).catch(() => {});
-  check("lazy: patch channel loaded once Client patch opened", a.gets.includes("/api/account/patch-channel") && await page.isVisible("#patch-channel-panel"), J(a.gets));
-  await page.click("#tab-diagnostics");
-  check("click: Diagnostics", (await state(page)) === on("diagnostics") && (await hash(page)) === "#diagnostics");
+  check("remembered", (await page.evaluate(() => localStorage.getItem("hv.subtabs.account"))) === "game-setup");
+  await page.click("#tab-account");
+  check("Account, Session, Backups and Transfer are on Account", await page.isVisible("#account-details") && await page.isVisible("#signout-2") &&
+    await page.isVisible("#backup-panel") && await page.isVisible("#transfer-panel"));
+  await page.click("#tab-quests");
+  check("click: Quests", (await state(page)) === on("quests") && (await hash(page)) === "#quests");
   await page.goBack();
   await page.waitForTimeout(100);
-  check("Back: Client patch", (await state(page)) === on("client-patch") && (await hash(page)) === "#client-patch", await state(page));
+  check("Back: Account", (await state(page)) === on("account") && (await hash(page)) === "#account", await state(page));
   await page.goBack();
   await page.goBack();
   await page.waitForTimeout(100);
-  check("Back to the entry without a hash: Overview", (await state(page)) === on("overview") && (await hash(page)) === "", await state(page));
+  check("Back to the entry without a hash: Home", (await state(page)) === on("home") && (await hash(page)) === "", await state(page));
   await page.goForward();
   await page.waitForTimeout(100);
-  check("Forward: Game options", (await state(page)) === on("game-options"), await state(page));
-  await page.evaluate(() => { location.hash = "#diag"; });
+  check("Forward: Game setup", (await state(page)) === on("game-setup"), await state(page));
+  await page.evaluate(() => { location.hash = "#transfer"; });
   await page.waitForTimeout(100);
-  check("hash change in the page (#diag): Diagnostics", (await state(page)) === on("diagnostics"), await state(page));
+  check("hash change in the page (#transfer): Account", (await state(page)) === on("account"), await state(page));
   await page.evaluate(() => { location.hash = "#content"; });
   await page.waitForTimeout(100);
-  check("skip link (#content) leaves the tab alone", (await state(page)) === on("diagnostics"), await state(page));
+  check("skip link (#content) leaves the tab alone", (await state(page)) === on("account"), await state(page));
   await page.goto(server.base + "/account.html");
   await page.waitForTimeout(300);
-  check("next visit without a hash: the last tab (Diagnostics)", (await state(page)) === on("diagnostics"), await state(page));
+  check("next visit without a hash: the last tab (Account)", (await state(page)) === on("account"), await state(page));
 
   // ---- keyboard ----
-  await page.focus("#tab-diagnostics");
+  await page.focus("#tab-quests");
   const h0 = await page.evaluate(() => history.length);
   await page.keyboard.press("ArrowRight");
-  check("ArrowRight: Account, focused", (await state(page)) === on("account") && (await page.evaluate(() => document.activeElement.id)) === "tab-account", await state(page));
+  check("ArrowRight: Game setup, focused", (await state(page)) === on("game-setup") && (await page.evaluate(() => document.activeElement.id)) === "tab-game-setup", await state(page));
   await page.keyboard.press("ArrowRight");
-  check("ArrowRight wraps to Overview", (await state(page)) === on("overview"), await state(page));
+  await page.keyboard.press("ArrowRight");
+  check("ArrowRight wraps to Home", (await state(page)) === on("home"), await state(page));
   await page.keyboard.press("ArrowLeft");
   check("ArrowLeft wraps to Account", (await state(page)) === on("account"), await state(page));
   await page.keyboard.press("Home");
-  check("Home: Overview", (await state(page)) === on("overview") && (await hash(page)) === "#overview", await state(page));
+  check("Home: Home", (await state(page)) === on("home") && (await hash(page)) === "#home", await state(page));
   await page.keyboard.press("End");
   check("End: Account, focused", (await state(page)) === on("account") && (await page.evaluate(() => document.activeElement.id)) === "tab-account", await state(page));
   check("keys add no history entries", (await page.evaluate(() => history.length)) === h0);
   check("roving tabindex follows", J(await page.$$eval('[role="tab"][tabindex="0"]', (n) => n.map((t) => t.id))) === J(["tab-account"]));
 
   // ---- sticky bar (1280) ----
-  await page.click("#tab-game-options");
+  await page.click("#tab-game-setup");
   await page.waitForSelector("#qol-list input", { timeout: 5000 }).catch(() => {});
   await page.evaluate(() => { document.querySelectorAll("#qol-panel details").forEach((d) => { d.open = true; }); document.documentElement.style.scrollBehavior = "auto"; });
   await page.evaluate(() => window.scrollTo(0, 900));
@@ -202,10 +213,10 @@ async function run(browser) {
   await a.ctx.close();
 
   // ---- every old and short hash, in a fresh page each ----
-  const hashes = { overview: "overview", characters: "characters", hunts: "hunts", guild: "guild", quests: "quests", backups: "backups",
-    transfer: "transfer", account: "account", storage: "characters", details: "characters", qol: "game-options", options: "game-options",
-    settings: "game-options", "game-options": "game-options", patch: "client-patch", "client-patch": "client-patch", diag: "diagnostics",
-    diagnostics: "diagnostics", discord: "overview" };
+  const hashes = { home: "home", overview: "home", discord: "home", characters: "characters", storage: "characters", details: "characters",
+    hunts: "characters", guild: "characters", quests: "quests", "game-setup": "game-setup", "game-options": "game-setup", qol: "game-setup",
+    options: "game-setup", settings: "game-setup", "client-patch": "game-setup", patch: "game-setup", "patch-channel": "game-setup",
+    diagnostics: "game-setup", diag: "game-setup", "live-reports": "game-setup", account: "account", backups: "account", transfer: "account" };
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
   await ctx.addInitScript((t) => localStorage.setItem("hvmhfz.token", t), TOKEN);
   for (const [h, tab] of Object.entries(hashes)) {
@@ -215,43 +226,49 @@ async function run(browser) {
     await r.page.close();
   }
   // nested anchors
-  for (const [h, tab, el] of [["game-options-keys", "game-options", "#qol-keys"], ["qol-keys", "game-options", "#qol-keys"], ["diag-drop", "diagnostics", "#diag-drop"]]) {
+  for (const [h, tab, el] of [["game-options-keys", "game-setup", "#qol-keys"], ["qol-keys", "game-setup", "#qol-keys"], ["diag-drop", "game-setup", "#diag-drop"],
+    ["client-patch", "game-setup", "#client-patch"], ["diagnostics", "game-setup", "#diagnostics"], ["backups", "account", "#backups"],
+    ["transfer", "account", "#transfer"], ["hunts", "characters", "#hunts"], ["guild", "characters", "#guild"]]) {
     const r = await open(browser, 1280, "#" + h, { ctx });
-    await r.page.waitForTimeout(700);
+    await r.page.waitForTimeout(1500);
     const pos = await r.page.evaluate((sel) => {
       const node = document.querySelector(sel);
       const bar = document.querySelector(".subtabs-bar").getBoundingClientRect();
       return { open: node.tagName !== "DETAILS" || node.open, top: node.getBoundingClientRect().top, barBottom: bar.bottom, vh: innerHeight };
     }, el);
     check("#" + h + " opens " + tab, (await state(r.page)) === on(tab), await state(r.page));
-    check("#" + h + " opens its fold and scrolls it into view below the bar", pos.open && pos.top >= pos.barBottom - 1 && pos.top < pos.vh - 40, J(pos));
+    check("#" + h + " opens its fold and scrolls it into view below the bar", pos.open && pos.top >= pos.barBottom - 1 && pos.top < pos.barBottom + 160, J(pos));
+    if (h === "hunts" || h === "guild") {
+      const chip = await r.page.$eval('#details-sections [aria-pressed="true"]', (c) => c.dataset.section).catch(() => null);
+      check("#" + h + ": the character view opens on " + h, chip === h, chip);
+    }
     await r.page.close();
   }
   await ctx.close();
 
   // ---- phone ----
-  const m = await open(browser, 375, "#hunts");
-  const jump = await m.page.evaluate(() => {
-    const s = document.querySelector(".subtabs-jump select");
-    return s && { visible: s.offsetParent !== null, options: s.options.length, value: s.value, rowShown: document.querySelector(".subtabs-bar .tabs").offsetParent !== null };
+  const m = await open(browser, 375, "#quests");
+  const row = await m.page.evaluate(() => {
+    const tabs = Array.from(document.querySelectorAll('.subtabs-bar [role="tab"]'));
+    return { jump: !!document.querySelector(".subtabs-jump"), shown: tabs.filter((t) => t.offsetParent !== null).length,
+      inside: tabs.every((t) => { const r = t.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }) };
   });
-  check("375: Jump to select instead of the row", jump && jump.visible && !jump.rowShown, J(jump));
-  check("375: 11 options, Hunts chosen", jump && jump.options === 11 && jump.value === "hunts", J(jump));
-  await m.page.selectOption(".subtabs-jump select", "diagnostics");
+  check("375: the five tabs, no Jump to select, all inside the screen", !row.jump && row.shown === 5 && row.inside, J(row));
+  await m.page.click("#tab-game-setup");
   await m.page.waitForTimeout(100);
-  check("375: choosing Diagnostics opens it", (await state(m.page)) === on("diagnostics") && (await hash(m.page)) === "#diagnostics", await state(m.page));
+  check("375: tapping Game setup opens it", (await state(m.page)) === on("game-setup") && (await hash(m.page)) === "#game-setup", await state(m.page));
   await m.page.goBack();
   await m.page.waitForTimeout(100);
-  check("375: Back to Hunts, the select follows", (await state(m.page)) === on("hunts") && (await m.page.$eval(".subtabs-jump select", (s) => s.value)) === "hunts");
+  check("375: Back to Quests", (await state(m.page)) === on("quests"), await state(m.page));
   await m.page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; });
-  await m.page.selectOption(".subtabs-jump select", "diagnostics");
+  await m.page.click("#tab-game-setup");
   await m.page.evaluate(() => window.scrollTo(0, 700));
   await m.page.waitForTimeout(100);
   const mBar = await m.page.evaluate(() => ({ bar: document.querySelector(".subtabs-bar").getBoundingClientRect().top, nav: document.querySelector(".site-nav").getBoundingClientRect().bottom }));
   check("375: the bar sticks under the site bar", Math.abs(mBar.bar - mBar.nav) <= 1, J(mBar));
   for (const t of TABS) {
-    await m.page.selectOption(".subtabs-jump select", t);
-    await m.page.waitForTimeout(t === "game-options" || t === "client-patch" ? 400 : 60);
+    await m.page.evaluate((name) => window.HvSubtabs.open(name), t);
+    await m.page.waitForTimeout(t === "game-setup" ? 400 : 60);
     const wide = await m.page.evaluate(() => document.documentElement.scrollWidth);
     if (wide > 375) check("375: " + t + " fits the screen", false, wide + "px");
   }

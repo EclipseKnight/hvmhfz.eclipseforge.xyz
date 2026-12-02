@@ -223,6 +223,11 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
 const shotOf = async (page, sel, name) => { if (process.env.SHOTS) await page.locator(sel).screenshot({ path: path.join(process.env.SHOTS, name) }); };
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const settle = (page) => page.waitForTimeout(250);
+/* Pick a character on the account page's cards: Switch shows them (they hide once a character is open), then the card. */
+async function pick(page, id) {
+  if (await page.$eval("#char-picker", (n) => n.hidden)) await page.click("#char-switch");
+  await page.click('#characters-body [data-details-id="' + id + '"]');
+}
 
 async function newPage(browser, width, signedIn) {
   // phones at 2x, so the 128 px badge art is the one picked there
@@ -393,7 +398,7 @@ async function accountPage(browser, width) {
   const s = await newPage(browser, width, true);
   await fakeApi(s.page, api);
   await s.page.goto(base() + "/account.html#overview");
-  await s.page.waitForSelector("#characters-body tr", { state: "attached" });
+  await s.page.waitForSelector("#characters-body [data-details-id]", { state: "attached" });
   await settle(s.page);
   check(width + " px account: nothing before the Characters tab", !api.calls.some((c) => /bounties/.test(c.path)));
   if (width > 600) await s.page.click("#tab-characters");
@@ -451,7 +456,7 @@ async function accountPage(browser, width) {
   check(L + "Show my rarest sends []", put2 && JSON.stringify(put2.body) === JSON.stringify({ shown: [] }), JSON.stringify(put2 && put2.body));
 
   // the API refuses a reroll: its message as it is
-  await s.page.selectOption("#details-character", "11");
+  await pick(s.page, 11);
   await waitNote(s.page, "Bexo");
   await s.page.click('[data-reroll="103"]');
   await s.page.click('[data-reroll="103"]');
@@ -461,13 +466,13 @@ async function accountPage(browser, width) {
   await shotOf(s.page, "#bounties-panel", "account-reroll-refused-" + width + ".png");
 
   // 404 (bounties off) and 503 (no tables) hide the panel
-  await s.page.selectOption("#details-character", "12");
+  await pick(s.page, 12);
   await s.page.waitForFunction(() => document.getElementById("bounties-panel").hidden, null, { timeout: 5000 }).catch(() => {});
   check(L + "404 hides the panel", (await panel(s.page)).hidden);
-  await s.page.selectOption("#details-character", "10");
+  await pick(s.page, 10);
   await waitNote(s.page, "Aldra");
   check(L + "shows again for a character with bounties", !(await panel(s.page)).hidden);
-  await s.page.selectOption("#details-character", "13");
+  await pick(s.page, 13);
   await s.page.waitForFunction(() => document.getElementById("bounties-panel").hidden, null, { timeout: 5000 }).catch(() => {});
   check(L + "503 hides the panel", (await panel(s.page)).hidden);
   check(L + "no sideways scroll at the end", (await sideways(s.page)) <= 0, String(await sideways(s.page)));
@@ -479,7 +484,7 @@ async function accountPage(browser, width) {
   const o = await newPage(browser, width, true);
   await fakeApi(o.page, off);
   await o.page.goto(base() + "/account.html#characters");
-  await o.page.waitForFunction(() => document.getElementById("details-character").options.length > 0, null, { timeout: 5000 }).catch(() => {});
+  await o.page.waitForFunction(() => document.querySelectorAll("#characters-body [data-details-id]").length > 0, null, { timeout: 5000 }).catch(() => {});
   await o.page.waitForTimeout(600);
   check(width + " px account off: bounties asked", off.calls.some((c) => /\/bounties$/.test(c.path)));
   check(width + " px account off: panel hidden", (await panel(o.page)).hidden);
@@ -639,7 +644,7 @@ async function pickingPage(browser, width) {
   check(L + "no page errors", s.errors.length === 0, s.errors.join("; "));
 
   // picking off: the one-per-slot view as before, even with slots in the answer
-  await s.page.selectOption("#details-character", "11");
+  await pick(s.page, 11);
   await waitNote(s.page, "Bexo");
   const off = await panel(s.page);
   check(L + "picking false: the old view", !off.hidden && off.titles[1] === "Hunt 2 <b>Espinas</b>" && JSON.stringify(off.rerolls) === JSON.stringify(["101", "103", "104", "92"])

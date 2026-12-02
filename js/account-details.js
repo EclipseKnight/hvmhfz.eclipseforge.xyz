@@ -1,14 +1,23 @@
-/* Account page, Characters tab: the character view. One character at a time (the picker, a "View" link in
-   the list above, or an admin's character id), in seven sections:
+/* Account page, Characters tab: the character view. The character cards (js/account.js) pick one character
+   (or an admin's character id); the character bar then shows its name and ranks, "Switch" (the cards again)
+   and its sections, right under the bar:
 
-   Overview       ranks, playtime, money, stamps, guild, coins, Sky Corridor (Tower Rank, districts open,
+   Overview       a short stats row (playtime, money, monsters hunted; the ranks are in the bar), then
+                  "Your next step" and "Bounties" side by side (js/account-next-step.js, js/account-bounties.js),
+                  then ranks, playtime, money, stamps, guild, coins, Sky Corridor (Tower Rank, districts open,
                   records; js/sky.js, from /api/public/sky/hunter/{id}), house, the hunter card link
    Equipment      what is worn: six slots, armour levels, decorations and sigils
    Loadouts       the in-game equipment My Sets
-   Item box       the 6,000-slot box as in game (pages of 100) or as a list, with search
-   Pouch          the 40 pouch slots
-   Warehouse      the account's shared warehouse
-   Equipment box  every piece in the box, with slot chips and search
+   Boxes          a switch with counts: Item box (the 6,000-slot box as in game, pages of 100, or as a list,
+                  with search), Pouch (40 slots), Warehouse (shared by the account), Equipment box (every
+                  piece, with slot chips and search)
+   Hunts          the hunt log and quest log (static markup #hunts, filled by js/account.js)
+   Guild          the character's guild (static markup #guild, js/account.js shows only its card)
+
+   The picked character is remembered on this device (localStorage "hv.account.character"): the tab opens on
+   it, else on the first character of the list ("Switch" shows the cards). ?char=<id> wins over it (an own
+   character; any id for an admin) and opens the Characters tab when the address has no #tab. A deep link to a
+   section (#storage, #hunts, #guild) opens that section of the same character.
 
    Equipment, Loadouts, the Equipment box and most of the Overview come from
    GET /api/account/characters/{id}/details (API README "Character details"; the account's own characters,
@@ -17,7 +26,8 @@
    so when its answer is missing (an API without /details: "coming soon"; another account's character:
    no item lists). Every item and piece has its icon (js/game-icons.js).
 
-   Old links to the former Storage (#storage) and Details (#details) tabs land here (js/account.js).
+   Old links to the former Storage (#storage), Details (#details), Hunts (#hunts) and Guild (#guild) tabs land
+   here (account.html).
    The helpers at the top also run under node (dev/check-account-details.js). */
 (function (root) {
   "use strict";
@@ -25,6 +35,9 @@
   var SLOT_LABELS = { weapon: "Weapon", head: "Head", chest: "Chest", arms: "Arms", waist: "Waist", legs: "Legs" };
   var KIND_LABELS = { melee: "Melee weapon", ranged: "Ranged weapon", armour: "Armour" };
   var SECTIONS = ["overview", "equipment", "loadouts", "itembox", "pouch", "warehouse", "equipbox"];
+  // the character bar's sections; the four boxes are one "boxes" section with a switch
+  var BAR_SECTIONS = ["overview", "equipment", "loadouts", "boxes", "hunts", "guild"];
+  var BOXES = ["itembox", "pouch", "warehouse", "equipbox"];
   var STORAGE_SECTIONS = ["itembox", "pouch", "warehouse"];
   var DETAILS_SECTIONS = ["equipment", "loadouts", "equipbox"];
 
@@ -103,12 +116,22 @@
     });
   }
 
-  /* The section an address opens: #storage (the old Storage tab) the item box, anything else the overview. */
+  /* The section an address opens: #storage (the old Storage tab) the item box, #hunts and #guild (old tabs, now
+     parts of the view) theirs, anything else the overview. */
   function sectionForHash(hash) {
-    return String(hash || "").replace(/^#/, "") === "storage" ? "itembox" : "overview";
+    var h = String(hash || "").replace(/^#/, "");
+    if (h === "storage") return "itembox";
+    if (h === "hunts" || h === "guild") return h;
+    return "overview";
   }
 
-  var Helpers = { SECTIONS: SECTIONS, pieceName: pieceName, pieceType: pieceType, pieceMeta: pieceMeta,
+  /* A section name (a bar section or one of the boxes) as {section, box}: "pouch" is the Boxes section on Pouch. */
+  function place(name, box) {
+    if (BOXES.indexOf(name) !== -1) return { section: "boxes", box: name };
+    return { section: BAR_SECTIONS.indexOf(name) !== -1 ? name : "overview", box: BOXES.indexOf(box) !== -1 ? box : "itembox" };
+  }
+
+  var Helpers = { SECTIONS: SECTIONS, BAR_SECTIONS: BAR_SECTIONS, BOXES: BOXES, place: place, pieceName: pieceName, pieceType: pieceType, pieceMeta: pieceMeta,
     itemName: itemName, playtime: playtime, hunterCardUrl: hunterCardUrl, boxFilter: boxFilter,
     searchText: searchText, itemMatches: itemMatches, sectionForHash: sectionForHash, number: number };
 
@@ -127,7 +150,6 @@
   var panel = $("details-live");
   if (!panel) return;
 
-  var select = $("details-character");
   var note = $("details-note");
   var alertBox = $("details-alert");
   var sectionsBar = $("details-sections");
@@ -135,6 +157,13 @@
   var adminInput = $("details-admin-id");
   var adminForm = $("details-admin-form");
   var cardLink = $("details-card-link");
+  var picker = $("char-picker");
+  var switchBtn = $("char-switch");
+  var adminFold = $("details-admin");
+  var overviewTop = $("char-overview-top");
+  var statsRow = $("char-stats");
+  var foot = $("details-foot");
+  var PICKED_KEY = "hv.account.character";
 
   /* The item box: 6,000 slots, 60 pages of 100 (measured from live saves on 2026-10-27). The grid shows at
      least 10 pages, more when an item sits further on. */
@@ -144,7 +173,8 @@
   var POUCH_SIZE = 40;
 
   var state = {
-    characters: [], section: sectionForHash(window.location.hash), loading: 0, ready: false, requested: null,
+    characters: [], section: place(sectionForHash(window.location.hash)).section, box: place(sectionForHash(window.location.hash)).box,
+    loading: 0, ready: false, requested: null,
     id: null, own: false, details: null, detailsStatus: null, storage: null, storageStatus: null, icons: null,
     sky: null,
     boxFilter: "all", boxQuery: "", queries: { itembox: "", pouch: "", warehouse: "" },
@@ -264,9 +294,10 @@
     var s = (d && d.stats) || {};
     var listed = state.characters.filter(function (c) { return String(c.id) === String(state.id); })[0] || {};
     var pick = function (a, b) { return a !== undefined && a !== null ? a : b; };
-    var grid = el("div", "stat-grid");
-    var cards = [["HR", hrText(pick(s.hr, listed.hr))], ["GR", number(pick(s.gr, listed.gr))],
-      ["Weapon", s.weaponType || listed.weaponType || "-"]];
+    // the short stats row at the top of the Overview (above the next step and the bounties)
+    var grid = statsRow;
+    // (HR, GR and the weapon are in the character bar right above it)
+    var cards = [];
     if (d) cards.push(["Playtime", playtime(s.playtimeSeconds)]);
     cards.push(["Zenny", number(pick(s.zenny, st && st.zenny))], ["G zenny", number(pick(s.gzenny, st && st.gzenny))],
       ["CP", number(pick(s.cp, st && st.cp))]);
@@ -277,7 +308,6 @@
       card.appendChild(el("span", "stat-value", pair[1]));
       grid.appendChild(card);
     });
-    into.appendChild(grid);
 
     var section = sectionPanel("Character");
     var dl = el("dl", "detail-list");
@@ -290,6 +320,8 @@
       ["Guild", guild],
       ["GCP", number(pick(s.gcp, listed.gcp))],
       ["Road points", number(pick(s.kouryouPoints, listed.kouryouPoints))]];
+    // the old characters table's Daily quests column (the cards leave it out)
+    if (listed.dailyQuests !== undefined && listed.dailyQuests !== null) rows.push(["Daily quests", number(listed.dailyQuests)]);
     if (st && st.stamps) rows.push(["Stamps", "HL " + number(st.stamps.hlTotal) + " / EX " + number(st.stamps.exTotal)]);
     if (d) {
       rows.push(["Premium gacha coins (account)", number(coins.gachaPremium)],
@@ -309,7 +341,7 @@
     var a = el("a", null, "hunter card");
     a.href = hunterCardUrl(state.id);
     more.appendChild(a);
-    more.appendChild(document.createTextNode(" and the Hunts tab."));
+    more.appendChild(document.createTextNode(" and under Hunts above."));
     section.appendChild(more);
     into.appendChild(section);
 
@@ -703,28 +735,64 @@
 
   /* ---------- the sections ---------- */
 
-  function setCounts() {
+  function boxCounts() {
     var st = state.storage;
     var eq = state.details && state.details.boxes && state.details.boxes.equipmentBox;
-    var counts = {
+    return {
       itembox: st ? (st.itemBox || []).length : null,
       pouch: st ? (st.pouch || []).length : null,
       warehouse: st ? (st.warehouse || []).length : null,
       equipbox: eq ? eq.used : null
     };
-    Array.prototype.forEach.call(sectionsBar.querySelectorAll("[data-count]"), function (span) {
-      var value = counts[span.getAttribute("data-count")];
-      span.textContent = value === null || value === undefined ? "" : number(value);
+  }
+
+  /* The Boxes section's switch: Item box, Pouch, Warehouse, Equipment box, each with its count. */
+  function boxSwitch(into) {
+    var counts = boxCounts();
+    var row = el("div", "chips char-box-switch");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Box");
+    [["itembox", "Item box"], ["pouch", "Pouch"], ["warehouse", "Warehouse"], ["equipbox", "Equipment box"]].forEach(function (pair) {
+      var chip = el("button", "chip", pair[1]);
+      chip.type = "button";
+      chip.dataset.box = pair[0];
+      chip.setAttribute("aria-pressed", state.box === pair[0] ? "true" : "false");
+      var value = counts[pair[0]];
+      chip.appendChild(el("span", "chip-count", value === null || value === undefined ? "" : number(value)));
+      chip.addEventListener("click", function () {
+        state.box = pair[0];
+        render();
+      });
+      row.appendChild(chip);
     });
+    into.appendChild(row);
+  }
+
+  /* The static parts of the view (next step and bounties, hunts, guild) show with their section. */
+  function showParts(ready) {
+    var on = ready ? state.section : null;
+    overviewTop.hidden = on !== "overview";
+    statsRow.hidden = on !== "overview";
+    $("hunts").hidden = on !== "hunts";
+    $("guild").hidden = on !== "guild";
+    foot.hidden = !on || on === "hunts" || on === "guild";
   }
 
   function render() {
     clear(body);
-    if (!state.id || (!state.details && !state.storage)) return;
-    var section = state.section;
+    clear(statsRow);
     Array.prototype.forEach.call(sectionsBar.querySelectorAll(".chip"), function (chip) {
-      chip.setAttribute("aria-pressed", chip.dataset.section === section ? "true" : "false");
+      chip.setAttribute("aria-pressed", chip.dataset.section === state.section ? "true" : "false");
     });
+    var ready = !!(state.id && (state.details || state.storage || state.failed));
+    showParts(ready);
+    if (!ready) return;
+    var section = state.section;
+    if (section === "hunts" || section === "guild") return;
+    if (section === "boxes") {
+      boxSwitch(body);
+      section = state.box;
+    }
     if (DETAILS_SECTIONS.indexOf(section) !== -1 && !state.details) {
       missing(body, { equipment: "Equipment worn", loadouts: "My Sets", equipbox: "Equipment box" }[section], detailsMissingText());
     } else if (STORAGE_SECTIONS.indexOf(section) !== -1 && !state.storage) {
@@ -751,9 +819,12 @@
     note.textContent = "loading";
     clear(body);
     sectionsBar.hidden = true;
+    showParts(false);
+    showBar(id, own);
     state.id = String(id);
     state.own = own;
     state.details = state.storage = state.sky = null;
+    state.failed = false;
     state.detailsStatus = state.storageStatus = null;
     state.boxPage = 0;
     state.boxSelected = null;
@@ -799,23 +870,72 @@
         return;
       }
       if (!details.ok && !storage.ok) {
-        // an API without /details (404) still has /storage; both failing is a real failure
-        showAlert("Could not read that character. Try again in a moment.");
-        return;
+        // an API without /details (404) still has /storage; both failing is a real failure. The view still opens:
+        // the next step, bounties, hunts and guild have answers of their own, and each other part says it is missing.
+        showAlert("Could not read that character's save. Try again in a moment.");
+        state.failed = true;
       }
       var name = (state.details && state.details.name) || (state.storage && state.storage.name) || "";
-      note.textContent = name + (state.details && !state.details.ownCharacter ? " (another account: admin view)" : "");
+      note.textContent = state.details && !state.details.ownCharacter ? "another account: admin view" : "";
+      if (!own && name) $("char-bar-name").textContent = name;
+      barRanks(id);
+      if (own) {
+        storeSet(PICKED_KEY, String(id));
+        // a ?char= address follows the pick, so a reload shows the same character
+        if (charParam() && charParam() !== String(id)) {
+          window.history.replaceState(null, "", window.location.search.replace(/([?&]char=)\d+/, "$1" + id) + window.location.hash);
+        }
+      }
       sectionsBar.hidden = false;
-      setCounts();
       render();
     });
   }
 
-  /* Open a character: pick it in the picker, load it. */
+  function storeGet(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
+  function storeSet(key, value) { try { window.localStorage.setItem(key, value); } catch (e) { /* private mode */ } }
+
+  /* The character bar: name, HR/GR (TR when the list has it) and weapon, from the save's stats once they are in
+     (else the character list); the hunter card link. */
+  function barRanks(id) {
+    var c = state.characters.filter(function (x) { return String(x.id) === String(id); })[0] || null;
+    var s = (state.details && state.details.stats) || {};
+    var pick = function (a, b) { return a !== undefined && a !== null ? a : b; };
+    var hr = pick(s.hr, c && c.hr);
+    var gr = pick(s.gr, c && c.gr);
+    var weapon = s.weaponType || (c && c.weaponType);
+    var ranks = [];
+    if (hr !== undefined && hr !== null) ranks.push(hrText(hr));
+    if (gr !== undefined && gr !== null) ranks.push("GR " + number(gr));
+    if (c && "towerRank" in c) ranks.push("TR " + number(c.towerRank));
+    if (weapon) ranks.push(weapon);
+    $("char-bar-ranks").textContent = ranks.join(" · ");
+  }
+
+  function showBar(id, own) {
+    var c = state.characters.filter(function (x) { return String(x.id) === String(id); })[0];
+    $("char-bar-name").textContent = c ? c.name || "Unnamed" : "Character " + id;
+    barRanks(id);
+    panel.hidden = false;
+    showPicker(false);
+    Array.prototype.forEach.call(document.querySelectorAll("#characters-body [data-details-id]"), function (card) {
+      if (own && card.getAttribute("data-details-id") === String(id)) card.setAttribute("aria-current", "true");
+      else card.removeAttribute("aria-current");
+    });
+  }
+
+  /* The cards: shown while nothing is picked, or after "Switch". */
+  function showPicker(on) {
+    picker.hidden = !on;
+    if (switchBtn) {
+      switchBtn.setAttribute("aria-expanded", on ? "true" : "false");
+      switchBtn.textContent = on ? "Close" : "Switch";
+    }
+  }
+
+  /* Open a character, load it. */
   function open(id) {
     state.requested = String(id);
     if (!state.ready) return; // start() opens it once the character list is in
-    if (state.characters.some(function (c) { return String(c.id) === String(id); })) select.value = String(id);
     load(id);
   }
 
@@ -825,9 +945,24 @@
     return tabPanel && !tabPanel.hidden;
   }
 
+  /* With nothing picked yet: the character asked for (?char=, or one picked before the list was in), else the one
+     picked last on this device, else the first of the list. "Switch" shows the cards again. */
   function openWhenShown() {
-    if (!state.ready || state.id || !state.characters.length) return;
-    if (shown()) open(state.requested || state.characters[0].id);
+    if (!state.ready || state.id || !state.characters.length || !shown()) return;
+    var saved = storeGet(PICKED_KEY);
+    if (state.requested) open(state.requested);
+    else if (saved && isOwn(saved)) open(saved);
+    else open(state.characters[0].id);
+  }
+
+  function isOwn(id) {
+    return state.characters.some(function (c) { return String(c.id) === String(id); });
+  }
+
+  /* ?char=<id> in the address: that character, over the remembered one; with no #tab it opens the Characters tab. */
+  function charParam() {
+    var m = /[?&]char=(\d+)(?:&|$)/.exec(window.location.search);
+    return m ? m[1] : null;
   }
   root.HvCharDetails.open = open;
 
@@ -838,7 +973,7 @@
         render();
       });
     });
-    select.addEventListener("change", function () { load(select.value); });
+    if (switchBtn) switchBtn.addEventListener("click", function () { showPicker(picker.hidden); });
     if (adminForm) {
       adminForm.addEventListener("submit", function (event) {
         event.preventDefault();
@@ -847,17 +982,22 @@
         else showAlert("A character id is a number.");
       });
     }
-    // "View" in the character list: <a href="#characters" data-details-id="10">
+    // a character card (js/account.js): <button data-details-id="10">
     document.addEventListener("click", function (event) {
       var link = event.target.closest ? event.target.closest("[data-details-id]") : null;
       if (!link) return;
-      open(link.getAttribute("data-details-id"));
-      setTimeout(function () { panel.scrollIntoView({ block: "start" }); }, 0);
+      var id = link.getAttribute("data-details-id");
+      if (id === state.id) showPicker(false); else open(id);
+      // back to the top of the tab when the cards were picked from further down
+      var tabPanel = $("panel-characters");
+      if (tabPanel && tabPanel.getBoundingClientRect().top < 0) setTimeout(function () { tabPanel.scrollIntoView({ block: "start" }); }, 0);
     });
     window.addEventListener("hashchange", function () {
       var hash = window.location.hash.replace("#", "");
-      if (hash === "storage" || hash === "details") {
-        state.section = sectionForHash(hash);
+      if (hash === "storage" || hash === "details" || hash === "hunts" || hash === "guild") {
+        var at = place(sectionForHash(hash));
+        state.section = at.section;
+        state.box = at.box;
         if (state.id) render();
       }
       setTimeout(openWhenShown, 0);
@@ -871,27 +1011,25 @@
   function start() {
     if (!window.localStorage.getItem(TOKEN_KEY)) return;
     wire();
+    if (charParam() && !window.location.hash && window.HvSubtabs) {
+      window.history.replaceState(null, "", "#characters");
+      window.dispatchEvent(new PopStateEvent("popstate")); // js/subtabs.js reads the address again
+    }
     Promise.all([request("/api/account/characters"), request("/api/account").catch(function () { return null; })])
       .then(function (results) {
         state.characters = results[0] || [];
         var account = results[1];
-        clear(select);
-        state.characters.forEach(function (c) {
-          var option = el("option", null, (c.name || "Unnamed") + " (" + (c.hr ? hrText(c.hr) : "HR 0") + ")");
-          option.value = c.id;
-          select.appendChild(option);
-        });
-        if (account && (account.roles || []).indexOf("ROLE_ADMIN") !== -1 && adminForm) adminForm.hidden = false;
+        if (account && (account.roles || []).indexOf("ROLE_ADMIN") !== -1 && adminFold) adminFold.hidden = false;
+        var admin = !!(account && (account.roles || []).indexOf("ROLE_ADMIN") !== -1);
         state.ready = true;
-        if (!state.characters.length) {
-          note.textContent = "no characters";
-          return;
-        }
+        if (!state.characters.length) return; // the cards say so (js/account.js)
+        var asked = charParam();
+        // another account's character only for an admin (the admin view); anyone else gets their own list
+        if (asked && !state.requested && (isOwn(asked) || admin)) state.requested = asked;
         if (state.requested) open(state.requested);
         else openWhenShown();
       })
       .catch(function () {
-        note.textContent = "";
         showAlert("Could not load your characters.");
       });
   }

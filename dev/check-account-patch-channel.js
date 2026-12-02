@@ -110,7 +110,8 @@ async function open(browser, base, mode, state, width, clock) {
     return reply(200, p.endsWith("/distributions") ? { global: [], targeted: [] } : []);
   });
   await page.goto(base + "/account.html#client-patch");
-  await page.waitForSelector("#panel-client-patch", { timeout: 5000 });
+  // #client-patch is the Client patch part of the Game setup tab
+  await page.waitForSelector("#panel-game-setup #client-patch", { timeout: 5000 });
   await page.waitForTimeout(600);
   return { page, errors };
 }
@@ -124,7 +125,7 @@ async function run(browser, base) {
   for (const mode of ["missing", "broken", "old"]) {
     const { page, errors } = await open(browser, base, mode, { channel: "stable", puts: [], slots: SLOTS });
     check("box hidden for " + mode, !(await page.isVisible("#patch-channel-panel")));
-    check("the Client patch tab says it could not load (" + mode + ")", await page.isVisible("#patch-channel-off"));
+    check("the Client patch part says it could not load (" + mode + ")", await page.isVisible("#patch-channel-off"));
     check("no page errors for " + mode, !errors.length, errors.join("; "));
     await page.close();
   }
@@ -307,6 +308,9 @@ async function run(browser, base) {
     await page.click('[data-channel="pre:mods"]');
     await page.click("#patch-confirm-ok"); // the page still knows the role is gone
     await page.waitForFunction(() => /Pre-release mods on/.test(document.getElementById("patch-channel-note").textContent), null, { timeout: 5000 }).catch(() => {});
+    // the card's GET can land a moment after the note (Game options shares the Game setup tab, so it is always loaded)
+    for (let t = 0; t < 20 && (st.qolGets || 0) < q1 + 1; t++) await page.waitForTimeout(100);
+    await page.waitForTimeout(150); // and no second one
     check("own choice: no notice, card reloaded", !(await page.isVisible("#patch-switched-notice")) && st.qolGets === q1 + 1, st.qolGets + " vs " + q1);
     await page.click('[data-channel="stable"]');
     await page.waitForFunction(() => /Stable patch on/.test(document.getElementById("patch-channel-note").textContent), null, { timeout: 5000 }).catch(() => {});

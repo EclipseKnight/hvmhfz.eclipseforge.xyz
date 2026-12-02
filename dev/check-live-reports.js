@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* Checks, in headless Chromium against a fake API:
 
-   Account page, Diagnostics tab, "Live reports from your game" (js/account-telemetry.js, section #live-reports):
-   - nothing is fetched until the Diagnostics tab is shown; then GET /api/account/telemetry?limit=50 with the token;
+   Account page, Game setup tab (formerly the Diagnostics tab), "Live reports from your game" (js/account-telemetry.js, section #live-reports):
+   - nothing is fetched until the Game setup tab is shown; then GET /api/account/telemetry?limit=50 with the token;
    - each report shows its time (a <time>), the type (Health / Crash), the character name, the patch version as text
      (124 -> v1.24, 12403 -> v1.24-pre3, 0 -> no patch version) and the summary; API text goes in as text, not HTML;
    - Show fetches /api/account/telemetry/{id} and shows the report as stored in a <pre>, and for a crash the plain
@@ -112,8 +112,8 @@ async function account(browser, base) {
   {
     const st = mk(FEW);
     const { page, errors } = await open(browser, base, st, 1280, "#overview");
-    check("nothing fetched while the Diagnostics tab is hidden", !st.calls.length, JSON.stringify(st.calls));
-    await page.click("#tab-diagnostics");
+    check("nothing fetched while the Game setup tab is hidden", !st.calls.length, JSON.stringify(st.calls));
+    await page.click("#tab-game-setup");
     await page.waitForSelector("#lr-list .live-report", { timeout: 3000 });
     check("fetched once the tab is shown", st.calls.length === 1 && st.calls[0].query === "?limit=50" && st.calls[0].auth === "Bearer " + TOKEN, JSON.stringify(st.calls));
     check("no page errors (tab)", !errors.length, errors.join("; "));

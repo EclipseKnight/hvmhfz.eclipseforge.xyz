@@ -140,12 +140,40 @@
       }
       return;
     }
+    this.place(node);
+    this.hold(node);
+  };
+
+  Bar.prototype.place = function (node) {
+    if (!node.getClientRects().length) return;
     // the same room the browser leaves for a #link (html's scroll-padding-top: site bar + this bar + 16px), so the
     // browser's own scroll after the load lands on the same spot
     this.measure();
     var pad = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop);
     if (isNaN(pad)) pad = this.stickTop() + this.wrap.getBoundingClientRect().height + 12;
     jump(window.pageYOffset + node.getBoundingClientRect().top - pad - (parseFloat(window.getComputedStyle(node).scrollMarginTop) || 0));
+  };
+
+  // A tab with several parts fills the ones above the target later (lazy panels): for 3 seconds, until the visitor
+  // scrolls, clicks or types, the target is put back in place whenever the panel's height changes.
+  Bar.prototype.hold = function (node) {
+    var self = this;
+    var panel = this.current && this.current.subtabPanel;
+    if (!panel || !window.ResizeObserver) return;
+    var done = false;
+    var events = ["wheel", "touchstart", "mousedown", "keydown"];
+    function stop() {
+      if (done) return;
+      done = true;
+      observer.disconnect();
+      events.forEach(function (e) { window.removeEventListener(e, stop, true); });
+    }
+    var observer = new ResizeObserver(function () {
+      if (!done && self.current && self.current.subtabPanel === panel) self.place(node);
+    });
+    observer.observe(panel);
+    events.forEach(function (e) { window.addEventListener(e, stop, true); });
+    setTimeout(stop, 3000);
   };
 
   // The bar's height as --subtabs-h on <html>: css/styles.css adds it to scroll-padding-top, so a #link (on load, or

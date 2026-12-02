@@ -16,6 +16,8 @@
      are none or the endpoint is missing;
    - the directory sends active=N from the Active select and shows "Last active"; the public roster has the dot,
      Sub-leader, HR, GR and weapon;
+   - the Guild part follows the character picked on the Characters tab (#guild opens it): a character of the guild
+     shows its card, one in no guild says so and hides the others' cards, "My applications" stays (the account's);
    - nothing passes a 375px screen in the Manage part; no page errors.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-account-guild.js
@@ -71,6 +73,10 @@ function guild(role, extra) {
     applications: can[0] ? APPS : [] }, extra || {});
 }
 
+// the account's characters: Lead (id 10) is in the guild (MEMBERS[0].own), Solo (id 11) in none
+const CHARACTERS = [{ id: 10, name: "Lead", hr: 999, gr: 500, weaponType: "Great Sword", lastLogin: "2026-11-15T08:00:00Z" },
+  { id: 11, name: "Solo", hr: 50, gr: 0, weaponType: "Bow", lastLogin: "2026-11-10T08:00:00Z" }];
+
 // state: {guilds: () => [...], own: [...] | "missing", calls: [], refuse: {path: [status, message]}}
 async function open(browser, base, state, width) {
   const page = await browser.newPage({ viewport: { width: width || 1280, height: 900 }, locale: "en-US" });
@@ -107,12 +113,16 @@ async function open(browser, base, state, width) {
         roster: MEMBERS.map((m) => ({ characterId: m.characterId, name: m.name, rank: m.rank, recruiter: m.recruiter,
           joinedAt: m.joinedAt, lastLogin: m.lastLogin, rpToday: 0, rpYesterday: 0, hr: m.hr, gr: m.gr, weapon: m.weapon, online: m.online })) });
     }
-    if (p === "/api/account") return reply(200, { name: "leader", roles: ["ROLE_USER"], characters: 1, lastLogin: null });
+    if (p === "/api/account") return reply(200, { name: "leader", roles: ["ROLE_USER"], characters: 2, lastLogin: null });
+    if (p === "/api/account/characters") return reply(200, CHARACTERS);
+    if (/^\/api\/account\/characters\/\d+\/storage$/.test(p)) return reply(200, { itemBox: [], pouch: [], warehouse: [] });
+    if (/^\/api\/account\/characters\/\d+\/(details|next-step|bounties)$/.test(p)) return reply(404, { message: "Not found" });
     if (p.startsWith("/api/public/")) return reply(200, []);
     return reply(200, p.endsWith("/distributions") ? { global: [], targeted: [] } : []);
   });
   await page.goto(base + "/account.html#guild");
-  await page.waitForSelector("#panel-guild", { timeout: 5000 });
+  // the Guild part of the character view (Characters tab), for the first character
+  await page.waitForSelector("#guild", { timeout: 5000 });
   await page.waitForTimeout(700);
   return { page, errors };
 }
@@ -199,6 +209,28 @@ async function run(browser, base) {
     check("refusal shown", (await page.textContent(".guild-manage-status")) === "The guild is full (30 of 30 members at its rank)."
       && await page.$eval(".guild-manage-status", (n) => n.classList.contains("is-error")));
     check("no page errors (leader)", !errors.length, errors.join("; "));
+    await page.close();
+  }
+
+  // The Guild part follows the picked character.
+  {
+    const st = { calls: [], guilds: () => [guild("Leader")], own: [] };
+    const { page, errors } = await open(browser, base, st);
+    check("#guild opens the Characters tab on the first character", await page.isVisible("#panel-characters")
+      && (await page.textContent("#char-bar-name")) === "Lead");
+    check("its guild's card", await page.isVisible('.guild-card[data-guild="100"]') && !(await page.isVisible("#guild-none"))
+      && (await page.textContent("#guild-note")) === "Hunters", await page.textContent("#guild-note"));
+    await page.click("#char-switch");
+    await page.click('#characters-body [data-details-id="11"]');
+    await page.waitForFunction(() => document.getElementById("char-bar-name").textContent === "Solo" && !document.getElementById("guild").hidden, null, { timeout: 5000 });
+    check("a character in no guild says so", await page.isVisible("#guild-none") && !(await page.isVisible('.guild-card[data-guild="100"]'))
+      && (await page.textContent("#guild-note")) === "no guild", await page.textContent("#guild-note"));
+    check("no member search for no guild", !(await page.isVisible("#guild-search")));
+    await page.click("#char-switch");
+    await page.click('#characters-body [data-details-id="10"]');
+    await page.waitForFunction(() => document.getElementById("char-bar-name").textContent === "Lead" && !document.getElementById("guild").hidden, null, { timeout: 5000 });
+    check("back to the guild's character: its card again", await page.isVisible('.guild-card[data-guild="100"]') && !(await page.isVisible("#guild-none")));
+    check("no page errors (per character)", !errors.length, errors.join("; "));
     await page.close();
   }
 
