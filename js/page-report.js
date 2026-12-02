@@ -1,6 +1,6 @@
 /* "Report a problem" on the data pages (item, equipment, quest, monster, weapon, skill, source, currency, Sky
    Corridor, Set builder). One line adds it to a page:
-       <script src="/js/page-report.js?v=1" defer></script>
+       <script src="/js/page-report.js?v=2" defer></script>
    It puts a "Report a problem" button at the end of the breadcrumbs (beside "Copy link", js/share.js) and opens a
    form in a dialog: what is wrong (got it somewhere the page does not list, wrong info, other), where (free text, plus
    an optional quest from data/search/quests.json and monster from data/monsters/index.json), a description and up to
@@ -529,11 +529,11 @@
           var message = (data && data.message) || "";
           if (r.status === 413) message = "The pictures are too large (2 MB each).";
           if (r.status === 429) message = message || "Too many reports. Try again later.";
-          say(message || "The report could not be sent (HTTP " + r.status + "). Try again later, or post it in #mhfrontier on Discord.", true);
+          say(message || "The report could not be sent (HTTP " + r.status + "). Try again later, or report it in #bug-reports on our Discord (discord.gg/NQrvRdRwU8).", true);
         });
       })
       .catch(function () {
-        say("The report could not be sent: no answer from the server. Try again later, or post it in #mhfrontier on Discord.", true);
+        say("The report could not be sent: no answer from the server. Try again later, or report it in #bug-reports on our Discord (discord.gg/NQrvRdRwU8).", true);
       })
       .then(function () {
         clearTimeout(timer);

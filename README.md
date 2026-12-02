@@ -582,8 +582,8 @@ Optional fields are sent as empty strings.
 
 **Who sent it:** the page only shows the forms to a signed-in player (the home page's token in
 `localStorage`, `hvmhfz.token`; the API answers 401 to signed-out requests, a 401 on send makes the
-page ask to sign in again, keeping the text in `sessionStorage` until the report is sent). It sends it as `Authorization: Bearer ...` and the API signs the task
-with that account and its linked Discord ("Reported by"). Nothing the form says about the sender
+page ask to sign in again, keeping the text in `sessionStorage` until the report is sent). It sends it as `Authorization: Bearer ...` and the API signs the report
+with that account and its linked Discord ("Reported on the website by <account>", the Discord mentioned in the thread). Nothing the form says about the sender
 is used, so nobody can sign a report as someone else. The form shows who it will be signed as,
 from `/api/account`. Needs API `api-feedback-signed`
 or later (the CORS rule for `/api/feedback` allows the `Authorization` header).
@@ -592,15 +592,28 @@ Attachments (optional, both forms): up to 3 files of 2 MB each, PNG, JPEG or GIF
 and `.log` files. The page checks count, size and file name before sending. With files, the request
 is `multipart/form-data` instead of JSON: the same JSON object in a `report` part
 (`Content-Type: application/json`) and one `files` part per file. The API checks the content again,
-re-encodes images (drops metadata such as phone GPS) and attaches them to the Kanboard task under
+re-encodes images (drops metadata such as phone GPS) and stores them with the report under
 its own names (`screenshot-1.png`, `log-2.txt`). PDFs, archives and programs are refused.
 
-The page expects `201 {"taskId": n, "attachmentsFailed": 0}` (or `200` with no body when the
+**Where reports go (owner, 2 Dec 2026):** each report becomes a thread in `#bug-reports` or
+`#feature-requests` on the Hunsterverse Frontier Discord (invite `DISCORD` in `js/report.js`), made by
+the Discord bot exactly like its own desk form's threads (status buttons, upvotes for features), with
+the attachments as files. The thread is signed with the character name of the account's most recently
+played character and the linked Discord (as a mention), never the game login name (lead, 2 Dec 2026).
+Kanboard is no longer used for these. Never point anyone to the old server's
+`#mhfrontier`.
+
+The page expects `201 {"reportId": n, "channel": "bug-reports"}` (or `200` with no body when the
 honeypot was filled), `400` bad input or attachment, `403` Turnstile failed, `413` attachments too
-large, `429` rate limited. When `attachmentsFailed` is above 0 the task exists but some files are
-missing from it, and the page asks for them on Discord. Any other answer, a network error or no
-answer within 15 seconds (60 with attachments) shows the Discord fallback: the report as plain text
-to copy into #mhfrontier.
+large, `429` rate limited. After a 201 it says the report is being posted in the form's channel, then
+asks `GET /api/feedback/{reportId}` (with the token) after 3 s, 5 s, 10 s... for about 3 minutes (the bot
+looks every minute) and, once `posted` is true, links `threadUrl` ("Posted in #bug-reports: open the
+thread on Discord"); a failed lookup or no thread by then says it will appear in that channel shortly,
+with the invite. An older API answering `201 {"taskId": n, "attachmentsFailed": 0}` (Kanboard) still
+shows the task number. Any other answer, a network error or no answer within 15 seconds (60 with
+attachments) shows the Discord fallback: the report as plain text to copy into `#bug-reports` or
+`#feature-requests`. Checks: `dev/check-report-signin.js` (fake API in Playwright), `dev/mock-feedback.py`
+(local stand-in for both endpoints).
 
 ### Testing the Hunting Road rules
 

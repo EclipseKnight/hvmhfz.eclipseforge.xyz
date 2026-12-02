@@ -4,8 +4,10 @@
    - signed out (no saved sign-in, or an expired one): an explanation and a Sign in button that comes back to
      the report page (/?next=...), no forms, no request to /api/feedback;
    - signed in: both forms, the report goes to POST /api/feedback with the saved token (JSON and with a file);
-     the API's answers 201, 403, 429 and an unreachable API behave as before; the same page works whether or not
-     the API already demands the sign-in;
+     the 201 says the report is being posted in #bug-reports / #feature-requests and then links the Discord thread
+     (GET /api/feedback/{id}); an API that can't tell (404) says it will appear there; an old API's Kanboard task
+     number still shows; the API's answers 403, 429 and an unreachable API name the right desk channel, and the page
+     never sends anyone to the old server's #mhfrontier;
    - the API answers 401 (token expired or refused): the player is asked to sign in again, what they typed stays
      in the form and in sessionStorage, and after signing in again it is back in the form; a sign-in that runs out
      before sending behaves the same without any request;
@@ -43,12 +45,16 @@ const failures = [];
 const check = (label, ok, detail) => { if (!ok) failures.push(label + (detail ? ": " + detail : "")); };
 
 /* A report page with the fake API. o.feedback: status of POST /api/feedback ("down" = network error).
-   The fake Turnstile always gives a token. posts: the feedback requests the API got. */
+   o.kanboard: the 201 is an old API's {taskId}. o.thread: what GET /api/feedback/7 answers ("posted", the default:
+   the thread link at once; 404). The fake Turnstile always gives a token. posts: the feedback requests the API got;
+   gets: the thread lookups. */
+const THREAD_URL = "https://discord.com/channels/1567923258794442853/1580000000000000007";
 async function open(browser, token, o) {
   o = o || {};
   const page = await browser.newPage();
   const errors = [];
   const posts = [];
+  const gets = [];
   page.on("pageerror", (e) => errors.push(e.message));
   if (token) await page.addInitScript((t) => localStorage.setItem("hvmhfz.token", t), token);
   await page.addInitScript(() => {
@@ -64,13 +70,20 @@ async function open(browser, token, o) {
       posts.push({ auth: req.headers().authorization || "", type: req.headers()["content-type"] || "", body: req.postData() || "" });
       if (o.feedback === "down") return route.abort();
       const status = o.feedback || 201;
+      const created = o.kanboard ? { taskId: 7, attachmentsFailed: 0 } : { reportId: 7, channel: "bug-reports", attachmentsFailed: 0 };
       return route.fulfill({ status, headers: CORS, contentType: "application/json",
-        body: status === 201 ? JSON.stringify({ taskId: 7, attachmentsFailed: 0 }) : "{}" });
+        body: status === 201 ? JSON.stringify(created) : "{}" });
+    }
+    if (p === "/api/feedback/7") {
+      gets.push({ auth: req.headers().authorization || "" });
+      if (o.thread === 404) return route.fulfill({ status: 404, headers: CORS, contentType: "application/json", body: "{}" });
+      return route.fulfill({ status: 200, headers: CORS, contentType: "application/json",
+        body: JSON.stringify({ id: 7, type: "bug", channel: "bug-reports", posted: true, threadUrl: THREAD_URL }) });
     }
     if (p === "/api/account") return route.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: JSON.stringify({ discordLinked: true }) });
     return route.fulfill({ status: 404, headers: CORS, body: "" });
   });
-  return { page, errors, posts };
+  return { page, errors, posts, gets };
 }
 
 const visible = (page, sel) => page.isVisible(sel);
@@ -80,6 +93,13 @@ async function fillBug(page) {
   await page.selectOption("#bug-platform", "linux");
   await page.fill("#bug-description", "It closes.");
   await page.fill("#bug-steps", "1. Enter");
+}
+
+/* Waits for the thread link (or the "will appear" line) under the form; returns the status text. */
+async function threadLine(page, formSel) {
+  await page.waitForFunction((s) => /Posted in|will appear in/.test(document.querySelector(s + " .report-status").textContent),
+    formSel, { timeout: 10000 }).catch(() => {});
+  return page.textContent(formSel + " .report-status");
 }
 
 async function send(page, formSel) {
@@ -119,9 +139,16 @@ async function signedIn(browser, base) {
   check("signed in: both forms", (await visible(r.page, "#bug-title")) && (await visible(r.page, "#feature-title")));
   await r.page.waitForFunction(() => /linked Discord/.test(document.querySelector("[data-signer]").textContent), null, { timeout: 5000 }).catch(() => {});
   check("signed in: who it is signed as", /Signed in as Aldra/.test(await r.page.textContent("[data-signer]")), await r.page.textContent("[data-signer]"));
+  check("signed in: thread signed with character, not login", /latest character's name and your linked Discord, never your login name/.test(await r.page.textContent("[data-signer]")), await r.page.textContent("[data-signer]"));
   await fillBug(r.page);
+  check("signed in: never the old server's channel", !/mhfrontier/i.test(await r.page.content()));
   let text = await send(r.page, "#bug");
-  check("signed in: success", /task #7/.test(text), text);
+  check("signed in: success", /Thanks, sent\. It is being posted in #bug-reports/.test(text), text);
+  text = await threadLine(r.page, "#bug");
+  check("signed in: thread linked", /Posted in #bug-reports: open the thread on Discord/.test(text), text);
+  const threadHref = await r.page.getAttribute("#bug .report-status a", "href").catch(() => null);
+  check("signed in: thread link", threadHref === THREAD_URL, threadHref);
+  check("signed in: thread asked with the token", r.gets.length === 1 && r.gets[0].auth === "Bearer " + TOKEN, JSON.stringify(r.gets));
   check("signed in: one request", r.posts.length === 1);
   const post = r.posts[0] || {};
   check("signed in: token sent", post.auth === "Bearer " + TOKEN, post.auth);
@@ -137,12 +164,35 @@ async function signedIn(browser, base) {
   await r.page.fill("#feature-description", "Bigger item box.");
   await r.page.setInputFiles("#feature-files", { name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("log") });
   text = await send(r.page, "#feature");
-  check("signed in, file: success", /task #7/.test(text), text);
+  check("signed in, file: success", /being posted in #feature-requests/.test(text), text);
+  text = await threadLine(r.page, "#feature");
+  check("signed in, file: thread linked", /Posted in #feature-requests/.test(text), text);
   check("signed in, file: multipart with token", r.posts.length === 1 && /multipart\/form-data/.test(r.posts[0].type) && r.posts[0].auth === "Bearer " + TOKEN);
   await r.page.close();
 
+  // the API cannot tell about the thread: the page says where it will appear, with the invite
+  r = await open(browser, TOKEN, { thread: 404 });
+  await r.page.goto(base + "/report.html");
+  await fillBug(r.page);
+  await send(r.page, "#bug");
+  text = await threadLine(r.page, "#bug");
+  check("thread unknown: will appear", /will appear in #bug-reports on our Discord shortly/.test(text), text);
+  const invite = await r.page.getAttribute("#bug .report-status a", "href").catch(() => null);
+  check("thread unknown: invite link", invite === "https://discord.gg/NQrvRdRwU8", invite);
+  await r.page.close();
+
+  // an API still on Kanboard: the task number, as before
+  r = await open(browser, TOKEN, { kanboard: true });
+  await r.page.goto(base + "/report.html");
+  await fillBug(r.page);
+  text = await send(r.page, "#bug");
+  check("kanboard answer: task number", /task #7/.test(text), text);
+  check("kanboard answer: no thread lookup", r.gets.length === 0);
+  await r.page.close();
+
   // the answers that are not about the sign-in
-  for (const [status, want] of [[403, /spam check failed/], [429, /Too many reports/], ["down", /isn't reachable/]]) {
+  for (const [status, want] of [[403, /spam check failed.*Post in #bug-reports on Discord/], [429, /Too many reports/],
+    ["down", /isn't reachable.*post it in #bug-reports on Discord/]]) {
     r = await open(browser, TOKEN, { feedback: status });
     await r.page.goto(base + "/report.html");
     await fillBug(r.page);

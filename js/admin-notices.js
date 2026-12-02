@@ -3,7 +3,7 @@
      Settings tab edits), with a preview of the MHFML tags (<BODY>, <BR>, <CENTER>, <SIZE_n>, <C_n>). The preview's
      colours are close, not exact: the game draws them.
    - Send now: one notice in game (a chat line to every player) and/or on Discord (a post by the bot user in
-     #mhfrontier), /api/admin/notices/send. Two clicks, like the Server tab's restart.
+     #server-status of the Hunsterverse Frontier server, hvmhfz-announce), /api/admin/notices/send. Two clicks, like the Server tab's restart.
    - Scheduled notices: /api/admin/notices/scheduled; the API's job sends each at its time (never late: one due over
      15 minutes ago is marked missed). Times are UTC.
    The API checks every text; the counts here only help while typing. */

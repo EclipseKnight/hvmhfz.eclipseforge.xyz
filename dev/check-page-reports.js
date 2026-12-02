@@ -7,7 +7,8 @@
      page and sends nothing; signed in it names the page (kind, id, name from the loaded page, address), offers the
      item wording, finds a quest by name and a monster, counts the description, refuses an empty description, sends
      JSON without pictures and multipart with them (the "report" part as JSON, a picture over 2 MB shrunk to a JPEG
-     under 2 MB first), shows the API's refusal as it is, and the thank-you; the kind and id on a quest, monster,
+     under 2 MB first), shows the API's refusal as it is (with no message, the fallback names #bug-reports on the new server), and the
+     thank-you; the kind and id on a quest, monster,
      equipment and weapon page; no sideways scroll at 375 px;
    - the tab: the badge is the new count; status chips with counts, the kind filter; one report with its facts,
      the page link, the pictures (fetched with the sign-in), player text as text; Mark <status> sends {status, note}
@@ -139,6 +140,7 @@ function fakeApi(page, api) {
     if (p === "/api/users/self") return reply(200, { username: "boss" });
     if (p === "/api/admin/permissions/mine") return reply(200, { roles: ["ROLE_HELPER"], admin: false, staff: true, tools: api.tools });
     if (p === "/api/account/page-reports" && req.method() === "POST") {
+      if (api.sendStatus === 502) return reply(502, {});
       if (api.sendStatus !== 201) return reply(api.sendStatus, { message: api.sendStatus === 429 ? "Too many reports. Try again later." : "kind <b>bad</b>." });
       return reply(201, { id: api.nextId++, status: "new" });
     }
@@ -270,6 +272,12 @@ async function formChecks(browser) {
   await page.click(".pr-send");
   await page.waitForFunction(() => /kind/.test(document.querySelector(".pr-status").textContent));
   check("API message stays text", (await text(page, ".pr-status")) === "kind <b>bad</b>." && (await page.$$(".pr-status b")).length === 0);
+  // No message from the API: the fallback sends players to the new server's #bug-reports, never the old #mhfrontier.
+  api.sendStatus = 502;
+  await page.click(".pr-send");
+  await page.waitForFunction(() => /HTTP 502/.test(document.querySelector(".pr-status").textContent));
+  check("fallback points to #bug-reports on the new server", /report it in #bug-reports on our Discord \(discord\.gg\/NQrvRdRwU8\)/.test(await text(page, ".pr-status"))
+    && !/mhfrontier/i.test(await text(page, ".pr-status")), await text(page, ".pr-status"));
   api.sendStatus = 201;
   await page.click(".pr-send");
   await page.waitForSelector(".pr-done:not([hidden])");

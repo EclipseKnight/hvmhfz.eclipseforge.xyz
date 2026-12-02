@@ -1,19 +1,29 @@
 /* Bug report and feature request forms. Each form posts JSON to POST /api/feedback on the
-   REST API, which checks Turnstile and rate limits, then creates a task on the Kanboard board.
+   REST API, which checks Turnstile and rate limits and stores the report; the Discord bot then posts it
+   as a thread in #bug-reports or #feature-requests on our Discord server (the same desk threads as the
+   bot's own forms), and the page shows the thread link once it is there (GET /api/feedback/{id}).
    With attachments the same JSON goes as the "report" part of a multipart upload, next to the
    files. When the API can't be reached, the player gets their report as text to post on Discord.
    Only signed-in accounts can report: a signed-out visitor sees a short explanation and a Sign in
    button (back to this page, js/signin-next.js) instead of the forms. The report carries the sign-in
-   token, and the API signs the task with that account and its linked Discord. Nobody types their own
+   token; the public thread is signed with the account's latest character and its linked Discord, never
+   the login name. Nobody types their own
    name, so nobody can sign as someone else. If the API answers 401 (the sign-in ran out), what was typed
    is kept in sessionStorage and put back after signing in again. */
 (function () {
   "use strict";
 
   var API = "https://api.hvmhfz.eclipseforge.xyz";
+  // Invite to the Hunsterverse Frontier server (the new one; never the old server's #mhfrontier).
   var DISCORD = "https://discord.gg/NQrvRdRwU8";
+  // The desk channel each form's reports go to on that server.
+  var CHANNELS = { bug: "#bug-reports", feature: "#feature-requests" };
+  // After sending, ask for the thread link after these pauses (ms; about 3 minutes in all). The bot looks for
+  // new reports every minute.
+  var POLL_DELAYS = [3000, 5000, 10000, 10000, 10000, 15000, 15000, 15000, 20000, 20000, 20000, 20000, 20000];
+  var THREAD_URL = /^https:\/\/discord\.com\/channels\/\d{17,20}\/\d{17,20}$/;
   var TIMEOUT_MS = 15000;
-  // Uploading and storing up to 6 MB on the board takes longer than a plain report.
+  // Uploading and storing up to 6 MB takes longer than a plain report.
   var UPLOAD_TIMEOUT_MS = 60000;
   // Same limits as the API (README, "Feedback endpoint"). The API also checks the content.
   var MAX_FILES = 3;
@@ -53,7 +63,7 @@
     }
   }
 
-  /* "Signed in as X: this report is signed with your account and your linked Discord." (signed in only) */
+  /* "Signed in as X. The thread is signed with your character's name and your linked Discord, never your login name." */
   function showSigner(session) {
     var notes = document.querySelectorAll("[data-signer]");
     function fill(build) {
@@ -66,25 +76,25 @@
       fill(function (note) {
         note.appendChild(document.createTextNode("Signed in as "));
         note.appendChild(el("b", null, session.username));
-        note.appendChild(document.createTextNode(": this report is signed with your account" + discordText));
+        note.appendChild(document.createTextNode(". The thread on Discord is signed with your latest character's name" + discordText));
       });
     }
-    signed(".");
+    signed(", never your login name.");
     fetch(apiBase() + "/api/account", { headers: { Authorization: "Bearer " + session.token }, cache: "no-store" })
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (account) {
         if (!account) return;
         if (account.discordLinked) {
-          signed(" and your linked Discord.");
+          signed(" and your linked Discord, never your login name.");
         } else {
           fill(function (note) {
             note.appendChild(document.createTextNode("Signed in as "));
             note.appendChild(el("b", null, session.username));
-            note.appendChild(document.createTextNode(": this report is signed with your account. Your Discord isn't linked yet; "));
+            note.appendChild(document.createTextNode(". The thread on Discord is signed with your latest character's name, never your login name. Your Discord isn't linked yet; "));
             var link = el("a", null, "link it");
             link.href = "/account.html#overview"; // the Discord link command is on the Overview tab
             note.appendChild(link);
-            note.appendChild(document.createTextNode(" so we can message you about it."));
+            note.appendChild(document.createTextNode(" so you can follow the thread."));
           });
         }
       })
@@ -202,31 +212,90 @@
     ]);
   }
 
-  function showSuccess(form, taskId, attachmentsFailed) {
-    var text = taskId ? "Thanks, reported as task #" + taskId + "." : "Thanks, reported.";
-    var nodes = [el("p", null, text)];
-    if (attachmentsFailed > 0) {
-      // The task exists; only some files are missing from it, so don't ask for the whole report again.
-      var missing = el("p", "report-hint", attachmentsFailed + (attachmentsFailed === 1 ? " attachment" : " attachments")
-        + " could not be saved. ");
-      missing.appendChild(discordLink("Post them in #mhfrontier on Discord"));
-      missing.appendChild(document.createTextNode(taskId ? " with the task number." : "."));
-      nodes.push(missing);
+  function channelOf(form) {
+    return CHANNELS[form.getAttribute("data-type")] || CHANNELS.bug;
+  }
+
+  /* "Thanks, sent. It goes to #bug-reports on our Discord", then the thread link once the bot has posted it.
+     data: the API's 201 answer, {reportId, channel} (or {taskId} while the API still sends to Kanboard). */
+  function showSuccess(form, data) {
+    var channel = channelOf(form);
+    if (!data.reportId) {
+      var text = data.taskId ? "Thanks, reported as task #" + data.taskId + "." : "Thanks, reported.";
+      var nodes = [el("p", null, text)];
+      if (data.attachmentsFailed > 0) {
+        // The task exists; only some files are missing from it, so don't ask for the whole report again.
+        var missing = el("p", "report-hint", data.attachmentsFailed + (data.attachmentsFailed === 1 ? " attachment" : " attachments")
+          + " could not be saved. ");
+        missing.appendChild(discordLink("Post them in " + channel + " on Discord"));
+        missing.appendChild(document.createTextNode(data.taskId ? " with the task number." : "."));
+        nodes.push(missing);
+      }
+      showStatus(form, "good", nodes);
+      return;
     }
-    showStatus(form, "good", nodes);
+    var line = el("p", "report-thread", "Thanks, sent. It is being posted in " + channel + " on our ");
+    line.appendChild(discordLink("Discord"));
+    line.appendChild(document.createTextNode(" as a thread you can follow; the link appears here in a minute or two."));
+    showStatus(form, "good", [line]);
+    watchThread(form, data.reportId, line, channel);
+  }
+
+  /* Asks the API for the report's thread until it is posted (or about 3 minutes passed), then links it. */
+  function watchThread(form, reportId, line, channel) {
+    var watch = {};
+    form.reportWatch = watch; // a newer report from this form stops the older watch
+    var tries = 0;
+    function settle(url) {
+      if (form.reportWatch !== watch) return;
+      while (line.firstChild) line.removeChild(line.firstChild);
+      if (url) {
+        line.appendChild(document.createTextNode("Thanks, sent. Posted in " + channel + ": "));
+        var link = el("a", null, "open the thread on Discord");
+        link.href = url;
+        link.rel = "noopener";
+        line.appendChild(link);
+        line.appendChild(document.createTextNode(". Replies from staff and other players appear there."));
+      } else {
+        line.appendChild(document.createTextNode("Thanks, sent. It will appear in " + channel + " on our "));
+        line.appendChild(discordLink("Discord"));
+        line.appendChild(document.createTextNode(" shortly, as a thread you can follow."));
+      }
+    }
+    function next() {
+      if (form.reportWatch !== watch) return;
+      if (tries >= POLL_DELAYS.length) { settle(null); return; }
+      setTimeout(ask, POLL_DELAYS[tries++]);
+    }
+    function ask() {
+      var session = signIn();
+      if (form.reportWatch !== watch || !session) { settle(null); return; }
+      fetch(apiBase() + "/api/feedback/" + encodeURIComponent(reportId),
+        { headers: { Authorization: "Bearer " + session.token }, cache: "no-store" })
+        .then(function (response) {
+          if (!response.ok) throw new Error("status " + response.status);
+          return response.json();
+        })
+        .then(function (report) {
+          if (report && report.posted && THREAD_URL.test(report.threadUrl || "")) settle(report.threadUrl);
+          else next();
+        })
+        .catch(function () { settle(null); });
+    }
+    next();
   }
 
   // A problem the player can fix (input, spam check, rate limit). The form keeps its contents.
   function showError(form, message) {
     var hint = el("p", "report-hint", "Still stuck? ");
-    hint.appendChild(discordLink("Post in #mhfrontier on Discord"));
+    hint.appendChild(discordLink("Post in " + channelOf(form) + " on Discord"));
     hint.appendChild(document.createTextNode(" instead."));
     showStatus(form, "error", [el("p", null, message), hint]);
   }
 
   // The service is down or not deployed: hand the report over for Discord.
   function showFallback(form, body, files) {
-    var intro = el("p", null, "The report service isn't reachable right now. Copy your report and post it in #mhfrontier on ");
+    var intro = el("p", null, "The report service isn't reachable right now. Copy your report and post it in " + channelOf(form) + " on ");
     intro.appendChild(discordLink("Discord"));
     intro.appendChild(document.createTextNode(files.length ? ", with your attachments." : "."));
     var text = el("textarea", "report-copy");
@@ -314,7 +383,7 @@
       send(body, files).then(function (response) {
         if (response.ok) {
           return response.json().catch(function () { return {}; }).then(function (data) {
-            showSuccess(form, data.taskId, data.attachmentsFailed);
+            showSuccess(form, data || {});
             form.reset();
             clearDraft(body.type);
           });
