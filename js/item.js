@@ -56,7 +56,8 @@
   /* A filterable table that shows its best TOP rows first. opts: title, note, rows (best first), ranks
      (row -> rank, for the rank chips), search (row -> text; a filter box when there are more than 8 rows),
      searchLabel, heads ([label, class]), row (row -> <tr>), noun ("row"/"rows"). The table has no header
-     sort (data-nosort): a sort would only reorder the rows on show. */
+     sort (data-nosort): a sort would only reorder the rows on show. "Show all" pages the rows, 50 at a time
+     (js/pager.js); a new filter goes back to page 1. */
   function listPanel(opts) {
     var panel = section(opts.title, opts.note);
     if (opts.best) panel.appendChild(el("p", "note-text item-best", opts.best));
@@ -105,6 +106,11 @@
     table.appendChild(body);
     wrap.appendChild(table);
     panel.appendChild(wrap);
+    var nav = el("nav");
+    panel.appendChild(nav);
+    var pager = HvPager.create(nav, { size: 50, sizes: [50, 100, 200], label: opts.title + " pages", noun: "rows",
+      onChange: draw, scrollTo: table });
+    var filterKey = "";
     var foot = el("p", "note-text item-list-foot");
     var shown = el("span", "item-shown");
     shown.setAttribute("aria-live", "polite");
@@ -120,7 +126,10 @@
       var rows = all.filter(function (r) {
         return (!state.rank || opts.rank(r) === state.rank) && (!state.q || opts.search(r).toLowerCase().indexOf(state.q) !== -1);
       });
-      var cut = state.open ? rows : rows.slice(0, TOP);
+      if (filterKey !== state.rank + "|" + state.q) pager.reset();
+      filterKey = state.rank + "|" + state.q;
+      pager.total(state.open ? rows.length : 0);
+      var cut = state.open ? rows.slice(pager.start(), pager.end()) : rows.slice(0, TOP);
       if (!rows.length) {
         var tr = el("tr");
         var td = el("td", "empty-cell", "Nothing matches.");
@@ -129,7 +138,8 @@
         body.appendChild(tr);
       }
       cut.forEach(function (r) { body.appendChild(opts.row(r)); });
-      shown.textContent = cut.length === all.length ? "" : "Showing " + cut.length + " of " + rows.length +
+      if (state.open) shown.textContent = rows.length === all.length ? "" : rows.length + " matching (" + all.length + " in all). ";
+      else shown.textContent = cut.length === all.length ? "" : "Showing " + cut.length + " of " + rows.length +
         (rows.length === all.length ? "" : " matching (" + all.length + " in all)") + ". ";
       more.hidden = rows.length <= TOP;
       more.textContent = state.open ? "Show the best " + TOP : "Show all " + rows.length;
@@ -232,14 +242,24 @@
       (data.quests || []).forEach(function (q) { names[q[0]] = q[1]; });
       box.textContent = "";
       var list = el("ul", "item-quests where-quests");
-      ids.forEach(function (id) {
-        var li = el("li");
-        if (names[id]) li.appendChild(el("a", null, names[id])).href = "/quest.html?id=" + id;
-        else li.appendChild(el("span", null, "Quest " + id + " (no page yet)"));
-        li.appendChild(el("span", "item-quest-count", "#" + id));
-        list.appendChild(li);
-      });
       box.appendChild(list);
+      // Up to about 1,650 quests: 50 to a page (js/pager.js).
+      var nav = el("nav");
+      box.appendChild(nav);
+      var pager = HvPager.create(nav, { size: 50, sizes: [50, 100, 200], label: "Quest list pages", noun: "quests",
+        onChange: draw, scrollTo: box });
+      function draw() {
+        while (list.firstChild) list.removeChild(list.firstChild);
+        ids.slice(pager.start(), pager.end()).forEach(function (id) {
+          var li = el("li");
+          if (names[id]) li.appendChild(el("a", null, names[id])).href = "/quest.html?id=" + id;
+          else li.appendChild(el("span", null, "Quest " + id + " (no page yet)"));
+          li.appendChild(el("span", "item-quest-count", "#" + id));
+          list.appendChild(li);
+        });
+      }
+      pager.total(ids.length);
+      draw();
     }).catch(function () { box.textContent = "The quest names could not be loaded."; });
   }
 

@@ -467,20 +467,30 @@
     head.appendChild(search);
     questPanel.appendChild(head);
     questPanel.appendChild(el("p", "panel-note", pool
-      ? (data.questCount || quests.length) + " event quests have been loaded on this server. Showing the most recent 40; each id opens the quest's page."
+      ? (data.questCount || quests.length) + " event quests have been loaded on this server" +
+        ((data.questCount || 0) > quests.length ? "; the list holds the most recent " + quests.length : "") +
+        ". Each id opens the quest's page."
       : "The event quest pool could not be loaded. Try again in a moment."));
     var questBody = el("div");
     questPanel.appendChild(questBody);
+    // 25 quests to a page (js/pager.js); the filter goes first, then the pager, from page 1.
+    var questNav = el("nav");
+    questPanel.appendChild(questNav);
+    var questPager = HvPager.create(questNav, { size: 25, sizes: [25, 50, 100], label: "Event quest pages", noun: "quests",
+      onChange: function () { renderQuests(); }, scrollTo: questPanel });
     root.appendChild(questPanel);
     root.appendChild(prizePanel);
 
-    function renderQuests() {
+    function renderQuests(reset) {
       clear(questBody);
       if (!pool) return;
       var q = state.q.trim().toLowerCase();
-      var rows = quests.filter(function (q1) {
+      var matches = quests.filter(function (q1) {
         return !q || String(q1.questId).indexOf(q) !== -1 || String(q1.questType).indexOf(q) !== -1;
-      }).slice(0, 40).map(function (q1) {
+      });
+      if (reset) questPager.reset();
+      questPager.total(matches.length);
+      var rows = matches.slice(questPager.start(), questPager.end()).map(function (q1) {
         var link = el("a", null, String(q1.questId)); // the quest catalog has every quest file's page
         link.href = "/quest.html?id=" + encodeURIComponent(q1.questId);
         return [link, "Type " + q1.questType, q1.maxPlayers || "-", date(q1.startTime)];
@@ -493,9 +503,9 @@
     }
     input.addEventListener("input", function (event) {
       state.q = event.target.value;
-      renderQuests();
+      renderQuests(true);
     });
-    renderQuests();
+    renderQuests(true);
   }
 
   if (typeof module !== "undefined" && module.exports) {

@@ -266,7 +266,9 @@
       var q = idInput.value.trim();
       if (Number(type.value) !== 7 || q.length < 2 || /^\d+$/.test(q)) { suggest.hidden = true; return; }
       timer = setTimeout(function () {
-        fetch(API + "/api/public/catalog/items?q=" + encodeURIComponent(q) + "&page=0&size=8")
+        var asked = fetch(API + "/api/public/catalog/items?q=" + encodeURIComponent(q) + "&page=0&size=8");
+        if (window.HvLoading) HvLoading.search(idInput, asked); // a spinner in the box until it answers (js/loading.js)
+        asked
           .then(function (r) { return r.json(); })
           .then(function (page) {
             clear(suggest);
@@ -400,7 +402,9 @@
       var list = $("gift-character-list");
       if (q.length < 2) { list.hidden = true; return; }
       timer = setTimeout(function () {
-        fetch(API + "/api/public/hunters?q=" + encodeURIComponent(q) + "&sort=name&page=0&size=8")
+        var asked = fetch(API + "/api/public/hunters?q=" + encodeURIComponent(q) + "&sort=name&page=0&size=8");
+        if (window.HvLoading) HvLoading.search($("gift-character"), asked); // a spinner in the box until it answers (js/loading.js)
+        asked
           .then(function (r) { return r.json(); })
           .then(function (page) {
             clear(list);
@@ -1591,7 +1595,7 @@
   function loadUsers() {
     // The pre-release slots first (the select in the drawer needs them); an older API answers 404: no slots, no panel.
     var slotsRead = can("patches", "view") ? request("/api/admin/patch-slots").catch(function () { return null; }) : Promise.resolve(null);
-    return Promise.all([slotsRead, loadRoleList()]).then(function (got) {
+    var asked = Promise.all([slotsRead, loadRoleList()]).then(function (got) {
       var slotData = got[0];
       users.slots = slotData && slotData.slotsAvailable !== false ? (slotData.slots || []) : [];
       renderPatchSlots(slotData);
@@ -1606,6 +1610,9 @@
         renderPatches(data);
       });
     });
+    // The search box shows a spinner while the user list loads (js/loading.js).
+    if (window.HvLoading && $("user-search")) HvLoading.search($("user-search"), asked);
+    return asked;
   }
 
   function wireUsers() {

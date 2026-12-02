@@ -335,6 +335,15 @@ details.fold.qol-keys{padding-top:4px}
 #catalog-body td{vertical-align:middle}
 .pager{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px}
 .pager-note{font:.8rem var(--font-ui);color:var(--ink-soft)}
+/* js/pager.js: the note, Previous / numbers / Next, and Per page, wrapping on a phone */
+.hv-pager{flex-wrap:wrap;gap:10px 16px;margin-top:14px}
+.hv-pager .pager-note{margin:0}
+.pager-pages{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+.pager-pages .ghost-btn.small{padding:7px 11px;min-width:36px;min-height:36px}
+.panel .pager-pages .ghost-btn[aria-current="page"],.pager-pages .ghost-btn[aria-current="page"]{background:linear-gradient(#2c1c11,#1a110a);border-color:var(--frame);color:var(--gold-bright)}
+.pager-gap{font:.8rem var(--font-ui);color:var(--ink-soft);padding:0 2px}
+.pager-size{display:flex;align-items:center;gap:6px;font:.8rem var(--font-ui);color:var(--ink-soft)}
+.pager-size select{padding:6px 8px;border:1px solid var(--line);border-radius:3px;background:var(--parchment-2);color:var(--ink);font:inherit}
 
 /* ---------- cards ---------- */
 .tile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
@@ -405,6 +414,24 @@ details.fold.qol-keys{padding-top:4px}
 .skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);animation:shimmer 1.4s infinite}
 @keyframes shimmer{100%{transform:translateX(100%)}}
+
+/* loading indicators (js/loading.js): the top bar while a request runs, a spinner before "Loading" text,
+   a spinner at the right end of a search box that fetches */
+.hv-topbar{position:fixed;top:0;left:0;right:0;height:3px;z-index:2000;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .2s}
+.hv-topbar.is-on{opacity:1}
+.hv-topbar::before{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;
+  background:linear-gradient(90deg,transparent,var(--gold-bright),transparent);animation:hv-bar 1.1s ease-in-out infinite}
+@keyframes hv-bar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.hv-spin,.hv-loading-text::before{display:inline-block;width:.9em;height:.9em;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;vertical-align:-.12em;opacity:.7;animation:hv-spin .8s linear infinite}
+.hv-loading-text::before{content:"";margin-right:.45em}
+@keyframes hv-spin{to{transform:rotate(360deg)}}
+.hv-search-spin{position:absolute;width:14px;height:14px;margin:0;pointer-events:none;color:var(--gold)}
+input.is-searching{padding-right:34px}
+@media (prefers-reduced-motion:reduce){
+  .hv-topbar::before{animation:none;width:100%;opacity:.7}
+  .hv-spin,.hv-loading-text::before{animation:none;border-style:dotted;border-right-color:currentColor}
+}
 
 /* ---------- home: hero and sign in ---------- */
 .home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:56px;align-items:center;padding-top:56px;padding-bottom:40px}

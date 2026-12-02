@@ -97,7 +97,10 @@
   function loadList() {
     var url = "/api/public/guilds?q=" + encodeURIComponent(state.q) + "&sort=" + state.sort +
       "&active=" + state.active + "&page=" + state.page + "&size=" + state.size;
-    request(url).then(renderList).catch(function () {
+    var asked = request(url);
+    // The search box shows a spinner while its list loads (js/loading.js).
+    if (window.HvLoading) HvLoading.search(document.getElementById("guild-search"), asked);
+    asked.then(renderList).catch(function () {
       document.getElementById("guild-results").textContent = "Could not load guilds";
     });
   }

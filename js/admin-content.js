@@ -358,6 +358,8 @@
     return t.fields.filter(function (f) { return f.name !== t.parent; });
   }
 
+  var pager = null, pagedList = "";
+
   function renderRows() {
     var t = state.table;
     var head = $("content-head");
@@ -378,6 +380,13 @@
 
     var body = $("content-rows");
     clear(body);
+    // 50 rows to a page (js/pager.js): a table or filter change starts on page 1, an edit keeps the page.
+    if (!pager) pager = HvPager.create($("content-pager"), { size: 50, sizes: [50, 100, 200], label: "Content rows pages",
+      noun: "rows", onChange: renderRows, scrollTo: body.parentNode });
+    var listKey = t.key + "?" + JSON.stringify(state.filters);
+    if (listKey !== pagedList) pager.reset();
+    pagedList = listKey;
+    pager.total(state.rows.length);
     var share = t.key === "gacha-entries" ? shares(state.rows.filter(function (r) { return !r._disabled; })) : {};
     if (!state.rows.length) {
       var empty = el("tr");
@@ -386,7 +395,7 @@
       empty.appendChild(td);
       body.appendChild(empty);
     }
-    state.rows.forEach(function (r) {
+    state.rows.slice(pager.start(), pager.end()).forEach(function (r) {
       var row = el("tr", r._disabled || (t.key === "cup-quests" && r.enabled === false) ? "is-disabled" : null);
       row.appendChild(el("td", null, String(r[t.id])));
       columns().forEach(function (f) { if (f.name !== t.id || t.idGiven) row.appendChild(f.type === "time" && r[f.name] && utc(r[f.name]) ? tcell(r[f.name]) : el("td", null, cell(f, r))); });

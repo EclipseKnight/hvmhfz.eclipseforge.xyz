@@ -4,7 +4,7 @@
 
    At 1280 px and 390 px: sources.html lists every source of data/sources/index.json under its group and the box
    filters them (?q= kept); the Hunting Road shop's Decorations tab lists every row of its file with prices in RdP,
-   its item links open items that exist, the Price header sorts by number, ?q= filters; an unknown source says so;
+   its item links open items that exist, 50 rows a page (js/pager.js), the Price header sorts every page by number, ?q= filters; an unknown source says so;
    an item with a shop and a recipe (found in the data) shows "Where to get it" first, with the shop linked to its
    source page and the materials linked to their items; an item with gathering quests opens the quest list; an
    item that is fished and one only in a quest supply box (part 208) show those lines, linked to their source pages,
@@ -77,6 +77,7 @@ async function run(chromium) {
   const base = "http://127.0.0.1:" + srv.address().port;
   const browser = await chromium.launch();
   const shots = process.env.SHOTS;
+  const PAGE = 50;
   try {
     for (const view of [{ name: "desktop", width: 1280, height: 900 }, { name: "phone", width: 390, height: 844 }]) {
       const V = view.name;
@@ -92,6 +93,12 @@ async function run(chromium) {
           return Math.max(m.scrollWidth - m.clientWidth, Math.ceil(m.getBoundingClientRect().right - document.documentElement.clientWidth));
         });
         check(over <= 0, V + " " + what + ": no sideways scrolling (" + over + " px)");
+      }
+      // source.html pages its rows (js/pager.js, 50 a page): the total is in "Showing 1-50 of N rows".
+      async function pagedTotal() {
+        const text = await pg.$eval(".source-table ~ nav .pager-note, nav.hv-pager .pager-note", function (n) { return n.textContent; }).catch(function () { return ""; });
+        const m = /of ([\d,]+) rows/.exec(text);
+        return m ? Number(m[1].replace(/,/g, "")) : -1;
       }
       async function shot(name) { if (shots) await pg.screenshot({ path: path.join(shots, name + "-" + V + ".png"), fullPage: true }); }
 
@@ -113,7 +120,9 @@ async function run(chromium) {
       await pg.goto(base + "/source.html?id=road-shop-4", { waitUntil: "load" });
       await pg.waitForSelector(".source-table tbody tr");
       const rows = await pg.$$eval(".source-table tbody tr", function (r) { return r.length; });
-      check(rows === road.rows.length, V + ": Decorations tab shows " + rows + " of " + road.rows.length + " rows");
+      const total = await pagedTotal();
+      check(total === road.rows.length && rows === Math.min(PAGE, total),
+            V + ": Decorations tab pages " + total + " of " + road.rows.length + " rows, " + rows + " on page 1");
       check(/Hunting Road shop: Decorations/.test(await pg.textContent("#source-view h1")), V + ": source title");
       check(/Decorations/.test(await pg.textContent(".breadcrumbs")) && /Sources/.test(await pg.textContent(".breadcrumbs")), V + ": crumbs Sources › name");
       const hrefs = await pg.$$eval(".source-table tbody td.source-item a", function (a) { return a.map(function (x) { return x.getAttribute("href"); }); });
@@ -127,11 +136,14 @@ async function run(chromium) {
         const prices = await pg.$$eval(".source-table tbody tr td:nth-child(" + (priceTh + 1) + ")", function (t) { return t.map(function (x) { return Number(x.dataset.sort); }); });
         const sorted = prices.every(function (p, i) { return !i || prices[i - 1] <= p; }) || prices.every(function (p, i) { return !i || prices[i - 1] >= p; });
         check(sorted, V + ": the Price header sorts by number");
+        const low = Math.min.apply(null, road.rows.map(function (r) { return r.price; }).filter(function (p) { return p !== undefined; }));
+        const high = Math.max.apply(null, road.rows.map(function (r) { return r.price; }).filter(function (p) { return p !== undefined; }));
+        check(prices[0] === low || prices[0] === high, V + ": the sort covers every page, not just page 1 (" + prices[0] + ", " + low + "-" + high + ")");
       }
       await pg.goto(base + "/source.html?id=road-shop-4&q=" + encodeURIComponent(items.get(road.rows[0].item)[1]), { waitUntil: "load" });
       await pg.waitForSelector(".source-table tbody tr");
-      const visible = await pg.$$eval(".source-table tbody tr:not([hidden])", function (r) { return r.length; });
-      check(visible >= 1 && visible < rows, V + ": ?q= filters the rows (" + visible + ")");
+      const visible = await pagedTotal();
+      check(visible >= 1 && visible < road.rows.length, V + ": ?q= filters the rows (" + visible + ")");
       await pg.goto(base + "/source.html?id=no-such-source", { waitUntil: "load" });
       await pg.waitForSelector("#source-view .empty-state");
       check(/There is no source/.test(await pg.textContent("#source-view")), V + ": an unknown source says so");
@@ -156,7 +168,9 @@ async function run(chromium) {
       await pg.click("#where .where-fold summary");
       await pg.waitForSelector("#where .where-quests li");
       const ql = await pg.$$eval("#where .where-quests li", function (l) { return l.length; });
-      check(ql === gatherer.gather.length, V + ": the gathering list shows " + ql + " of " + gatherer.gather.length + " quests");
+      const qn = await pg.$eval("#where .where-fold .pager-note", function (n) { return n.textContent; }).catch(function () { return ""; });
+      check(ql === Math.min(PAGE, gatherer.gather.length) && qn.indexOf(" of " + gatherer.gather.length.toLocaleString("en-US") + " quests") !== -1,
+            V + ": the gathering list shows " + ql + " on page 1 (" + qn + ") of " + gatherer.gather.length + " quests");
       await shot("item-" + gatherer.id + "-gathering");
 
       /* part 208: fishing and the quest supply box */
@@ -167,7 +181,7 @@ async function run(chromium) {
       await pg.click("#where .where-fishing .where-fold summary");
       await pg.waitForSelector("#where .where-fishing .where-quests li");
       const fl = await pg.$$eval("#where .where-fishing .where-quests li", function (l) { return l.length; });
-      check(fl === fisher.fish.length, V + ": the fishing list shows " + fl + " of " + fisher.fish.length + " quests");
+      check(fl === Math.min(PAGE, fisher.fish.length), V + ": the fishing list shows " + fl + " of " + fisher.fish.length + " quests on page 1");
       await noSideways("item with fishing");
       await shot("item-" + fisher.id + "-fishing");
       await pg.goto(base + "/item.html?id=" + supplied.id, { waitUntil: "load" });
@@ -180,7 +194,7 @@ async function run(chromium) {
       for (const sid of ["fishing", "quest-supply-box"]) {
         await pg.goto(base + "/source.html?id=" + sid, { waitUntil: "load" });
         await pg.waitForSelector(".source-table tbody tr");
-        const n = await pg.$$eval(".source-table tbody tr", function (r) { return r.length; });
+        const n = await pagedTotal();
         const want = readJson("data/sources/" + sid + ".json").rows.length;
         check(n === want, V + ": " + sid + " lists " + n + " of " + want + " items");
         await noSideways(sid);
@@ -231,11 +245,11 @@ async function run(chromium) {
         await pg.goto(base + "/source.html?id=bounty-milestones", { waitUntil: "load" });
         await pg.waitForSelector(".source-table tbody tr");
         const heads = await pg.$$eval(".source-table thead th", function (t) { return t.map(function (x) { return x.textContent; }); });
-        const n = await pg.$$eval(".source-table tbody tr", function (r) { return r.length; });
+        const n = await pagedTotal();
         const links = await pg.$$eval(".source-table tbody a[href^='/achievements.html#']", function (a) { return a.length; });
         check(n === milestones.rows.length && heads.indexOf("When") !== -1 && heads.indexOf("Badge") !== -1,
               V + ": the Bounty milestones page lists " + n + " of " + milestones.rows.length + " rows with When and Badge (" + heads.join(", ") + ")");
-        check(links >= milestones.rows.filter(function (r) { return r.badges && r.badges.length; }).length, V + ": every row's badge is linked (" + links + ")");
+        check(links >= milestones.rows.slice(0, PAGE).filter(function (r) { return r.badges && r.badges.length; }).length, V + ": every row's badge on the page is linked (" + links + ")");
         await noSideways("bounty milestones");
         await shot("source-bounty-milestones");
       }

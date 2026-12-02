@@ -242,6 +242,8 @@
     if (n) n.textContent = text;
   }
 
+  var paged = null, pagedStatus = null;
+
   function load() {
     var body = $("quests-body");
     if (!body) return;
@@ -253,18 +255,18 @@
     placeholder.appendChild(cell);
     body.appendChild(placeholder);
 
+    var asked = status;
     request("/api/admin/quest-submissions?status=" + encodeURIComponent(status)).then(function (list) {
-      body.innerHTML = "";
-      if (!list || !list.length) {
-        var tr = el("tr");
-        var td = el("td", "empty-cell", "Nothing " + status + " right now.");
-        td.colSpan = 7;
-        tr.appendChild(td);
-        body.appendChild(tr);
-        note2("0 submissions");
-        return;
-      }
-      list.forEach(function (item) { body.appendChild(row(item)); });
+      list = list || [];
+      // 25 to a page (js/pager.js); another status starts on page 1, a reload after an action keeps the page.
+      if (!paged) paged = HvPager.table(body.parentNode, $("quests-pager"),
+        { size: 25, sizes: [25, 50, 100], label: "Custom quest pages", noun: "submissions" });
+      var tr = el("tr");
+      var td = el("td", "empty-cell", "Nothing " + status + " right now.");
+      td.colSpan = 7;
+      tr.appendChild(td);
+      paged.rows(list.map(row), { reset: asked !== pagedStatus, empty: tr });
+      pagedStatus = asked;
       note2(list.length + " submission" + (list.length === 1 ? "" : "s"));
     }).catch(function () { note2("Could not load the queue."); });
   }

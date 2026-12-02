@@ -488,28 +488,28 @@
     return value === null || value === undefined ? "-" : Number(value).toLocaleString();
   }
 
+  var huntsPaged = null;
+
   function renderHunts(data) {
     stat("stat-kills", "Hunts logged", money(data.totalKills));
     stat("stat-species", "Species hunted", String((data.monsters || []).length));
 
+    // Up to one row per species (about 170): 25 to a page (js/pager.js), sorted across every page.
     var body = document.getElementById("hunts-monsters");
-    clear(body);
-    if (!data.monsters || !data.monsters.length) {
-      var empty = el("tr");
-      var cell = el("td", "empty-cell", "No hunts recorded for this character.");
-      cell.colSpan = 2;
-      empty.appendChild(cell);
-      body.appendChild(empty);
-    } else {
-      data.monsters.forEach(function (monster) {
-        var row = el("tr");
-        var nameCell = el("td");
-        nameCell.appendChild(MonsterLinks.anchor(monster));
-        row.appendChild(nameCell);
-        row.appendChild(el("td", "num", amount(monster.kills)));
-        body.appendChild(row);
-      });
-    }
+    if (!huntsPaged) huntsPaged = HvPager.table(body.parentNode, document.getElementById("hunts-pager"),
+      { size: 25, sizes: [25, 50, 100], label: "Monster hunt pages", noun: "monsters" });
+    var empty = el("tr");
+    var cell = el("td", "empty-cell", "No hunts recorded for this character.");
+    cell.colSpan = 2;
+    empty.appendChild(cell);
+    huntsPaged.rows((data.monsters || []).map(function (monster) {
+      var row = el("tr");
+      var nameCell = el("td");
+      nameCell.appendChild(MonsterLinks.anchor(monster));
+      row.appendChild(nameCell);
+      row.appendChild(el("td", "num", amount(monster.kills)));
+      return row;
+    }), { reset: true, empty: empty });
 
     var recent = document.getElementById("hunts-recent");
     clear(recent);

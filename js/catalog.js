@@ -242,7 +242,10 @@
     var slot = state.slot;
     var weapons = slot === "melee" || slot === "ranged";
     var armour = !weapons && PIECES[slot] && PIECES[slot].slot;
-    Promise.all([request(url()), Icons.load(), weapons ? loadWeaponIds() : armour ? loadArmourNames(armour) : null]).then(function (results) {
+    var asked = Promise.all([request(url()), Icons.load(), weapons ? loadWeaponIds() : armour ? loadArmourNames(armour) : null]);
+    // The search box shows a spinner while its list loads (js/loading.js).
+    if (window.HvLoading) HvLoading.search(document.getElementById("catalog-search"), asked);
+    asked.then(function (results) {
       results[0].items.forEach(function (entry) {
         entry.key = equipmentKey(results[1], slot, entry.id);
         if (weapons) entry.href = weaponHref(results[2], slot, entry.id);

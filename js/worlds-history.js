@@ -3,8 +3,9 @@
  * The line is the number of players online (sampled every minute, averaged per bucket, with the
  * bucket's peak as a dashed line). The bars are hunters with a kill: how many different characters
  * killed at least one monster in that hour, day or week (the kill log), which reaches back much further
- * than the minute samples. Below the graph: every player seen in the range
- * with playtime (the game's own counter), sessions, time online in the range, last seen and status.
+ * than the minute samples. Below the graph: every player seen in the range (the API sends the 500 most
+ * recent) with playtime (the game's own counter), sessions, time online in the range, last seen and
+ * status, 25 to a page (js/pager.js).
  * Drawn as inline SVG, no libraries. */
 (function () {
   "use strict";
@@ -248,62 +249,68 @@
       : "Online counts start with the first sample, within a minute of this update. " + BARS_NOTE;
     $("history-note").textContent = note;
     $("players-note").textContent = (d.playerTotal > d.players.length
-      ? "Showing the " + d.players.length + " most recent of " + d.playerTotal.toLocaleString() + " players. "
+      ? "The list and its search hold the " + d.players.length.toLocaleString() + " most recently seen of " +
+        d.playerTotal.toLocaleString() + " players. "
       : "") + "Play time is the game's own counter. Sessions and time online are counted since " +
       (since || "tracking began") + "; a dash means the player was not seen since then.";
   }
 
-  function renderPlayers() {
-    var body = $("history-players");
-    clear(body);
-    var q = state.query;
-    var rows = state.data.players.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) !== -1; });
-    if (!rows.length) {
-      var empty = el("tr");
-      var cell = el("td", "empty-cell", q ? "No player matches that name." : "Nobody played in this range.");
-      cell.colSpan = 6;
-      empty.appendChild(cell);
-      body.appendChild(empty);
-      return;
+  // The players table shows one page at a time (js/pager.js): the search filters first, then the
+  // pager pages what is left, and a header click (js/tablesort.js) sorts every row, not just the page.
+  var paged = null;
+
+  function renderPlayers(reset) {
+    if (!paged) {
+      paged = HvPager.table($("history-players").parentNode, $("history-pager"),
+        { size: 25, sizes: [25, 50, 100], label: "Player list pages", noun: "players" });
     }
-    rows.forEach(function (p) {
-      var row = el("tr");
-      var nameCell = el("td", "cell-name");
-      var link = el("a", null, p.name);
-      link.href = "/hunters.html?id=" + p.characterId;
-      nameCell.appendChild(link);
-      nameCell.appendChild(el("span", "cell-sub", (window.HvHr && HvHr.label(p.hr) || "HR " + p.hr) + (p.gr ? " · GR " + p.gr : "")));
-      row.appendChild(nameCell);
+    var q = state.query;
+    var players = state.data.players.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) !== -1; });
+    var empty = el("tr");
+    var cell = el("td", "empty-cell", q ? "No player matches that name." : "Nobody played in this range.");
+    cell.colSpan = 6;
+    empty.appendChild(cell);
+    paged.rows(players.map(playerRow), { reset: reset, empty: empty });
+  }
 
-      var play = el("td", "num", duration(p.playtimeSeconds));
-      play.setAttribute("data-sort", p.playtimeSeconds === null ? "-1" : String(p.playtimeSeconds));
-      row.appendChild(play);
+  function playerRow(p) {
+    var row = el("tr");
+    var nameCell = el("td", "cell-name");
+    var link = el("a", null, p.name);
+    link.href = "/hunters.html?id=" + p.characterId;
+    nameCell.appendChild(link);
+    nameCell.appendChild(el("span", "cell-sub", (window.HvHr && HvHr.label(p.hr) || "HR " + p.hr) + (p.gr ? " · GR " + p.gr : "")));
+    row.appendChild(nameCell);
 
-      var sessions = el("td", "num", p.sessions === null || p.sessions === undefined ? "-" : String(p.sessions));
-      sessions.setAttribute("data-sort", p.sessions === null || p.sessions === undefined ? "-1" : String(p.sessions));
-      row.appendChild(sessions);
+    var play = el("td", "num", duration(p.playtimeSeconds));
+    play.setAttribute("data-sort", p.playtimeSeconds === null ? "-1" : String(p.playtimeSeconds));
+    row.appendChild(play);
 
-      var inRange = el("td", "num", p.secondsInRange === null || p.secondsInRange === undefined ? "-" : duration(p.secondsInRange));
-      inRange.setAttribute("data-sort", p.secondsInRange === null || p.secondsInRange === undefined ? "-1" : String(p.secondsInRange));
-      row.appendChild(inRange);
+    var sessions = el("td", "num", p.sessions === null || p.sessions === undefined ? "-" : String(p.sessions));
+    sessions.setAttribute("data-sort", p.sessions === null || p.sessions === undefined ? "-1" : String(p.sessions));
+    row.appendChild(sessions);
 
-      var seen = el("td", null, p.online ? "Now" : ago(p.lastSeen));
-      seen.setAttribute("data-sort", p.lastSeen || "");
-      if (p.lastSeen) seen.title = window.HvTime ? HvTime.text(p.lastSeen) + " (" + HvTime.utc(p.lastSeen) + ")" : new Date(p.lastSeen).toLocaleString();
-      row.appendChild(seen);
+    var inRange = el("td", "num", p.secondsInRange === null || p.secondsInRange === undefined ? "-" : duration(p.secondsInRange));
+    inRange.setAttribute("data-sort", p.secondsInRange === null || p.secondsInRange === undefined ? "-1" : String(p.secondsInRange));
+    row.appendChild(inRange);
 
-      var status = el("td");
-      status.appendChild(el("span", p.online ? "badge good" : "badge", p.online ? "Online" : "Offline"));
-      status.setAttribute("data-sort", p.online ? "1" : "0");
-      row.appendChild(status);
-      body.appendChild(row);
-    });
+    var seen = el("td", null, p.online ? "Now" : ago(p.lastSeen));
+    seen.setAttribute("data-sort", p.lastSeen || "");
+    if (p.lastSeen) seen.title = window.HvTime ? HvTime.text(p.lastSeen) + " (" + HvTime.utc(p.lastSeen) + ")" : new Date(p.lastSeen).toLocaleString();
+    row.appendChild(seen);
+
+    var status = el("td");
+    status.appendChild(el("span", p.online ? "badge good" : "badge", p.online ? "Online" : "Offline"));
+    status.setAttribute("data-sort", p.online ? "1" : "0");
+    row.appendChild(status);
+    return row;
   }
 
   /* ---------- loading ---------- */
 
   function setRange(range) {
     state.range = range;
+    state.newRange = true;
     Array.prototype.forEach.call(document.querySelectorAll("#history-ranges .chip"), function (chip) {
       chip.setAttribute("aria-pressed", chip.getAttribute("data-range") === range ? "true" : "false");
     });
@@ -326,7 +333,8 @@
         $("history-chart").classList.remove("is-loading");
         renderSummary();
         drawChart();
-        renderPlayers();
+        renderPlayers(state.newRange);
+        state.newRange = false;
         $("history-updated").textContent = "updated " + (window.HvTime ? HvTime.text(Date.now(), { date: false }) : new Date().toLocaleTimeString());
       })
       .catch(function () {
@@ -352,7 +360,7 @@
       if (timer) clearTimeout(timer);
       timer = setTimeout(function () {
         state.query = $("history-search").value.trim().toLowerCase();
-        if (state.data) renderPlayers();
+        if (state.data) renderPlayers(true);
       }, 120);
     });
     var resize = null;

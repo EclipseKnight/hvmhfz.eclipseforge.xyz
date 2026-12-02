@@ -2,7 +2,7 @@
    table...). Data from dev/make-source-data.py: data/sources/index.json (names, groups) and data/sources/<id>.json
    (every item it gives with quantity, price, chance, limits and materials); item names and icons from
    data/items/index.json. The table filters as you type (?q= stays in the address) and sorts by any column
-   (js/tablesort.js). Each item links to its page, whose "Where to get it" links back here. */
+   (js/tablesort.js), 50 rows to a page (js/pager.js). Each item links to its page, whose "Where to get it" links back here. */
 (function () {
   "use strict";
 
@@ -115,6 +115,10 @@
     table.appendChild(body);
     wrap.appendChild(table);
     panel.appendChild(wrap);
+    // One page of rows at a time (js/pager.js): the search filters first, a header sort sorts every row.
+    var nav = el("nav");
+    panel.appendChild(nav);
+    var paged = HvPager.table(table, nav, { size: 50, sizes: [50, 100, 200], label: "Source rows pages", noun: "rows" });
     if (hasBuiltin) panel.appendChild(el("p", "note-text", "* A row of the game's own Road shop list (the client's), shown next to the server's rows."));
     view.appendChild(panel);
 
@@ -161,18 +165,18 @@
       });
       var it = items[r.item];
       row.dataset.hay = ((it ? it[1] + " " + (it[3] || "") : "") + " " + r.item).toLowerCase();
-      body.appendChild(row);
       return row;
     });
+    var empty = el("tr");
+    empty.appendChild(el("td", "empty-cell", "No row matches that search.")).colSpan = cols.length + 1;
 
     function filter() {
       var q = input.value.trim().toLowerCase();
-      var shown = 0;
-      trs.forEach(function (row) {
-        var ok = !q || q.split(/\s+/).every(function (w) { return row.dataset.hay.indexOf(w) !== -1; });
-        row.hidden = !ok;
-        if (ok) shown++;
+      var matches = trs.filter(function (row) {
+        return !q || q.split(/\s+/).every(function (w) { return row.dataset.hay.indexOf(w) !== -1; });
       });
+      var shown = matches.length;
+      paged.rows(matches, { reset: true, empty: empty });
       count.textContent = q ? shown + " of " + trs.length + " rows" : trs.length + (trs.length === 1 ? " row" : " rows");
       var p = new URLSearchParams(location.search);
       if (q) p.set("q", input.value.trim()); else p.delete("q");

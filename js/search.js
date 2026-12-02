@@ -340,12 +340,13 @@
         if (mine === seq) renderResults(null, query);
       });
     }
-    Promise.all(ORDER.map(load)).then(function () {
+    // A spinner in the box until the API's results are in (js/loading.js; a newer search takes it over).
+    var searching = Promise.all(ORDER.map(load)).then(function () {
       if (mine !== seq) return;
       renderResults(null, query); // the site's own results at once; the API's follow
       if (controller) controller.abort();
       controller = new AbortController();
-      fetch(API + "/api/public/search?q=" + encodeURIComponent(query), { signal: controller.signal })
+      return fetch(API + "/api/public/search?q=" + encodeURIComponent(query), { signal: controller.signal })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (data) {
           if (!data) return;
@@ -354,6 +355,7 @@
         })
         .catch(function () { /* aborted or no answer: the site's own results stay */ });
     });
+    if (window.HvLoading) HvLoading.search(input, searching);
   }
 
   function onKey(event) {

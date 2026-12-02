@@ -118,7 +118,10 @@
     var url = "/api/public/hunters?q=" + encodeURIComponent(state.q) + "&sort=" + state.sort +
       "&page=" + state.page + "&size=" + state.size;
     var ticket = ++latest;
-    request(url).then(function (data) {
+    var asked = request(url);
+    // The search box shows a spinner while its list loads (js/loading.js).
+    if (window.HvLoading) HvLoading.search(document.getElementById("hunter-search"), asked);
+    asked.then(function (data) {
       if (ticket === latest) renderList(data);
     }).catch(function () {
       if (ticket === latest) showError("The hunter list could not be loaded right now. Try again in a moment.");

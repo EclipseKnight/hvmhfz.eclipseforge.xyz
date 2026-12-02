@@ -9,6 +9,9 @@
  * Opt a table out with data-nosort; opt a column out with data-nosort on its th. A cell can give
  * its sort key in data-sort (for dates written differently from their display, or numbers with a
  * prefix such as "#12").
+ *
+ * A table paged by js/pager.js (HvPager.table) holds more rows than the tbody shows: a header click
+ * sorts the pager's whole list (table._hvPaged), not just the page on screen.
  */
 (function () {
   "use strict";
@@ -53,18 +56,18 @@
     return !(row.children.length === 1 && row.children[0].colSpan > 1);
   }
 
+  // A sorted copy of rows (stable: equal keys keep their order).
+  function sortRows(rows, index, dir) {
+    return rows.map(function (r, i) { return [r, i]; }).sort(function (a, b) {
+      var va = cellKey(a[0].cells[index]);
+      var vb = cellKey(b[0].cells[index]);
+      return (dir === "desc" ? compare(vb, va) : compare(va, vb)) || a[1] - b[1];
+    }).map(function (pair) { return pair[0]; });
+  }
+
   function sortBy(table, index, dir) {
     var body = table.tBodies[0];
     if (!body) return;
-    var rows = Array.prototype.slice.call(body.rows).filter(meaningful);
-    var fixed = Array.prototype.slice.call(body.rows).filter(function (r) { return !meaningful(r); });
-    rows.sort(function (ra, rb) {
-      var va = cellKey(ra.cells[index]);
-      var vb = cellKey(rb.cells[index]);
-      return dir === "desc" ? compare(vb, va) : compare(va, vb);
-    });
-    rows.forEach(function (r) { body.appendChild(r); });
-    fixed.forEach(function (r) { body.appendChild(r); });
     table.setAttribute("data-sort-index", String(index));
     table.setAttribute("data-sort-dir", dir);
     Array.prototype.forEach.call(table.tHead ? table.tHead.rows[0].cells : [], function (th, i) {
@@ -72,6 +75,14 @@
       if (i === index) th.setAttribute("aria-sort", dir === "desc" ? "descending" : "ascending");
       else th.removeAttribute("aria-sort");
     });
+    if (table._hvPaged) {
+      table._hvPaged.sort(function (rows) { return sortRows(rows, index, dir); });
+      return;
+    }
+    var rows = sortRows(Array.prototype.slice.call(body.rows).filter(meaningful), index, dir);
+    var fixed = Array.prototype.slice.call(body.rows).filter(function (r) { return !meaningful(r); });
+    rows.forEach(function (r) { body.appendChild(r); });
+    fixed.forEach(function (r) { body.appendChild(r); });
   }
 
   function enhance(table) {
@@ -103,7 +114,7 @@
     var body = table.tBodies[0];
     var timer = null;
     var observer = new MutationObserver(function () {
-      if (table.getAttribute("data-sort-index") === null) return;
+      if (table.getAttribute("data-sort-index") === null || table._hvPaged) return;
       if (timer) clearTimeout(timer);
       timer = setTimeout(function () {
         sortBy(table, Number(table.getAttribute("data-sort-index")), table.getAttribute("data-sort-dir") || "asc");
@@ -139,6 +150,7 @@
   }
 
   window.enhanceSortableTables = enhanceAll;
+  window.HvTableSort = { sortRows: sortRows };
   window.markScrollableTables = markScrollable;
   function init() {
     enhanceAll(document);

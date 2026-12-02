@@ -264,7 +264,15 @@ async function pages() {
       check(got.length === 10 && got[0][0] === "/quest.html?id=" + scale[0][0], V + ": Rathian Scale shows its best 10 rewards first: " + got.length + " " + (got[0] || []));
       await pg.click(".panel:has(.item-rewards) .item-show-all");
       got = await rewardRows();
-      check(got.length === scale.length, V + ": Show all lists " + got.length + " of " + scale.length);
+      // Show all pages the rows, 50 at a time (js/pager.js), in the same best-first order.
+      const note = await pg.textContent(".panel:has(.item-rewards) .pager-note");
+      check(got.length === Math.min(50, scale.length) && note === "Showing 1\u2013" + got.length + " of " + scale.length + " rows",
+            V + ": Show all lists " + got.length + " on page 1 (" + note + ") of " + scale.length);
+      if (scale.length > 50) {
+        await pg.click(".panel:has(.item-rewards) .pager-btn[data-key='next']");
+        got = await rewardRows();
+        check(got[0][0] === "/quest.html?id=" + scale[50][0], V + ": Next shows reward 51 first: " + got[0]);
+      }
       await pg.click(".panel:has(.item-rewards) .chip:text-is('HR')");
       got = await rewardRows();
       check(got.length === scale.filter(function (x) { return x[2] === "HR"; }).length && got.every(function (x) { return x[1] === "HR"; }), V + ": the HR chip keeps only HR rows");
