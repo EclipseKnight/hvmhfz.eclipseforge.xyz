@@ -371,8 +371,9 @@ async function towerBlock(browser, base) {
   check("tower block: next gate", t.includes("District 3 opens at Tower Rank 100 (295,000 TRP, 187,750 to go)."), t);
   check("tower block: heads with records and kills", (await heads(r.page)) === "District|Opens at|Status|Floor record, November 2026|Duremudira kills", await heads(r.page));
   const climberRows = await rows(r.page);
-  check("tower block: rows", climberRows.join(" / ") === "District 1|Open to all|Open|34|2 / District 2|Tower Rank 51|Open|8|1 / "
+  check("tower block: rows", climberRows.join(" / ") === "District 1|Open to all|Open|34|2 / District 2|Tower Rank 51 or GR 500|Open|8|1 / "
     + "District 3|Tower Rank 100|Locked|0|0 / District 4|Tower Rank 200|Locked|0|0", climberRows.join(" / "));
+  check("tower block: note names both ways", t.includes("Districts 2, 3 and 4 open at Tower Rank 51, 100 and 200, and District 2 also at G Rank 500"), t);
   check("tower block: monthly reset note", t.includes("start again at floor 0 each month (UTC)") && t.includes("Tower Rank 51, 100 and 200"), t);
   check("tower block: under Record", await r.page.$eval(block, (b) => b.parentElement.previousElementSibling.querySelector(".guild-stats") !== null));
   check("tower block: links the Sky Corridor tab", (await r.page.getAttribute(block + " .panel-head a", "href")) === "#sky");
@@ -399,10 +400,45 @@ async function towerBlock(browser, base) {
   await r.page.waitForSelector(block, { timeout: 5000 });
   t = await text(r.page, block);
   check("tower block, no TRP: rank 1", t.includes("Tower Rank1") && t.includes("Tower Points0") && t.includes("Next rank at500 TRP") && t.includes("Districts open1 of 4"), t.slice(0, 300));
-  check("tower block, no TRP: first gate", t.includes("District 2 opens at Tower Rank 51 (88,000 TRP, 88,000 to go)."), t);
+  check("tower block, no TRP: first gate", t.includes("District 2 opens at Tower Rank 51 (88,000 TRP, 88,000 to go) or at G Rank 500."), t);
   check("tower block, no records: no record column", (await heads(r.page)) === "District|Opens at|Status|Duremudira kills", await heads(r.page));
   check("tower block, no records: no reset note", !t.includes("start again"), t);
   await r.page.close();
+
+  // G Rank 500 opens District 2 without the Tower Rank; GR 499 does not; the 3rd and 4th keep the Tower Rank gates
+  for (const [gr, d2] of [[499, "Locked"], [500, "Open"], [999, "Open"]]) {
+    hunterExtra = { gr };
+    r = await open(browser, base + "/hunters.html?id=10", sample);
+    await r.page.waitForSelector(block, { timeout: 5000 });
+    t = await text(r.page, block);
+    const rs = await rows(r.page);
+    check(`tower block, GR ${gr} TR 1: District 2 ${d2}`, rs.map((x) => x.split("|").slice(0, 3).join("|")).join(" / ")
+      === `District 1|Open to all|Open / District 2|Tower Rank 51 or GR 500|${d2} / District 3|Tower Rank 100|Locked / District 4|Tower Rank 200|Locked`, rs.join(" / "));
+    check(`tower block, GR ${gr}: count and note`, t.includes(`Districts open${d2 === "Open" ? 2 : 1} of 4`)
+      && (d2 === "Open" ? t.includes("District 3 opens at Tower Rank 100 (295,000 TRP, 295,000 to go).") && !t.includes("District 2 opens at")
+        : t.includes("District 2 opens at Tower Rank 51 (88,000 TRP, 88,000 to go) or at G Rank 500.")), t.slice(0, 300));
+    if (gr === 500) {
+      await shot(r.page, "sky-tower-gr500-1280.png");
+      await r.page.setViewportSize({ width: 375, height: 900 });
+      check("tower block GR 500, 375: no sideways scroll", (await r.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0);
+      await shot(r.page, "sky-tower-gr500-375.png");
+    }
+    await r.page.close();
+  }
+  hunterExtra = {};
+
+  // the API sends the GR way (0 = off, another number wins) and a TR 57 hunter at GR 0 still has the Tower Rank way
+  const grApi = (v) => (p, q) => (p === "/api/public/sky/hunter/10" ? Object.assign(climber(p, q), { secondDistrictGR: v, tr: 1, trp: 0 }) : sample(p, q));
+  for (const [v, gr, d2, opensText] of [[0, 600, "Locked", false], [100, 100, "Open", "Tower Rank 51 or GR 100"], [800, 600, "Locked", "Tower Rank 51 or GR 800"]]) {
+    hunterExtra = { gr };
+    r = await open(browser, base + "/hunters.html?id=10", grApi(v));
+    await r.page.waitForSelector(block, { timeout: 5000 });
+    const rs = await rows(r.page);
+    check(`tower block, API GR ${v}, hunter GR ${gr}: District 2 ${d2}`, rs[1].split("|").slice(0, 3).join("|")
+      === `District 2|${opensText || "Tower Rank 51"}|${d2}`, rs[1]);
+    await r.page.close();
+  }
+  hunterExtra = {};
 
   // the API's own gates
   const gated = (p, q) => (p === "/api/public/sky/hunter/10" ? Object.assign(climber(p, q), { towerRankGates: [10, 20, 30] }) : sample(p, q));
@@ -436,6 +472,11 @@ function helpers() {
   const open = (rank, gates) => Sky.towerDistricts(rank, gates).map((d) => d.open ? 1 : 0).join("");
   check("districts by rank", open(1) === "1000" && open(50) === "1000" && open(51) === "1100" && open(99) === "1100"
     && open(100) === "1110" && open(200) === "1111" && open(5, [0, 0, 0]) === "1111" && open(15, [10, 20, 30]) === "1100");
+  const openGR = (rank, gr, v) => Sky.towerDistricts(rank, undefined, gr, v).map((d) => d.open ? 1 : 0).join("");
+  check("districts by G Rank", Sky.SECOND_DISTRICT_GR === 500 && openGR(0, 499) === "1000" && openGR(0, 500) === "1100"
+    && openGR(0, 999) === "1100" && openGR(51, 0) === "1100" && openGR(99, 0) === "1100" && openGR(100, 499) === "1110"
+    && openGR(0, 500) !== "1110" && openGR(200, 0) === "1111" && openGR(1, null) === "1000" && openGR(1, undefined) === "1000"
+    && openGR(1, 500, 0) === "1000" && openGR(1, 300, 300) === "1100" && openGR(1, 500, null) === "1100");
   check("record period", Sky.recordPeriodText("2026-11") === "November 2026" && Sky.recordPeriodText("2026-W49") === "week 2026-W49"
     && Sky.recordPeriodText("all") === "all time" && Sky.recordPeriodText(undefined) === "this month");
 

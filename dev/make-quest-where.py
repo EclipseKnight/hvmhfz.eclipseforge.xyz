@@ -139,7 +139,7 @@ PLAYER_TEXT_BAD = re.compile(r"0x[0-9a-fA-F]|\+0x|\b[A-Z][A-Za-z]+\.[A-Z][A-Za-z
 ROW_NOTES = {
     0x0F: "festival winning team only",
     0x2F: "Raviente (Great Slaying)",
-    0x99: "2nd-4th District need Tower Rank 51, 100, 200"   # live SkyCorridor.Endless.TowerRankGates,
+    0x99: "2nd-4th District need Tower Rank 51, 100, 200 (the 2nd also GR 500)"   # live SkyCorridor.Endless.TowerRankGates, SecondDistrictGR
 }
 
 

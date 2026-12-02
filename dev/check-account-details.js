@@ -336,7 +336,7 @@ async function run() {
     const tower = await text(s.page, "#details-body .sky-tower");
     check("overview Sky Corridor block", tower.includes("Tower Rank57") && tower.includes("Tower Points107,250")
       && tower.includes("Next rank at109,000 TRP") && tower.includes("Districts open2 of 4")
-      && tower.includes("District 3 opens at Tower Rank 100"), tower.slice(0, 300));
+      && tower.includes("District 3 opens at Tower Rank 100") && tower.includes("Tower Rank 51 or GR 500"), tower.slice(0, 300));
     check("overview Sky Corridor block after Character", await s.page.$eval("#details-body .sky-tower",
       (b) => /Character/.test(b.previousElementSibling.textContent)));
     await shot(s.page, "character-overview-1280.png");

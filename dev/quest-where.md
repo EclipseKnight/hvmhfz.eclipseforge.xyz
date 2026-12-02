@@ -78,7 +78,7 @@ Rows with nothing in them are hidden by the game, so an empty row below is not o
 
 **H.Road/Sky Corridor** (our patch, counter type 16)
 - Hunting Road > Hunting Road Quests: the Road; on v1.30 also the Sky Corridor quests
-- Tower: **pre18**: Tower Quests (the Sky Corridor quests; 2nd-4th District need Tower Rank 51/100/200),
+- Tower: **pre18**: Tower Quests (the Sky Corridor quests; 2nd-4th District need Tower Rank 51/100/200; the 2nd also GR 500),
   Tower Info, District Progress; both: Contribution Rewards, Daily Rewards, Tower Expedition, Guild Medal Exchange
 
 **Caravan Quest Counter**: ★ Rank Quests, G Rank Quests, Great Slaying Quests, Pioneer Quests, Pioneers List.

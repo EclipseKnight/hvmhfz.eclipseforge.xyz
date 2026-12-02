@@ -345,7 +345,7 @@
     section.appendChild(more);
     into.appendChild(section);
 
-    var tower = window.Sky && window.Sky.towerBlock ? window.Sky.towerBlock(state.sky) : null;
+    var tower = window.Sky && window.Sky.towerBlock ? window.Sky.towerBlock(state.sky, { gr: pick(s.gr, listed.gr) }) : null;
     if (tower) into.appendChild(tower);
 
     if (st) {

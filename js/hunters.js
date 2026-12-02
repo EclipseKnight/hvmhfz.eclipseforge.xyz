@@ -830,6 +830,7 @@
       window.Sky.request("/api/public/sky/hunter/" + encodeURIComponent(hunter.id)).then(function (sky) {
         var block = window.Sky.towerBlock ? window.Sky.towerBlock(sky, {
           hideScore: hunter.towerRank !== null && hunter.towerRank !== undefined,
+          gr: hunter.gr,
           link: window.Sky.hunterHasData(sky) ? ["Sky Corridor tab", "#sky"] : null
         }) : null;
         if (block) towerSlot.appendChild(block);

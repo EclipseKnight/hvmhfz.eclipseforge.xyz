@@ -57,6 +57,10 @@
   // The Tower Rank that opens Districts 2, 3 and 4 (Erupe SkyCorridor.Endless.TowerRankGates, live since client
   // patch v1.32; the client's gate refuses while TR < the gate). An API that sends towerRankGates wins.
   var TOWER_RANK_GATES = [51, 100, 200];
+  // The G Rank that also opens District 2 (Erupe SkyCorridor.Endless.SecondDistrictGR, live since 30 Nov 2026; the
+  // character's G Rank as of its last save, so a rank reached in a session counts from the next town entry; 0 = off).
+  // An API that sends secondDistrictGR wins.
+  var SECOND_DISTRICT_GR = 500;
 
   // The TRP total at which a rank starts (rank 1 at 0).
   function towerPointsForRank(rank) {
@@ -88,12 +92,21 @@
     return towerPointsForRank(Math.max(rank, 1) + 1);
   }
 
-  // The four districts against a Tower Rank: [{district, gate (0 = open to all), open, gatePoints}].
-  function towerDistricts(rank, gates) {
+  // The G Rank that opens District 2 as well: the API's value when it sends a number (0 = off), else the constant.
+  function secondDistrictGR(value) {
+    return typeof value === "number" && value >= 0 ? value : SECOND_DISTRICT_GR;
+  }
+
+  // The four districts against a Tower Rank and the character's G Rank (gr: a number, or null/undefined when
+  // unknown): [{district, gate (0 = open to all), grGate (District 2 only: 0 = no G Rank way), open, gatePoints}].
+  function towerDistricts(rank, gates, gr, grGate) {
     var g = Array.isArray(gates) && gates.length === 3 ? gates : TOWER_RANK_GATES;
+    var byGR = secondDistrictGR(grGate);
     return [1, 2, 3, 4].map(function (d) {
       var gate = d === 1 ? 0 : Number(g[d - 2]) || 0;
-      return { district: d, gate: gate, open: !gate || rank >= gate, gatePoints: gate ? towerPointsForRank(gate) : 0 };
+      var viaGR = d === 2 ? byGR : 0;
+      var open = !gate || rank >= gate || (viaGR > 0 && typeof gr === "number" && gr >= viaGR);
+      return { district: d, gate: gate, grGate: viaGR, open: open, gatePoints: gate ? towerPointsForRank(gate) : 0 };
     });
   }
 
@@ -232,7 +245,7 @@
 
   /* The Sky Corridor block of the hunter profile and of the account's character view, from
      /api/public/sky/hunter/{id}: Tower Rank, TRP and the next rank (as the game's Status page), which districts
-     the rank opens and the next gate, each district's floor record this period (only when the API sends
+     the rank (or, for District 2, the G Rank: opts.gr, else h.gr) opens and the next gate, each district's floor record this period (only when the API sends
      districts[].record, null or absent hides it) and its Duremudira kills (when tracked). opts.hideScore leaves out the Tower Rank and
      TRP cards (the hunter profile's Record already shows them); opts.link = [text, href] for the head.
      Null unless the answer says tracking: true (no tower tables, an older API): the caller shows nothing. */
@@ -241,7 +254,8 @@
     if (!h || h.tracking !== true) return null;
     var rank = towerRankShown(h.tr, h.trp);
     var trp = h.trp || 0;
-    var districts = towerDistricts(rank, h.towerRankGates);
+    var gr = opts.gr !== undefined && opts.gr !== null ? Number(opts.gr) : (typeof h.gr === "number" ? h.gr : null);
+    var districts = towerDistricts(rank, h.towerRankGates, isNaN(gr) ? null : gr, h.secondDistrictGR);
     var mine = {};
     (h.districts || []).forEach(function (d) { mine[d.district] = d; });
     var open = districts.filter(function (d) { return d.open; });
@@ -266,7 +280,8 @@
     if (nextGate) {
       var toGo = nextGate.gatePoints - trp;
       section.appendChild(el("p", "note-text sky-next-gate", districtName(nextGate.district) + " opens at Tower Rank "
-        + num(nextGate.gate) + " (" + num(nextGate.gatePoints) + " TRP" + (toGo > 0 ? ", " + num(toGo) + " to go" : "") + ")."));
+        + num(nextGate.gate) + " (" + num(nextGate.gatePoints) + " TRP" + (toGo > 0 ? ", " + num(toGo) + " to go" : "") + ")"
+        + (nextGate.grGate ? " or at G Rank " + num(nextGate.grGate) : "") + "."));
     }
 
     // per-district extras only when the API sends them for every district
@@ -280,7 +295,8 @@
     if (withKills) heads.push(["Duremudira kills", "num"]);
     section.appendChild(table(heads, districts.map(function (d) {
       var row = [link(districtName(d.district), "/sky-corridor.html#district-" + d.district),
-        d.gate ? "Tower Rank " + num(d.gate) : "Open to all", d.open ? "Open" : "Locked"];
+        d.gate ? "Tower Rank " + num(d.gate) + (d.grGate ? " or GR " + num(d.grGate) : "") : "Open to all",
+        d.open ? "Open" : "Locked"];
       if (withRecords) row.push(num((mine[d.district] || {}).record || 0));
       if (withKills) row.push(num((mine[d.district] || {}).kills || 0));
       return row;
@@ -289,6 +305,7 @@
     var gates = districts.slice(1).map(function (d) { return num(d.gate); });
     section.appendChild(el("p", "note-text", "Tower Rank and tower points as the game's Status page shows them. "
       + "Districts 2, 3 and 4 open at Tower Rank " + gates[0] + ", " + gates[1] + " and " + gates[2]
+      + (districts[1].grGate ? ", and District 2 also at G Rank " + num(districts[1].grGate) : "")
       + " (client patch v1.32 or later)." + (withRecords ? recordResetText(h.recordPeriod) : "")));
     return section;
   }
@@ -391,6 +408,7 @@
     panelHead: panelHead,
     hunterPanel: hunterPanel,
     TOWER_RANK_GATES: TOWER_RANK_GATES,
+    SECOND_DISTRICT_GR: SECOND_DISTRICT_GR,
     towerPointsForRank: towerPointsForRank,
     towerRankOfPoints: towerRankOfPoints,
     towerRankShown: towerRankShown,
