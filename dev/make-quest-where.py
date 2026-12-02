@@ -311,9 +311,15 @@ def list_source(n, inf, dat, row, split, counter, tune1158):
         return flat([dat_entries(dat, off) for off in (0xB50, 0xB54, 0xB58)]), [], "one of three lists in turn"
     if n in (0x74, 0x75):
         return pick(0x7C, n - 0x74), [], None
+    if n == 0x76:                    # New Weapon Type Quests (G counter row 0xf4): the Magnet Spike questline
+        # (23663-23665). 0x1037e41f builds it only in Mezeporta (area 200); 0x1037f910 keeps the one quest whose step
+        # flag (save +0x24998: 0x10 / 0x80 / 0x800) is set and whose clear flag (0x20 / 0x100 / 0x1000) is not.
+        # Read in the HD DLL (mhfo-hd.dll), 2 Dec 2026; the steps are Graham's talks (guide-frontier-basics.html).
+        return pick(0x80, 0), [], "Mezeporta only; one quest at a time, when Graham's Magnet Spike questline " \
+                                  "reaches it"
     if n == 0x77:
         return pick(0x84, 0), [], None
-    return [], [], None             # 3, 4, 9-0x1c (map lists of the HR lists), 0x23, 0x24, 0x76: special screens
+    return [], [], None             # 3, 4, 9-0x1c (map lists of the HR lists), 0x23, 0x24: special screens
 
 
 def label(s):

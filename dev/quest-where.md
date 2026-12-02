@@ -64,7 +64,8 @@ Rows with nothing in them are hidden by the game, so an empty row below is not o
 - My Missions Quests, Navi Recommended Quests, Favorites, Quest History, Quest Search
 
 **G Rank Quest Counter** (needs G Rank)
-- New Weapon Type Quests (empty here), Event Quests (type 28), Daily Quests (type 30 + list)
+- New Weapon Type Quests (the Magnet Spike questline 23663-23665, Mezeporta only, one quest at a time: list 0x76 =
+  `mhfinf` +0x80 list 0, filtered by the step flags at save +0x24998; added 2026-12-02), Event Quests (type 28), Daily Quests (type 30 + list)
 - Zenith Quests > Zenith Monster Quests (type 43 + list)
 - G Hunter Quests: ※ Gathering Quests, ※ Musou Quests, ※ G Monster Farming, ※ Legend Quests (these three are
   empty in our client data), G★7 .. G★1 Quests, ※ Burst & Origin Quests, ※ G Exotic Quests (type 39 + list)

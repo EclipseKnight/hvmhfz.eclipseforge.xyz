@@ -8,7 +8,8 @@
      tree, a patch of both / stable / pre, and sure only as false; "hidden" only on a quest that is not offered;
      the counts add up; every live event quest the site has (dev/quest-where-inputs.json) is offered; a hand-checked
      table (the G Deco Quests and Special Material files not offered, a Key, an Urgent, a G★1, the G Urgent, the Road
-     and a Sky Corridor short map v1.32 took off the counter (not offered); the Guild Master's Goocoo Quests with their garden conditions, the GR 0
+     and a Sky Corridor short map v1.32 took off the counter (not offered); the three Magnet Spike questline quests
+     under New Weapon Type Quests; the Guild Master's Goocoo Quests with their garden conditions, the GR 0
      Clan Request, the opening quest and a story chapter's gate unconfirmed);
    - in headless Chromium at 375 and 1280 px, with every request leaving the machine aborted: quest.html shows
      "Where to take it on Hunsterverse" with the counter path (22030), "Not offered on Hunsterverse" and the hidden
@@ -104,6 +105,10 @@ function staticChecks() {
     23253: ["G Rank Quest Counter > G Hunter Quests > G★1 Quests|both"],
     23527: ["H.Road/Sky Corridor > Hunting Road > Hunting Road Quests|both"],
     21731: [],
+    // The Magnet Spike questline (2026-12-02; list 0x76 = mhfinf +0x80 list 0, Mezeporta only, one quest per step)
+    23663: ["G Rank Quest Counter > New Weapon Type Quests|both"],
+    23664: ["G Rank Quest Counter > New Weapon Type Quests|both"],
+    23665: ["G Rank Quest Counter > New Weapon Type Quests|both"],
   };
   for (const [id, want] of Object.entries(expect)) {
     check(JSON.stringify(places(id)) === JSON.stringify(want), "quest " + id + ": " + JSON.stringify(places(id)));

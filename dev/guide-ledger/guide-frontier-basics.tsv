@@ -223,7 +223,7 @@ line	claim	kind	verdict	evidence	action
 733	No paid items; gacha own prize lists since 5 Nov; FP selling works	rule	TRUE	guide-frontier-systems.html#gacha; currencies.json	kept
 739	ZZ: Magnet Spike, Zenith Sigils, GR999	rule	TRUE	data/weapons/magnet-spike.json; changelog	kept
 742	Magnet Spike modes cutting/impact	rule	TRUE	data/weapons/magnet-spike.json moves "Cutting:"/"Impact:"	kept
-744	Magnet Spike unlock quests (Gougarf, Rebidiora, Rukodiora)	quest	DIFFERENT	qfind 23663/23664/23665: category New Weapon Quest, not-offered; quest-where.md New Weapon Type Quests empty	linked 23663, 23664, 23665; note added
+744	Magnet Spike unlock quests (Gougarf, Rebidiora, Rukodiora)	quest	TRUE	2 Dec 2026: offered at G Rank Quest Counter > New Weapon Type Quests (list 0x76 = mhfinf +0x80 list 0), one per step of Graham's questline, Mezeporta only (HD client code; live quest files; live saves: 562 G Rank characters unlocked)	linked 23663, 23664, 23665; steps rewritten from the client's talk code
 748	Graham at the bar; unlock story steps	npc	CANT-VERIFY	Graham (0x2e) appears when save byte +0x24998 bit 1 is set (docs/rasta-npcs.md:97); pac has Graham in the Legendary list with 'Story' and 'Cancel Story' (0x1d8b14, 0x1d8b1b); story steps not in text; Graham quests 55792-55795 not offered; needs play: with a Graham unlock	rewritten: legendary bar -> Rasta bar; Rebidora -> Rebidiora; Gougarfs -> Lolo/Ray Gougarf
 758	Magnet Spike attack multiplier 5.4	rule	CANT-VERIFY	not in text; weapon multipliers are code. needs play: compare displayed attack and the hit number on a fixed dummy for Magnet Spike	kept
 780	Cutting-mode motion values	rule	TRUE	data/weapons/magnet-spike.json moves: 43,35,46,56,46,64,120,44/54,80,200,20,55,600 match	kept

@@ -1,6 +1,6 @@
 {
  "_about": "Inputs of dev/make-quest-where.py (its --collect): the counter menus and built-in quest lists of each client patch, and the live server's quest lists. Regenerate, do not edit.",
- "collected": "2026-11-28T23:34Z",
+ "collected": "2026-12-02T19:34Z",
  "patches": {
   "stable": {
    "sha256": "2d1537f5183360612b0dbd332409af4a9010181ee5088da1cc423a3470153112",
@@ -1140,10 +1140,14 @@
       "New Weapon Type Quests"
      ],
      "row": 244,
-     "ids": [],
+     "ids": [
+      23663,
+      23664,
+      23665
+     ],
      "maybe": [],
      "types": [],
-     "note": null
+     "note": "Mezeporta only; one quest at a time, when Graham's Magnet Spike questline reaches it"
     },
     {
      "counter": "G Rank Quest Counter",
@@ -5918,10 +5922,14 @@
       "New Weapon Type Quests"
      ],
      "row": 244,
-     "ids": [],
+     "ids": [
+      23663,
+      23664,
+      23665
+     ],
      "maybe": [],
      "types": [],
-     "note": null
+     "note": "Mezeporta only; one quest at a time, when Graham's Magnet Spike questline reaches it"
     },
     {
      "counter": "G Rank Quest Counter",
