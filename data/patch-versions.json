@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.42",
+      "published": "2026-12-03T15:30Z",
+      "sha256": "8b836fb55f8e089d14625cd657cb3bee2e3faa5f5a877522d969164b8e645743",
+      "size": 132190911,
+      "files": 139,
+      "changes": "MezFes: the MezFes tab on World Select can be picked again (keys and click)",
+      "changelog": "/changelog.html#d-2026-12-03-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.42/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.41",
       "published": "2026-12-01T13:21Z",
       "sha256": "6082bd4486cb8bc80ce194374c7c3b6196a349d23ff2ef7661cce976465dd385",
@@ -11,7 +22,7 @@
       "changes": "Sky Corridor: a cleared run reports its floors and Tower Rank points; no more crash at a switched-on ballista in the 2nd District",
       "changelog": "/changelog.html#d-2026-12-01-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.41/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.40",
