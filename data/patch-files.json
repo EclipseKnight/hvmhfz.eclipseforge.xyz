@@ -352,6 +352,15 @@
    "mhfo.dll": "a21322ca5864d6a4c8599fd4522fdbcc8997225c05d82d958d9aeba2678adfc7",
    "dat/mhfdat.bin": "f7940508b0434003d9fd1357d1b5487594866d0c548d0fbeb8a747f43b9fdfaf"
   },
+  "1.42-pre4": {
+   "mhf.exe": "cf16ec07107386030f0e3aafd141912f798eba4888f674d1f8f4642de4e872d7",
+   "mhfo-hd.dll": "330adddc524e7f137ae79edfd7a7275b9f91e9646d230fc721afd22c33176db6",
+   "mhfo.dll": "66b779343bd9810d1f4e47933a7f8fa1b9cb9edf2e9dba6b39c57aabdc6f7f83",
+   "dat/mhfdat.bin": "00f54b7c56beb70dd3d606403db5824a0c24bd9c76e4279447e0e86e950f267e",
+   "dat/mhfpac.bin": "c154b0baa079feadf309755d6bb8adae3e87346c1ef002cff96662024bbef953",
+   "dat/mhfinf.bin": "301fc6bd9a404f18a3faf587249f25de197a206fc078a6a6cf8d76d4f00089b0",
+   "hvmods.dll": "8d59a69a8cf235a57c88d25cd159854e3949d472115209b42cac843108a1b46e"
+  },
   "1.42-pre3": {
    "mhf.exe": "cf16ec07107386030f0e3aafd141912f798eba4888f674d1f8f4642de4e872d7",
    "mhfo-hd.dll": "aa43bb7f0fa84c39cfee255145b1bae835c9e5058314c5299e74d7883973a3ca",
