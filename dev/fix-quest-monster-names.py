@@ -128,7 +128,7 @@ EN_ALIASES = {
     "Lavasioth": "volganos", "Barlagual": "baruragaru", "Toridokuresu": "toridcless", "Quarusepsu": "kuarusepusu",
     "Kuarlusepusu": "kuarusepusu", "Qualsepsu": "kuarusepusu", "Chachabu": "shakalaka", "Farnock": "farunokku",
     "Arganos": "aruganosu", "Golganos": "goruganosu", "Odiba": "odibatorasu", "Orgaron": "kamu-orugaron",
-    "Gougarufu": "lolo-gougarf", "Gougarf": "lolo-gougarf", "Nana Tesukatori": "lunastra",
+    "Gougarf": "lolo-gougarf", "Nana Tesukatori": "lunastra",
     "Teo Tesukatoru": "teostra", "Zenaseris": "zenaserisu", "Diorex": "diorex", "Eruzerion": "elzelion",
     "Toastra": "toa-tesukatora", "Vojan": "voljang", "Valsabros": "varusaburosu", "Vorsphyroa": "disufiroa",
     "Gamizami": "hermitaur", "Kantaros": "hornetaur", "Yaozami": "ceanataur", "Gabras": "remobra",
@@ -144,6 +144,10 @@ EN_ALIASES = {
     # Items, not the monster: フルフルベビー.
     "Khezu Baby": None, "Khezu Babies": None, "Baby Khezu": None, "Khezu Whelp": None, "Khezu Whelps": None,
 }
+
+# Old spellings the served quest files had until hvmhfz_re part 339 (live 2026-12-03): always wrong, always this fix.
+# Red ロロ is Lolo, blue レイ is Ray; the pair (ゴウガルフ) is "Gougarf". Not aliases, so the check fails on them.
+RETIRED = {"Gougarufu": "Gougarf", "Gogarufu": "Gougarf", "Roro Gougarf": "Lolo Gougarf", "Rei Gougarf": "Ray Gougarf"}
 
 # Field guide entries that are not monsters, or words the English prose uses for other things ("Felyne Comrade").
 EN_IGNORE = {"Rock", "Cactus", "Unknown", "Erupe", "Felyne", "Melynx", "Khezu Baby"}
@@ -517,9 +521,16 @@ def check_all(jp_text, en_text, tables, where, quest_monsters=()):
     """check_text, then check_forms on its result: (new English text or None, [(wrong label, right or None)]).
     tables = (jp, en, form_names(), names)."""
     jp, en, en_forms, names = tables
+    old_en, retired = en_text, []
+    for old, right in RETIRED.items():
+        pattern = r"(?<![A-Za-z])" + re.escape(old).replace(r"\ ", r"([ \n])") + r"(?![a-z])"
+        if en_text and re.search(pattern, en_text):
+            en_text = re.sub(pattern, lambda m: right.replace(" ", m.group(1)) if m.groups() else right, en_text)
+            retired.append((old, right))
     new, wrong = check_text(jp_text, en_text, jp, en, names, where, quest_monsters)
     newer, wrong_forms = check_forms(jp_text, new or en_text, where[1], jp, en_forms, names, where)
-    return (newer or new), wrong + wrong_forms
+    result = newer or new or (en_text if en_text != old_en else None)
+    return result, retired + wrong + wrong_forms
 
 
 def site_pairs(quests, details):
@@ -699,6 +710,13 @@ def self_test():
         ("ヒプノック繁殖期１頭の狩猟", "Hunt 1 Hypnocatrice (Breeding Season)", "objective", "", None),
         ("剛種適性試験・水竜", "Hardcore Test: Plesioth", "name", "", None),  # 剛種: left to the owner
         ("リオレウス希少種１頭の狩猟", "Hunt 3 Azure Rathalos", "objective", "", None),  # another objective's text
+        # RETIRED spellings (hvmhfz_re part 339): Gougarufu is Gougarf, red Roro is Lolo, blue Rei is Ray.
+        ("ゴウガルフ２頭の討伐", "Slay 2 Gougarufu", "objective", "", "Slay 2 Gougarf"),
+        ("ゴウガルフ２頭の討伐", "Slay 2 Gougarf", "objective", "", None),
+        ("ロロ・ゴウガルフの頭部破壊", "Break Roro Gougarf's head", "subA", "", "Break Lolo Gougarf's head"),
+        ("レイ・ゴウガルフの尻尾切断", "Break Ray Gougarf's tail", "subB", "", None),
+        ("赤闘獣「ロロ・ゴウガルフ」と青闘獣「レイ・ゴウガルフ」", 'Red "Roro\nGougarf" and blue "Rei Gougarf"',
+         "description", "", 'Red "Lolo\nGougarf" and blue "Ray Gougarf"'),
     ]
     failures = 0
     tables = (jp, en, form_names(names, en), names)
