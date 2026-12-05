@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.43",
+      "published": "2026-12-05T19:12Z",
+      "sha256": "01997cb444577d1c0b0a85e54972a02f0f9ac3f64a94757aeaa46fbb2d533783",
+      "size": 132403930,
+      "files": 139,
+      "changes": "Frontier menu style (thinner frame), bounty menu on a controller, damage meter Small monsters, panel size and fonts, Sky Corridor Road points, party damage after a faint, orb quests GR 100, Gougarf quiz",
+      "changelog": "/changelog.html#d-2026-12-05-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.43/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.42",
       "published": "2026-12-03T15:30Z",
       "sha256": "8b836fb55f8e089d14625cd657cb3bee2e3faa5f5a877522d969164b8e645743",
@@ -11,7 +22,7 @@
       "changes": "MezFes: the MezFes tab on World Select can be picked again (keys and click)",
       "changelog": "/changelog.html#d-2026-12-03-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.42/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.41",
