@@ -35,7 +35,7 @@ line	claim	kind	verdict	evidence	action
 253	Black Orb: SnS, GL, Bow, Tonfa, SA	rule	TRUE	recipes.py, G list 0x5f0: every orb row is 10 orb + 3 GR1 Gem; Black Orb: SnS, GL, Tonfa, Switch Axe F, Bow	kept
 254	Blue Orb: Hammer, Lance, LS, HBG, SA	rule	TRUE	recipes.py, G list 0x5f0: Blue Orb: LS, Hammer, Lance, Switch Axe F, HBG (10 orb + 3 GR1 Gem)	kept
 255	Yellow Orb: GS, HH, LBG, DS, SA	rule	TRUE	recipes.py, G list 0x5f0: Yellow Orb: DS, GS, HH, Switch Axe F, LBG (10 orb + 3 GR1 Gem)	kept
-257	Materials again from easy G★1 quests under Gear Acquisition Quests	quest	TRUE	data/quest-where.json 23462-23465, 23501, 23502 offered, Gear Acquisition Quests	kept
+257	Materials again from easy G★1 quests under Gear Acquisition Quests (GR 100 here)	quest	DIFFERENT	data/quests.json rankNeed GR 100 for 23462-23465, 23501, 23502 (live files since 5 Dec 2026 19:40 UTC, hvmhfz_re part 336); data/quest-where.json offered, Gear Acquisition Quests	rewritten: the six orb quests need GR 100; no longer "no reason to hoard"
 258	Legendary Rasta Tkts; bar manager appears at the steps; Contract	npc	CANT-VERIFY	area 211 has Legend Rasta Counter (0xc8) and Rasta Counter (0xe8) and pac 'Legend Rasta Reception/Rasta Reception' (mhfpac.tsv:11417); no 'Bar Manager' NPC name exists in the client; needs play: which counter says Contract	rewritten: 'the Bar Manager' -> 'the Rasta bar's manager'
 260	5 G Attack・Resist decorations (Issen+2, Three Worlds+2, Status Res+3)	name	TRUE	deco.py 13320 G Attack・Resist = Issen +2, Three Worlds +2, Status Res +3 (client name looks swapped; ours kept)	kept
 260	Quest Obtain It! G Rank Flash Decoration (Bulldrome, Velocidrome)	quest	TRUE	data/quest-where.json 23467 offered, G Rank Quest Counter > Gear Acquisition Quests; data/items/13320.json rewards 23467 17%	linked
@@ -105,7 +105,7 @@ line	claim	kind	verdict	evidence	action
 394	5 Quest Complete Tkt -> 10 PawCoin・Lead; Paw Pad Coin quests at General Quest Counter > Special Quests > Paw Coins/Yearly Benefits	quest	TRUE	PawCoin・Lead item page: series-exchange mats 1610 x5 -> 10; rewards 21671, 21674 (100%); data/quest-where.json both offered at that path	kept
 396	G upgrade needs Pokaradon materials and GR1 Gem	source	TRUE	recipes.py: Crimsonedge "Pyre" -> "Inferno" (14296) = Pokaradon Bone x1, GR1 Gem x1	kept
 397	Guild quest harder; luck based	other	OPINION	author	kept
-399	Prep quests: Obtain It! Anti-... quests (6), by large monster	quest	TRUE	data/quest-where.json 23462, 23463, 23464, 23465, 23501, 23502 offered, Gear Acquisition Quests; monsters from data/quests.json	linked (first run)
+399	Prep quests: Obtain It! Anti-... quests (6), by large monster	quest	DIFFERENT	data/quests.json rankNeed GR 100 for 23462-23465, 23501, 23502 (live files since 5 Dec 2026 19:40 UTC, hvmhfz_re part 336); data/quest-where.json offered, Gear Acquisition Quests; monsters from data/quests.json	linked (first run); GR 100 added (5 Dec 2026)
 399	Navi gives one weapon's worth of the Hermitaur, Pokaradon, Hypnocatrice orbs	name	TRUE	rewards 23462/23463/23464: Black/Blue/Yellow Orb	rewritten: quest stones -> orbs
 403	Orb table: Black, Blue, Yellow, White, Green Orb, Peach Orb	name	TRUE	rewards 23462 Black Orb, 23463 Blue Orb, 23464 Yellow Orb, 23465 White Orb, 23501 Green Orb, 23502 Peach Orb	rewritten: Gem -> Orb; Pink -> Peach
 406	White Orb quest has 2 Iodrome; makes a high-sharpness SA	rule	TRUE	quest 23465 objective hunt 2 Iodrome, pays 2 White Orb; White Orb makes only the Switch Axe 14436 (recipes.py); "especially high sharpness" not compared	kept

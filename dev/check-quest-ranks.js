@@ -80,6 +80,13 @@ const SPOT = {
   23471: ["Zenith★4", "GR 900", "Zenith"],
   23352: ["G★1", "GR 900", undefined],        // GRP quests need GR 900 (24 Nov, part 263): built-in "GRP Bonanza ★1"
   55002: ["G★3", "GR 900", undefined],        // event list "Mega GRP: Gogomoa", was GR 1
+  23462: ["G★1", "GR 100", undefined],        // the six orb quests need GR 100 (5 Dec, hvmhfz_re part 336), were GR 1
+  23463: ["G★1", "GR 100", undefined],
+  23464: ["G★1", "GR 100", undefined],
+  23465: ["G★1", "GR 100", undefined],
+  23501: ["G★1", "GR 100", undefined],
+  23502: ["G★1", "GR 100", undefined],
+  23467: ["G★1", "GR 1", undefined],          // the same row's other quests stay at GR 1 (Navi task quest)
   101: ["Practice", undefined, undefined],    // class 2, need 0
   50748: ["Greetings", "HR 100", undefined],  // class 5
   21729: ["Hunting Road", "HR 1", undefined], // class 8
