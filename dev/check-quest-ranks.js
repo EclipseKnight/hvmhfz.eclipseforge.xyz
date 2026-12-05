@@ -87,6 +87,8 @@ const SPOT = {
   23501: ["G★1", "GR 100", undefined],
   23502: ["G★1", "GR 100", undefined],
   23467: ["G★1", "GR 1", undefined],          // the same row's other quests stay at GR 1 (Navi task quest)
+  54477: ["G★3", "GR 900", undefined],        // Golden Experience quests need GR 900 (live 29 Nov, hvmhfz_re part 295),
+  55669: ["G★3", "GR 900", undefined],        // were GR 1 here until the 5 Dec refresh
   101: ["Practice", undefined, undefined],    // class 2, need 0
   50748: ["Greetings", "HR 100", undefined],  // class 5
   21729: ["Hunting Road", "HR 1", undefined], // class 8
