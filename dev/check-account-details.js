@@ -283,6 +283,10 @@ async function run() {
     check("no Details tab", (await count(s.page, "#tab-details, #panel-details")) === 0);
     await s.page.waitForTimeout(300);
     check("no character calls before the tab opens", s.calls.length === 0, s.calls.join(","));
+    // the Gifts section folds (closed at first) and each gift is a compact row that opens to its items: open both
+    await s.page.waitForSelector("#gifts-waiting .gift-more > summary", { state: "attached" });
+    await s.page.click("#gifts-panel > summary");
+    await s.page.click("#gifts-waiting .gift-more > summary");
     await s.page.waitForSelector("#gifts-body .gift-row");
     check("gift rows have icons", (await count(s.page, "#gifts-body .gift-row .gi img")) === 2);
     check("gift without a picture: placeholder", (await s.page.$$eval("#gifts-body .gi img", (n) => n.map((i) => i.getAttribute("src"))))[1] === Icons.FALLBACK);

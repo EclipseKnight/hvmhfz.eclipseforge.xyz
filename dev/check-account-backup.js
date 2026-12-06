@@ -160,6 +160,8 @@ async function missing(browser, base) {
   check("404: coming soon shown", await visible(r.page, "#backup-soon"));
   check("404: coming soon text", /Backups on the website are coming soon/.test(await text(r.page, "#backup-soon")));
   check("404: no table or errors", !(await visible(r.page, "#backup-live")) && !(await visible(r.page, "#account-error")));
+  // "What is in your backup" folds (closed until opened): open it like a visitor
+  await r.page.click("#backup-about > summary");
   check("404: what is in your backup", /does not hold what the server keeps/.test(await text(r.page, "#backup-about")));
   check("404: only the probe asked", r.calls.length === 1 && r.calls[0].path.startsWith("/api/account/characters/imports"),
     JSON.stringify(r.calls));

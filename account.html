@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="/css/styles.css?v=33" />
     <link rel="stylesheet" href="/css/guild.css?v=1" />
     <link rel="stylesheet" href="/css/bounties.css?v=2" />
+    <link rel="stylesheet" href="/css/account.css?v=1" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=2" defer></script>
     <script src="/js/tablesort.js?v=2" defer></script>
@@ -148,17 +149,20 @@
       <!-- Reminders before a testing quest expires: js/quest-submissions.js -->
       <div class="form-alert quest-reminders" id="quest-reminders" role="status" hidden></div>
 
-      <!-- Sub-tabs: js/subtabs.js (deep links, Back/Forward, keyboard, last tab remembered). Five tabs since Dec 2026;
-           every old tab name still works: a name that is no longer a tab is an alias below or the id of the part it
-           became (#hunts, #guild in the character view; #game-options, #client-patch, #diagnostics in Game setup;
-           #backups, #transfer in Account), so js/subtabs.js opens its tab and scrolls to it. -->
+      <!-- Sub-tabs: js/subtabs.js (deep links, Back/Forward, keyboard, last tab remembered). Six tabs since 6 Dec 2026
+           (Diagnostics became a tab of its own); Game setup, Diagnostics and Account have inner tabs (data-inner-tabs,
+           one section at a time). Every old tab name still works: a name that is no longer a tab is an alias below or
+           the id of the part it became (#hunts, #guild in the character view; #game-options, #client-patch in Game
+           setup; #live-reports in Diagnostics; #backups, #transfer in Account), so js/subtabs.js opens its tab, its
+           inner tab and any closed fold around it. Long sections fold (details.sec-fold, js/folds.js). -->
       <div class="subtabs-bar">
-      <nav class="tabs" role="tablist" aria-label="Account sections" data-subtabs="account"
-           data-subtabs-aliases='{"overview": "home", "storage": "characters", "details": "characters", "qol": "qol-panel", "options": "qol-panel", "settings": "qol-panel", "patch": "client-patch", "patch-channel": "client-patch", "diag": "diagnostics", "discord": "discord-panel", "game-options-keys": "qol-keys", "game-options-viewer": "qol-viewer", "game-options-pre": "qol-pre"}'>
+      <nav class="tabs" role="tablist" aria-label="Account sections" data-subtabs="account" data-subtabs-jump="6"
+           data-subtabs-aliases='{"overview": "home", "storage": "characters", "details": "characters", "game-options": "qol-panel", "qol": "qol-panel", "options": "qol-panel", "settings": "qol-panel", "roads": "road-pref-panel", "patch": "client-patch", "patch-channel": "client-patch", "diag": "diagnostics", "discord": "discord-panel", "gifts": "gifts-panel", "road-rewards": "road-rewards-panel", "activity": "activity-panel", "game-options-keys": "qol-keys", "game-options-viewer": "qol-viewer", "game-options-pre": "qol-pre"}'>
         <a class="tab" id="tab-home" role="tab" aria-controls="panel-home" aria-selected="true" href="#home">Home</a>
         <a class="tab" id="tab-characters" role="tab" aria-controls="panel-characters" aria-selected="false" href="#characters">Characters <span class="tab-count" id="count-characters"></span></a>
         <a class="tab" id="tab-quests" role="tab" aria-controls="panel-quests" aria-selected="false" href="#quests">Quests</a>
         <a class="tab" id="tab-game-setup" role="tab" aria-controls="panel-game-setup" aria-selected="false" href="#game-setup">Game setup</a>
+        <a class="tab" id="tab-diagnostics" role="tab" aria-controls="panel-diagnostics" aria-selected="false" href="#diagnostics">Diagnostics</a>
         <a class="tab" id="tab-account" role="tab" aria-controls="panel-account" aria-selected="false" href="#account">Account</a>
       </nav>
       </div>
@@ -183,38 +187,46 @@
           </div>
         </section>
 
-        <section class="panel" id="gifts-panel" aria-live="polite">
-          <div class="panel-head">
+        <!-- Long sections fold (js/folds.js): the head is the <summary> with a one-line summary under the title; open or
+             closed is remembered on this device; a link to the section (#gifts) or into it opens it. -->
+        <details class="panel sec-fold" id="gifts-panel" data-fold="gifts">
+          <summary class="panel-head">
             <h2>Gifts</h2>
             <span class="panel-note" id="gifts-note">checking</span>
-          </div>
+            <span class="fold-line" id="gifts-line" aria-live="polite">Loading the gift lists.</span>
+          </summary>
           <div id="gifts-body">
             <span class="skeleton-line w60"></span>
             <span class="skeleton-line w40"></span>
           </div>
-          <p class="note-text">These lists match the game's gift screens, both menus of them. Gifts whose deadline passed stay listed, marked ended, until they are removed.</p>
-        </section>
+          <p class="note-text">These lists match the game's gift screens, both menus of them: Gifts (Event, Bought, Compensation, Promo) and Item gifts (Event item, Promo item, Subscription item). Gifts whose deadline passed stay in the game's list until they are removed: they are under Show ended.</p>
+        </details>
 
-        <section class="panel" id="road-rewards-panel" aria-live="polite">
-          <div class="panel-head">
+        <details class="panel sec-fold" id="road-rewards-panel" data-fold="road-rewards">
+          <summary class="panel-head">
             <h2>Hunting Road rewards</h2>
             <span class="panel-note" id="road-rewards-note">checking</span>
-          </div>
+            <span class="fold-line" id="road-rewards-line" aria-live="polite">Loading your rewards.</span>
+          </summary>
           <p class="form-alert" id="road-rewards-alert" hidden></p>
           <p class="road-ok" id="road-rewards-ok" hidden></p>
           <div id="road-rewards-body">
             <span class="skeleton-line w60"></span>
           </div>
           <p class="note-text">Places on a Road's design vote and floor clear board earn a reward in the in-game gift list. <a href="/road-vote.html">See the current rotation</a>.</p>
-        </section>
+        </details>
 
-        <section class="panel">
-          <div class="panel-head"><h2>Recent activity</h2></div>
+        <details class="panel sec-fold" id="activity-panel" data-fold="activity">
+          <summary class="panel-head">
+            <h2>Recent activity</h2>
+            <span class="panel-note" id="activity-note"></span>
+            <span class="fold-line" id="activity-line" aria-live="polite">Loading.</span>
+          </summary>
           <ul class="activity-list" id="activity">
             <li class="skeleton-line w70"></li>
             <li class="skeleton-line w50"></li>
           </ul>
-        </section>
+        </details>
       </section>
 
       <!-- Characters: pick a character once (the cards), then its own sub-tabs right under the character bar
@@ -319,10 +331,12 @@
             </table>
           </div>
           <nav id="hunts-pager" hidden></nav>
-          <p class="subhead">Recent kills</p>
+          <details class="sub-fold" id="hunts-recent-fold" data-fold="hunts-recent">
+            <summary id="hunts-recent-title">Recent kills</summary>
           <ul class="activity-list" id="hunts-recent">
             <li class="skeleton-line w70"></li>
           </ul>
+          </details>
         </section>
         <div id="hunts-quests"></div>
         </div>
@@ -362,8 +376,11 @@
       <section class="tab-panel" id="panel-quests" role="tabpanel" aria-labelledby="tab-quests" hidden>
         <section class="panel" id="quest-submit-panel">
           <div class="panel-head"><h2>Custom quests</h2><a class="btn btn-primary btn-small" href="/quest-editor.html">Create a quest</a></div>
+          <details class="fold quest-howto" id="quest-howto" data-fold="quest-howto">
+            <summary><h3>How custom quests work</h3><span class="fold-hint">limits, testing, expiry, review</span></summary>
           <p class="note-text">Up to ten waiting for review or in testing at a time; approved quests don't count, so you can have as many as get approved, and neither do quests you marked Finished testing. Build one in the browser from a blank quest, or upload a decompressed quest file you already have; either way it is yours to test straight away, in game under Event, and friends can join when you post it. An admin publishes or rejects it later. While in testing a quest pays its reward money but no item rewards; once approved it pays the rewards you set.</p>
           <p class="note-text">A quest in testing expires after 14 days without activity: submitting it, starting it in game, or pressing Keep testing each give it 14 days again, and a reminder shows on this page 3 days before. An expired quest is kept, and you can resubmit it for testing again whenever you like. Done testing a quest? Press Finished testing (with an optional verdict and note for the admin): it leaves your in-game list and frees its slot while it waits for review, and Back to testing brings it back. Drafts never expire. A published quest stays until an admin retires it.</p>
+          </details>
           <div class="field"><label for="quest-file">Quest file</label><input id="quest-file" type="file" accept=".bin" /></div>
           <div class="field"><label for="quest-title">Title</label><input id="quest-title" type="text" maxlength="80" placeholder="What should it be called?" /></div>
           <button type="button" class="btn btn-primary btn-small" id="quest-submit">Submit and test it</button>
@@ -374,6 +391,7 @@
               <tbody id="quest-submit-list"><tr><td colspan="5" class="empty-cell">Loading your submissions.</td></tr></tbody>
             </table>
           </div>
+          <nav id="quest-submit-pager" hidden></nav>
         </section>
 
         <section class="panel" id="quest-drafts-panel">
@@ -385,16 +403,18 @@
               <tbody id="quest-draft-list"><tr><td colspan="2" class="empty-cell">Loading your drafts.</td></tr></tbody>
             </table>
           </div>
+          <nav id="quest-draft-pager" hidden></nav>
         </section>
 
       </section>
 
-      <!-- Game setup: Roads and game options, client patch, diagnostics and live reports -->
+      <!-- Game setup: Roads you play, Game options, Client patch: inner tabs, one at a time (js/subtabs.js) -->
       <section class="tab-panel" id="panel-game-setup" role="tabpanel" aria-labelledby="tab-game-setup" hidden>
-        <nav class="setup-contents" aria-label="On this tab">
-          <a href="#game-options">Roads and game options</a><a href="#client-patch">Client patch</a><a href="#diagnostics">Diagnostics</a><a href="#live-reports">Live reports</a>
-        </nav>
-        <div class="setup-part" id="game-options">
+        <div class="chips inner-tabs" role="tablist" aria-label="Game setup sections" data-inner-tabs="account.setup">
+          <button type="button" class="chip" role="tab" aria-controls="road-pref-panel" aria-selected="true">Roads you play</button>
+          <button type="button" class="chip" role="tab" aria-controls="qol-panel" aria-selected="false">Game options</button>
+          <button type="button" class="chip" role="tab" aria-controls="client-patch" aria-selected="false">Client patch</button>
+        </div>
         <section class="panel" id="road-pref-panel">
           <div class="panel-head"><h2>Roads you play</h2><span class="panel-note">applies to rooms you open</span></div>
           <p class="note-text">Erupe pins your party Road when you open a quest room. A room can still change it in game with <code>!road</code>, and that choice lasts for that room only. Your solo Road is yours alone: change it in game with <code>!road solo</code>.</p>
@@ -431,7 +451,6 @@
           </details>
           <p class="note-text" id="qol-note" aria-live="polite"></p>
         </section>
-        </div>
 
         <div class="setup-part" id="client-patch">
         <p class="note-text" id="patch-channel-off" hidden>Your client patch choice could not be loaded right now. Try again in a moment.</p>
@@ -463,12 +482,18 @@
           </div>
         </section>
         </div>
+      </section>
 
-        <div class="setup-part" id="diagnostics">
+      <!-- Diagnostics: send a report, and the live reports the game sent; inner tabs -->
+      <section class="tab-panel" id="panel-diagnostics" role="tabpanel" aria-labelledby="tab-diagnostics" hidden>
+        <div class="chips inner-tabs" role="tablist" aria-label="Diagnostics sections" data-inner-tabs="account.diag">
+          <button type="button" class="chip" role="tab" aria-controls="diag-panel" aria-selected="true">Send a report</button>
+          <button type="button" class="chip" role="tab" aria-controls="live-reports" aria-selected="false">Live reports</button>
+        </div>
       <!-- Diagnostics upload: js/account-diag.js (POST /api/account/diagnostics) -->
         <section class="panel" id="diag-panel">
           <div class="panel-head"><h2>Diagnostics</h2></div>
-          <p class="note-text">The game crashed, loaded Mezeporta instead of a map, or lost the connection? The game writes a report of what happened. Upload it here for a plain answer; staff see it too. The game also sends these automatically unless you turned that off (Ctrl+F10 in the game, Game options, Data tab; <a href="/diagnostics-data.html">what is sent</a>). You can see and delete those reports below, under <a href="#live-reports">Live reports from your game</a>.</p>
+          <p class="note-text">The game crashed, loaded Mezeporta instead of a map, or lost the connection? The game writes a report of what happened. Upload it here for a plain answer; staff see it too. The game also sends these automatically unless you turned that off (Ctrl+F10 in the game, Game options, Data tab; <a href="/diagnostics-data.html">what is sent</a>). You can see and delete those reports under <a href="#live-reports">Live reports</a>.</p>
           <ol class="diag-steps">
             <li>Open the game folder: right-click the game's shortcut, <em>Open file location</em> (the folder with <code>mhf.exe</code>, <code>mhfo-hd.dll</code> and <code>hvmods.dll</code>).</li>
             <li>Find <code>hvdiag.txt</code>, and any <code>hvcrash-&hellip;.txt</code> file. Crash files are named by the time of the crash (UTC): take the newest. <code>hvmods.log</code> (the mods' log, there when a mod is on) can go with them.</li>
@@ -515,6 +540,7 @@
           <p class="note-text" id="lr-done" role="status" hidden></p>
           <p class="note-text" id="lr-empty" hidden>No reports from your characters in the last 30 days.</p>
           <ul class="live-reports-list" id="lr-list" hidden></ul>
+          <nav id="lr-pager" hidden></nav>
           <div class="live-reports-actions">
             <button type="button" class="ghost-btn small" id="lr-more" hidden>Load more</button>
             <button type="button" class="ghost-btn small" id="lr-delete" hidden>Delete my reports</button>
@@ -527,11 +553,16 @@
             </div>
           </div>
         </section>
-        </div>
       </section>
 
-      <!-- Account: details, session, backups, transfer -->
+      <!-- Account: details and session, backups, transfer; inner tabs -->
       <section class="tab-panel" id="panel-account" role="tabpanel" aria-labelledby="tab-account" hidden>
+        <div class="chips inner-tabs" role="tablist" aria-label="Account sections" data-inner-tabs="account.account">
+          <button type="button" class="chip" role="tab" aria-controls="account-main" aria-selected="true">Account</button>
+          <button type="button" class="chip" role="tab" aria-controls="backups" aria-selected="false">Backups</button>
+          <button type="button" class="chip" role="tab" aria-controls="transfer" aria-selected="false">Transfer</button>
+        </div>
+        <div class="setup-part" id="account-main">
         <section class="panel">
           <div class="panel-head"><h2>Account</h2></div>
           <dl class="detail-list" id="account-details">
@@ -547,6 +578,7 @@
           <p class="note-text">You stay signed in on this device for 7 days. Signing out clears the session immediately.</p>
           <button type="button" class="ghost-btn dark" id="signout-2">Sign out of this device</button>
         </section>
+        </div>
 
         <!-- Backups: js/account-backup.js; files made and read by js/backup-file.js -->
         <div class="setup-part" id="backups">
@@ -589,16 +621,17 @@
                 <tbody id="import-history"></tbody>
               </table>
             </div>
+            <nav id="import-history-pager" hidden></nav>
           </div>
         </section>
 
-        <section class="panel" id="backup-about">
-          <div class="panel-head"><h2>What is in your backup</h2></div>
+        <details class="panel sec-fold" id="backup-about" data-fold="backup-about">
+          <summary class="panel-head"><h2>What is in your backup</h2><span class="fold-line">What a backup holds and what an import changes</span></summary>
           <p class="note-text">A backup holds your character's save files: equipment, item box and pouch, zenny, Hunter and G Rank progress, Road points and your equipped Road skills, your house layout, your Partner, Felynes, decoration sets, plates, Hunter Navi, story progress and favourite quests, and your Gu-ku (My Garden pets; backups made from 25 Nov 2026 on). Backups made before 25 Nov 2026 and files from other servers have no Gu-ku. Download it here, or use <code>/backup</code> in our Discord, which DMs you one zip per character.</p>
           <p class="note-text">It does <strong>not</strong> hold what the server keeps for you: your warehouse, the shared item box of your account, your guild and its box, your Road skill levels, your Road and Sky Corridor records, rewards you already claimed, titles, mail and friends.</p>
           <p class="note-text">Importing replaces your character's save files with the ones in the file. Log out first. Your server-side data stays as it is: anything you moved to your warehouse or guild box after the backup is still there. Road skill levels go back to what they were when the backup was made if the file is our own unchanged backup of that same character; any other file clears them, and you buy them again with the Road points in the save. If the file has Gu-ku, your garden becomes the file's; if it has none, your Gu-ku stay as they are. Every import is logged.</p>
           <p class="note-text">Taking your character to another server: our backup works on servers running the ZZ client, and its <code>character.json</code> is in the export format newer Erupe servers use. Ask that server's staff how they import saves.</p>
-        </section>
+        </details>
         </div>
 
         <!-- Transfer: the transfer wizard (js/account-transfer.js). A signed-out visitor to #transfer goes to the
@@ -610,7 +643,7 @@
             <span class="panel-note" id="transfer-note">checking</span>
           </div>
           <p class="note-text">Bring your hunter from another server, or from one of our backups, before you install anything. No throwaway character and no first login: the file becomes a character on your account.</p>
-          <p class="note-text" id="transfer-soon" hidden>The transfer wizard is coming soon. Until then, log in once with a new character, then use Backups above or <code>/import</code> in our Discord.</p>
+          <p class="note-text" id="transfer-soon" hidden>The transfer wizard is coming soon. Until then, log in once with a new character, then use the Backups tab or <code>/import</code> in our Discord.</p>
           <ol class="wizard" id="transfer-steps">
             <li class="wizard-step" id="wz-account" data-state="done">
               <h3 class="wizard-title">1. Your game account</h3>
@@ -620,7 +653,7 @@
               <h3 class="wizard-title">2. Your file</h3>
               <p class="note-text">Use the file exactly as you got it, without unzipping it:</p>
               <ul class="note-text wizard-list">
-                <li><strong>Our backup zip</strong>: the Backups download above, or <code>/backup</code> in our Discord.</li>
+                <li><strong>Our backup zip</strong>: a download from the Backups tab, or <code>/backup</code> in our Discord.</li>
                 <li><strong>Another server's zip</strong> of save files (<code>savedata.bin</code> and the like), such as a Discord bot backup. Ask that server's staff for it.</li>
                 <li><strong>A character export JSON</strong> from a server running a newer Erupe (the Mezeporta launcher's character Export there).</li>
                 <li><strong>A bare <code>savedata</code> file</strong>: the save alone. Partner, Felynes and the like then start empty.</li>
@@ -710,30 +743,32 @@
     <!-- /site-shell:footer -->
 
     <script src="/js/time.js?v=1"></script>
+    <script src="/js/pager.js?v=1"></script>
     <script src="/js/monster-links.js"></script>
     <script src="/js/questlog.js?v=3"></script>
     <script src="/js/road-preference.js?v=5"></script>
-    <script src="/js/subtabs.js?v=3"></script>
+    <script src="/js/folds.js?v=1"></script>
+    <script src="/js/subtabs.js?v=4"></script>
     <script src="/js/account-qol.js?v=14"></script>
     <script src="/js/account-patch-channel.js?v=7"></script>
     <script src="/js/account-diag.js?v=6"></script>
-    <script src="/js/account-telemetry.js?v=1"></script>
-    <script src="/js/quest-submissions.js?v=6"></script>
+    <script src="/js/account-telemetry.js?v=2"></script>
+    <script src="/js/quest-submissions.js?v=7"></script>
     <script src="/js/road-rewards.js?v=1"></script>
     <script src="/js/signin-next.js"></script>
     <script src="/js/link-command.js?v=1"></script>
     <script src="/js/game-icons.js?v=2"></script>
     <script src="/js/hr.js?v=1"></script>
     <script src="/js/account-guild.js?v=1"></script>
-    <script src="/js/pager.js?v=1"></script>
-    <script src="/js/account.js?v=17"></script>
+    <script src="/js/account-gifts.js?v=1"></script>
+    <script src="/js/account.js?v=18"></script>
     <script src="/js/sky.js?v=5"></script>
-    <script src="/js/account-details.js?v=9"></script>
+    <script src="/js/account-details.js?v=10"></script>
     <script src="/js/account-next-step.js?v=2"></script>
     <script src="/js/badges.js?v=4"></script>
     <script src="/js/account-bounties.js?v=3"></script>
     <script src="/js/backup-file.js?v=3"></script>
-    <script src="/js/account-backup.js?v=5"></script>
+    <script src="/js/account-backup.js?v=6"></script>
     <script src="/js/account-transfer.js?v=3"></script>
     <script src="/js/search.js?v=9" defer></script>
   </body>

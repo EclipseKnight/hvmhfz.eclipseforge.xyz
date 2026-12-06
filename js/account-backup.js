@@ -537,17 +537,16 @@
 
   /* ---------- history ---------- */
 
+  /* The imports, 10 to a page (js/pager.js) when the page has the pager's <nav>. */
+  var historyPaged = null;
   function renderHistory(rows) {
-    clear(history);
-    if (!rows || !rows.length) {
-      var tr = el("tr");
-      var td = el("td", "empty-cell", "No imports on this account yet.");
-      td.colSpan = 5;
-      tr.appendChild(td);
-      history.appendChild(tr);
-      return;
-    }
-    rows.forEach(function (row) {
+    var emptyTr = el("tr");
+    var emptyTd = el("td", "empty-cell", "No imports on this account yet.");
+    emptyTd.colSpan = 5;
+    emptyTr.appendChild(emptyTd);
+    var nav = document.getElementById("import-history-pager");
+    var trs = [];
+    (rows || []).forEach(function (row) {
       var tr = el("tr");
       tr.dataset.importId = String(row.id);
       var parts = (row.parts || []).map(function (p) { return typeof p === "string" ? p : p.part; });
@@ -562,8 +561,16 @@
           if (v && v.nodeType) td.appendChild(v); else td.textContent = v;
           tr.appendChild(td);
         });
-      history.appendChild(tr);
+      trs.push(tr);
     });
+    if (window.HvPager && nav) {
+      if (!historyPaged) historyPaged = window.HvPager.table(history.parentNode, nav, { size: 10, sizes: [10, 25, 50], label: "Import pages", noun: "imports" });
+      historyPaged.rows(trs, { reset: true, empty: emptyTr });
+      return;
+    }
+    clear(history);
+    if (!trs.length) history.appendChild(emptyTr);
+    trs.forEach(function (tr) { history.appendChild(tr); });
   }
 
   function loadHistory() {

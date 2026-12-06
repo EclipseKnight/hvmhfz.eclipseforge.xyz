@@ -18,6 +18,15 @@
   var $ = function (id) { return document.getElementById(id); };
   var list = $("lr-list");
   var state = { loaded: false, loading: false, items: [], total: 0 };
+  /* The loaded reports 10 to a page (js/pager.js, when the page has the pager's <nav id="lr-pager">); "Load more" asks
+     the API for the next 50 older ones and shows on the last page only, then opens the first page of what came. */
+  var pager = window.HvPager && $("lr-pager") ? window.HvPager.create($("lr-pager"), { size: 10, sizes: [10, 25, 50],
+    label: "Report pages", noun: "loaded reports", scrollTo: list, onChange: function () { draw(); refresh(); } }) : null;
+
+  function draw() {
+    clear(list);
+    (pager ? state.items.slice(pager.start(), pager.end()) : state.items).forEach(function (r) { list.appendChild(renderItem(r)); });
+  }
 
   function token() {
     try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; }
@@ -73,7 +82,7 @@
     $("lr-count").textContent = state.total ? state.total + (state.total === 1 ? " report" : " reports") + " (newest first)." : "";
     list.hidden = !n;
     $("lr-empty").hidden = !(state.loaded && !state.failed && !n && !$("lr-done").textContent);
-    $("lr-more").hidden = !(n && n < state.total);
+    $("lr-more").hidden = !(n && n < state.total && (!pager || pager.end() >= n));
     $("lr-delete").hidden = !(state.total || n);
   }
 
@@ -134,8 +143,14 @@
     if (more && state.items.length) q += "&before=" + state.items[state.items.length - 1].id;
     request("/api/account/telemetry" + q).then(function (page) {
       var items = Array.isArray(page.items) ? page.items : [];
-      if (!more) { state.items = []; clear(list); }
-      items.forEach(function (r) { state.items.push(r); list.appendChild(renderItem(r)); });
+      var had = more ? state.items.length : 0;
+      if (!more) { state.items = []; if (pager) pager.reset(); }
+      items.forEach(function (r) { state.items.push(r); });
+      if (pager) {
+        pager.total(state.items.length);
+        if (more && items.length) pager.go(Math.floor(had / pager.size()));
+      }
+      draw();
       state.total = typeof page.total === "number" ? page.total : state.items.length;
       state.loaded = true;
       refresh();
@@ -161,6 +176,7 @@
       var n = r && typeof r.deleted === "number" ? r.deleted : 0;
       state.items = [];
       state.total = 0;
+      if (pager) pager.total(0);
       clear(list);
       $("lr-done").textContent = n === 0 ? "There were no reports to delete." : "Deleted " + n + (n === 1 ? " report." : " reports.");
       $("lr-done").hidden = false;

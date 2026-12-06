@@ -1,0 +1,117 @@
+/* Account page only (account.html): folding sections, inner tabs, the compact gift rows, phone spacing.
+   The rest of the account page's look is in css/styles.css ("Account page"). */
+
+/* ---------- folding sections (js/folds.js): details.panel.sec-fold, its <summary> is the panel's dark head ---------- */
+details.sec-fold > summary{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;cursor:pointer;list-style:none;
+  min-height:48px;padding-right:calc(var(--pad-x) + 26px)}
+details.sec-fold > summary::-webkit-details-marker{display:none}
+details.sec-fold > summary h2{flex:1 1 auto;min-width:0}
+details.sec-fold > summary .panel-note{flex:none;text-align:right}
+details.sec-fold > summary::after{content:"";position:absolute;right:calc(var(--pad-x) - 2px);top:20px;width:.55em;height:.55em;
+  border:solid var(--gold);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+details.sec-fold[open] > summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+details.sec-fold > summary .fold-line{order:3;flex:1 1 100%;font:400 .9rem/1.45 var(--font-body,inherit);letter-spacing:normal;
+  text-transform:none;color:var(--text-light,#e6d8b8)}
+details.sec-fold > summary .fold-line:empty{display:none}
+details.sec-fold > summary .fold-line b{color:var(--gold-bright);font-weight:700}
+details.sec-fold > summary:hover h2{color:var(--parchment,#f4e9ce)}
+details.sec-fold > summary:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+details.sec-fold:not([open]){padding-bottom:0}
+details.sec-fold:not([open]) > summary{margin-bottom:0;border-bottom:0;border-radius:3px}
+.account-page .tab-panel > details.sec-fold{margin-bottom:18px}
+
+/* a fold inside a section ("Show ended (N)", "Show claimed (N)") */
+details.sub-fold{margin-top:14px;border-top:1px solid rgba(125,93,51,.45)}
+details.sub-fold > summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none;
+  font:700 .74rem/1.3 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+details.sub-fold > summary::-webkit-details-marker{display:none}
+details.sub-fold > summary::before{content:"";width:.45em;height:.45em;border:solid currentColor;border-width:0 2px 2px 0;
+  transform:rotate(-45deg);transition:transform .15s}
+details.sub-fold[open] > summary::before{transform:rotate(45deg)}
+details.sub-fold > summary:hover{color:var(--ink)}
+details.sub-fold > summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* ---------- inner tabs (js/subtabs.js data-inner-tabs): the character view's chip row, one section at a time ---------- */
+.chips.inner-tabs{margin:-8px 0 18px}
+.inner-tabs .chip{min-height:44px}
+.inner-tabs .chip[aria-selected="true"]{background:linear-gradient(#2c1c11,#1a110a);border-color:var(--frame);color:var(--gold-bright)}
+.inner-tabs .chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* ---------- gifts: a toolbar, compact rows, pages ---------- */
+.list-tools{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;margin:0 0 12px}
+.list-tools .search{flex:1 1 220px;min-width:0}
+.list-tools .search input{width:100%}
+.list-tools label.list-sort{display:flex;flex-direction:column;gap:4px;font:700 .66rem/1 var(--font-ui);letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-soft)}
+.list-tools select{min-height:44px}
+.gift-rows{list-style:none;margin:0;padding:0;border-top:1px solid rgba(125,93,51,.35)}
+.gift-rows > li{border-bottom:1px solid rgba(125,93,51,.35)}
+.gift-more > summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto 10.5em 10.5em;align-items:center;gap:4px 14px;
+  min-height:48px;padding:6px 4px;cursor:pointer;list-style:none}
+.gift-more > summary::-webkit-details-marker{display:none}
+.gift-more > summary:hover{background:rgba(183,138,51,.1)}
+.gift-more > summary:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.gift-name{min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gift-when,.gift-taken{overflow:hidden;text-overflow:ellipsis}
+.gift-taken{text-align:right}
+.gift-list-tag{justify-self:start}
+.gift-list-tag{display:inline-block;padding:2px 7px;border:1px solid rgba(125,93,51,.6);border-radius:2px;vertical-align:1px;
+  font:700 .62rem/1.3 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);background:rgba(183,138,51,.12)}
+.gift-things{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:.86rem;color:var(--ink-soft)}
+.gift-thing{display:inline-flex;align-items:center;gap:2px;font-variant-numeric:tabular-nums}
+.gift-thing .gi,.gift-thing img{width:24px;height:24px;object-fit:contain}
+.gift-when,.gift-taken{white-space:nowrap;font-size:.86rem;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.gift-when.soon{color:#8b2f27;font-weight:700}
+.gift-taken.done{color:#3f5530}
+.gift-more-body{padding:4px 4px 12px 4px}
+.gift-more-body .note-text{margin:4px 0}
+.gift-more-body .gift-list{margin:6px 0}
+.list-empty{margin:10px 0;color:var(--ink-soft)}
+
+/* Hunting Road rewards: claimable cards stay cards; the claimed ones are compact rows */
+.reward-rows{list-style:none;margin:0;padding:0}
+.reward-rows li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;padding:10px 4px;min-height:44px;
+  border-bottom:1px solid rgba(125,93,51,.35);font-size:.92rem}
+.reward-rows .reward-what{font-weight:700}
+.reward-rows .reward-who{color:var(--ink-soft)}
+
+/* Live reports: one row a report (kind and time, character and patch, summary, Show), two or three on a phone */
+.live-report{display:grid;grid-template-columns:minmax(12em,auto) minmax(8em,auto) minmax(0,1fr) auto;align-items:center;
+  gap:2px 14px;padding:4px 10px;margin:0 0 4px;min-height:48px}
+.live-report-head{justify-content:flex-start;gap:0 10px}
+.live-report-meta,.live-report-summary{margin:0;color:var(--ink-soft)}
+.live-report-summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-report > .ghost-btn{justify-self:end}
+.live-report-detail{grid-column:1 / -1}
+
+/* ---------- phones ---------- */
+@media (max-width:720px){
+  /* six tabs: two rows of three */
+  .account-page .subtabs-bar .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+  .account-page .subtabs-bar .tab{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 4px;
+    letter-spacing:.06em;font-size:.7rem;text-align:center;white-space:normal}
+  .account-page .subtabs-bar .tabs{-webkit-mask-image:none;mask-image:none}
+  .chips.inner-tabs{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none;margin-top:-14px}
+  .account-page .panel{margin-bottom:18px}
+  .account-page .tab-panel > details.sec-fold{margin-bottom:12px}
+  details.sec-fold > summary{min-height:52px}
+  .gift-more > summary{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"name name when" "tag things taken";gap:4px 10px;padding:8px 2px}
+  .gift-name{grid-area:name}
+  .gift-when{grid-area:when;text-align:right}
+  .gift-list-tag{grid-area:tag}
+  .gift-things{grid-area:things;overflow:hidden}
+  .gift-taken{grid-area:taken;max-width:9.5em}
+  .list-tools{gap:8px}
+  .live-report{grid-template-columns:minmax(0,1fr) auto;padding:6px 8px}
+  .live-report-head,.live-report-meta,.live-report-summary{grid-column:1}
+  .live-report > .ghost-btn{grid-column:2;grid-row:1 / span 3}
+  .list-tools .search{flex-basis:100%}
+}
+@media (max-width:380px){
+  /* the account summary stays two cards a row on a 375 px phone (css/styles.css makes other pages one) */
+  .account-page .stat-grid:not(.char-stats){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .account-page .stat-value{font-size:.98rem;overflow-wrap:anywhere}
+}
+@media (prefers-reduced-motion:reduce){
+  details.sec-fold > summary::after,details.sub-fold > summary::before{transition:none}
+}

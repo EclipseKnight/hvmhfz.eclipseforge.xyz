@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /* Checks, in headless Chromium against a fake API:
 
-   Account page, Game setup tab (formerly the Diagnostics tab), "Live reports from your game" (js/account-telemetry.js, section #live-reports):
-   - nothing is fetched until the Game setup tab is shown; then GET /api/account/telemetry?limit=50 with the token;
+   Account page, Diagnostics tab, its Live reports sub-tab, "Live reports from your game" (js/account-telemetry.js, section #live-reports):
+   - nothing is fetched until the Diagnostics tab is shown; then GET /api/account/telemetry?limit=50 with the token;
    - each report shows its time (a <time>), the type (Health / Crash), the character name, the patch version as text
      (124 -> v1.24, 12403 -> v1.24-pre3, 0 -> no patch version) and the summary; API text goes in as text, not HTML;
    - Show fetches /api/account/telemetry/{id} and shows the report as stored in a <pre>, and for a crash the plain
      answer; Hide closes it; a report that is gone (404) says so;
-   - "Load more" shows when there are more than listed and asks with before=<last id>, then goes away;
+   - the loaded reports show 10 to a page (js/pager.js); "Load more" shows on the last page when there are more than
+     loaded and asks with before=<last id>, opens the first page of the new ones, then goes away;
    - "Delete my reports" asks first (Cancel changes nothing), then sends DELETE and empties the list with
      "Deleted N reports."; the delete button is hidden when there is nothing;
    - the empty state "No reports from your characters in the last 30 days."; a 401 (and a missing token) says to sign in; an API
@@ -98,7 +99,7 @@ async function open(browser, base, st, width, hash) {
     if (p.startsWith("/api/public/")) return reply(200, []);
     return reply(200, []);
   });
-  await page.goto(base + "/account.html" + (hash === undefined ? "#diagnostics" : hash));
+  await page.goto(base + "/account.html" + (hash === undefined ? "#live-reports" : hash));
   await page.waitForSelector("#live-reports", { state: "attached", timeout: 5000 });
   await page.waitForTimeout(500);
   return { page, errors };
@@ -112,8 +113,9 @@ async function account(browser, base) {
   {
     const st = mk(FEW);
     const { page, errors } = await open(browser, base, st, 1280, "#overview");
-    check("nothing fetched while the Game setup tab is hidden", !st.calls.length, JSON.stringify(st.calls));
-    await page.click("#tab-game-setup");
+    check("nothing fetched while the Diagnostics tab is hidden", !st.calls.length, JSON.stringify(st.calls));
+    await page.click("#tab-diagnostics");
+    await page.click('[data-inner-tabs] [aria-controls="live-reports"]');
     await page.waitForSelector("#lr-list .live-report", { timeout: 3000 });
     check("fetched once the tab is shown", st.calls.length === 1 && st.calls[0].query === "?limit=50" && st.calls[0].auth === "Bearer " + TOKEN, JSON.stringify(st.calls));
     check("no page errors (tab)", !errors.length, errors.join("; "));
@@ -189,22 +191,29 @@ async function account(browser, base) {
     await o.page.close();
   }
 
-  // Load more: 120 reports, pages of 50.
+  // Load more: 120 reports, the API's pages of 50, shown 10 to a page (js/pager.js); Load more on the last page.
   {
     const all = [];
     for (let id = 120; id >= 1; id--) all.push(item(id));
     const s = mk(all);
     const o = await open(browser, base, s);
-    check("first page: 50 reports", (await o.page.$$("#lr-list .live-report")).length === 50 && s.calls[0].query === "?limit=50", JSON.stringify(s.calls[0]));
+    const pagerNote = () => o.page.textContent("#lr-pager .pager-note").catch(() => "");
+    check("first answer: 50 reports, 10 on screen", (await o.page.$$("#lr-list .live-report")).length === 10 && s.calls[0].query === "?limit=50" &&
+      (await pagerNote()) === "Showing 1–10 of 50 loaded reports", JSON.stringify(s.calls[0]) + " " + (await pagerNote()));
     check("count line says 120", (await o.page.textContent("#lr-count")).includes("120 reports"));
-    check("Load more is shown", await visible(o.page, "#lr-more"));
+    check("no Load more before the last page", !(await visible(o.page, "#lr-more")));
+    await o.page.click('#lr-pager [aria-label="Page 5"]');
+    check("Load more is shown on the last page", await visible(o.page, "#lr-more"));
     await o.page.click("#lr-more");
     await o.page.waitForTimeout(400);
     check("Load more asks before=<last id>", s.calls[1] && s.calls[1].query === "?limit=50&before=71", JSON.stringify(s.calls[1]));
-    check("100 listed, newest first", (await o.page.$$("#lr-list .live-report")).length === 100 && (await o.page.$eval("#lr-list li:last-child", (n) => n.dataset.id)) === "21");
+    check("100 loaded, newest first, on the first page of the new ones", (await pagerNote()) === "Showing 51–60 of 100 loaded reports" &&
+      (await o.page.$eval("#lr-list li:first-child", (n) => n.dataset.id)) === "70", await pagerNote());
+    await o.page.click('#lr-pager [aria-label="Page 10"]');
+    check("newest first: the 100th is id 21", (await o.page.$eval("#lr-list li:last-child", (n) => n.dataset.id)) === "21");
     await o.page.click("#lr-more");
     await o.page.waitForTimeout(400);
-    check("all 120 listed and Load more gone", (await o.page.$$("#lr-list .live-report")).length === 120 && !(await visible(o.page, "#lr-more")));
+    check("all 120 loaded and Load more gone", (await pagerNote()) === "Showing 101–110 of 120 loaded reports" && !(await visible(o.page, "#lr-more")), await pagerNote());
     check("delete confirm says 120", (await (async () => { await o.page.click("#lr-delete"); return o.page.textContent("#lr-confirm-text"); })()).includes("Delete all 120"));
     check("no page errors (paging)", !o.errors.length, o.errors.join("; "));
     await o.page.close();

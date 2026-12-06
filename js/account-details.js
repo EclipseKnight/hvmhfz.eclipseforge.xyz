@@ -10,7 +10,8 @@
    Loadouts       the in-game equipment My Sets
    Boxes          a switch with counts: Item box (the 6,000-slot box as in game, pages of 100, or as a list,
                   with search), Pouch (40 slots), Warehouse (shared by the account), Equipment box (every
-                  piece, with slot chips and search)
+                  piece, with slot chips and search); the lists 50 stacks to a page and the equipment box 25
+                  pieces to a page (js/pager.js), the search over the whole list first
    Hunts          the hunt log and quest log (static markup #hunts, filled by js/account.js)
    Guild          the character's guild (static markup #guild, js/account.js shows only its card)
 
@@ -226,6 +227,22 @@
     return section;
   }
 
+  /* A section made to fold (js/folds.js): its head becomes the <summary>, with a one-line summary under the title;
+     closed until the visitor opens it (remembered per key on this device), so the Overview stays short. */
+  function foldPanel(section, key, line) {
+    var fold = el("details", section.className + " sec-fold");
+    fold.setAttribute("data-fold", key);
+    var head = section.querySelector(".panel-head");
+    var summary = el("summary", "panel-head");
+    while (head && head.firstChild) summary.appendChild(head.firstChild);
+    if (line) summary.appendChild(el("span", "fold-line", line));
+    fold.appendChild(summary);
+    if (head) head.parentNode.removeChild(head);
+    while (section.firstChild) fold.appendChild(section.firstChild);
+    if (window.HvFolds) window.HvFolds.wire(fold);
+    return fold;
+  }
+
   function look(piece) {
     return Icons.equipmentLook(state.icons, piece);
   }
@@ -343,10 +360,17 @@
     more.appendChild(a);
     more.appendChild(document.createTextNode(" and under Hunts above."));
     section.appendChild(more);
-    into.appendChild(section);
+    into.appendChild(foldPanel(section, "char-details", [guild, "GCP " + number(pick(s.gcp, listed.gcp)),
+      "Road points " + number(pick(s.kouryouPoints, listed.kouryouPoints))].join(" · ")));
 
     var tower = window.Sky && window.Sky.towerBlock ? window.Sky.towerBlock(state.sky, { gr: pick(s.gr, listed.gr) }) : null;
-    if (tower) into.appendChild(tower);
+    if (tower) {
+      var cards = Array.prototype.map.call(tower.querySelectorAll(".stat-card"), function (c) {
+        var label = c.querySelector(".stat-label"), value = c.querySelector(".stat-value");
+        return label && value ? label.textContent + " " + value.textContent : "";
+      }).filter(Boolean);
+      into.appendChild(foldPanel(tower, "char-sky", cards.filter(function (t) { return !/^Next rank/.test(t); }).join(" · ")));
+    }
 
     if (st) {
       var house = st.house;
@@ -363,7 +387,8 @@
         hl.appendChild(el("dd", null, pair[1]));
       });
       houseSection.appendChild(hl);
-      into.appendChild(houseSection);
+      into.appendChild(foldPanel(houseSection, "char-house", house ? "House state " +
+        (house.state === null || house.state === undefined ? "not set" : house.state) : "No house data"));
     }
   }
 
@@ -436,18 +461,16 @@
 
   /* ---------- Equipment box ---------- */
 
-  function renderEquipRows(tbody, pieces) {
-    clear(tbody);
+  /* The box's pieces after the chips and the search, 25 to a page (js/pager.js; a header sort sorts every page). */
+  function renderEquipRows(tbody, pieces, paged) {
     var shown = boxFilter(pieces, state.boxFilter).filter(function (piece) {
       return !state.boxQuery || searchText(piece, look(piece)).indexOf(state.boxQuery) !== -1;
     });
-    if (!shown.length) {
-      var row = el("tr");
-      var cell = el("td", "empty-cell", "Nothing here.");
-      cell.colSpan = 7;
-      row.appendChild(cell);
-      tbody.appendChild(row);
-    }
+    var empty = el("tr");
+    var emptyCell = el("td", "empty-cell", "Nothing here.");
+    emptyCell.colSpan = 7;
+    empty.appendChild(emptyCell);
+    var rows = [];
     shown.forEach(function (piece) {
       var l = look(piece);
       var row = el("tr");
@@ -466,8 +489,14 @@
         decos.textContent = "-";
       }
       row.appendChild(decos);
-      tbody.appendChild(row);
+      rows.push(row);
     });
+    if (paged) paged.rows(rows, { reset: true, empty: empty });
+    else {
+      clear(tbody);
+      if (!rows.length) tbody.appendChild(empty);
+      rows.forEach(function (row) { tbody.appendChild(row); });
+    }
     return shown.length;
   }
 
@@ -481,7 +510,8 @@
     chips.setAttribute("aria-label", "Show");
     var tbody = el("tbody");
     var resultNote = el("span", "toolbar-note");
-    function refreshRows() { resultNote.textContent = renderEquipRows(tbody, eq.pieces) + " shown"; }
+    var paged = null;
+    function refreshRows() { resultNote.textContent = renderEquipRows(tbody, eq.pieces, paged) + " shown"; }
     [["all", "All"], ["weapon", "Weapons"], ["head", "Head"], ["chest", "Chest"], ["arms", "Arms"], ["waist", "Waist"], ["legs", "Legs"]]
       .forEach(function (pair) {
         var button = el("button", "chip", pair[1]);
@@ -517,6 +547,9 @@
     table.appendChild(tbody);
     wrap.appendChild(table);
     section.appendChild(wrap);
+    var nav = el("nav");
+    section.appendChild(nav);
+    if (root.HvPager) paged = root.HvPager.table(table, nav, { size: 25, sizes: [25, 50, 100], label: "Equipment box pages", noun: "pieces" });
     refreshRows();
     into.appendChild(section);
   }
@@ -537,14 +570,31 @@
     return label;
   }
 
-  /* Items as rows: icon, name, count, where. */
-  function itemRows(list, items, where) {
+  /* Items as rows: icon, name, count, where; with a pager's nav, 50 to a page (js/pager.js), from page 1 at every
+     new search. */
+  function itemRows(list, items, where, nav) {
+    if (nav && root.HvPager && !list.hvPager) {
+      list.hvPager = root.HvPager.create(nav, { size: 50, sizes: [50, 100, 200], label: "Item pages", noun: "stacks", scrollTo: list,
+        onChange: function () { itemPage(list); } });
+    }
+    list.hvItems = items;
+    list.hvWhere = where;
+    if (list.hvPager) {
+      list.hvPager.reset();
+      list.hvPager.total(items.length);
+    }
+    itemPage(list);
+  }
+
+  function itemPage(list) {
+    var items = list.hvItems;
+    var where = list.hvWhere;
     clear(list);
     if (!items.length) {
       list.appendChild(el("li", "char-item-empty", "Nothing here."));
       return;
     }
-    items.forEach(function (item) {
+    (list.hvPager ? items.slice(list.hvPager.start(), list.hvPager.end()) : items).forEach(function (item) {
       var li = el("li", "char-item");
       li.appendChild(Icons.itemIcon(item));
       var text = el("span", "char-item-text");
@@ -566,10 +616,11 @@
   function renderItemList(into, key, title, items, where) {
     var section = sectionPanel(title, stackNote(items));
     var list = el("ul", "char-items");
+    var nav = el("nav");
     var resultNote = el("span", "toolbar-note");
     function refreshList() {
       var shown = itemMatches(items, state.queries[key]);
-      itemRows(list, shown, where);
+      itemRows(list, shown, where, nav);
       resultNote.textContent = state.queries[key] ? shown.length + " matching" : "";
     }
     var toolbar = el("div", "toolbar");
@@ -580,6 +631,7 @@
     toolbar.appendChild(resultNote);
     section.appendChild(toolbar);
     section.appendChild(list);
+    section.appendChild(nav);
     refreshList();
     into.appendChild(section);
   }
@@ -639,6 +691,9 @@
     section.appendChild(toolbar);
     var holder = el("div");
     section.appendChild(holder);
+    var listNav = el("nav");
+    var boxList = el("ul", "char-items");
+    section.appendChild(listNav);
     into.appendChild(section);
 
     function preview(box, item) {
@@ -720,13 +775,13 @@
       resultNote.textContent = state.queries.itembox ? matches.length + " matching" : "";
       clear(holder);
       if (state.boxView === "list") {
-        var list = el("ul", "char-items");
-        itemRows(list, matches, function (item) {
+        itemRows(boxList, matches, function (item) {
           return item.slot !== null && item.slot !== undefined
             ? "page " + (Math.floor(item.slot / BOX_SIZE) + 1) + ", slot " + ((item.slot % BOX_SIZE) + 1) : "";
-        });
-        holder.appendChild(list);
+        }, listNav);
+        holder.appendChild(boxList);
       } else {
+        listNav.hidden = true;
         holder.appendChild(drawGrid(matches));
       }
     }

@@ -1,5 +1,6 @@
-/* Hunsterverse account portal: the Home tab (stats, Discord, gifts, Road rewards, activity), the character cards on
-   the Characters tab, and the Hunts and Guild parts of the character view (for the character picked there). */
+/* Hunsterverse account portal: the Home tab (stats, Discord, gifts (js/account-gifts.js), Road rewards, activity; the
+   last three fold, js/folds.js, with a summary line each), the character cards on the Characters tab, and the Hunts
+   and Guild parts of the character view (for the character picked there). */
 (function () {
   "use strict";
 
@@ -437,10 +438,21 @@
 
     events.sort(function (a, b) { return new Date(b.when) - new Date(a.when); });
 
+    var line = document.getElementById("activity-line");
     if (!events.length) {
       list.appendChild(el("li", "empty-state", "Nothing recorded yet."));
+      if (line) line.textContent = "Nothing recorded yet.";
       return;
     }
+    // the folded section's line: the newest event
+    if (line) {
+      clear(line);
+      line.appendChild(document.createTextNode("Latest: " + events[0].text + ", "));
+      line.appendChild(whenNode(events[0].when));
+    }
+    var shownCount = Math.min(6, events.length);
+    var activityNote = document.getElementById("activity-note");
+    if (activityNote) activityNote.textContent = shownCount + (shownCount === 1 ? " event" : " events");
 
     events.slice(0, 6).forEach(function (event) {
       var item = el("li");
@@ -525,6 +537,13 @@
 
     var recent = document.getElementById("hunts-recent");
     clear(recent);
+    // a fold (closed until opened, remembered): its title says how many and the newest
+    var recentTitle = document.getElementById("hunts-recent-title");
+    if (recentTitle) {
+      var latest = data.recent && data.recent[0];
+      recentTitle.textContent = "Recent kills (" + (data.recent || []).length + ")" +
+        (latest ? ", newest " + latest.monster + " " + (window.HvTime ? HvTime.relative(latest.at) : "") : "");
+    }
     if (!data.recent || !data.recent.length) {
       recent.appendChild(el("li", "empty-state", "Nothing logged yet."));
     } else {
@@ -575,82 +594,14 @@
   }
   document.addEventListener("hv:character", function (event) { pickCharacter(event.detail && event.detail.id); });
 
-  /* ---------- Gifts ---------- */
-
-  function giftQuantity(quantity) {
-    return Number(quantity).toLocaleString();
-  }
-
-  function giftRow(item) {
-    var row = el("li", "gift-row");
-    var iconCell = el("span", "gift-icon");
-    iconCell.appendChild(window.HvGameIcons.itemIcon(item)); // the neutral placeholder when it has none
-    row.appendChild(iconCell);
-    var label = item.name || item.itemTypeLabel;
-    var text = giftQuantity(item.quantity) + " " + label;
-    if (label !== item.itemTypeLabel) text += " (" + item.itemTypeLabel + ")";
-    row.appendChild(el("span", "gift-label", text));
-    return row;
-  }
-
-  function giftCard(gift) {
-    var item = el("div", "guild-card");
-    var head = el("p", "subhead", gift.eventName);
-    if (gift.ended) head.appendChild(el("span", "tab-count", "ended"));
-    item.appendChild(head);
-    if (gift.description) {
-      item.appendChild(el("p", "note-text", gift.description.replace(/~C\d+/g, "")));
-    }
-    var tags = ["Gift list: " + gift.listName,
-      "up to " + gift.timesAcceptable + " take" + (gift.timesAcceptable === 1 ? "" : "s") + " each"];
-    if (gift.targeted) tags.push("only for " + gift.targetedTo);
-    item.appendChild(el("p", "note-text", tags.join(" · ")));
-    if (gift.items.length) {
-      var list = el("ul", "gift-list");
-      gift.items.forEach(function (giftItem) { list.appendChild(giftRow(giftItem)); });
-      item.appendChild(list);
-    }
-    gift.acceptedBy.forEach(function (accept) {
-      item.appendChild(el("p", "note-text", accept.characterName + ": accepted " +
-        accept.timesAccepted + " of " + gift.timesAcceptable));
-    });
-    if (!gift.ended && !gift.acceptedBy.length && !gift.targeted) {
-      item.appendChild(el("p", "note-text", "None of your characters has picked this one up."));
-    }
-    return item;
-  }
-
-  function renderGifts(list) {
-    var body = document.getElementById("gifts-body");
-    clear(body);
-    var open = list.filter(function (gift) { return !gift.ended; });
-    document.getElementById("gifts-note").textContent =
-      !list.length ? "none" : open.length + " open" + (list.length > open.length ? ", " + (list.length - open.length) + " ended" : "");
-    if (!list.length) {
-      body.appendChild(el("p", "note-text", "No gifts on the server right now."));
-      return;
-    }
-    var ended = list.filter(function (gift) { return gift.ended; });
-    open.forEach(function (gift) { body.appendChild(giftCard(gift)); });
-    if (!open.length) {
-      body.appendChild(el("p", "note-text", "No open gifts right now."));
-    }
-    if (ended.length) {
-      var box = el("details", "ended-group");
-      box.appendChild(el("summary", null, "Ended gifts (" + ended.length + ")"));
-      ended.forEach(function (gift) { box.appendChild(giftCard(gift)); });
-      body.appendChild(box);
-    }
-  }
+  /* ---------- Gifts (js/account-gifts.js: the summary, search, sort, compact rows and pages) ---------- */
 
   function loadGifts() {
     return request("/api/account/distributions").then(function (data) {
-      renderGifts(data.gifts || []);
+      window.HvGifts.render(data.gifts || []);
     }).catch(function (error) {
       if (error.message === "unauthenticated") return;
-      document.getElementById("gifts-note").textContent = error.message === "unauthenticated" ? "unavailable" : "unavailable (" + (error.serverMessage || error.message) + ")";
-      clear(document.getElementById("gifts-body"));
-      document.getElementById("gifts-body").appendChild(el("p", "note-text", "The gift lists could not be loaded right now."));
+      window.HvGifts.failed("unavailable (" + (error.serverMessage || error.message) + ")");
     });
   }
 
@@ -714,20 +665,63 @@
     return item;
   }
 
+  /* A claimed reward as one compact row (the claimed list can grow with every rotation). */
+  function rewardRow(reward) {
+    var item = el("li");
+    var what = el("span", "reward-what", RoadRewards.title(reward));
+    var details = RoadRewards.details(reward);
+    if (details) what.appendChild(el("span", "reward-who", " · " + details));
+    item.appendChild(what);
+    var who = el("span", "reward-who", (reward.claimed.characterName || "a character") + ", ");
+    who.appendChild(whenNode(reward.claimed.claimedAt));
+    item.appendChild(who);
+    return item;
+  }
+
+  /* To claim first (cards with the claim button), then what can't be claimed, then the claimed ones as rows under
+     "Show claimed (N)", 10 to a page. The section opens by itself while a reward waits (unless the visitor chose). */
   function renderRoadRewards(list) {
     var body = document.getElementById("road-rewards-body");
+    var line = document.getElementById("road-rewards-line");
     clear(body);
     var open = list.filter(function (reward) { return !reward.claimed; });
-    document.getElementById("road-rewards-note").textContent =
-      !list.length ? "none yet" : open.filter(function (r) { return r.claimable; }).length + " to claim";
+    var claimable = open.filter(function (r) { return r.claimable; });
+    var claimed = list.filter(function (reward) { return reward.claimed; });
+    document.getElementById("road-rewards-note").textContent = !list.length ? "none yet" : claimable.length + " to claim";
     if (!list.length) {
       body.appendChild(el("p", "note-text", "No Hunting Road rewards yet."));
+      line.textContent = "No Hunting Road rewards yet.";
       return;
     }
-    // to claim first, then the ones already claimed
-    open.concat(list.filter(function (reward) { return reward.claimed; })).forEach(function (reward) {
-      body.appendChild(rewardCard(reward));
-    });
+    clear(line);
+    if (claimable.length) line.appendChild(el("b", null, claimable.length + (claimable.length === 1 ? " reward to claim" : " rewards to claim")));
+    else line.appendChild(document.createTextNode("Nothing to claim"));
+    line.appendChild(document.createTextNode(" · " + claimed.length + " claimed" +
+      (open.length > claimable.length ? " · " + (open.length - claimable.length) + " you can't claim" : "")));
+    open.forEach(function (reward) { body.appendChild(rewardCard(reward)); });
+    if (!open.length) body.appendChild(el("p", "note-text", "Nothing to claim right now."));
+    if (claimed.length) {
+      var fold = el("details", "sub-fold");
+      fold.id = "road-rewards-claimed";
+      fold.setAttribute("data-fold", "road-rewards-claimed");
+      fold.appendChild(el("summary", null, "Show claimed (" + claimed.length + ")"));
+      var rows = el("ul", "reward-rows");
+      var nav = el("nav");
+      fold.appendChild(rows);
+      fold.appendChild(nav);
+      body.appendChild(fold);
+      var pager = HvPager.create(nav, { size: 10, sizes: [10, 25, 50], label: "Claimed reward pages", noun: "rewards", scrollTo: rows,
+        onChange: show });
+      function show() {
+        clear(rows);
+        claimed.slice(pager.start(), pager.end()).forEach(function (r) { rows.appendChild(rewardRow(r)); });
+      }
+      pager.total(claimed.length);
+      show();
+      if (window.HvFolds) window.HvFolds.wire(fold);
+    }
+    if (claimable.length && window.HvFolds) window.HvFolds.suggest(document.getElementById("road-rewards-panel"));
+    if (window.HvSubtabs && window.HvSubtabs.revealIn) window.HvSubtabs.revealIn(body); // #road-rewards-claimed
   }
 
   function loadRoadRewards() {
@@ -735,6 +729,7 @@
       if (error.message === "unauthenticated") return;
       // the Road is optional: a server without it just hides the block's content
       document.getElementById("road-rewards-note").textContent = "unavailable";
+      document.getElementById("road-rewards-line").textContent = "The rewards could not be loaded right now.";
       clear(document.getElementById("road-rewards-body"));
       document.getElementById("road-rewards-body").appendChild(el("p", "note-text", "The rewards could not be loaded right now."));
     });

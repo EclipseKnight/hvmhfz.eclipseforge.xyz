@@ -21,12 +21,31 @@
    - Lazy panels: HvSubtabs.whenOpen(elementOrName, fn) runs fn once, when the panel holding it (or the tab with that
      name) is first shown; at once when it already is, or when the element is not in a sub-tab panel (other pages).
      Each change also fires "hv:subtab" on document ({detail: {name, panel}}).
-   Hidden tabs (hidden attribute) are skipped by the keyboard and the select but still open from a link. */
+   HvSubtabs.revealIn(container): a script that drew part of a panel later (from an API answer) has the address's
+     target inside it opened and scrolled to (account.html#gifts-ended).
+   Hidden tabs (hidden attribute) are skipped by the keyboard and the select but still open from a link.
+   data-subtabs-jump="6" on the tab list moves the "Jump to" threshold for that bar (the account page's six tabs wrap
+   in two rows on a phone instead).
+
+   Inner tabs (a tab's own sections, one shown at a time; the account page's Game setup, Diagnostics and Account):
+     <div class="chips inner-tabs" role="tablist" aria-label="Game setup sections" data-inner-tabs="account.setup">
+       <button type="button" class="chip" role="tab" aria-controls="road-pref-panel" aria-selected="true">Roads you play</button>
+       ...
+     </div>
+     <section id="road-pref-panel">...</section> (any element; it gets role tabpanel)
+   - A click shows its panel, remembers it (localStorage "hv.subtabs.<data-inner-tabs>") and puts #<panel id> in the
+     address (a history entry, so Back steps back through them too).
+   - A link to the panel or to anything inside it (#qol-keys, #patch-channel, #live-reports) opens the top tab, then the
+     inner tab, then any closed <details> around it; a link to the panel itself lands with the row of inner tabs in
+     view above it (each panel's scroll-margin-top is the row's height).
+   - Without a link: the inner tab last used, else the one marked aria-selected="true", else the first.
+   - Keyboard: arrows, Home and End, as the top bar. */
 (function () {
   "use strict";
 
   var JUMP_AT = 5;
   var bars = [];
+  var groups = [];
   var waiting = [];
 
   function storeGet(key) {
@@ -44,6 +63,7 @@
     var self = this;
     this.list = list;
     this.key = "hv.subtabs." + (list.getAttribute("data-subtabs") || window.location.pathname);
+    this.jumpAt = Number(list.getAttribute("data-subtabs-jump")) || JUMP_AT;
     this.aliases = {};
     try { this.aliases = JSON.parse(list.getAttribute("data-subtabs-aliases") || "{}") || {}; } catch (e) { /* bad JSON */ }
     this.tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]')).filter(function (tab) {
@@ -133,6 +153,7 @@
     var self = this;
     for (var d = node; d && d !== document.body; d = d.parentNode) {
       if (d.tagName === "DETAILS" && !d.open) d.open = true;
+      if (d.hvInnerTab && d.hidden) d.hvInnerTab.group.show(d.hvInnerTab, true);
     }
     if (!node.getClientRects().length) {
       if ((tries || 0) < 33 && this.current && this.current.subtabPanel.contains(node)) {
@@ -264,7 +285,7 @@
       self.go(next, "replace");
     });
 
-    if (this.tabs.length > JUMP_AT) {
+    if (this.tabs.length > this.jumpAt) {
       var label = document.createElement("label");
       label.className = "subtabs-jump";
       var text = document.createElement("span");
@@ -335,7 +356,86 @@
     waiting.push({ at: at, fn: fn });
   }
 
+  /* ---------- inner tabs: a tab's own sections, one at a time (see the top of the file) ---------- */
+
+  function Group(list) {
+    var self = this;
+    this.list = list;
+    this.key = "hv.subtabs." + list.getAttribute("data-inner-tabs");
+    this.tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]')).filter(function (tab) {
+      return document.getElementById(tab.getAttribute("aria-controls") || "");
+    });
+    this.tabs.forEach(function (tab) {
+      tab.group = self;
+      tab.innerPanel = document.getElementById(tab.getAttribute("aria-controls"));
+      tab.innerPanel.hvInnerTab = tab;
+      tab.innerPanel.setAttribute("role", "tabpanel");
+      if (!tab.id) tab.id = "itab-" + tab.innerPanel.id;
+      tab.innerPanel.setAttribute("aria-labelledby", tab.id);
+      tab.addEventListener("click", function () { self.go(tab, "push"); });
+    });
+    list.setAttribute("role", "tablist");
+    // a link to an inner panel (the browser's own jump, or Bar.place) lands with the row of inner tabs above it in view
+    if (window.ResizeObserver) new ResizeObserver(function () { self.margin(); }).observe(list);
+    list.addEventListener("keydown", function (event) {
+      var tabs = self.tabs.filter(function (t) { return !t.hidden; });
+      var at = tabs.indexOf(event.target);
+      if (at === -1) return;
+      var next = null;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") next = tabs[(at + 1) % tabs.length];
+      else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = tabs[(at - 1 + tabs.length) % tabs.length];
+      else if (event.key === "Home") next = tabs[0];
+      else if (event.key === "End") next = tabs[tabs.length - 1];
+      if (!next) return;
+      event.preventDefault();
+      next.focus();
+      self.go(next, "replace");
+    });
+    var saved = storeGet(this.key);
+    var start = this.tabs.filter(function (t) { return t.innerPanel.id === saved; })[0] ||
+      this.tabs.filter(function (t) { return t.getAttribute("aria-selected") === "true"; })[0] || this.tabs[0];
+    if (start) this.show(start, false);
+  }
+
+  Group.prototype.margin = function () {
+    var h = this.list.getBoundingClientRect().height;
+    if (!h) return;
+    var gap = parseFloat(window.getComputedStyle(this.list).marginBottom) || 0;
+    this.tabs.forEach(function (t) { t.innerPanel.style.scrollMarginTop = Math.ceil(h + gap) + "px"; });
+  };
+
+  Group.prototype.show = function (tab, remember) {
+    this.current = tab;
+    this.tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.setAttribute("tabindex", on ? "0" : "-1");
+      t.innerPanel.hidden = !on;
+    });
+    if (remember) storeSet(this.key, tab.innerPanel.id);
+    this.margin();
+    try {
+      document.dispatchEvent(new CustomEvent("hv:innertab", { detail: { name: tab.innerPanel.id, panel: tab.innerPanel } }));
+    } catch (e) { /* old browser */ }
+  };
+
+  Group.prototype.go = function (tab, how) {
+    var hash = "#" + tab.innerPanel.id;
+    if (window.location.hash !== hash) {
+      if (how === "replace") window.history.replaceState(null, "", hash);
+      else window.history.pushState(null, "", hash);
+    }
+    this.show(tab, true);
+  };
+
   function init() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-inner-tabs]"), function (list) {
+      if (list.innerGroup) return;
+      var group = new Group(list);
+      if (!group.tabs.length) return;
+      list.innerGroup = group;
+      groups.push(group);
+    });
     Array.prototype.forEach.call(document.querySelectorAll("[data-subtabs]"), function (list) {
       if (list.subtabsBar) return;
       var bar = new Bar(list);
@@ -359,6 +459,17 @@
     open: function (thing) {
       var at = panelOf(thing);
       if (at) at.bar.go(at.tab, "push");
+    },
+    // a script that has just drawn part of a panel (rows made from an API answer): when the address names an element
+    // inside that part, open its tab, inner tab and folds and scroll to it, as if the page had opened with it there
+    revealIn: function (container) {
+      var name = hashName();
+      var node = name && document.getElementById(name);
+      if (!node || !container || !container.contains(node)) return;
+      var at = panelOf(node);
+      if (!at) return;
+      at.bar.show(at.tab, true);
+      at.bar.scrollTo(node);
     }
   };
 

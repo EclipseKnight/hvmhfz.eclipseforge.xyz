@@ -107,7 +107,25 @@
     var td = el("td", "empty-cell", text);
     td.colSpan = cols;
     tr.appendChild(td);
-    body.appendChild(tr);
+    if (body) body.appendChild(tr);
+    return tr;
+  }
+
+  /* The submissions and drafts tables: 10 rows to a page (js/pager.js; a header sort sorts every page) when the page
+     has the pager's <nav> (account.html), else every row. A redraw (after Keep testing, Resubmit ...) keeps the page. */
+  var paged = {};
+  function fillTable(body, rows, navId, cols, emptyText, noun) {
+    var nav = document.getElementById(navId);
+    if (!window.HvPager || !nav) {
+      body.innerHTML = "";
+      if (!rows.length) emptyRow(body, cols, emptyText);
+      rows.forEach(function (tr) { body.appendChild(tr); });
+      return;
+    }
+    if (!paged[navId]) {
+      paged[navId] = window.HvPager.table(body.parentNode, nav, { size: 10, sizes: [10, 25, 50], label: noun + " pages", noun: noun });
+    }
+    paged[navId].rows(rows, { empty: emptyRow(null, cols, emptyText) });
   }
 
   // ---- actions -------------------------------------------------------------------------------
@@ -260,8 +278,7 @@
 
   function render(rows) {
     submissions = rows || [];
-    list.innerHTML = "";
-    if (!submissions.length) emptyRow(list, 5, "No submissions yet.");
+    var trs = [];
     submissions.forEach(function (row) {
       var tr = el("tr");
       var name = el("td", null, row.title);
@@ -273,8 +290,9 @@
       submittedCell.appendChild(whenEl("time", null, row.submittedAt));
       tr.appendChild(submittedCell);
       tr.appendChild(expiryCell(row));
-      list.appendChild(tr);
+      trs.push(tr);
     });
+    fillTable(list, trs, "quest-submit-pager", 5, "No submissions yet.", "submissions");
     renderReminders();
   }
 
@@ -287,8 +305,7 @@
 
   function renderDrafts(rows) {
     rows = rows || [];
-    draftList.innerHTML = "";
-    if (!rows.length) emptyRow(draftList, 2, "No drafts. Start one in the quest builder.");
+    var trs = [];
     rows.forEach(function (row) {
       var tr = el("tr");
       var name = el("td");
@@ -302,15 +319,15 @@
       var activityCell = el("td");
       activityCell.appendChild(whenEl("time", null, row.lastActivity || row.updatedAt));
       tr.appendChild(activityCell);
-      draftList.appendChild(tr);
+      trs.push(tr);
     });
+    fillTable(draftList, trs, "quest-draft-pager", 2, "No drafts. Start one in the quest builder.", "drafts");
   }
 
   function loadDrafts() {
     if (!token() || !draftList) return Promise.resolve();
     return call("/api/account/quest-drafts").then(renderDrafts).catch(function () {
-      draftList.innerHTML = "";
-      emptyRow(draftList, 2, "Your drafts could not be loaded.");
+      fillTable(draftList, [], "quest-draft-pager", 2, "Your drafts could not be loaded.", "drafts");
     });
   }
 

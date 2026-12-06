@@ -271,15 +271,16 @@ async function run() {
         JSON.stringify(hostile.links));
       check(width + " px: markup shows as text", hostile.summary === "<b>bold</b> summary" && !/<b>/.test(hostile.html));
 
-      // "Also in game": its link opens Game options (on the Game setup tab) and scrolls to it
+      // "Also in game": its link opens Game options (the Game setup tab, its Game options sub-tab) and scrolls to it
       await pick(s.page, 19);
       await waitPanel(s.page, "Juna");
       await s.page.click("#next-step-body .next-step-ingame a");
       await s.page.waitForFunction(() => !document.getElementById("panel-game-setup").hidden, null, { timeout: 5000 }).catch(() => {});
       await s.page.waitForTimeout(400);
       check(width + " px: the Game options link opens that tab", await s.page.evaluate(() => {
-        const box = document.getElementById("game-options").getBoundingClientRect();
-        return !document.getElementById("panel-game-setup").hidden && box.top >= 0 && box.top < window.innerHeight;
+        const box = document.getElementById("qol-panel").getBoundingClientRect();
+        return !document.getElementById("panel-game-setup").hidden && !document.getElementById("qol-panel").hidden &&
+          box.top >= 0 && box.top < window.innerHeight;
       }));
 
       check(width + " px: account page has no page errors", s.errors.length === 0, s.errors.join("; "));
