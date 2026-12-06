@@ -67,7 +67,8 @@ SHOPS = {(5, 5): ("gcp-item-shop", "GCP"), (8, 5): ("diva-shop", "GCP"), (8, 7):
 BUNDLES = {"zenith-gr-exotic": "Zenith quests need 100 more GR (17 Nov 2026)",
            "grp-gr900": "GRP quests need GR 900 (24 Nov 2026)",
            "golden-exp-gr900": "Golden Experience quests need GR 900",
-           "exotic-rewards": "Exotic materials as G Exotic quest rewards (17 Nov 2026)"}
+           "exotic-rewards": "Exotic materials as G Exotic quest rewards (17 Nov 2026)",
+           "orb-gr100": "Orb weapon quests need GR 100 (5 Dec 2026)"}
 V132_NOTE = "client patch v1.32 weapon changes (28 Nov 2026)"
 EQ_WHY = {"spheres": "client patch v1.19: Armour Sphere upgrades (9 Nov 2026)",
           "hiden": "client patch v1.32: cheaper Hiden armour (28 Nov 2026)"}

@@ -4,7 +4,7 @@
    - data/hv against the site's data, so it cannot drift from what the pages list: every changed shop row's
      Hunsterverse price is a row of data/sources (or the row is gone from it), every quest's rank is the one
      data/quests.json says, every armour piece's materials are the ones data/equipment says; no change whose two
-     values are the same; the bundle that is not live (Golden Experience quests at GR 900) is not shown;
+     values are the same; a bundle that is not live is not shown;
    - in headless Chromium at 390 and 1280 px, one page per page type: the section comes right after the page's
      heading, says Hunsterverse Z and Original game value with the expected values, the filter and Show all on a
      shop with many changes, no section on a page that does not differ, no sideways scroll, no page errors.
@@ -92,8 +92,12 @@ function staticChecks() {
       }
     }
   }
-  // the Golden Experience quests at GR 900 were built, not deployed (hvmhfz_re part 293): never shown
-  for (const id of ["54477"]) check(!quests[id], "quest " + id + " is shown, but its GR 900 bundle is not live");
+  // the Golden Experience quests (GR 900, live since 29 Nov) and the six orb quests (GR 100, live 5 Dec 19:40 UTC)
+  for (const [id, hvRank] of [["54477", "GR 900"], ["55669", "GR 900"], ["23462", "GR 100"], ["23463", "GR 100"],
+    ["23464", "GR 100"], ["23465", "GR 100"], ["23501", "GR 100"], ["23502", "GR 100"]]) {
+    const c = (quests[id] || []).find((x) => x.what === "Rank needed");
+    check(c && hv.text(c.hv) === hvRank && hv.text(c.orig) === "GR 1", "quest " + id + ": " + hvRank + " over original GR 1 expected");
+  }
   check((quests["23468"] || [])[0] && hv.text(quests["23468"][0].orig) === "GR 200", "Zenith quest 23468: original GR 200 expected");
   check((quests["23328"] || []).some((c) => hv.text(c.hv) === "GR 900"), "GRP quest 23328: GR 900 expected");
 

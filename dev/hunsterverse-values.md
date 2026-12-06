@@ -18,7 +18,7 @@ became 1.33), Erupe `f1dad4a` (weapon progression on for v1.32 and later) and th
 copy, sha256 `12349fb8...`), the sha256 of every file of each quest bundle on `hunsterverse` (read only), and
 `/api/public/balance`.
 
-## Inventory (29 Nov 2026)
+## Inventory (6 Dec 2026)
 
 | Change | Live since (how checked) | Site pages, field | Our value from | Original value from | Shown |
 |---|---|---|---|---|---|
@@ -28,6 +28,8 @@ copy, sha256 `12349fb8...`), the sha256 of every file of each quest bundle on `h
 | Upgrade gems only from the Sky Corridor: Erupe hides the Raviente Ruby, Raviente Sapphire, Secret Power Gem and Divine Power Gem rows from a v1.32 session; v1.32 drops the client's built-in Road rows for Courage (30 RdP), Glittering (50) and Divine Gems (40) | 28 Nov 23:15 (v1.32; Erupe gate `WeaponProgression.MinimumPatch`) | item page; `road-shop-2`, `road-shop-6` | `shopHidden`; the built-in rows of `data/sources` (live patch) | 23 Oct copy; the community client's built-in rows (mhfdat 0xb2c) | yes: 8 rows. Our own gem rows (909001-909003, 909101-909103) are hidden now and were not in the original: no change, not shown |
 | Zenith quests GR +100 (300/500/700/900) | 17 Nov 13:31; all 629 quests' files on live are the bundle's (`/root/work/zenith-gr-exotic/bundle/manifest.tsv`) | quest page: Rank needed | `data/quests.json` `rankNeed` (live files) | the bundle manifest's `old_rank` | yes: 629 quests |
 | GRP quests need GR 900 (30; 40236 is also Zenith) | 24 Nov 18:43 files; built-in four with v1.32; the GSR fix bundle (`grp-gr900-fix`) is not live | quest page: Rank needed | `data/quests.json` | the manifest's old word (GR 1) | yes: 30 |
+| Golden Experience quests need GR 900 (54477, 55669; `golden-exp-gr900`) | 29 Nov (client patch v1.34 with the files); both quests' files on live are the bundle's (checked 6 Dec) | quest page: Rank needed | `data/quests.json` | the manifest's old word (GR 1) | yes: 2 quests |
+| The six orb quests (G-counter Gear Acquisition: 23462-23465, 23501, 23502) need GR 100 (`orb-gr100`) | 5 Dec 19:40 UTC; all 36 files of the six quests on live are the bundle's (checked 6 Dec) | quest page: Rank needed | `data/quests.json` (live files) | the manifest's `list` column (the old files' rank, GR 1; the bundle's own `rank.tsv` has old 1 for all 36 files, and the site's quest data before 5 Dec, 5eb4409d6, said GR 1) | yes: 6 quests |
 | Exotic Gem / Bone / Shl as G Exotic quest rewards | 17 Nov 15:24; all 17 quests' files live | quest page: Rewards; item page | the bundle (verified live) | without the added group | yes: 17 quests, 3 items |
 | Raviente carve quests pay an every-clear stack (54761, 55807: 40 Divine Power Gems; 55607: 380 plus 10 Ruby, 10 Sapphire); event quests 50947 and 53157 lose their Courage / Glittering / Divine Gem entries | 28 Nov (Erupe for v1.32 sessions) | quest page: Rewards; item page | `dev/weapon-progression-v132.json` `carveRewards`, `gemlessQuests` | the quest files' rewards (`/root/work/monster-data/out/quest_rewards.json`) | yes: 5 quests |
 | Armour make costs: Armour Sphere upgrades for Low and High Rank armour | 9 Nov (v1.19) | armour page: Materials to make it; item page: "Used to make armour" (counts) | `data/equipment` (sources-auto, live patch) | `item_uses.json` built from the community client players started from (mhfdat `346621f9...` region equal to the vanilla client's, hvmhfz_re `armor-sphere-patch.md`) | yes: 3,045 pieces |
@@ -40,7 +42,6 @@ The site shows only the cost of **making** a piece (the next piece of a line); t
 
 | Change | Why not |
 |---|---|
-| Golden Experience quests at GR 900 (hvmhfz_re part 293 bundle `golden-exp-gr900`) | built, **not live**: the live files are the old ones (sha256 checked 29 Nov) |
 | Prayer Stones reward fix (part 229) | live, but it only reorders entries the quest pages already list with the same chances, so no value on a page differs |
 | Raviente weapon level costs / 50, Gg x10, solo start, Extreme siege at GR 900, Small Berserk at GR 1 (v1.32, part 262) | live, but no database page shows Raviente weapon level costs, Gg rates or siege start rules (the guides do) |
 | Sky Corridor treasure tables and draws (v1.32) | live and already shown as ours only (the "Sky Corridor treasure" sources, the Tower weapons page); the original game's tables for the stand-in 3rd and 4th Districts do not exist |
@@ -65,11 +66,15 @@ The site shows only the cost of **making** a piece (the next piece of a line); t
 - The "original" Road shop is our server's shop as of 23 Oct 2026, the oldest copy we have, taken before any
   Hunsterverse Z change (the community server data); the original game's own shop is not recorded anywhere else.
 
-The `original` step (run once on 29 Nov 2026; private inputs, nothing of them is published but the values):
+The `original` step (run on 29 Nov 2026 and again on 6 Dec for `golden-exp-gr900` and `orb-gr100`, with every manifest; private inputs, nothing of them is published but the values):
 
 ```
 pg_restore -a -t shop_items -f shop_items-20261023.sql /root/backups/2026-10-23-pre-upgrade/erupe-20261023-0318.dump
 python3 dev/make-hv-values.py original --dump shop_items-20261023.sql \
   --orig-dat <community client mhfdat.bin, decoded> --orig-uses <item_uses.json of that client> \
-  --manifest /root/work/{zenith-gr-exotic,grp-gr900,exotic-rewards,golden-exp-gr900}/bundle/manifest.tsv
+  --manifest /root/work/{zenith-gr-exotic,grp-gr900,exotic-rewards,golden-exp-gr900,orb-gr100}/bundle/manifest.tsv
 ```
+
+On 6 Dec 2026 the original recipes file was rebuilt (`item_uses.py build` of the community client's decoded `mhfdat.bin`,
+`mhfinf.bin`, `mhfpac.bin`): the shop rows, built-in rows and armour recipes came out identical to the 29 Nov run; only
+`questGates` grew (the six orb quests and the two Golden Experience quests) and the `source` hashes changed.
