@@ -1,5 +1,5 @@
 {
- "_about": "Answers of GET /api/account/characters/{id}/next-step for made-up saves, from the API's NextStepPlanner (hvmhfz_rest_api 829a6ef, guide window): HR1 with one Key Quest cleared, HR4 with three, GR 37, GR 650, HR7 before G Rank, GR 912 and GR 999 (end game). Every answer has 'overlay' (the in-game guide window) and every milestone a 'guide' link. Used by dev/check-next-step.js; regenerate when the API's words change.",
+ "_about": "Answers of GET /api/account/characters/{id}/next-step for made-up saves, from the API's NextStepPlanner (hvmhfz_rest_api 84b5cb1, guide window and the Tower, Zenith Tower and Apophis weapon advice): HR1 with one Key Quest cleared, HR4 with three, GR 37, GR 650, HR7 before G Rank, GR 912 and GR 999 (end game). Every answer has 'overlay' (the in-game guide window) and every milestone a 'guide' link, every G Rank answer a 'Progression guide: Weapons by rank' link (#weapons). Made by running the planner (NextStepPlannerTests helpers hr()/gr()/save(): hr(1,1,2), hr(99,75,28,29,32), gr(37,1000), gr(650,0), a plain HR 999 save, gr(912,0), gr(999,0)) and serialising the NextStep with Jackson. Used by dev/check-next-step.js; regenerate when the API's words change.",
  "hr1": {
   "characterId": 10,
   "characterName": "Aldra",
@@ -232,15 +232,15 @@
   "hasSave": true,
   "stage": "g-rank",
   "summary": "GR 37: all of G★1-7 is open. Next milestone: G Rank Pugi Cuff Licence at GR50 (13 GR to go).",
-  "recommended": "Build the Furogada or Samurai set from G★1-3 quests (the Hunter Navi GR tasks lead you through it), then move on to G★4-5.",
+  "recommended": "Build the Furogada or Samurai set from G★1-3 quests (the Hunter Navi GR tasks lead you through it), then move on to G★4-5. For a weapon, buy a Tower book in the Hunting Road shop, make a Tower weapon at the Tower Gear Felyne and raise its Attack with Courage Gems from Sky Corridor clears.",
   "details": [
    "GR points: 113,500. To GR 38: 4,900. To GR50: 87,400.",
    "GR50: buy the G Rank Pugi Cuff Licence from the Pugi Farm Manager (60P) to wear G Rank cuffs.",
-   "GR100: G Exotic quests (G counter > G Hunter Quests > G Exotic Quests; every clear gives 1 to 4 Exotic Gem, Exotic Bone or Exotic Shl) and the Musou Zinogre, Nargacuga and Deviljho quests, which ask for GR 100.",
-   "GR300: ★1 Zenith monsters (Zenith Monster Quests on the G counter) and Zenith armour and weapons.",
-   "GR500: ★2 Zenith monsters.",
+   "GR100: G Exotic quests (G counter > G Hunter Quests > G Exotic Quests; every clear gives 1 to 4 Exotic Gem, Exotic Bone or Exotic Shl) and the Musou Zinogre, Nargacuga and Deviljho quests, which ask for GR 100, and the six orb quests (G counter > Gear Acquisition Quests).",
+   "GR300: ★1 Zenith monsters (Zenith Monster Quests on the G counter) and Zenith armour and weapons, including Zenith Tower weapons (the GR 300 milestone gift has an Entrusted Secret Text).",
+   "GR500: ★2 Zenith monsters and the Sky Corridor's 2nd District without Tower Rank 51.",
    "GR700: ★3 Zenith monsters.",
-   "GR900: ★4 Zenith monsters, the hardest standard fights in the game, and the 30 GRP quests (G Event Quests), which need GR 900.",
+   "GR900: ★4 Zenith monsters, the hardest standard fights in the game, the 30 GRP quests (G Event Quests), Extreme Berserk Raviente (the Apophis weapons) and the Golden Experience quests, which need GR 900.",
    "GR999: Unlimited (UL) mode on quests with a blue flame, the Hiden Stamps in the Hunting Road shop and SR food in the food shop."
   ],
   "links": [
@@ -253,8 +253,20 @@
     "href": "/guide-frontier-progression.html#gr1"
    },
    {
+    "label": "Progression guide: Weapons by rank",
+    "href": "/guide-frontier-progression.html#weapons"
+   },
+   {
     "label": "Game systems: Hunter Navi",
     "href": "/guide-frontier-systems.html#hunter-navi"
+   },
+   {
+    "label": "Game systems: Hunting Road",
+    "href": "/guide-frontier-systems.html#hunting-road"
+   },
+   {
+    "label": "Game systems: Sky Corridor",
+    "href": "/guide-frontier-systems.html#sky-corridor"
    }
   ],
   "notes": [],
@@ -310,7 +322,7 @@
      "gr": 100,
      "id": "g-exotic",
      "name": "G Exotic quests",
-     "opens": "G Exotic quests (G counter > G Hunter Quests > G Exotic Quests; every clear gives 1 to 4 Exotic Gem, Exotic Bone or Exotic Shl) and the Musou Zinogre, Nargacuga and Deviljho quests, which ask for GR 100",
+     "opens": "G Exotic quests (G counter > G Hunter Quests > G Exotic Quests; every clear gives 1 to 4 Exotic Gem, Exotic Bone or Exotic Shl) and the Musou Zinogre, Nargacuga and Deviljho quests, which ask for GR 100, and the six orb quests (G counter > Gear Acquisition Quests)",
      "link": "/quests.html?rank=G%E2%98%858",
      "reached": false,
      "pendingGameChange": false,
@@ -322,7 +334,7 @@
      "gr": 300,
      "id": "zenith-1",
      "name": "Zenith ★1",
-     "opens": "★1 Zenith monsters (Zenith Monster Quests on the G counter) and Zenith armour and weapons",
+     "opens": "★1 Zenith monsters (Zenith Monster Quests on the G counter) and Zenith armour and weapons, including Zenith Tower weapons (the GR 300 milestone gift has an Entrusted Secret Text)",
      "link": "/quests.html?rank=Zenith%E2%98%851",
      "reached": false,
      "pendingGameChange": false,
@@ -334,7 +346,7 @@
      "gr": 500,
      "id": "zenith-2",
      "name": "Zenith ★2",
-     "opens": "★2 Zenith monsters",
+     "opens": "★2 Zenith monsters and the Sky Corridor's 2nd District without Tower Rank 51",
      "link": "/quests.html?rank=Zenith%E2%98%852",
      "reached": false,
      "pendingGameChange": false,
@@ -358,7 +370,7 @@
      "gr": 900,
      "id": "zenith-4",
      "name": "Zenith ★4",
-     "opens": "★4 Zenith monsters, the hardest standard fights in the game, and the 30 GRP quests (G Event Quests), which need GR 900",
+     "opens": "★4 Zenith monsters, the hardest standard fights in the game, the 30 GRP quests (G Event Quests), Extreme Berserk Raviente (the Apophis weapons) and the Golden Experience quests, which need GR 900",
      "link": "/quests.html?rank=Zenith%E2%98%854",
      "reached": false,
      "pendingGameChange": false,
@@ -396,11 +408,11 @@
   "hasSave": true,
   "stage": "g-rank",
   "summary": "GR 650: all of G★1-7 is open. Next milestone: Zenith ★3 at GR700 (50 GR to go).",
-  "recommended": "Hunt ★2 Zenith monsters and upgrade your Zenith armour and weapons.",
+  "recommended": "Hunt ★2 Zenith monsters, upgrade your Zenith armour and grow your Zenith Tower weapon with a ★2 part.",
   "details": [
    "GR points: 6,633,400. To GR 651: 15,650. To GR700: 782,500.",
    "GR700: ★3 Zenith monsters.",
-   "GR900: ★4 Zenith monsters, the hardest standard fights in the game, and the 30 GRP quests (G Event Quests), which need GR 900.",
+   "GR900: ★4 Zenith monsters, the hardest standard fights in the game, the 30 GRP quests (G Event Quests), Extreme Berserk Raviente (the Apophis weapons) and the Golden Experience quests, which need GR 900.",
    "GR999: Unlimited (UL) mode on quests with a blue flame, the Hiden Stamps in the Hunting Road shop and SR food in the food shop.",
    "Reached: GR50 G Rank Pugi Cuff Licence, GR100 G Exotic quests, GR300 Zenith ★1 and GR500 Zenith ★2."
   ],
@@ -412,6 +424,10 @@
    {
     "label": "Progression guide: on to GR700",
     "href": "/guide-frontier-progression.html#zenith"
+   },
+   {
+    "label": "Progression guide: Weapons by rank",
+    "href": "/guide-frontier-progression.html#weapons"
    }
   ],
   "notes": [],
@@ -467,7 +483,7 @@
      "gr": 100,
      "id": "g-exotic",
      "name": "G Exotic quests",
-     "opens": "G Exotic quests (G counter > G Hunter Quests > G Exotic Quests; every clear gives 1 to 4 Exotic Gem, Exotic Bone or Exotic Shl) and the Musou Zinogre, Nargacuga and Deviljho quests, which ask for GR 100",
+     "opens": "G Exotic quests (G counter > G Hunter Quests > G Exotic Quests; every clear gives 1 to 4 Exotic Gem, Exotic Bone or Exotic Shl) and the Musou Zinogre, Nargacuga and Deviljho quests, which ask for GR 100, and the six orb quests (G counter > Gear Acquisition Quests)",
      "link": "/quests.html?rank=G%E2%98%858",
      "reached": true,
      "pendingGameChange": false,
@@ -479,7 +495,7 @@
      "gr": 300,
      "id": "zenith-1",
      "name": "Zenith ★1",
-     "opens": "★1 Zenith monsters (Zenith Monster Quests on the G counter) and Zenith armour and weapons",
+     "opens": "★1 Zenith monsters (Zenith Monster Quests on the G counter) and Zenith armour and weapons, including Zenith Tower weapons (the GR 300 milestone gift has an Entrusted Secret Text)",
      "link": "/quests.html?rank=Zenith%E2%98%851",
      "reached": true,
      "pendingGameChange": false,
@@ -491,7 +507,7 @@
      "gr": 500,
      "id": "zenith-2",
      "name": "Zenith ★2",
-     "opens": "★2 Zenith monsters",
+     "opens": "★2 Zenith monsters and the Sky Corridor's 2nd District without Tower Rank 51",
      "link": "/quests.html?rank=Zenith%E2%98%852",
      "reached": true,
      "pendingGameChange": false,
@@ -515,7 +531,7 @@
      "gr": 900,
      "id": "zenith-4",
      "name": "Zenith ★4",
-     "opens": "★4 Zenith monsters, the hardest standard fights in the game, and the 30 GRP quests (G Event Quests), which need GR 900",
+     "opens": "★4 Zenith monsters, the hardest standard fights in the game, the 30 GRP quests (G Event Quests), Extreme Berserk Raviente (the Apophis weapons) and the Golden Experience quests, which need GR 900",
      "link": "/quests.html?rank=Zenith%E2%98%854",
      "reached": false,
      "pendingGameChange": false,
@@ -598,7 +614,7 @@
   "hasSave": true,
   "stage": "g-rank",
   "summary": "GR 912: all of G★1-7 is open. Next milestone: Unlimited mode at GR999 (87 GR to go).",
-  "recommended": "Clear the 30 GRP quests (G Event Quests) to reach GR 999; they also raise your weapon's GSR. Fight Zenith ★4 only for the parts your set still needs.",
+  "recommended": "Clear the 30 GRP quests (G Event Quests) to reach GR 999; they also raise your weapon's GSR. Fight Zenith ★4 only for the parts your set still needs. Make an Apophis weapon: 2 or 3 Extreme Berserk sieges pay its levels.",
   "details": [
    "GR points: 11,633,300. To GR 913: 23,950. To GR999: 2,083,650.",
    "GR999: Unlimited (UL) mode on quests with a blue flame, the Hiden Stamps in the Hunting Road shop and SR food in the food shop.",
@@ -613,6 +629,10 @@
    {
     "label": "Progression guide: on to GR999",
     "href": "/guide-frontier-progression.html#gr900"
+   },
+   {
+    "label": "Progression guide: Weapons by rank",
+    "href": "/guide-frontier-progression.html#weapons"
    },
    {
     "label": "Game systems: GSR",
@@ -672,7 +692,7 @@
      "gr": 100,
      "id": "g-exotic",
      "name": "G Exotic quests",
-     "opens": "G Exotic quests (G counter > G Hunter Quests > G Exotic Quests; every clear gives 1 to 4 Exotic Gem, Exotic Bone or Exotic Shl) and the Musou Zinogre, Nargacuga and Deviljho quests, which ask for GR 100",
+     "opens": "G Exotic quests (G counter > G Hunter Quests > G Exotic Quests; every clear gives 1 to 4 Exotic Gem, Exotic Bone or Exotic Shl) and the Musou Zinogre, Nargacuga and Deviljho quests, which ask for GR 100, and the six orb quests (G counter > Gear Acquisition Quests)",
      "link": "/quests.html?rank=G%E2%98%858",
      "reached": true,
      "pendingGameChange": false,
@@ -684,7 +704,7 @@
      "gr": 300,
      "id": "zenith-1",
      "name": "Zenith ★1",
-     "opens": "★1 Zenith monsters (Zenith Monster Quests on the G counter) and Zenith armour and weapons",
+     "opens": "★1 Zenith monsters (Zenith Monster Quests on the G counter) and Zenith armour and weapons, including Zenith Tower weapons (the GR 300 milestone gift has an Entrusted Secret Text)",
      "link": "/quests.html?rank=Zenith%E2%98%851",
      "reached": true,
      "pendingGameChange": false,
@@ -696,7 +716,7 @@
      "gr": 500,
      "id": "zenith-2",
      "name": "Zenith ★2",
-     "opens": "★2 Zenith monsters",
+     "opens": "★2 Zenith monsters and the Sky Corridor's 2nd District without Tower Rank 51",
      "link": "/quests.html?rank=Zenith%E2%98%852",
      "reached": true,
      "pendingGameChange": false,
@@ -720,7 +740,7 @@
      "gr": 900,
      "id": "zenith-4",
      "name": "Zenith ★4",
-     "opens": "★4 Zenith monsters, the hardest standard fights in the game, and the 30 GRP quests (G Event Quests), which need GR 900",
+     "opens": "★4 Zenith monsters, the hardest standard fights in the game, the 30 GRP quests (G Event Quests), Extreme Berserk Raviente (the Apophis weapons) and the Golden Experience quests, which need GR 900",
      "link": "/quests.html?rank=Zenith%E2%98%854",
      "reached": true,
      "pendingGameChange": false,
@@ -769,6 +789,10 @@
    {
     "label": "Progression guide: End game",
     "href": "/guide-frontier-progression.html#end-game"
+   },
+   {
+    "label": "Progression guide: Weapons by rank",
+    "href": "/guide-frontier-progression.html#weapons"
    },
    {
     "label": "Game systems: GSR",
@@ -831,7 +855,7 @@
      "gr": 100,
      "id": "g-exotic",
      "name": "G Exotic quests",
-     "opens": "G Exotic quests (G counter > G Hunter Quests > G Exotic Quests; every clear gives 1 to 4 Exotic Gem, Exotic Bone or Exotic Shl) and the Musou Zinogre, Nargacuga and Deviljho quests, which ask for GR 100",
+     "opens": "G Exotic quests (G counter > G Hunter Quests > G Exotic Quests; every clear gives 1 to 4 Exotic Gem, Exotic Bone or Exotic Shl) and the Musou Zinogre, Nargacuga and Deviljho quests, which ask for GR 100, and the six orb quests (G counter > Gear Acquisition Quests)",
      "link": "/quests.html?rank=G%E2%98%858",
      "reached": true,
      "pendingGameChange": false,
@@ -843,7 +867,7 @@
      "gr": 300,
      "id": "zenith-1",
      "name": "Zenith ★1",
-     "opens": "★1 Zenith monsters (Zenith Monster Quests on the G counter) and Zenith armour and weapons",
+     "opens": "★1 Zenith monsters (Zenith Monster Quests on the G counter) and Zenith armour and weapons, including Zenith Tower weapons (the GR 300 milestone gift has an Entrusted Secret Text)",
      "link": "/quests.html?rank=Zenith%E2%98%851",
      "reached": true,
      "pendingGameChange": false,
@@ -855,7 +879,7 @@
      "gr": 500,
      "id": "zenith-2",
      "name": "Zenith ★2",
-     "opens": "★2 Zenith monsters",
+     "opens": "★2 Zenith monsters and the Sky Corridor's 2nd District without Tower Rank 51",
      "link": "/quests.html?rank=Zenith%E2%98%852",
      "reached": true,
      "pendingGameChange": false,
@@ -879,7 +903,7 @@
      "gr": 900,
      "id": "zenith-4",
      "name": "Zenith ★4",
-     "opens": "★4 Zenith monsters, the hardest standard fights in the game, and the 30 GRP quests (G Event Quests), which need GR 900",
+     "opens": "★4 Zenith monsters, the hardest standard fights in the game, the 30 GRP quests (G Event Quests), Extreme Berserk Raviente (the Apophis weapons) and the Golden Experience quests, which need GR 900",
      "link": "/quests.html?rank=Zenith%E2%98%854",
      "reached": true,
      "pendingGameChange": false,

@@ -6,7 +6,7 @@
    - dev/make-progression-guide.py --check (the guide's quest lists match data/quest-gates.json);
    - the panel for the API's own answers (dev/next-step-fixtures.json: HR1, HR4, GR 37, GR 650, HR7, GR 912 and
      GR 999, the end game): summary, "Recommended", every detail line, every link with its path (the guide's stage
-     sections #hr1..#hr7, #gr1, #gr50, #gr100, #zenith, #gr900, #end-game and the Game systems sections, each one
+     sections #hr1..#hr7, #gr1, #gr50, #gr100, #zenith, #gr900, #end-game, #weapons (every G Rank answer) and the Game systems sections, each one
      an anchor that exists on its page; ★ shown as is), the "Also in game" line with its Game options link (it
      opens that tab); an answer of the API before the guide window (no "overlay") with a coming game update note:
      the note, no "Also in game" line; it follows the character picked on the cards (Switch, then a card); nothing loads
@@ -191,12 +191,15 @@ async function run() {
   check("no script link", Helpers.sitePath("javascript:alert(1)") === null && Helpers.sitePath("/a b") === null);
   const v = Helpers.view(FIX.gr650);
   check("view keeps every part", v.details.length === FIX.gr650.details.length && v.notes.length === FIX.gr650.notes.length
-    && v.links.length === 2 && v.inGame === true);
+    && v.links.length === FIX.gr650.links.length && v.inGame === true);
   check("view of nothing", Helpers.view(null).links.length === 0 && Helpers.view({}).summary === "" && Helpers.view({}).inGame === false);
   check("view of the API before the guide window: no in-game line", Helpers.view(OLD_API).inGame === false && Helpers.view(OLD_API).notes.length === 1);
   check("every answer links its stage's guide section", STAGES.every((k) =>
-    FIX[k].links.some((l) => /^\/guide-frontier-progression\.html#(hr[1-7]|gr1|gr50|gr100|zenith|gr900|end-game)$/.test(l.href))
+    FIX[k].links.some((l) => /^\/guide-frontier-progression\.html#(hr[1-7]|gr1|gr50|gr100|zenith|gr900|end-game|weapons)$/.test(l.href))
     && FIX[k].links.some((l) => l.href === FIX[k].overlay.guidePath)));
+  check("every G Rank answer links the Weapons by rank section", ["gr37", "gr650", "gr912", "gr999"].every((k) =>
+    FIX[k].links.filter((l) => l.href === "/guide-frontier-progression.html#weapons" && l.label === "Progression guide: Weapons by rank").length === 1)
+    && ["hr1", "hr4", "hr7"].every((k) => FIX[k].links.every((l) => !l.href.endsWith("#weapons"))));
   check("the end game answer", FIX.gr999.overlay.stageId === "end-game" && FIX.gr999.links[0].href === "/guide-frontier-progression.html#end-game"
     && FIX.gr999.links.filter((l) => l.href.startsWith("/guide-frontier-systems.html#")).length === 5);
   // every link of the answers is a page of this site, and its #anchor is an id on that page
@@ -295,7 +298,7 @@ async function run() {
       page.on("pageerror", (e) => errors.push(e.message));
       await page.addInitScript(() => localStorage.setItem("hvmhfz.consent", JSON.stringify({ choice: "declined", at: new Date().toISOString() })));
       await page.goto("http://localhost:" + server.address().port + "/guide-frontier-progression.html");
-      for (const id of ["hr1", "hr2", "hr3", "hr4", "hr5", "hr6", "hr7", "g-rank", "gr1", "gr50", "gr100", "zenith", "gr900", "end-game"]) {
+      for (const id of ["hr1", "hr2", "hr3", "hr4", "hr5", "hr6", "hr7", "g-rank", "gr1", "gr50", "gr100", "zenith", "gr900", "end-game", "weapons"]) {
         check(width + " px guide: #" + id, (await page.locator("section#" + id).count()) === 1);
       }
       for (const band of GATES.bands) {
