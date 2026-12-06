@@ -14,6 +14,12 @@
      monster when a row above is removed, "Normal" puts 0 back, and the review says "Gore Magala (G form)";
      Rathalos offers Normal, G form and Zenith; a Zenith monster drops the G forms and greys the option out, as
      does a quest outside class 7 ("G rank quests only");
+   - forms on monsters 1 and 2 only (bug triage 6 Dec 2026): the 3rd monster's Form lists G form and Zenith greyed
+     out ("monsters 1 and 2 only"), its monster picker greys out the "Zenith <name>" choices; a draft that opens
+     with Zenith on its 3rd monster says so, shows it Normal and saves 0 there (the first two keep 16);
+   - draft vs submit: a draft whose quest is in testing as v2 says beside Save "The game plays v2" and that only
+     Submit puts changes in game, and Save says the game still plays v2; a live (approved) one says "Players get
+     v2 (live)"; a draft never submitted, or finished testing, shows no such note;
    - no page errors.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-quest-zenith.js
@@ -70,7 +76,8 @@ function gModel(gRank, large) {
 const problems = [];
 const check = (ok, text) => { if (!ok) problems.push(text); };
 
-async function open(browser, theModel, saved) {
+/** draft: {submission} opens /quest-editor.html?draft=7 with that latest submission, as the API answers. */
+async function open(browser, theModel, saved, draft) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await context.addInitScript(() => {
     localStorage.setItem("hvmhfz.token", "x");
@@ -85,6 +92,10 @@ async function open(browser, theModel, saved) {
     const json = (status, body) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     if (url.pathname === "/api/account/quests/maps") return json(200, { maps: [26] });
     if (url.pathname === "/api/account/quests/model") return json(200, theModel);
+    if (draft && url.pathname === "/api/account/quest-drafts/7" && req.method() === "GET") {
+      return json(200, { id: 7, sourceQuestId: 0, variant: "", revision: 3, model: theModel, listing: {},
+        submission: draft.submission });
+    }
     if (url.pathname === "/api/account/quest-drafts" && req.method() === "POST") return json(200, { id: 7, revision: 1 });
     if (url.pathname === "/api/account/quest-drafts") return json(200, []);
     if (url.pathname === "/api/account/quest-drafts/7" && req.method() === "PUT") {
@@ -95,7 +106,7 @@ async function open(browser, theModel, saved) {
   });
   const page = await context.newPage();
   page.on("pageerror", (e) => problems.push("page error: " + e.message));
-  await page.goto(base + "/quest-editor.html", { waitUntil: "networkidle" });
+  await page.goto(base + "/quest-editor.html" + (draft ? "?draft=7" : ""), { waitUntil: "networkidle" });
   await page.waitForSelector(".bui-section");
   return { context, page };
 }
@@ -277,6 +288,69 @@ async function main() {
     forms = await formOptions(page, 0);
     check(forms[1] && forms[1].disabled && /G rank quests only/.test(forms[1].hint), "G form greyed outside G rank: " + JSON.stringify(forms));
     await page.keyboard.press("Escape");
+    check(await page.locator("#editor-version-note").isHidden(), "no version note on a new quest");
+    await context.close();
+
+    // Forms on monsters 1 and 2 only: Gore, Shagaru and Espinas (80, G form and Zenith) in a G rank quest.
+    ({ context, page } = await open(browser, gModel(1, [area([spawn(162, 224), spawn(164, 224), spawn(80, 224)])]), []));
+    forms = await formOptions(page, 2);
+    check(JSON.stringify(forms.map((o) => o.name)) === '["Normal","G form","Zenith"]' && !forms[0].disabled
+      && forms.slice(1).every((o) => o.disabled && /monsters 1 and 2 only/.test(o.hint)),
+      "3rd monster's G form and Zenith greyed: " + JSON.stringify(forms));
+    await page.keyboard.press("Escape");
+    forms = await formOptions(page, 1);
+    check(forms[1] && !forms[1].disabled, "2nd monster's G form can be chosen: " + JSON.stringify(forms));
+    await page.keyboard.press("Escape");
+    await context.close();
+
+    // "Freezing Maiden": Zenith Anorupatisu (109) and Giaorugu (112), and Blangonga (51) 3rd, Zenith in an old draft.
+    const fSaved = [];
+    const freezing = model([16, 16, 16, 0, 0], [area([spawn(109, 224), spawn(112, 224), spawn(51, 224)])]);
+    freezing.body.variantFlags3 = 0x11;
+    freezing.header.monsterLevel = 64;
+    ({ context, page } = await open(browser, freezing, fSaved, { submission: { id: 18, status: "testing", version: 3 } }));
+    const dropNote = await page.evaluate(() => [...document.querySelectorAll(".bui-notice")].map((n) => n.textContent)
+      .find((t) => /3rd monster/.test(t)) || "");
+    check(/Zenith Blangonga/.test(dropNote), "the dropped form is named: " + dropNote);
+    names = await shownNames(page, "largeSpawnAreas[0]");
+    check(JSON.stringify(names) === JSON.stringify(["Zenith Anorupatisu", "Zenith Giaorugu", "Blangonga"]), "rows: " + names);
+    forms = await formOptions(page, 2);
+    check(JSON.stringify(forms.map((o) => o.name)) === '["Normal","G form","Zenith"]' && forms[2].disabled
+      && /monsters 1 and 2 only/.test(forms[2].hint), "3rd monster's Zenith greyed: " + JSON.stringify(forms));
+    await page.keyboard.press("Escape");
+    const third = await optionsOf(page, "largeSpawnAreas[0]", 2);
+    const zb = third.find((o) => o.name === "Zenith Blangonga");
+    const zbRow = await page.evaluate(() => [...document.querySelectorAll(".bui-pop:not([hidden]) .bui-option")]
+      .filter((r) => /^Zenith /.test(r.querySelector(".bui-name").textContent)).every((r) => r.classList.contains("is-disabled")));
+    check(zb && zbRow, "the 3rd row's Zenith choices are greyed out");
+    await page.keyboard.press("Escape");
+    // Draft vs submit: in testing as v3.
+    const vnote = page.locator("#editor-version-note");
+    check(await vnote.isVisible(), "version note shown for a quest in testing");
+    const vtext = await vnote.textContent();
+    check(/The game plays v3\./.test(vtext) && /Save draft keeps your changes as a draft only/.test(vtext)
+      && /Submit for testing to play them in game/.test(vtext), "version note text: " + vtext);
+    m = await save(page, fSaved);
+    check(m && JSON.stringify(m.body.monsterVariants) === "[16,16,0,0,0]", "3rd monster's form saved as 0: " + JSON.stringify(m && m.body.monsterVariants));
+    check(m && m.header.monsterLevel === 64 && m.body.variantFlags3 === 0x11, "Zenith level and flag kept: " + (m && [m.header.monsterLevel, m.body.variantFlags3]));
+    await page.waitForFunction(() => /Draft saved/.test(document.getElementById("editor-status").textContent));
+    const status = await page.locator("#editor-status").textContent();
+    check(/The game still plays v3: submit to play these changes in game/.test(status), "save message: " + status);
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const box = await vnote.boundingBox();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      check(box && box.width <= width && overflow <= 0, "version note fits at " + width + " px: " + JSON.stringify(box) + " overflow " + overflow);
+    }
+    await context.close();
+
+    // Live (approved) v2, and finished testing (no longer in game): no "game plays" note for the latter.
+    ({ context, page } = await open(browser, gModel(0, [area([spawn(162, 224)])]), [], { submission: { id: 4, status: "approved", version: 2 } }));
+    const live = await page.locator("#editor-version-note").textContent();
+    check(/Players get v2 \(live\)\./.test(live) && /next version, for review/.test(live), "live note: " + live);
+    await context.close();
+    ({ context, page } = await open(browser, gModel(0, [area([spawn(162, 224)])]), [], { submission: { id: 4, status: "ready", version: 2 } }));
+    check(await page.locator("#editor-version-note").isHidden(), "no version note for a quest that finished testing");
     await context.close();
   } catch (error) {
     problems.push("run: " + (error && error.stack || error));

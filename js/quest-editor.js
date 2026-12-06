@@ -185,6 +185,7 @@
   var subEl = document.getElementById("editor-sub");
   var statusEl = document.getElementById("editor-status");
   var draftNote = document.getElementById("editor-draft-note");
+  var versionNote = document.getElementById("editor-version-note");
   var draftsBody = document.getElementById("editor-drafts");
   var saveBtn = document.getElementById("editor-save");
   var downloadBtn = document.getElementById("editor-download");
@@ -192,6 +193,7 @@
   var buttons = [saveBtn, downloadBtn, submitBtn];
 
   var state = { model: null, listing: copyListing(null), draftId: null, revision: 0, submission: null, busy: false, mapMessage: "",
+    lateForms: [],
     supplyShown: {}, serverMaps: null, mapsNote: "", spots: {}, bounds: {}, exactSpawns: [] };
 
   /** The draft's listing as the API answers it, the defaults for what it leaves out. */
@@ -392,6 +394,12 @@
     91, 92, 94, 95, 96, 99, 101, 102, 104, 105, 106, 111, 112, 121, 122, 125, 126, 127, 128, 129, 131, 139, 140, 141,
     142, 144, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 158, 159, 160, 161, 162, 163, 164, 165, 166, 169, 172,
     174];
+  /* Forms hold on the first two monsters of the first large-monster list only (bug triage 6 Dec 2026, submission
+     18 "Freezing Maiden": a Zenith Blangonga as the 3rd monster stayed normal while the first two were Zenith; the
+     client's form test, 0x1087cb30, looks the monster up in the quest's large-monster list, which held only the
+     first two). The API refuses a form on a 3rd to 5th monster (QuestCodec.FORM_SLOTS); keep the two equal. */
+  var FORM_SLOTS = 2;
+  var FORM_SLOTS_WHY = "monsters 1 and 2 only";
 
   function canZenith(model) {
     var v = model && model.body && model.body.monsterVariants;
@@ -413,7 +421,7 @@
     var set = {};
     if (!canZenith(model)) return set;
     slotMonsters(model).forEach(function (id, i) {
-      if (i < 5 && model.body.monsterVariants[i] === VARIANT_ZENITH) set[id] = true;
+      if (i < FORM_SLOTS && model.body.monsterVariants[i] === VARIANT_ZENITH) set[id] = true;
     });
     return set;
   }
@@ -423,7 +431,7 @@
     var set = {};
     if (!canZenith(model)) return set;
     slotMonsters(model).forEach(function (id, i) {
-      if (i < 5 && model.body.monsterVariants[i] === VARIANT_G) set[id] = true;
+      if (i < FORM_SLOTS && model.body.monsterVariants[i] === VARIANT_G) set[id] = true;
     });
     return set;
   }
@@ -435,8 +443,8 @@
 
   /** Runs fn(set, gSet), which changes the first list, the Zenith set and the G form set, then puts each Zenith
       monster's 16 and each G form monster's 10 in its new slot. A slot that is neither any more goes back to 0;
-      other values the file had stay where they are. A G form goes when the monster or the class cannot have it,
-      and while the quest has a Zenith monster. */
+      other values the file had stay where they are, but the 3rd to 5th monster keeps no form at all (FORM_SLOTS).
+      A G form goes when the monster or the class cannot have it, and while the quest has a Zenith monster. */
   function keepForms(model, fn) {
     var set = zenithSet(model);
     var gSet = gFormSet(model);
@@ -447,14 +455,14 @@
     var any = false;
     var zenithOf = [];
     for (var i = 0; i < 5; i++) {
-      zenithOf[i] = i < ids.length && !!set[ids[i]] && ZENITH_MONSTERS.indexOf(ids[i]) >= 0;
+      zenithOf[i] = i < FORM_SLOTS && i < ids.length && !!set[ids[i]] && ZENITH_MONSTERS.indexOf(ids[i]) >= 0;
       any = any || zenithOf[i];
     }
     for (i = 0; i < 5; i++) {
-      var g = !any && i < ids.length && !!gSet[ids[i]] && canGForm(model, ids[i]);
+      var g = !any && i < FORM_SLOTS && i < ids.length && !!gSet[ids[i]] && canGForm(model, ids[i]);
       if (zenithOf[i]) variants[i] = VARIANT_ZENITH;
       else if (g) variants[i] = VARIANT_G;
-      else if (variants[i] === VARIANT_ZENITH || variants[i] === VARIANT_G) variants[i] = 0;
+      else if (variants[i] === VARIANT_ZENITH || variants[i] === VARIANT_G || (i >= FORM_SLOTS && i < ids.length)) variants[i] = 0;
     }
     var flags = model.body.variantFlags3 || 0;
     model.body.variantFlags3 = any ? (flags | FLAGS3_ZENITH) : (flags & ~FLAGS3_ZENITH);
@@ -467,6 +475,23 @@
       model.header.monsterLevel = levelBeforeZenith;
       levelBeforeZenith = null;
     }
+  }
+
+  /** A draft saved before FORM_SLOTS may hold a form on its 3rd to 5th monster, which the game ignores and the API
+      refuses: drop it when the draft opens (keepForms) and return what was dropped ("Zenith Blangonga"), for the
+      note in the Monsters section. */
+  function dropLateForms(model) {
+    if (!canZenith(model)) return [];
+    var variants = model.body.monsterVariants;
+    var dropped = [];
+    slotMonsters(model).forEach(function (id, i) {
+      var v = variants[i];
+      if (i < FORM_SLOTS || i >= 5 || !v) return;
+      dropped.push(v === VARIANT_ZENITH ? "Zenith " + monsterName(id)
+        : monsterName(id) + (v === VARIANT_G ? " (G form)" : " (form " + v + ")"));
+    });
+    if (dropped.length) keepForms(model, function () {});
+    return dropped;
   }
 
   /** The Zenith rank picker (header.monsterLevel 64 to 67), shown while the quest has a Zenith monster. */
@@ -678,6 +703,12 @@
     var list = monsterOptions().slice(1).concat(zenith).sort(byLabel);
     zenithList = [monsterOptions()[0]].concat(list);
     return zenithList;
+  }
+  /** zenithOptions for a row of the 3rd monster or later: the Zenith choices shown, disabled (FORM_SLOTS). */
+  function lateZenithOptions() {
+    return zenithOptions().map(function (o) {
+      return o.value < 0 ? { value: o.value, label: o.label, disabled: true, hint: FORM_SLOTS_WHY } : o;
+    });
   }
 
   function areasForMap(mapId) {
@@ -2074,6 +2105,7 @@
     // The first large-monster list holds the slots a Zenith form is kept in (keepForms).
     var forms = where === "largeSpawnAreas[0]" && canZenith(model);
     var zenith = forms ? zenithSet(model) : {};
+    var slots = forms ? slotMonsters(model) : [];
     // Large monsters have a position the author may set; small monsters keep the file's.
     var large = where.indexOf("largeSpawnAreas") === 0;
     var rows = spawns.map(function (spawn, index) {
@@ -2096,7 +2128,8 @@
       if (options.length && !areaOnMap(spawn.areaId, mapId)) area.setProblem("This area is not part of the chosen map: pick another.");
       var cells = [
         { label: "Monster", ref: F("largeSpawnAreas[].spawns[].monsterId"), node: UI.picker({
-          options: forms ? zenithOptions() : monsterOptions(), kind: "monster", compact: true, showIds: true,
+          options: !forms ? monsterOptions() : (slots.indexOf(spawn.monsterId) < FORM_SLOTS ? zenithOptions()
+            : lateZenithOptions()), kind: "monster", compact: true, showIds: true,
           value: zenith[spawn.monsterId] ? -spawn.monsterId : spawn.monsterId, iconOf: Math.abs, idOf: Math.abs,
           label: "Monster", unknownLabel: function (v) { return v < 0 ? "Zenith " + monsterName(-v) : monsterName(v); },
           onChange: writes(function (v) {
@@ -2109,7 +2142,7 @@
             redraw("monsters");
           })
         }) },
-        forms ? formCell(model, spawn.monsterId, zenith) : null,
+        forms ? formCell(model, spawn.monsterId, zenith, slots.indexOf(spawn.monsterId)) : null,
         { label: "How many", ref: F("largeSpawnAreas[].spawns[].count"), node: UI.numberInput(ranged(F("largeSpawnAreas[].spawns[].count"), {
           value: spawn.count, min: 0, max: 99, label: "How many", onChange: writes(function (v) { spawn.count = v; })
         })) },
@@ -2132,18 +2165,22 @@
 
   /** The Form of a monster of the first large-monster list: Normal, G form (variant 10, G_FORM_MONSTERS in a G rank
       quest without a Zenith monster) or Zenith (16, ZENITH_MONSTERS). Like Zenith, a form holds for the monster in
-      the whole quest. "Normal" as text for a monster with no other form. */
-  function formCell(model, id, zenith) {
+      the whole quest. "Normal" as text for a monster with no other form; the forms are offered but disabled on the
+      3rd monster and later (slot, FORM_SLOTS). */
+  function formCell(model, id, zenith, slot) {
+    var late = slot >= FORM_SLOTS;
     // No bytes label: keepForms writes body.monsterVariants by slot, as for the Zenith picks.
     var ref = null;
     var options = [{ value: 0, label: "Normal" }];
     if (G_FORM_MONSTERS.indexOf(id) >= 0) {
       var anyZenith = Object.keys(zenith).length > 0;
-      var why = model.body.questClass !== G_RANK_CLASS ? "G rank quests only"
+      var why = late ? FORM_SLOTS_WHY : model.body.questClass !== G_RANK_CLASS ? "G rank quests only"
         : (anyZenith ? "not with a Zenith monster" : "");
       options.push({ value: VARIANT_G, label: "G form", disabled: !!why, hint: why || "as in Capcom's G rank quests" });
     }
-    if (ZENITH_MONSTERS.indexOf(id) >= 0) options.push({ value: VARIANT_ZENITH, label: "Zenith" });
+    if (ZENITH_MONSTERS.indexOf(id) >= 0) {
+      options.push({ value: VARIANT_ZENITH, label: "Zenith", disabled: late, hint: late ? FORM_SLOTS_WHY : undefined });
+    }
     if (options.length === 1) return { label: "Form", ref: ref, node: el("span", null, "Normal") };
     var value = zenith[id] ? VARIANT_ZENITH : (gFormSet(model)[id] ? VARIANT_G : 0);
     return { label: "Form", ref: ref, node: UI.picker({
@@ -2195,6 +2232,12 @@
       p.appendChild(note("Form: “G form” is the form Capcom's G rank quests give a monster (Gore and Shagaru"
         + " Magala need it to change form in the fight). It is offered in a G rank quest (class 7) without a Zenith"
         + " monster, for the monsters those quests use it on, and also holds for the monster in the whole quest."));
+      p.appendChild(note("Zenith and G form work on the first two monsters of the first list only: the game gives a"
+        + " 3rd monster no form, so it stays Normal."));
+      if (state.lateForms.length) {
+        p.appendChild(note("This draft had a form on its 3rd monster or later (" + state.lateForms.join(", ") + "),"
+          + " which the game ignores: it is set back to Normal. Save the draft to keep that.", "bui-notice bui-warn"));
+      }
     }
     var large = model.largeSpawnAreas || [];
     p.appendChild(UI.subhead("Strength and size"));
@@ -2916,6 +2959,42 @@
       ? "draft " + state.draftId + ", revision " + state.revision
         + (sub ? " · " + (sub.status === "ready" ? "finished testing" : sub.status) + " v" + sub.version : "")
       : "not saved yet";
+    setVersionNote();
+  }
+
+  /** What the game plays for this draft's submission, if anything: v2 while testing, or players' v2 once live. */
+  function playedVersion() {
+    var sub = state.submission;
+    if (!sub || typeof sub.version !== "number") return null;
+    if (sub.status === "approved") return { live: true, version: sub.version };
+    // Erupe lists only testing and approved quests: a finished ("ready"), expired or pending one is not in game.
+    if (sub.status === "testing") return { live: false, version: sub.version };
+    return null;
+  }
+
+  /* Bug triage 6 Dec 2026: an author saved a fix (rev 7) but never submitted it, so the game kept playing v2 and
+     the fix "did not work". Beside Save and Submit, say which version the game plays and that only Submit changes it. */
+  function setVersionNote() {
+    if (!versionNote) return;
+    var played = playedVersion();
+    versionNote.hidden = !played;
+    versionNote.textContent = "";
+    if (!played) return;
+    var v = "v" + played.version;
+    versionNote.appendChild(el("strong", null, played.live ? "Players get " + v + " (live). " : "The game plays " + v + ". "));
+    versionNote.appendChild(document.createTextNode(played.live
+      ? "Save draft keeps your changes as a draft only. Submit for testing sends them to testing as the next version,"
+        + " for review."
+      : "Save draft keeps your changes as a draft only. Submit for testing to play them in game: they become the next"
+        + " version."));
+  }
+
+  /** The message after a save: a draft of a quest in testing or live also says that the game has not changed. */
+  function savedMessage() {
+    var played = playedVersion();
+    if (!played) return "Draft saved.";
+    return "Draft saved. " + (played.live ? "Players still get v" : "The game still plays v") + played.version
+      + ": submit to " + (played.live ? "send these changes to testing." : "play these changes in game.");
   }
 
   function ensureDraft() {
@@ -3078,6 +3157,7 @@
     // nobody chose: it starts with none, as a new quest does (API README "Reward extras").
     var b = model.body;
     if (b && model.layout === "QUEST" && !Array.isArray(b.previewItems)) b.previewItems = [0, 0, 0];
+    state.lateForms = b && model.header ? dropLateForms(model) : [];
     lastFill = null;
     panels(model);
     titleEl.textContent = "New quest";
@@ -3097,7 +3177,7 @@
   }
 
   saveBtn.addEventListener("click", function () {
-    run(function () { return saveDraft().then(function () { say("Draft saved.", false); }); });
+    run(function () { return saveDraft().then(function () { say(savedMessage(), false); }); });
   });
   downloadBtn.addEventListener("click", function () { run(downloadDraft); });
   submitBtn.addEventListener("click", function () { run(submitDraft); });

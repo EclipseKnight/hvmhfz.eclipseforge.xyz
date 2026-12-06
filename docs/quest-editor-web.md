@@ -184,6 +184,24 @@ two, so a Zenith pick drops the G forms and a class change away from 7 too. The 
 monster level (54/55, 61/62). Existing drafts are untouched (none holds 10 or 11, live database 29 Nov). Checks:
 `dev/check-quest-zenith.js`, `python3 dev/make-quest-forms.py check`.
 
+**Forms on monsters 1 and 2 only (bug triage 6 Dec 2026).** "Freezing Maiden" (submission 18) had Zenith on all three
+monsters; Anorupatisu and Giaorugu were Zenith in game, the third, Blangonga (+0xb6 = 16), was not: the client's form
+test (`0x1087cb30`) looks the monster up in the quest's large-monster list, which held only the first two (medium).
+So `FORM_SLOTS` = 2: the Form column of the 3rd monster and later lists G form and Zenith greyed out ("monsters 1 and 2
+only"), so does that row's monster picker for its "Zenith <name>" choices, and `keepForms` sets the 3rd to 5th slot
+back to 0. A draft that opens with a form there (`dropLateForms`) shows it Normal with a note naming what was dropped,
+and the next save stores 0. The API refuses a non-zero form on the 3rd to 5th monster on save, download and submit
+(`QuestCodec.FORM_SLOTS`; API README "Forms on monsters 1 and 2 only"). Stored data is unchanged: drafts 10, 19 and 20
+and submission 18 v3 held such a form (live, read only, 6 Dec). Raise both once a third slot works in game.
+
+**Save versus submit (same triage).** An author saved the G form fix (draft revision 7) but never submitted it, so the
+game kept playing v2 and "the G form did not work". Above Save, Download and Submit, a draft whose latest submission
+is in testing says "The game plays v2. Save draft keeps your changes as a draft only. Submit for testing to play them
+in game: they become the next version."; a live (approved) one says "Players get v2 (live)." and that Submit sends the
+draft to testing for review. Finished testing (`ready`), expired, pending and other statuses are not in game, so no
+note. Save's message repeats it ("The game still plays v2: submit to play these changes in game."). Check:
+`dev/check-quest-zenith.js`.
+
 **Rules and restrictions (gap plan task 3, 9 Nov 2026).** A section after the listing:
 - **Hardcore**, a switch (with a quiet "?"): it writes restriction 109 (`body.conditionNote`) and is offered in an
   HR 100 and up quest (class 3) only. Evidence: the client sets its Hardcore state from notes 109-113/118 and the
