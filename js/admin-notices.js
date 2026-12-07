@@ -4,6 +4,8 @@
      colours are close, not exact: the game draws them.
    - Send now: one notice in game (a chat line to every player) and/or on Discord (a post by the bot user in
      #server-status of the Hunsterverse Frontier server, hvmhfz-announce), /api/admin/notices/send. Two clicks, like the Server tab's restart.
+     An optional Japanese text (textJa, game only) goes with it, in check, send and schedule: shown only while In
+     game is ticked, sent only when not blank.
    - Scheduled notices: /api/admin/notices/scheduled; the API's job sends each at its time (never late: one due over
      15 minutes ago is marked missed). Times are UTC.
    The API checks every text; the counts here only help while typing. */
@@ -60,6 +62,14 @@
     return { text: parts.join(" · "), over: over };
   }
 
+  /** The counter under the Japanese text: bytes of 240 and one line only (the API also checks Shift-JIS, and says so). */
+  function counterJa(text) {
+    var b = utf8Bytes(text);
+    var over = b > GAME_MAX_BYTES, parts = ["Japanese: " + b + "/" + GAME_MAX_BYTES + " bytes"];
+    if (/[\r\n\t]/.test(text)) { parts.push("one line only"); over = true; }
+    return { text: parts.join(" · "), over: over };
+  }
+
   /** "2026-11-20T14:00" (a datetime-local box read as UTC) → "2026-11-20T14:00:00Z"; null when empty or wrong. */
   function utcFromBox(value) {
     var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value || "");
@@ -98,7 +108,7 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { utc: utc, utf8Bytes: utf8Bytes, counter: counter, utcFromBox: utcFromBox, parseMhfml: parseMhfml };
+    module.exports = { utc: utc, utf8Bytes: utf8Bytes, counter: counter, counterJa: counterJa, utcFromBox: utcFromBox, parseMhfml: parseMhfml };
   }
   if (typeof document === "undefined") return;
 
@@ -270,16 +280,31 @@
     var box = $(prefix + "-count");
     box.textContent = c.text;
     box.classList.toggle("over", c.over);
+    // The Japanese box is for the game only: hidden (and not sent) while In game is unticked.
+    $(prefix + "-ja-field").hidden = !t.game;
+    var cj = counterJa($(prefix + "-ja").value);
+    var boxJa = $(prefix + "-ja-count");
+    boxJa.textContent = $(prefix + "-ja").value.trim() ? cj.text : "";
+    boxJa.classList.toggle("over", cj.over);
     if (prefix === "not-send") {
       state.confirmSend = false;
       $("not-send-btn").textContent = "Send now";
     }
   }
 
+  /** The body of check, send and schedule: textJa only when In game is ticked and the box is not blank. */
+  function noticeBody(prefix) {
+    var t = targets(prefix);
+    var body = { text: $(prefix + "-text").value, game: t.game, discord: t.discord };
+    var ja = $(prefix + "-ja").value.trim();
+    if (t.game && ja) body.textJa = ja;
+    return body;
+  }
+
   function sendNow(event) {
     event.preventDefault();
     var t = targets("not-send");
-    var body = { text: $("not-send-text").value, game: t.game, discord: t.discord };
+    var body = noticeBody("not-send");
     if (!state.confirmSend) {
       // First click: the API's checks, then ask for the second click.
       request("/api/admin/notices/check", { method: "POST", body: JSON.stringify(body) }).then(function (checked) {
@@ -287,7 +312,7 @@
         if (checked.problems.length) return;
         state.confirmSend = true;
         $("not-send-btn").textContent = "Click again to send " + (t.game && t.discord ? "in game and on Discord"
-          : t.game ? "in game" : "on Discord");
+          : t.game ? "in game" : "on Discord") + (body.textJa ? ", with the Japanese text" : "");
       }).catch(fail);
       return;
     }
@@ -298,6 +323,7 @@
         say("not-alert", "");
         say("not-ok", "Sent. " + sent.summary);
         $("not-send-text").value = "";
+        $("not-send-ja").value = "";
         updateCounter("not-send");
       })
       .catch(function (e) {
@@ -335,7 +361,15 @@
       var tr = el("tr");
       tr.appendChild(tcell(n.sendAt));
       tr.appendChild(el("td", null, where(n)));
-      tr.appendChild(el("td", "notice-text", n.text));
+      var textCell = el("td", "notice-text", n.text);
+      if (n.textJa) {
+        var ja = el("div", "notice-ja");
+        ja.appendChild(el("span", "notice-ja-tag", "日本語"));
+        ja.appendChild(document.createTextNode(" " + n.textJa));
+        ja.lang = "ja";
+        textCell.appendChild(ja);
+      }
+      tr.appendChild(textCell);
       tr.appendChild(el("td", null, n.createdBy));
       var last = el("td");
       if (planned) {
@@ -357,13 +391,15 @@
     event.preventDefault();
     var t = targets("not-sched");
     var at = utcFromBox($("not-sched-at").value);
-    var body = { text: $("not-sched-text").value, game: t.game, discord: t.discord, sendAt: at };
+    var body = noticeBody("not-sched");
+    body.sendAt = at;
     problems("not-sched-problems", []);
     request("/api/admin/notices/scheduled", { method: "POST", body: JSON.stringify(body) })
       .then(function (n) {
         say("not-alert", "");
         say("not-ok", "Notice #" + n.id + " planned for " + utc(n.sendAt) + ".");
         $("not-sched-text").value = "";
+        $("not-sched-ja").value = "";
         updateCounter("not-sched");
         return loadScheduled();
       })
@@ -400,7 +436,7 @@
       if (state.notices.length < 8) { state.notices.push("<BODY>"); drawLogin(); }
     });
     ["not-send", "not-sched"].forEach(function (prefix) {
-      ["-text", "-game", "-discord"].forEach(function (s) {
+      ["-text", "-ja", "-game", "-discord"].forEach(function (s) {
         $(prefix + s).addEventListener("input", function () { updateCounter(prefix); });
         $(prefix + s).addEventListener("change", function () { updateCounter(prefix); });
       });

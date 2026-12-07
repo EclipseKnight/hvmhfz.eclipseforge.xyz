@@ -9,6 +9,8 @@
      the second, a target that fails said plainly;
    - scheduled notices: Schedule sends the UTC time typed, the planned and past lists, Cancel on the second click, a
      missing table says so;
+   - the optional Japanese text: its box is shown only while In game is ticked, counts bytes, goes as textJa in check,
+     send and schedule only when not blank (and not when In game is unticked), shows in the lists as a 日本語 line;
    - markup in a notice stays text; no horizontal overflow at 375 px; no page errors;
    - the pure helpers under node.
 
@@ -60,7 +62,7 @@ function loginView(api) {
 
 function row(id, at, text, status, extra) {
   return Object.assign({ id, sendAt: at, text, toGame: true, toDiscord: false, status, result: null, claimedAt: null,
-    doneAt: null, createdBy: "boss", createdAt: NOW, cancelledBy: null }, extra || {});
+    doneAt: null, createdBy: "boss", createdAt: NOW, cancelledBy: null, textJa: null }, extra || {});
 }
 
 function fakeApi(page, api) {
@@ -83,6 +85,7 @@ function fakeApi(page, api) {
     }
     if (p === "/api/admin/notices/check") {
       const problems = /🎉/.test(sent.text) && sent.game ? ["The game can't show these characters: 🎉"] : [];
+      if (sent.textJa && !sent.game) problems.push("Japanese text is for the game only");
       return reply(200, { problems });
     }
     if (p === "/api/admin/notices/send") {
@@ -94,7 +97,7 @@ function fakeApi(page, api) {
       return reply(200, { now: NOW, tableReady: true, planned: api.planned, recent: api.recent });
     }
     if (p === "/api/admin/notices/scheduled" && req.method() === "POST") {
-      const n = row(7, sent.sendAt, sent.text, "planned", { toGame: sent.game, toDiscord: sent.discord });
+      const n = row(7, sent.sendAt, sent.text, "planned", { toGame: sent.game, toDiscord: sent.discord, textJa: sent.textJa || null });
       api.planned.push(n);
       return reply(200, n);
     }
@@ -112,7 +115,7 @@ function fakeApi(page, api) {
 
 function freshApi(extra) {
   return Object.assign({ calls: [], loginStored: null,
-    planned: [row(3, "2026-11-20T15:00:00Z", "Festival in 1 hour <b>bold?</b>", "planned")],
+    planned: [row(3, "2026-11-20T15:00:00Z", "Festival in 1 hour <b>bold?</b>", "planned", { textJa: "祭りは1時間後 <i>x</i>" })],
     recent: [row(2, "2026-11-19T15:00:00Z", "Cup opens", "sent", { result: "game: sent=12" }),
       row(1, "2026-11-18T15:00:00Z", "Old", "missed", { result: "missed: due ..." })] }, extra || {});
 }
@@ -151,6 +154,9 @@ function pure() {
   check("mhfml colour C_4", lines[0].spans[0].colour === "#ffd75e" && lines[0].spans[0].size === 3);
   check("mhfml back to C_7", lines[1].spans[1].text === " please" && lines[1].spans[1].colour === "#f2f2f2");
   check("mhfml unknown tag kept", lines[2].spans[0].text === "<WAT>" && lines[2].spans[0].unknown);
+  check("counterJa text", N.counterJa("祭").text === "Japanese: 3/240 bytes", N.counterJa("祭").text);
+  check("counterJa over 240", N.counterJa("祭".repeat(81)).over && !N.counterJa("祭".repeat(80)).over);
+  check("counterJa line break", N.counterJa("a\nb").over);
   check("utc", N.utc("2026-11-20T15:00:00Z") === "Fri 20 Nov 2026 15:00 UTC");
 }
 
@@ -193,14 +199,46 @@ async function main() {
     check("counter over", await page.locator("#not-send-count.over").count() === 1);
     await page.fill("#not-send-text", "Event at 20:00 UTC");
     check("counter ok", (await page.textContent("#not-send-count")) === "In game: 18/240 bytes");
+    // The Japanese box: shown with In game, hidden without, counted.
+    check("ja box shown with In game", await page.locator("#not-send-ja").isVisible());
+    await page.uncheck("#not-send-game");
+    check("ja box hidden without In game", await page.locator("#not-send-ja").isHidden());
+    await page.check("#not-send-game");
+    check("ja box back", await page.locator("#not-send-ja").isVisible());
+    check("ja counter empty when blank", (await page.textContent("#not-send-ja-count")) === "");
+    await page.fill("#not-send-ja", "祭".repeat(81));
+    check("ja counter over", await page.locator("#not-send-ja-count.over").count() === 1);
+    await page.fill("#not-send-ja", "20時にイベント開始");
+    check("ja counter ok", (await page.textContent("#not-send-ja-count")) === "Japanese: 26/240 bytes");
+    await page.uncheck("#not-send-game");
+    await page.check("#not-send-discord");
     await page.click("#not-send-btn");
     await page.waitForFunction(() => document.getElementById("not-send-btn").textContent.startsWith("Click again"));
+    const unticked = api.calls.filter((c) => c.path === "/api/admin/notices/check").pop();
+    check("textJa not sent without In game", unticked && !("textJa" in unticked.body), JSON.stringify(unticked && unticked.body));
+    await page.uncheck("#not-send-discord");
+    await page.check("#not-send-game");
+    check("confirm resets on a change", (await page.textContent("#not-send-btn")) === "Send now");
+    await page.click("#not-send-btn");
+    await page.waitForFunction(() => document.getElementById("not-send-btn").textContent.includes("Japanese"));
+    const chk = api.calls.filter((c) => c.path === "/api/admin/notices/check").pop();
+    check("check body has textJa", chk.body.textJa === "20時にイベント開始" && chk.body.game === true, JSON.stringify(chk.body));
     check("nothing sent on the first click", !api.calls.some((c) => c.path === "/api/admin/notices/send"));
     await page.click("#not-send-btn");
     await page.waitForFunction(() => document.getElementById("not-ok").textContent.startsWith("Sent."));
     const send = api.calls.find((c) => c.path === "/api/admin/notices/send");
-    check("send body", send && send.body.text === "Event at 20:00 UTC" && send.body.game === true && send.body.discord === false,
-      JSON.stringify(send && send.body));
+    check("send body", send && send.body.text === "Event at 20:00 UTC" && send.body.game === true && send.body.discord === false
+      && send.body.textJa === "20時にイベント開始", JSON.stringify(send && send.body));
+    check("ja box cleared after send", (await page.inputValue("#not-send-ja")) === "");
+    // Blank (spaces) Japanese text is not sent.
+    await page.fill("#not-send-text", "Plain");
+    await page.fill("#not-send-ja", "   ");
+    await page.click("#not-send-btn");
+    await page.waitForFunction(() => document.getElementById("not-send-btn").textContent.startsWith("Click again"));
+    await page.click("#not-send-btn");
+    for (let i = 0; i < 50 && api.calls.filter((c) => c.path === "/api/admin/notices/send").length < 2; i++) await page.waitForTimeout(100);
+    const sends = api.calls.filter((c) => c.path === "/api/admin/notices/send");
+    check("blank textJa left out", sends.length === 2 && sends[1].body.text === "Plain" && !("textJa" in sends[1].body), JSON.stringify(sends[1] && sends[1].body));
     // A refused text shows the problems; a failed target says so.
     await page.fill("#not-send-text", "Party 🎉");
     await page.click("#not-send-btn");
@@ -218,14 +256,22 @@ async function main() {
     check("planned listed", (await page.textContent("#not-planned")).includes("Fri 20 Nov 2026, 15:00 UTC"));
     check("markup stays text", await page.locator("#not-planned b").count() === 0
       && (await page.textContent("#not-planned")).includes("<b>bold?</b>"));
+    check("planned row shows Japanese", (await page.textContent("#not-planned .notice-ja")).includes("日本語")
+      && (await page.textContent("#not-planned .notice-ja")).includes("祭りは1時間後 <i>x</i>")
+      && await page.locator("#not-planned i").count() === 0);
+    check("rows without Japanese have no line", await page.locator("#not-recent .notice-ja").count() === 0);
     check("recent statuses", (await page.textContent("#not-recent")).includes("missed"));
     await page.fill("#not-sched-text", "Cup opens in 1 hour");
+    await page.fill("#not-sched-ja", "カップは1時間後に開始");
     await page.fill("#not-sched-at", "2026-11-20T14:00");
     await page.click("#not-sched-btn");
     await page.waitForFunction(() => document.getElementById("not-ok").textContent.includes("#7 planned"));
     const sch = api.calls.find((c) => c.path === "/api/admin/notices/scheduled" && c.method === "POST");
-    check("schedule body", sch && sch.body.sendAt === "2026-11-20T14:00:00Z" && sch.body.text === "Cup opens in 1 hour", JSON.stringify(sch && sch.body));
+    check("schedule body", sch && sch.body.sendAt === "2026-11-20T14:00:00Z" && sch.body.text === "Cup opens in 1 hour"
+      && sch.body.textJa === "カップは1時間後に開始", JSON.stringify(sch && sch.body));
     await page.waitForFunction(() => document.getElementById("not-planned").textContent.includes("Cup opens in 1 hour"));
+    check("scheduled row shows the Japanese", (await page.textContent("#not-planned")).includes("カップは1時間後に開始"));
+    check("sched ja cleared", (await page.inputValue("#not-sched-ja")) === "");
     const cancelBtn = page.locator("#not-planned button").first();
     await cancelBtn.click();
     check("cancel asks first", (await cancelBtn.textContent()).startsWith("Click again"));

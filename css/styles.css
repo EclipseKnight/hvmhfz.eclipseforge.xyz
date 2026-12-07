@@ -1985,6 +1985,8 @@ main.sheet > .breadcrumbs [aria-current]{color:var(--ink)}
 .notice-count.over{color:#a12a2a;font-weight:700}
 .notice-targets{margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px 18px}
 .notice-text{white-space:pre-wrap;overflow-wrap:anywhere;max-width:32em}
+.notice-ja{margin-top:4px;font-size:.88rem}
+.notice-ja-tag{display:inline-block;padding:0 5px;border:1px solid rgba(183,138,51,.6);border-radius:3px;font-size:.75rem}
 .notice-result{font-size:.82rem;opacity:.8;overflow-wrap:anywhere}
 .notice-sent{color:#2f5d2a;font-weight:700}
 .notice-failed,.notice-missed{color:#a12a2a;font-weight:700}

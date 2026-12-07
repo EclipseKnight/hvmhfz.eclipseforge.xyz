@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
-    <link rel="stylesheet" href="/css/styles.css?v=33" />
+    <link rel="stylesheet" href="/css/styles.css?v=34" />
     <link rel="stylesheet" href="/css/admin-flags.css?v=2" />
     <link rel="stylesheet" href="/css/community-sets.css?v=1" />
     <link rel="stylesheet" href="/css/admin-reports.css?v=1" />
@@ -449,7 +449,7 @@
         <p class="form-alert" id="not-alert" hidden></p>
         <p class="road-ok" id="not-ok" hidden></p>
         <ul class="road-problems" id="not-problems" hidden></ul>
-        <p class="note-text">In game, a notice is one chat line to every player on every channel: at most 240 bytes, no emoji or accented letters (the game can't show them). On Discord it is a post by the bot in #server-status (Hunsterverse Frontier server), with mentions off. Every send is in the Audit tab. Admins only. Times are shown in your time zone (hover for UTC); the send-at box is <b>UTC</b>.</p>
+        <p class="note-text">In game, a notice is one chat line to every player on every channel: at most 240 bytes, no emoji or accented letters (the game can't show them). On Discord it is a post by the bot in #server-status (Hunsterverse Frontier server), with mentions off. The optional Japanese text is for the game only (one line, 240 bytes, Shift-JIS letters); players whose game runs in Japanese get it instead of the English, and Discord always gets the English. Every send is in the Audit tab. Admins only. Times are shown in your time zone (hover for UTC); the send-at box is <b>UTC</b>.</p>
 
         <h3 class="subhead">Send now</h3>
         <form id="not-send-form" class="admin-form" novalidate>
@@ -457,6 +457,11 @@
             <label for="not-send-text">Notice</label>
             <textarea id="not-send-text" rows="3" maxlength="2000"></textarea>
             <span class="set-help notice-count" id="not-send-count" aria-live="polite"></span>
+          </div>
+          <div class="field admin-wide" id="not-send-ja-field">
+            <label for="not-send-ja">Japanese text (日本語, for players whose game runs in Japanese) <span class="set-help">optional</span></label>
+            <input id="not-send-ja" type="text" lang="ja" autocomplete="off" maxlength="400" />
+            <span class="set-help notice-count" id="not-send-ja-count" aria-live="polite"></span>
           </div>
           <div class="notice-targets admin-wide">
             <label class="cal-check"><input type="checkbox" id="not-send-game" checked /> In game</label>
@@ -473,6 +478,11 @@
             <label for="not-sched-text">Notice</label>
             <textarea id="not-sched-text" rows="3" maxlength="2000"></textarea>
             <span class="set-help notice-count" id="not-sched-count" aria-live="polite"></span>
+          </div>
+          <div class="field admin-wide" id="not-sched-ja-field">
+            <label for="not-sched-ja">Japanese text (日本語, for players whose game runs in Japanese) <span class="set-help">optional</span></label>
+            <input id="not-sched-ja" type="text" lang="ja" autocomplete="off" maxlength="400" />
+            <span class="set-help notice-count" id="not-sched-ja-count" aria-live="polite"></span>
           </div>
           <div class="field">
             <label for="not-sched-at">Send at (UTC)</label>
@@ -1252,7 +1262,7 @@
     <script src="/js/admin-quests.js?v=8"></script>
     <script src="/js/admin-events.js?v=2"></script>
     <script src="/js/admin-settings.js?v=3"></script>
-    <script src="/js/admin-notices.js?v=3"></script>
+    <script src="/js/admin-notices.js?v=4"></script>
     <script src="/js/pager.js?v=1"></script>
     <script src="/js/admin-content.js?v=5"></script>
     <script src="/js/admin-patches.js?v=3"></script>
