@@ -14,7 +14,11 @@
 
    Calculator: a set's code survives #s= encode/decode and junk codes are refused; a real set's skill points equal
    the sums of its rows, its defence the level growth plus the weapon; too many decorations for a piece's slots, a
-   cuff in an armour slot and a sigil on armour or a non-Tower weapon are reported; a Tech cuff of another weapon
+   cuff in an armour slot and a sigil on armour or a non-Tower weapon are reported; the six cuff cases of hvmhfz_re
+   part 360 (PZ4 a size-2 cuff, Hiden + PZ4, PZ4 + SA1 over, SC1 + PC1, two Hiden, PZ4 in armour) and G cuffs at GR 50;
+   part 361's skill limits (Pietra GF 12, Varusa GX 10 named as not counting, Ranvuo GX with GR Armor Sigils on 2 / 3 /
+   5 pieces 10 / 11 / 12, an armour sigil's size with the decorations, none on other armour, a Z set with the Skill
+   Slots Up SZ cuff 19, + a Hiden cuff 20 in game and 19 of 19 shown with its Tech skill apart); a Tech cuff of another weapon
    does nothing; gender is a hard rule, blademaster/gunner only a list filter; a Tower weapon's Road gem gives its
    skill outside the limit and sigils go to the sigil places.
 
@@ -30,7 +34,9 @@
    the modal and keeps the page and the set; the list sorts by a header and a skill tree's name, a skill's name
    ("Attack Up Large", "Evasion+2") or the start of one tree's names ("attack up") as the search lists only pieces
    (and decorations) with its points, best first; G-rank upgrades of HR pieces show "GR 1" and an HR100-299 hunter
-   (the list's Filters) sees no G-rank row, GSR piece, G-rank or Zenith decoration or cuff; "What I can get" ticks
+   (the list's Filters) sees no G-rank row, GSR piece, G-rank or Zenith decoration or G cuff (only cuffs that need no
+   G Rank); the cuff list (hvmhfz_re part 360) shows each cuff's size, greys a second Hiden cuff and, beside S. Assault
+   Up PZ4 (size 2, which goes in), every cuff that needs a slot, with the reason; "What I can get" ticks
    "Only what players can get", says what it means, shows on the main view's filters line and is shared with Find
    sets (unticking clears the rank); a level pip changes the level and drops the decorations that no longer fit; a
    cuff for another weapon marks the skill "no effect"; an old link (a fixed code of the 15 Nov format) opens the same
@@ -46,7 +52,7 @@
    defence, "Show more", keeping a result's piece and leaving one out search again with it fixed or excluded;
    adding PwrSwd+3 (no Long Sword set reaches it) says it blocks the search and each card misses it, and "Search
    without" it finds full sets again; an HR100-299 search sends the band and no card has a G-rank, GX, Zenith or
-   rarity 8+ piece, a G-rank or Zenith decoration or a cuff; the Zenith category has a tile per Zenith group and
+   rarity 8+ piece, a G-rank or Zenith decoration or a G cuff; the Zenith category has a tile per Zenith group and
    Skill Slots Up+2 gives cards where the calculator lights it. No sideways scrolling and no script errors. SHOTS=<dir> saves screenshots
    (the Find sets ones with the real engine's results).
 
@@ -90,7 +96,11 @@ SLOTS.forEach(function (s) { pieceById[s] = {}; pieces[s].pieces.forEach(functio
 const items = {};
 index.decorations.forEach(function (d) {
   items[d[0]] = { item: d[0], name: d[1], kind: d[2], slots: d[3], skills: d[4], obtainable: !!d[5], zenith: d[6],
-                  firstTree: d[7], firstPoints: d[8] };
+                  firstTree: d[7], firstPoints: d[8], cuffKind: d[9] || "", gCuff: !!d[10] };
+});
+(index.armourSigils || []).forEach(function (s) {
+  items[s[0]] = { item: s[0], name: s[1], kind: "a", slots: s[3], skills: [], effect: s[2], zenith: 0, firstTree: s[4],
+                  firstPoints: 0, obtainable: !!s[5] };
 });
 index.sigils.forEach(function (s) {
   items[s[0]] = { item: s[0], name: s[1], kind: "s", slots: 1, skills: s[3], effect: s[2], zenith: s[4],
@@ -113,8 +123,8 @@ function weapons(cls) {
   });
   return (weaponLists[cls] = byId);
 }
-function ctxWith(gender) {
-  return { rules: rules, gender: gender || "",
+function ctxWith(gender, gr) {
+  return { rules: rules, gender: gender || "", gr: gr === undefined ? null : gr,
            piece: function (slot, id) { return pieceObj(pieceById[slot][id]); },
            weapon: function (cls, id) { return weapons(cls)[id] || null; },
            item: function (id) { return items[id] || null; } };
@@ -198,7 +208,11 @@ if (!reFiles.every(fs.existsSync)) {
   });
   Object.keys(items).forEach(function (id) {
     const d = items[id], r = T.deco(Number(id));
-    rowCheck(r && d.name === r.name && (d.kind === "c" ? r.slots === 0 : d.slots === r.slots) && d.zenith === r.zenith &&
+    // a cuff is the item category (re column cuff, part 360), with its real size; armour Tower Sigils carry their size
+    // and type (the first tree byte)
+    rowCheck(r && d.name === r.name && d.slots === r.slots && d.zenith === r.zenith && (d.kind === "c") === !!r.cuff &&
+             (d.kind !== "c" || (d.cuffKind === r.cuff_kind && d.gCuff === !!r.g_cuff)) &&
+             (d.kind !== "a" || r.kind === "sigil") &&
              d.firstTree === r.first_tree && d.firstPoints === r.first_points && merged(d.skills) === merged(r.skills),
              "item " + id);
   });
@@ -213,46 +227,83 @@ if (!reFiles.every(fs.existsSync)) {
   });
   check(rowBad === 0, "every data/armor row equals hvmhfz_re's (" + rowBad + " differ, first " + rowFirst + ")");
 
-  // the page's path: every case its set format can hold, through compute on the site's files
-  let held = 0, pageBad = 0;
+  // the page's path, through compute on the site's files. The page's set format holds a fixture set as it is (then
+  // the client's answer must come out), or after dropping what the game's equip screens refuse: cuff items in armour
+  // slots, a cuff the cuff places refuse (part 360: not a cuff, over the 2 cuff points, a second Hiden cuff; 956 of the
+  // fixture's cuff sets, skill-code cases for calc above), Tower armour plates; then compute must equal calc on
+  // hvmhfz_re's own tables for the same cleaned set.
+  let held = 0, pageBad = 0, cleaned = 0, cleanBad = 0, refusedCuffs = 0;
   cases.cases.forEach(function (c, i) {
     const s = c.set;
-    let ok = true;
-    const set = { weapon: [-1, 0, [], []], armour: [], cuffs: (s.cuffs || []).slice() };
-    if (s.cuffs && s.cuffs.some(function (x) { return !items[x] || items[x].kind !== "c"; })) ok = false;
+    let ok = true, changed = false;
+    const reSet = { armour: {}, cuffs: [] };
+    if (s.weapon_class !== undefined) reSet.weapon_class = s.weapon_class;
+    let cuffPts = 0, hiden = 0;
+    (s.cuffs || []).forEach(function (x) {
+      const it = items[x];
+      if (!it || it.kind !== "c" || reSet.cuffs.length >= 2 || cuffPts + it.slots > 2 || (!it.slots && hiden >= 1)) { changed = true; return; }
+      cuffPts += it.slots;
+      if (!it.slots) hiden++;
+      reSet.cuffs.push(x);
+    });
+    if (reSet.cuffs.length !== (s.cuffs || []).length) refusedCuffs++;
+    const set = { weapon: [-1, 0, [], []], armour: [], cuffs: reSet.cuffs.slice() };
     SLOTS.forEach(function (slot) {
       const p = s.armour[slot];
       if (!p) return;
-      if (p.plates || !pieceById[slot][p.id] || p.level > pieceById[slot][p.id][8]) ok = false;
-      (p.decos || []).forEach(function (x) { if (!items[x] || (items[x].kind !== "d" && items[x].kind !== "g")) ok = false; });
-      set.armour.push([slot, p.id, p.level, p.decos || []]);
+      if (!pieceById[slot][p.id] || p.level > pieceById[slot][p.id][8]) ok = false;
+      if (p.plates) changed = true;
+      const decos = (p.decos || []).filter(function (x) { return items[x] && (items[x].kind === "d" || items[x].kind === "g"); });
+      if (decos.length !== (p.decos || []).length) changed = true;
+      set.armour.push([slot, p.id, p.level, decos]);
+      reSet.armour[slot] = { id: p.id, level: p.level, decos: decos };
     });
     if (s.weapon) {
       const row = T.weapon(s.weapon.kind, s.weapon.id);
       const w = row && weapons(row["class"])[s.weapon.id];
       if (!w || (s.weapon_class !== undefined && s.weapon_class !== row["class"])) ok = false;
       else {
-        const decos = s.weapon.decos || [];
-        decos.forEach(function (x, k) {
-          const it = items[x];
-          const want = w.tower ? (k < w.slots ? "s" : "g") : null;
-          if (!it || (want ? it.kind !== want : it.kind !== "d" && it.kind !== "g")) ok = false;
-        });
+        let decos = s.weapon.decos || [];
+        if (w.tower) {
+          decos.forEach(function (x, k) {   // a Tower weapon's places go by position: the page holds them as they are
+            const it = items[x];
+            if (!it || it.kind !== (k < w.slots ? "s" : "g")) ok = false;
+          });
+        } else {
+          decos = decos.filter(function (x) { return items[x] && (items[x].kind === "d" || items[x].kind === "g"); });
+          if (decos.length !== (s.weapon.decos || []).length) changed = true;
+        }
         set.weapon = [row["class"], s.weapon.id, [], decos];
+        reSet.weapon = { kind: s.weapon.kind, id: s.weapon.id, decos: decos };
       }
     } else if (s.weapon_class !== undefined) {
       set.weapon = [s.weapon_class, 0, [], []];
     }
     if (!ok) return;
-    held++;
-    const d = compare(Calc.compute(set, ctxWith("")).calc, c.client);
-    if (d.length) {
-      if (pageBad < 3) console.log("page path, case " + i + " differs in " + d.join(", "));
-      pageBad++;
+    const mine = Calc.compute(set, ctxWith("")).calc;
+    if (!changed) {
+      held++;
+      const d = compare(mine, c.client);
+      if (d.length) {
+        if (pageBad < 3) console.log("page path, case " + i + " differs in " + d.join(", "));
+        pageBad++;
+      }
+    }
+    cleaned++;
+    const ref = Calc.calc(T, reSet);
+    const d2 = compare(mine, { active: ref.active, automatic: ref.automatic, tower: ref.tower, zenith: ref.zenith,
+                               limit: ref.limit.limit, defence: ref.defence, slots: ref.slots });
+    if (d2.length || ref.final_limit !== mine.final_limit) {
+      if (cleanBad < 3) console.log("page path (cleaned), case " + i + " differs in " + d2.join(", "));
+      cleanBad++;
     }
   });
-  check(held > 300 && pageBad === 0, "ArmorCalc.compute on the site's files matches the client on the " + held +
-        " sets the page can hold (" + pageBad + " differ)");
+  check(held > 0 && pageBad === 0, "ArmorCalc.compute on the site's files matches the client on the " + held +
+        " sets the page holds as they are (" + pageBad + " differ)");
+  check(cleaned > 1500 && cleanBad === 0, "ArmorCalc.compute equals calc on hvmhfz_re's tables on the " + cleaned +
+        " fixture sets with what the game refuses dropped (" + cleanBad + " differ)");
+  check(refusedCuffs === 956, "the fixture's sets with cuffs the game would refuse (part 360: 956) lose them on the page: " +
+        refusedCuffs);
 }
 
 /* ---- upgraded pieces' rank: where their upgrade materials drop (dev/armor_upgrade_rank.py; player report 17 Nov:
@@ -409,6 +460,111 @@ check(Calc.compute({ weapon: [7, katana[0], [], []], armour: [["head", gunnerOnl
       "blademaster / gunner is a list filter, not a rule (" + gunnerOnly[1] + ")");
 check(rules.weaponKind(10) === "gunner" && rules.weaponKind(7) === "blademaster" && rules.weaponKind(-1) === null,
       "weapon kinds from class_kind");
+
+/* ---- skill cuffs (hvmhfz_re part 360): a cuff is an item category; two places share 2 size points; one Hiden ---- */
+(function () {
+  const Rank = require(path.join(ROOT, "js/armor-rank.js"));
+  const PZ4 = 15639, SA1 = 2341, SC1 = 2413, PC1 = 2261, HIDEN_BASIC = 16160, HIDEN_G = 16161;
+  const it = items[PZ4];
+  check(it && it.name === "S. Assault Up PZ4" && it.kind === "c" && it.slots === 2 && it.cuffKind === "P" && it.gCuff,
+        "S. Assault Up PZ4 is a size-2 P cuff (a G cuff), not an armour decoration: " + JSON.stringify(it));
+  const cuffs = function (list, gr) { return Calc.compute({ cuffs: list }, ctxWith("", gr)); };
+  const c1 = cuffs([PZ4]);
+  check(c1.problems.length === 0 && c1.cuffs.length === 1 && c1.limit.parts.cuffs === 0 && c1.calc.points[207] === 5,
+        "PZ4 alone is legal, gives its points and adds no skill slot: " + c1.problems.join("; "));
+  const c2 = cuffs([HIDEN_BASIC, PZ4]);
+  check(c2.problems.length === 0 && c2.cuffs.length === 2, "a Hiden cuff beside PZ4 (0 + 2 points) is legal: " + c2.problems.join("; "));
+  const c3 = cuffs([PZ4, SA1]);
+  check(c3.problems.length === 1 && /no free cuff slot/.test(c3.problems[0]) && c3.cuffs.length === 1 && !c3.calc.points[57],
+        "PZ4 + Para Res SA1 (2 + 2 points): the second is refused and adds nothing: " + c3.problems.join("; "));
+  const c4 = cuffs([SC1, PC1]);
+  check(c4.problems.length === 0 && c4.cuffs.length === 2 && c4.notes.some(function (n) { return /Poogie outfit/.test(n); }),
+        "SC1 + PC1 (1 + 1 points) are legal, the P cuff noted: " + c4.problems.concat(c4.notes).join("; "));
+  const c5 = cuffs([HIDEN_BASIC, HIDEN_G]);
+  check(c5.problems.length === 1 && /only 1 Hiden cuff/.test(c5.problems[0]) && c5.cuffs.length === 1,
+        "two Hiden cuffs: the second is refused: " + c5.problems.join("; "));
+  const c6 = Calc.compute({ armour: [["head", helm[0], helm[8], [PZ4]]] }, ctxWith());
+  check(c6.problems.length === 1 && /is a skill cuff/.test(c6.problems[0]) && !c6.calc.points[207],
+        "PZ4 in an armour slot is refused: " + c6.problems.join("; "));
+  check(cuffs([PZ4], 30).notes.some(function (n) { return /G cuff.*GR 50/.test(n); }) &&
+        !cuffs([PZ4], 50).notes.some(function (n) { return /G cuff/.test(n); }) && !cuffs([PZ4]).notes.some(function (n) { return /G cuff/.test(n); }),
+        "a G cuff says it needs GR 50 when the hunter's GR is under it");
+  const hunter = function (band, gr) { return Rank.hunter({ band: band, gr: gr }, index.rank.bands); };
+  check(Rank.itemFits(items[SC1], hunter(5, 0)) && !Rank.itemFits(it, hunter(5, 0)) && !Rank.itemFits(it, hunter(7, 30)) &&
+        Rank.itemFits(it, hunter(7, 50)) && !Rank.itemFits(items[HIDEN_G], hunter(7, 49)),
+        "cuffs by rank: an HR hunter gets non-G cuffs (SC1), G cuffs (PZ4, Hiden) need GR 50");
+  let size = { 0: 0, 1: 0, 2: 0 }, kinds = { S: 0, P: 0, H: 0 }, n = 0;
+  index.decorations.forEach(function (d) { if (d[2] === "c") { n++; size[d[3]]++; kinds[d[9]]++; } });
+  check(n > 3000 && kinds.H === size[0] && size[0] >= 130 && size[1] > 1000 && size[2] > 1000,
+        "the cuff list has the S, P and Hiden cuffs by size " + JSON.stringify({ n: n, size: size, kinds: kinds }));
+})();
+
+/* ---- the skill limit (hvmhfz_re part 361 "EndgameLimits"): which armour counts, GR Armor Sigils on Tower armour,
+   Skill Slots Up from all seven Zenith sources, a Hiden cuff's slot and its Tech skill shown apart ---- */
+(function () {
+  const series = function (name) {
+    return SLOTS.map(function (slot) {
+      const p = pieces[slot].pieces.find(function (r) { return r[1].indexOf(name + " ") === 0 && r[11]; });
+      return [slot, p[0], p[8], []];
+    });
+  };
+  const lim = function (set) { return Calc.compute(set, ctxWith()); };
+  const pietra = lim({ armour: series("Pietra GF") });
+  check(pietra.limit.limit === 12 && pietra.limit.shownLimit === 12 && !pietra.limit.notCounting.length,
+        "5 Pietra GF: limit 12 " + JSON.stringify(pietra.limit));
+  const varusa = lim({ armour: series("Varusa GX") });
+  check(varusa.limit.limit === 10 && varusa.limit.notCounting.length === 5, "5 Varusa GX: limit 10, the five named as not counting");
+  const GR_SIGIL = 11452, DEF_SIGIL = 11449;
+  check(items[GR_SIGIL] && items[GR_SIGIL].kind === "a" && items[GR_SIGIL].slots === 2 && items[GR_SIGIL].firstTree === 10,
+        "GR Armor Sigil is an armour Tower Sigil of size 2, type 10");
+  [[2, 10], [3, 11], [5, 12]].forEach(function (t) {
+    const a = series("Ranvuo GX");
+    for (let i = 0; i < t[0]; i++) a[i][3] = [GR_SIGIL];
+    const r = lim({ armour: a });
+    check(r.problems.length === 0 && r.limit.limit === t[1] && r.limit.parts.tower_plates === t[0] &&
+          r.limit.notCounting.length === 5 - t[0],
+          "Ranvuo GX with a GR Armor Sigil on " + t[0] + " pieces: limit " + t[1] + " (" + r.limit.limit + ") " + r.problems.join("; "));
+  });
+  const defSigils = series("Ranvuo GX");
+  defSigils.forEach(function (a) { a[3] = [DEF_SIGIL]; });
+  check(lim({ armour: defSigils }).limit.limit === 10, "Defense UP Sigils on Tower armour add nothing to the limit");
+  const tooBig = series("Ranvuo GX");
+  tooBig[0][3] = [GR_SIGIL, attackG[0], attackG[0]];
+  check(lim({ armour: tooBig }).problems.some(function (p) { return /need 4 slots, it has 3/.test(p); }),
+        "an armour sigil's size counts with the decorations' against the piece's slots");
+  const onPietra = series("Pietra GF");
+  onPietra[0][3] = [GR_SIGIL];
+  const rp = lim({ armour: onPietra });
+  check(rp.problems.some(function (p) { return /goes only on Tower armour/.test(p); }) && rp.limit.parts.tower_plates === 0,
+        "an armour Tower Sigil on other armour is refused: " + rp.problems.join("; "));
+  // five Z pieces with Skill Slots Up+1, a Skill Slots Up+1 weapon and Skill Slots Up SZ as the cuff: 12 + 7 = 19
+  const z = SLOTS.map(function (slot) {
+    const p = pieces[slot].pieces.find(function (r) { return r[15] === 1 && (r[14] & 2) && r[11]; });
+    return [slot, p[0], 1, []];
+  });
+  let wcls = -1, wid = 0;
+  weaponTypes.some(function (t) {
+    const list = weapons(t.class);
+    const id = Object.keys(list).find(function (k) { return list[k].zenith === 1; });
+    if (id) { wcls = t.class; wid = Number(id); }
+    return !!id;
+  });
+  const SZ = 13879;
+  const zs = { weapon: [wcls, wid, [], []], armour: z, cuffs: [SZ] };
+  const r19 = lim(zs);
+  check(items[SZ].kind === "c" && r19.problems.length === 0 && r19.limit.limit === 19 && r19.limit.shownLimit === 19 &&
+        r19.limit.parts.skill_slots_up === 7 && r19.zenithSources === 7,
+        "Z set + Skill Slots Up SZ cuff: limit 19 from the 7 Zenith sources " + JSON.stringify(r19.limit) + " " + r19.problems.join("; "));
+  // + the strongest Hiden cuff of that weapon class's Tech tree: 20 in game, its Tech skill listed apart, 19 of 19 shown
+  const tech = Number(Object.keys(rulesJson.rules.tech_trees).find(function (k) { return rulesJson.rules.tech_trees[k] === wcls; }));
+  const hiden = index.decorations.filter(function (d) { return d[2] === "c" && d[3] === 0 && d[4].length && d[4][0][0] === tech; })
+    .sort(function (a, b) { return b[4][0][1] - a[4][0][1]; })[0];
+  const r20 = lim({ weapon: zs.weapon, armour: z, cuffs: [SZ, hiden[0]] });
+  const techSkill = r20.active.filter(function (s) { return s.hidenCuff; });
+  check(r20.problems.length === 0 && r20.limit.limit === 20 && r20.limit.shownLimit === 19 && r20.limit.hidenTech === 1 &&
+        techSkill.length === 1 && techSkill[0].tree === tech && r20.limit.shownCount === r20.limit.count - 1,
+        "+ Hiden cuff " + hiden[1] + ": the game's limit 20, shown 19 with its Tech skill apart " + JSON.stringify(r20.limit));
+})();
 
 /* ---- a Tower weapon: sigils in the sigil places, the best Road gem of a tree gives its skill ---- */
 let towerCls = -1, towerW = null;
@@ -775,9 +931,55 @@ async function run(chromium) {
       await closeModal();
       await pg.click('[data-focus="cuff|0"]');
       await pg.waitForSelector('#sb-list[data-kind="cuff"]');
-      check(!(await pg.$('#sb-list tbody tr:not(.is-current)')), V + " HR100-299: no cuffs to pick");
+      const hrCuffs = await pg.$$eval("#sb-list tbody tr:not(.is-current)", function (n) { return n.map(function (x) { return Number(x.getAttribute("data-id")); }); });
+      check(hrCuffs.length > 50 && !hrCuffs.some(function (id) { return !items[id] || items[id].kind !== "c" || items[id].gCuff; }),
+            V + " HR100-299: only cuffs that need no G Rank (" + hrCuffs.length + ")");
       await filtersOpen();
       await pg.click('[data-focus="filter|band|0"]');
+
+      // cuff places (hvmhfz_re part 360): beside the Hiden cuff of place 1, another Hiden cuff is greyed with its
+      // reason and S. Assault Up PZ4 (size 2) goes in; then beside PZ4 only a Hiden cuff fits (no points left)
+      await closeModal();
+      await pg.click('[data-focus="cuff|1"]');
+      await pg.waitForSelector('#sb-list[data-kind="cuff"] .sb-search');
+      check(/A cuff takes 1 or 2 of the 2 slots/.test(await pg.textContent("#sb-list .sb-list-sub")), V + " the cuff list says the 2-slot rule");
+      await pg.fill("#sb-list .sb-search", "SnS");
+      await pg.waitForSelector('#sb-list tr[data-id="16160"]');
+      check(await pg.$('#sb-list tr.is-blocked[data-id="16160"] .sb-use[disabled]') &&
+            /Only 1 Hiden cuff/.test(await pg.textContent('#sb-list tr[data-id="16160"] .sb-blocked')),
+            V + " beside a Hiden cuff, another Hiden cuff is greyed: only 1 Hiden cuff");
+      await pg.fill("#sb-list .sb-search", "PZ4");
+      await pg.waitForSelector('#sb-list tr[data-id="15639"]');
+      check(!(await pg.$('#sb-list tr.is-blocked[data-id="15639"]')) &&
+            (await pg.textContent('#sb-list tr[data-id="15639"] td[data-label="Size"]')).trim() === "●●",
+            V + " S. Assault Up PZ4 shows size 2 and fits beside the Hiden cuff");
+      await shot("cuff-list-pz4", false);
+      await pg.click('#sb-list tr[data-id="15639"] .sb-use');
+      await pg.waitForFunction(function () { return !document.querySelector("#sb-modal[open]") || !document.querySelector('#sb-list[data-kind="cuff"]'); });
+      await closeModal();
+      const withPz4 = await setInAddress();
+      check(same(withPz4.cuffs, [snsCuff[0], 15639]), V + " PZ4 is in the second cuff place " + JSON.stringify(withPz4.cuffs));
+      check(/2\/2/.test(await pg.textContent('.sb-card[data-slot="cuffs"] .sb-socket-count')) &&
+            !(await pg.$(".sb-problems")), V + " the cuff card counts 2 of 2 cuff slots, no problem");
+      await shot("cuffs-pz4-card", false);
+      await pg.click('[data-focus="cuff|0"]');
+      await pg.waitForSelector('#sb-list[data-kind="cuff"] .sb-search');
+      await pg.fill("#sb-list .sb-search", "SA1");
+      await pg.waitForSelector("#sb-list tbody tr");
+      const sa = await pg.$$eval("#sb-list tbody tr", function (n) {
+        return n.map(function (x) { return [x.classList.contains("is-blocked"), (x.querySelector(".sb-blocked") || {}).textContent || ""]; });
+      });
+      check(sa.length > 0 && sa.every(function (x) { return x[0] && /Needs 2 cuff slots, none left/.test(x[1]); }),
+            V + " beside PZ4, a size-2 cuff is greyed: " + JSON.stringify(sa.slice(0, 2)));
+      await pg.fill("#sb-list .sb-search", "SnS");
+      await pg.waitForSelector('#sb-list tr[data-id="16160"]');
+      check(!(await pg.$('#sb-list tr.is-blocked[data-id="16160"]')), V + " beside PZ4, a Hiden cuff fits");
+      await closeModal();
+      await pg.click('[data-focus="cuff|1"]');
+      await pg.waitForSelector("#sb-list-clear");
+      await pg.click("#sb-list-clear");
+      await closeModal();
+      check(same((await setInAddress()).cuffs, [snsCuff[0]]), V + " the second cuff comes off again");
       await openList("head");
       await filtersOpen();
 
@@ -1081,7 +1283,7 @@ async function realSearch(browser, base, view, shots) {
   check(q.weaponClass === 10 && q.hunterType === "gunner", V + " a Bow search is a gunner search");
   allConfirmed(await cards(), [WANT_LS[0]], "Bow, Attack Up Large", true);
 
-  // an HR hunter (HR100-299, no GR): no G-rank, GX or Zenith piece, no G-rank or Zenith decoration, no cuff (player
+  // an HR hunter (HR100-299, no GR): no G-rank, GX or Zenith piece, no G-rank or Zenith decoration, no G cuff (player
   // report, 16 Nov: "Find sets with the rank limited to HR299 returns G-rank pieces")
   await pg.click('[data-focus="find|clear"]');
   await weaponClass(7);
@@ -1096,7 +1298,7 @@ async function realSearch(browser, base, view, shots) {
   let gBad = null;
   list.forEach(function (c, i) {
     const set = Calc.decode(c.set);
-    if (set.cuffs.length) gBad = gBad || "#" + (i + 1) + " has a cuff";
+    set.cuffs.forEach(function (x) { if (items[x].gCuff) gBad = gBad || "#" + (i + 1) + " has a G cuff, " + items[x].name; });
     set.armour.forEach(function (a) {
       const row = a[1] ? pieceById[a[0]][a[1]] : null;
       if (row && ((row[14] & 3) || row[2] >= 8)) gBad = gBad || "#" + (i + 1) + " " + row[1] + " (rarity " + row[2] + ")";

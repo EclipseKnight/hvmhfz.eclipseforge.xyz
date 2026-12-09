@@ -122,7 +122,7 @@
 
     /** The skill limit before cuffs lose their slot (0x10a7fe00): 10; +1 for 3-4 and +2 for 5 or more counted
         pieces (G-rank pieces at most 5, Tower plate items of tree 10, Zenith pieces at most 5); plus the highest
-        Zenith Skill Slots Up; plus one per skill cuff (at most 2); at most 28. */
+        Zenith Skill Slots Up; plus one per Hiden cuff (size 0; at most 2 here, one equippable); at most 28. */
     function limitParts(gPieces, zPieces, towerPlates, zenith, cuffs) {
       var total = Math.min(gPieces, 5) + towerPlates + Math.min(zPieces, 5);
       var bonus = 0;
@@ -166,6 +166,10 @@
       version: json.version || "",
       dataVersion: json.data_version || "",
       cuffSlots: r.max_cuffs,
+      // hvmhfz_re part 360: the two cuff places share 2 size points, one Hiden cuff at most, G cuffs from GR 50
+      cuffPoints: r.cuff_points === undefined ? 2 : r.cuff_points,
+      maxHidenCuffs: r.max_hiden_cuffs === undefined ? 1 : r.max_hiden_cuffs,
+      gCuffGr: r.g_cuff_gr === undefined ? 50 : r.g_cuff_gr,
       maxEntries: 28,
       tree: function (id) { return treeById[id] || null; },
       skillName: function (id) { var s = json.skills[String(id)]; return s ? s.name : "Skill " + id; },

@@ -33,6 +33,9 @@
   var RES_NAMES = { fire: "Fire", water: "Water", thunder: "Thunder", ice: "Ice", dragon: "Dragon" };
   var RES_ORDER = ["fire", "water", "thunder", "ice", "dragon"];   // as the game's status screen lists them
   var PAGE = 80;                                                     // list rows shown before "Show more"
+  // hvmhfz_re part 360: the cuff places' rule, on the cuff card and above the cuff list
+  var CUFF_HINT = "A cuff takes 1 or 2 of the 2 slots. Only a Hiden cuff adds a skill slot while its Tech skill is on; " +
+    "one Hiden cuff at most.";
   // The game's equipment icon colours by rarity (js/game-icons.js RANK_COLOUR; our data's rarity counts from 1).
   var RANK_COLOUR = [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
   // Weapon class slugs whose icon file has another name (assets/icons/1x/<slug>-<colour>.png).
@@ -276,6 +279,7 @@
     return {
       rules: data.rules,
       gender: state.gender,
+      gr: hunterRank() && hunterRank().band ? hunterRank().gr : null,   // G cuffs need GR 50 (a note)
       piece: function (slot, id) { var p = data.pieces[slot]; return p ? p.byId[id] || null : null; },
       weapon: function (cls, id) { var w = data.weapons[cls]; return w ? w.byId[id] || null : null; },
       item: function (id) { return data.items[id] || null; }
@@ -402,9 +406,10 @@
   }
 
   /** Decorations that fit in `room` slots. A Tower weapon (tower true) takes Tower sigils and Road gems (Tower
-      Decos) instead, one a place; sigils go on nothing else. */
-  function decoRows(room, tower) {
-    var key = "d" + room + "|" + tower + "|" + state.obtainable + ownKey() + rankKey();
+      Decos) instead, one a place; sigils go on nothing else. Tower armour (towerArmour) also takes the armour Tower
+      Sigils (its plate items, hvmhfz_re part 361), by their sizes. */
+  function decoRows(room, tower, towerArmour) {
+    var key = "d" + room + "|" + tower + "|" + !!towerArmour + "|" + state.obtainable + ownKey() + rankKey();
     if (optionCache[key]) return optionCache[key];
     var own = mine && mine.filtering();
     var rank = hunterRank();
@@ -418,6 +423,15 @@
                   kind: d[2] === "g" ? "Road gem" : "", text: (d[1] + " " + skillText(d[4])).toLowerCase(),
                   owned: mine && mine.loaded() ? mine.itemHint(d[0]) : "", obtainable: !!d[5] });
     });
+    if (towerArmour) {
+      (data.index.armourSigils || []).forEach(function (s) {
+        if (s[3] > room) return;
+        if (own ? !mine.ownsItem(s[0]) : state.obtainable && !s[5] && !ownsItem(s[0])) return;
+        rows.push({ id: s[0], name: s[1], icon: itemIcon(s[0]), size: s[3], skills: [], kind: "Armour sigil", note: s[2],
+                    text: (s[1] + " " + s[2]).toLowerCase(), owned: mine && mine.loaded() ? mine.itemHint(s[0]) : "",
+                    obtainable: !!s[5] });
+      });
+    }
     if (tower) {
       data.index.sigils.forEach(function (s) {
         if (own && !mine.ownsItem(s[0])) return;
@@ -440,11 +454,31 @@
       if (d[2] !== "c") return;
       if (own ? !mine.ownsItem(d[0]) : state.obtainable && !d[5] && !ownsItem(d[0])) return;
       if (!Rank.itemFits(data.items[d[0]], rank) && !(mine && mine.loaded() && mine.ownsItem(d[0]))) return;   // no cuffs before G Rank
-      rows.push({ id: d[0], name: d[1], icon: itemIcon(d[0]), skills: d[4], text: (d[1] + " " + skillText(d[4])).toLowerCase(),
+      rows.push({ id: d[0], name: d[1], icon: itemIcon(d[0]), size: d[3], skills: d[4], kind: d[9] === "H" ? "Hiden" : "",
+                  text: (d[1] + " " + skillText(d[4]) + (d[9] === "H" ? " hiden" : "")).toLowerCase(),
                   owned: mine && mine.loaded() ? mine.itemHint(d[0]) : "", obtainable: !!d[5] });
     });
     optionCache[key] = rows;
     return rows;
+  }
+
+  /** Why a cuff cannot go in cuff place `index` beside the set's other cuff (hvmhfz_re part 360: the two places share
+      2 size points, one Hiden cuff at most), or "" when it fits. */
+  function cuffBlock(size, index) {
+    var R = data.rules;
+    var points = 0, hiden = 0;
+    state.set.cuffs.forEach(function (id, i) {
+      var d = data.items[id];
+      if (i === index || !d || d.kind !== "c") return;
+      points += d.slots;
+      if (!d.slots) hiden++;
+    });
+    if (!size && hiden >= R.maxHidenCuffs) return "Only " + R.maxHidenCuffs + " Hiden cuff";
+    if (points + size > R.cuffPoints) {
+      var free = Math.max(0, R.cuffPoints - points);
+      return "Needs " + size + " cuff slot" + (size === 1 ? "" : "s") + ", " + (free ? "only " + free : "none") + " left";
+    }
+    return "";
   }
 
   // ---- changing the set ---------------------------------------------------------------------------------
@@ -475,7 +509,8 @@
     }
     var info = result.pieces[slotIndex(where)];
     if (!info || !info.piece) return null;
-    return { list: set.armour[slotIndex(where)][3], capacity: info.slots.value, tower: false };
+    return { list: set.armour[slotIndex(where)][3], capacity: info.slots.value, tower: false,
+             towerArmour: !!(info.piece.limitKind & 4) };
   }
 
   /** Applies a list choice (target t, id; 0 = clear) to a set: the one place both choosing and the compare
@@ -799,9 +834,9 @@
     if (!state.set.cuffs.length) c.box.classList.add("is-empty");
     var kind = el("div", "sb-card-kind");
     kind.appendChild(el("span", null, "Skill cuffs"));
-    kind.appendChild(el("span", "sb-card-def", data.rules.cuffSlots + " slots"));
+    kind.appendChild(el("span", "sb-card-def", data.rules.cuffPoints + " cuff slots"));
     c.main.appendChild(kind);
-    c.main.appendChild(el("p", "sb-card-facts", "Each cuff adds a skill slot while its Tech skill is on."));
+    c.main.appendChild(el("p", "sb-card-facts", CUFF_HINT));
     var row = el("div", "sb-sockets");
     row.setAttribute("role", "group");
     row.setAttribute("aria-label", "Cuff slots");
@@ -812,12 +847,19 @@
       var b = editButton("sb-socket sb-cuff " + (id ? "is-filled" : "is-empty"), id ? null : "+ Cuff", "cuff|" + i, target,
                          "Cuff " + (i + 1) + ": " + (d ? d.name + ". Change or remove it" : "empty, choose a cuff"));
       if (d) {
+        b.setAttribute("data-size", String(d.slots));
         b.appendChild(icon(itemIcon(id), "sb-socket-icon"));
         b.appendChild(el("span", "sb-socket-name", d.name));
-        b.title = d.name + " · " + skillText(d.skills);
+        if (!d.slots) b.appendChild(el("span", "sb-socket-size", "Hiden"));   // sizes 2 and 3: the socket's dots (CSS)
+        b.title = d.name + " · " + (d.slots ? "size " + d.slots : "Hiden, size 0") + (d.skills.length ? " · " + skillText(d.skills) : "");
       }
       row.appendChild(b);
     }
+    var points = 0;
+    state.set.cuffs.forEach(function (id) { var d = data.items[id]; if (d && d.kind === "c") points += d.slots; });
+    var count = el("span", "sb-socket-count" + (points > data.rules.cuffPoints ? " sb-bad" : ""), points + "/" + data.rules.cuffPoints);
+    count.title = points + " of the " + data.rules.cuffPoints + " cuff slots used (a Hiden cuff takes none)";
+    row.appendChild(count);
     c.box.appendChild(row);
     return c.box;
   }
@@ -936,12 +978,18 @@
       var holder = t.where === "weapon" ? (result.weapon ? result.weapon.name : "Weapon") : SLOT_NAMES[t.where];
       if (room <= 0 && !cur) return { kind: "none", title: "Decorations for " + holder, text: "No free slots left." };
       return { kind: "deco", title: (h.tower ? "Sigils and Road gems for " : "Decorations for ") + holder + ", slot " + (Math.min(t.index, h.list.length) + 1),
-               rows: decoRows(Math.max(1, room), h.tower), current: cur, clear: cur ? "Empty this slot" : "", what: "decoration",
-               sub: h.tower ? "A Tower weapon's places take one sigil or gem each." : room + " slot" + (room === 1 ? "" : "s") + " free here" };
+               rows: decoRows(Math.max(1, room), h.tower, h.towerArmour), current: cur, clear: cur ? "Empty this slot" : "", what: "decoration",
+               sub: h.tower ? "A Tower weapon's places take one sigil or gem each."
+                 : room + " slot" + (room === 1 ? "" : "s") + " free here" +
+                   (h.towerArmour ? ". Tower armour also takes armour Tower Sigils; each GR Armor Sigil counts like a G-rank piece for the skill limit." : "") };
     }
     var curCuff = state.set.cuffs[t.index] || 0;
-    return { kind: "cuff", title: "Skill cuffs, slot " + (t.index + 1), rows: cuffRows(), current: curCuff,
-             clear: curCuff ? "Take the cuff off" : "", what: "cuff" };
+    var cuffs = cuffRows().map(function (r) {
+      var why = cuffBlock(r.size, t.index);
+      return why ? Object.assign({}, r, { blocked: why }) : r;
+    });
+    return { kind: "cuff", title: "Skill cuffs, slot " + (t.index + 1), rows: cuffs, current: curCuff,
+             clear: curCuff ? "Take the cuff off" : "", what: "cuff", sub: CUFF_HINT };
   }
 
   function columnsFor(kind, match) {
@@ -955,6 +1003,10 @@
     }
     if (kind === "deco") {
       cols.push({ key: "size", label: "Size", num: true, sort: function (r) { return r.size; }, cell: function (r) { return slotDots(r.size); } });
+    }
+    if (kind === "cuff") {
+      cols.push({ key: "size", label: "Size", title: "Cuff slots it takes (of 2)", num: true, sort: function (r) { return r.size; },
+                  cell: function (r) { return r.size ? slotDots(r.size) : el("span", "sb-dots is-zero", "0"); } });
     }
     if (match) {
       cols.push({ key: "pts", label: match.name, title: match.name + " points", num: true, sort: function (r) { return pointsIn(r, match.id); },
@@ -1043,6 +1095,10 @@
       var d = typeof x === "string" ? x.localeCompare(y) : x - y;
       return d * dir || a.name.localeCompare(b.name);
     });
+    // rows that cannot go in (a cuff beside the other one) after the ones that can, greyed with the reason
+    if (rows.some(function (r) { return r.blocked; })) {
+      rows = rows.filter(function (r) { return !r.blocked; }).concat(rows.filter(function (r) { return r.blocked; }));
+    }
     return { rows: rows, cols: cols, sortKey: col.key, dir: dir, match: match };
   }
 
@@ -1088,7 +1144,7 @@
     search.addEventListener("keydown", function (e) {
       if (e.key === "Enter") {
         e.preventDefault();
-        var first = listBox.querySelector(".sb-use");
+        var first = listBox.querySelector(".sb-use:not([disabled])");
         if (first) first.click();
       } else if (e.key === "ArrowDown") {
         var row = listBox.querySelector(".sb-pick");
@@ -1201,7 +1257,7 @@
     table.appendChild(thead);
     var tbody = el("tbody");
     f.rows.slice(0, state.list.limit).forEach(function (r) {
-      var row = el("tr", r.id === model.current ? "is-current" : null);
+      var row = el("tr", (r.id === model.current ? "is-current" : "") + (r.blocked ? " is-blocked" : "") || null);
       row.setAttribute("data-id", String(r.id));
       f.cols.forEach(function (c, i) {
         var td = el("td", c.num ? "num" : "sb-col-" + c.key);
@@ -1218,6 +1274,7 @@
           td.appendChild(b);
           if (r.kind) td.appendChild(el("span", "badge sb-kind", r.kind));
           if (!r.obtainable) td.appendChild(el("span", "badge sb-badge-bad", "not obtainable"));
+          if (r.blocked) td.appendChild(el("span", "badge sb-badge-bad sb-blocked", r.blocked));
         } else {
           var v = c.cell(r);
           if (v instanceof Node) td.appendChild(v); else td.textContent = v;
@@ -1230,7 +1287,8 @@
       use.type = "button";
       use.setAttribute("data-id", String(r.id));
       use.setAttribute("data-focus", "list|use|" + r.id);
-      use.setAttribute("aria-label", (r.id === model.current ? "Keep " : "Use ") + r.name);
+      use.setAttribute("aria-label", (r.id === model.current ? "Keep " : "Use ") + r.name + (r.blocked ? ": " + r.blocked : ""));
+      if (r.blocked && r.id !== model.current) { use.disabled = true; use.title = r.blocked; }
       useCell.appendChild(use);
       row.appendChild(useCell);
       tbody.appendChild(row);
@@ -1530,12 +1588,16 @@
     }
     var d = data.items[id];
     if (!d) return null;
-    var kindText = d.kind === "c" ? "Skill cuff" : d.kind === "g" ? "Road gem (Tower weapons)" : d.kind === "s" ? "Tower sigil" : "Decoration";
+    var kindText = d.kind === "c" ? (d.cuffKind === "H" ? "Hiden skill cuff (adds a skill slot while its Tech skill is on)"
+        : (d.cuffKind === "P" ? "P skill cuff" : "S skill cuff") + (d.gCuff ? ", G cuff (from GR " + data.rules.gCuffGr + ")" : ""))
+      : d.kind === "g" ? "Road gem (Tower weapons)" : d.kind === "s" ? "Tower sigil (Tower weapons)"
+      : d.kind === "a" ? "Armour Tower Sigil (Tower armour)" : "Decoration";
     return {
       name: d.name, icon: itemIcon(id), rarity: 0, obtainable: d.kind === "s" || d.obtainable,
       ownedText: mine && mine.loaded() ? mine.itemHint(id) : "",
       facts: [["Kind", kindText],
-              ["Size", d.kind === "c" ? "" : d.kind === "g" || d.kind === "s" ? "1 place" : slotWord(d.slots)],
+              ["Size", d.kind === "c" ? (d.slots ? d.slots + " of the 2 cuff slots" : "0 (one Hiden cuff beside any other cuff)")
+                : d.kind === "g" || d.kind === "s" ? "1 place" : slotWord(d.slots)],
               ["Effect", d.effect || ""],
               ["Zenith skill", d.zenith ? data.rules.zenithName(d.zenith) : ""]],
       points: d.skills, item: id
@@ -1586,9 +1648,11 @@
     use.id = "sb-detail-use";
     use.setAttribute("data-modal-focus", "");
     use.addEventListener("click", function () { choose(id); });
+    if (row.blocked && !isNow) use.disabled = true;
     actions.appendChild(use);
     actions.appendChild(actButton("ghost-btn", "Back to the list", "detail|back", null, backView));
     box.appendChild(actions);
+    if (row.blocked && !isNow) box.appendChild(el("p", "form-alert sb-blocked-note", row.blocked + ": it does not fit beside the other cuff."));
     if (!isNow) {
       box.appendChild(el("h4", "sb-group", "With it, your set gets"));
       box.appendChild(deltaNode(result, compute(applyChoice(cloneSet(state.set), state.edit, id))));
@@ -1729,16 +1793,21 @@
     stats.title = "Skills such as Defense+ or Fire Res+ are not added here.";
     frag.appendChild(stats);
 
+    // the numbers leave out a Hiden cuff's Tech skill and the slot the cuff adds for it (hvmhfz_re part 361)
     var lim = result.limit;
-    var skills = UI.section("Active skills", lim.count + " of " + lim.limit);
+    var skills = UI.section("Active skills", lim.shownCount + " of " + lim.shownLimit);
     skills.id = "sb-active";
-    skills.setAttribute("data-limit", lim.limit);
+    skills.setAttribute("data-limit", lim.shownLimit);
+    skills.setAttribute("data-game-limit", lim.limit);
     skills.appendChild(limitMeter(lim, result));
     if (!result.active.length) skills.appendChild(UI.note("No skills yet: pick armour and decorations."));
-    var groups = [["points", false, null], ["automatic", false, "Automatic skills (outside the limit)"],
+    var groups = [["points", false, null, false], ["points", false, "Tech skill from the Hiden cuff (no slot)", true],
+                  ["automatic", false, "Automatic skills (outside the limit)"],
                   ["tower", false, "Road gem skills (outside the limit)"], ["points", true, "Over the limit: not active"]];
     groups.forEach(function (g) {
-      var items = result.active.filter(function (s) { return s.from === g[0] && s.dropped === g[1]; });
+      var items = result.active.filter(function (s) {
+        return s.from === g[0] && s.dropped === g[1] && (g[3] === undefined || !!s.hidenCuff === g[3]);
+      });
       if (!items.length) return;
       if (g[2]) skills.appendChild(el("h3", "sb-group", g[2]));
       var ul = el("ul", "sb-active-list");
@@ -1746,20 +1815,32 @@
       skills.appendChild(ul);
     });
     if (lim.over) {
-      skills.appendChild(el("p", "form-alert sb-over", "More skills than the limit of " + lim.limit + ": the game keeps " +
+      skills.appendChild(el("p", "form-alert sb-over", "More skills than the limit of " + lim.shownLimit + ": the game keeps " +
         "them in the order of its skill table, so the ones marked are off."));
     }
     var p = lim.parts;
-    var why = ["10 to start"];
-    if (p.rank_bonus) why.push("+" + p.rank_bonus + " for " + (p.rank_pieces + p.zenith_pieces + p.tower_plates) + " G-rank or Zenith pieces");
+    var why = [data.rules.rules.base_active + " to start"];
+    var counted = p.rank_pieces + p.zenith_pieces + p.tower_plates;
+    if (p.rank_bonus) why.push("+" + p.rank_bonus + " for " + counted + " G-rank pieces, Zenith pieces or GR Armor Sigils");
     if (p.skill_slots_up) why.push("+" + p.skill_slots_up + " Skill Slots Up");
-    if (p.cuffs) why.push("+" + p.cuffs + " for cuffs");
-    if (lim.limit < p.limit) why.push("-" + (p.limit - lim.limit) + " for a cuff whose Tech skill is not on");
-    skills.appendChild(UI.note("Skill limit " + lim.limit + ": " + why.join(", ") + ". Automatic and Road gem skills do not count."));
+    var line = UI.note("Skill limit " + lim.shownLimit + ": " + why.join(", ") + ". Automatic and Road gem skills and the " +
+      "Hiden cuff's Tech skill do not count; Zenith skills have their own list.");
+    line.id = "sb-limit-why";
+    skills.appendChild(line);
+    if (p.cuffs && !lim.hidenTech) {
+      skills.appendChild(UI.note("The Hiden cuff adds no skill slot: its Tech skill is not on."));
+    }
+    if (lim.notCounting.length >= 3) {
+      var nc = UI.note(lim.notCounting.join(", ") + ": these pieces do not raise the skill limit (in game neither). " +
+        "Only G-rank pieces of the plain G/GF/GS/GP series, Zenith pieces and GR Armor Sigils on Tower armour count.");
+      nc.id = "sb-limit-pieces";
+      skills.appendChild(nc);
+    }
     frag.appendChild(skills);
 
     if (result.zenith.length) {
-      var zen = UI.section("Zenith skills");
+      var zen = UI.section("Zenith skills (outside the limit)", result.zenith.length + ", from " + result.zenithSources + " of " +
+        data.rules.rules.zenith_source_count + " sources");
       zen.id = "sb-zenith";
       var zl = el("ul", "sb-active-list");
       result.zenith.forEach(function (z) {
@@ -1784,6 +1865,14 @@
       result.problems.forEach(function (x) { pl.appendChild(el("li", null, x)); });
       prob.appendChild(pl);
       frag.appendChild(prob);
+    }
+    if (result.notes.length) {
+      var notes = UI.section("In game");
+      notes.id = "sb-notes";
+      var nl = el("ul", "sb-notes");
+      result.notes.forEach(function (x) { nl.appendChild(el("li", null, x)); });
+      notes.appendChild(nl);
+      frag.appendChild(notes);
     }
 
     var share = UI.section("Share and more");
@@ -1833,9 +1922,9 @@
     var dropped = result.active.filter(function (s) { return s.dropped; }).length;
     var box = el("div", "sb-meter");
     box.setAttribute("role", "img");
-    box.setAttribute("aria-label", lim.count + " of " + lim.limit + " skill slots used" + (dropped ? ", " + dropped + " over the limit" : ""));
-    for (var i = 0; i < lim.limit + dropped; i++) {
-      box.appendChild(el("span", "sb-meter-box" + (i < lim.count ? " is-used" : i >= lim.limit ? " is-over" : "")));
+    box.setAttribute("aria-label", lim.shownCount + " of " + lim.shownLimit + " skill slots used" + (dropped ? ", " + dropped + " over the limit" : ""));
+    for (var i = 0; i < lim.shownLimit + dropped; i++) {
+      box.appendChild(el("span", "sb-meter-box" + (i < lim.shownCount ? " is-used" : i >= lim.shownLimit ? " is-over" : "")));
     }
     return box;
   }
@@ -1848,7 +1937,8 @@
     var name = s.tree ? el("a", "sb-skill-name", s.name) : el("span", "sb-skill-name", s.name);
     if (s.tree) name.href = "/skill.html?id=" + s.tree;
     li.appendChild(name);
-    var meta = s.from === "automatic" ? "automatic, from " + s.source
+    var meta = s.hidenCuff ? s.treeName + " " + signed(s.total) + ", the Hiden cuff's own slot"
+      : s.from === "automatic" ? "automatic, from " + s.source
       : s.from === "tower" ? "Road gem skill of " + s.source
       : s.treeName + " " + signed(s.total);
     li.appendChild(el("span", "sb-skill-meta", meta));
@@ -2236,7 +2326,11 @@
       data.types.sort(function (a, b) { return a.name.localeCompare(b.name); });
       data.index.decorations.forEach(function (d) {
         data.items[d[0]] = { item: d[0], name: d[1], kind: d[2], slots: d[3], skills: d[4], obtainable: !!d[5],
-                             zenith: d[6], firstTree: d[7], firstPoints: d[8] };
+                             zenith: d[6], firstTree: d[7], firstPoints: d[8], cuffKind: d[9] || "", gCuff: !!d[10] };
+      });
+      (data.index.armourSigils || []).forEach(function (s) {
+        data.items[s[0]] = { item: s[0], name: s[1], kind: "a", slots: s[3], skills: [], effect: s[2], zenith: 0,
+                             firstTree: s[4], firstPoints: 0, obtainable: !!s[5] };
       });
       data.index.sigils.forEach(function (s) {
         data.items[s[0]] = { item: s[0], name: s[1], kind: "s", slots: 1, skills: s[3], effect: s[2], zenith: s[4],

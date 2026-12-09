@@ -20,8 +20,10 @@
    band in the data, or the rank where its upgrade materials drop (how U), which for a Zenith line can be GR 1 (armour
    spheres). pieceCraft() raises them to the menu's own need: GR 1 for G-rank pieces (the client's G-rank piece flag,
    or rarity 8 and up: no HR armour is rarer than 7) and GR 200 for Zenith pieces (Zenith monsters open at GR 200).
-   Decorations and cuffs have no smithy rank in the data: itemFits() keeps an HR hunter (a band, no GR) off cuffs,
-   Zenith decorations and the G-rank ones (named "... G", "... GF", "... GX1" to "GX5"). */
+   Decorations and cuffs have no smithy rank in the data: itemFits() keeps an HR hunter (a band, no GR) off G cuffs,
+   Zenith decorations and the G-rank ones (named "... G", "... GF", "... GX1" to "GX5"), and a hunter below GR 50 off
+   G cuffs. A cuff is a G cuff by the client's flag (index.json gCuff: item row +0x1e, and every SZ, PZ and Hiden cuff;
+   hvmhfz_re part 360); 930 S and 1,061 P cuffs need no G Rank. */
 (function (root) {
   "use strict";
 
@@ -29,6 +31,7 @@
   var ZENITH_GR = 200;
   var G_RARITY = 8, ZENITH_RARITY = 12;
   var G_ITEM = /\sG(F|X)?\d*$/;   // "Hermit G", "W.Monoblos BM GF", "Abi BM GX3"
+  var G_CUFF_GR = 50;              // the save's G-cuff bit is set from GR 50 (rules.json g_cuff_gr, hvmhfz_re part 360)
   var HOW = {
     r: "listed from this rank, earlier once you have had one of its materials",
     m: "listed once you have had one of its materials",
@@ -75,12 +78,20 @@
     return out;
   }
 
-  /** A G-rank decoration (by its name: no smithy rank in the data), a Zenith decoration or a cuff. */
-  function gItem(it) { return !!it && (it.kind === "c" || !!it.zenith || G_ITEM.test(it.name || "")); }
+  /** A G-rank decoration (by its name: no smithy rank in the data), a Zenith decoration or a G cuff. */
+  function gItem(it) {
+    if (!it) return false;
+    if (it.kind === "c") return !!it.gCuff;
+    return !!it.zenith || G_ITEM.test(it.name || "");
+  }
 
-  /** Whether a hunter reaches a decoration, Road gem or cuff ({kind, name, zenith}): only an HR hunter (a band, no
-      GR) is limited, to what is not a G-rank item. */
-  function itemFits(it, h) { return !(h && h.band && !h.gr && gItem(it)); }
+  /** Whether a hunter reaches a decoration, Road gem or cuff ({kind, name, zenith, gCuff}): an HR hunter (a band, no
+      GR) gets no G-rank item, a hunter below GR 50 no G cuff. */
+  function itemFits(it, h) {
+    if (!h || !h.band) return true;
+    if (!h.gr) return !gItem(it);
+    return !(it && it.kind === "c" && it.gCuff && h.gr < G_CUFF_GR);
+  }
 
   function gsrOf(craft) { return craft && craft.length > 5 ? { cls: craft[4], level: craft[5] } : null; }
 
@@ -130,7 +141,7 @@
     return band === G_BAND ? (b ? b[1] + " / G Rank" : "G Rank") : b ? b[1] : "HR band " + band;
   }
 
-  var api = { G_BAND: G_BAND, ZENITH_GR: ZENITH_GR, bandOfHr: bandOfHr, hunter: hunter, fits: fits, gsrOf: gsrOf,
+  var api = { G_BAND: G_BAND, ZENITH_GR: ZENITH_GR, G_CUFF_GR: G_CUFF_GR, bandOfHr: bandOfHr, hunter: hunter, fits: fits, gsrOf: gsrOf,
               pieceCraft: pieceCraft, gItem: gItem, itemFits: itemFits, text: text, title: title, order: order,
               bandLabel: bandLabel };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

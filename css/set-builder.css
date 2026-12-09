@@ -87,6 +87,7 @@ main.page.wrap.wide.sb-page{max-width:1600px}
 .sb-socket[data-size="2"]::after{content:"\25cf\25cf";font-size:.5rem;letter-spacing:1px;color:var(--gold)}
 .sb-socket[data-size="3"]::after{content:"\25cf\25cf\25cf";font-size:.5rem;letter-spacing:1px;color:var(--gold)}
 .sb-socket-count{margin-left:auto;font:600 .7rem var(--font-ui);color:var(--ink-soft)}
+.sb-socket-size{font-size:.62rem;letter-spacing:1px;color:var(--gold-ink);white-space:nowrap}
 .sb-socket-none{font:italic .74rem var(--font-ui);color:var(--ink-soft)}
 .sb-filters-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:2px 0 0;font:.84rem/1.4 var(--font-ui);color:var(--text-dim)}
 .sb-filters-label{font:700 .64rem var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
@@ -162,10 +163,15 @@ main.page.wrap.wide.sb-page{max-width:1600px}
 .sb-col-use{width:1%;text-align:right}
 .sb-table .sb-use{min-width:64px;padding:8px 12px}
 .sb-table tr.is-current .sb-use{opacity:.7}
+/* a cuff that does not fit beside the other one (hvmhfz_re part 360): greyed, with the reason */
+.sb-table tbody tr.is-blocked{opacity:.55}
+.sb-table tbody tr.is-blocked .sb-use{cursor:not-allowed}
+.sb-blocked{margin-left:6px;white-space:normal}
 .sb-row-skills{display:flex;flex-wrap:wrap;gap:2px 10px;font:.76rem/1.4 var(--font-ui)}
 .sb-pt.is-neg{color:var(--wax)}
 .sb-pt.is-note{font-style:italic;color:var(--ink-soft)}
 .sb-dots{font-size:.7rem;letter-spacing:1px;color:var(--gold-ink)}
+.sb-dots.is-zero{color:var(--ink-soft)}
 .sb-none{color:var(--ink-soft);font-size:.78rem}
 .sb-more{margin-top:10px}
 .sb-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -244,6 +250,7 @@ main.page.wrap.wide.sb-page{max-width:1600px}
 .sb-skill.is-idle .sb-skill-name,.sb-skill.is-dropped .sb-skill-name{text-decoration:line-through;opacity:.75}
 .sb-over{margin:10px 0 0}
 .sb-problems{margin:0;padding-left:1.2em;color:var(--wax)}
+.sb-notes{margin:0;padding-left:1.2em}
 .sb-trees-bar{margin:0 0 6px}
 .sb-trees{list-style:none;margin:0;padding:0}
 .sb-tree{padding:6px 0;border-bottom:1px solid rgba(189,166,122,.45)}

@@ -34,7 +34,7 @@
   var DEFAULT_RESULTS = 50, MAX_RESULTS = 200;
   var DEFAULT_TIME_MS = 8000;
   var FILL_NODE_LIMIT = 20000;     // per decoration search; beyond it the answer may not be the cheapest
-  var SLOT_COST = 16;              // a decoration slot costs more than a cuff (cuffs take no slot)
+  var SLOT_COST = 16;              // a decoration slot costs more than a cuff (cuffs take no armour slot)
   var ITEMS_PER_TREE = 3;          // decorations kept per wanted tree and size (6 for "only what I own")
 
   var D = null;                    // the game data (setData)
@@ -74,10 +74,17 @@
     var items = {}, decos = [];
     src.index.decorations.forEach(function (d) {
       var it = { item: d[0], name: d[1], kind: d[2], slots: d[3], skills: d[4], obtainable: !!d[5], zenith: d[6],
-                 firstTree: d[7], firstPoints: d[8] };
+                 firstTree: d[7], firstPoints: d[8], cuffKind: d[9] || "", gCuff: !!d[10] };
       it.row = Calc.decoRow(it);
       items[it.item] = it;
       decos.push(it);
+    });
+    // armour Tower Sigils (Tower armour plate items): known to the calculator, never searched for
+    (src.index.armourSigils || []).forEach(function (s) {
+      var it = { item: s[0], name: s[1], kind: "a", slots: s[3], skills: [], effect: s[2], zenith: 0, firstTree: s[4],
+                 firstPoints: 0, obtainable: !!s[5] };
+      it.row = Calc.decoRow(it);
+      items[it.item] = it;
     });
     src.index.sigils.forEach(function (s) {
       var it = { item: s[0], name: s[1], kind: "s", slots: 1, skills: s[3], effect: s[2], zenith: s[4],
@@ -221,7 +228,7 @@
       timeLimitMs: Math.max(50, int(q.timeLimitMs, DEFAULT_TIME_MS)),
       wanted: [], impossible: [], notes: []
     };
-    // an HR hunter (a band, no GR): no cuffs, no G-rank or Zenith decorations; pieces go by their craft rank
+    // an HR hunter (a band, no GR): no G cuffs, no G-rank or Zenith decorations; pieces go by their craft rank
     Q.noGRank = !!(Q.rank && Q.rank.band && !Q.rank.gr);
     if (Q.rank && !D.craft) {
       Q.notes.push("The game data has no craft ranks, so the rank filter was not applied");
@@ -374,13 +381,14 @@
 
   // ---- decorations ---------------------------------------------------------------------------------------
 
-  /** The decorations and cuffs worth trying: per wanted tree and size (cuffs are size 0) the best few, plus any
-      that help two or more wanted trees; one that another beats (no bigger, at least its points in every
-      wanted tree) is left out unless the character's counts matter. */
+  /** The decorations and cuffs worth trying: per wanted tree and size (cuffs take no armour slot: size 0, and their
+      own cuff size csize 0-2) the best few, plus any that help two or more wanted trees; one that another beats (no
+      bigger, the same cuff size, at least its points in every wanted tree) is left out unless the character's
+      counts matter. */
   function decoCandidates(Q, wanted, cuffMax) {
     var W = wanted.length, useful = [];
     D.decos.forEach(function (it) {
-      if (it.kind === "g") return;
+      if (it.kind === "g" || it.kind === "a") return;
       if (it.kind === "c" ? !cuffMax : it.slots < 1 || it.slots > 3) return;
       var count = itemCount(Q, it);
       if (!count) return;
@@ -388,13 +396,13 @@
       var helps = 0;
       for (var i = 0; i < W; i++) if (wp.pts[i] > 0) helps++;
       if (!helps) return;
-      useful.push({ it: it, size: it.kind === "c" ? 0 : it.slots, pts: wp.pts, neg: wp.neg, helps: helps,
-                    max: it.kind === "c" ? 1 : count });
+      useful.push({ it: it, size: it.kind === "c" ? 0 : it.slots, csize: it.kind === "c" ? it.slots : 0, pts: wp.pts,
+                    neg: wp.neg, helps: helps, max: it.kind === "c" ? 1 : count });
     });
     if (!Q.ownedOnly) {
       useful = useful.filter(function (a) {
         return !useful.some(function (b) {
-          if (b === a || (b.size === 0) !== (a.size === 0) || b.size > a.size) return false;
+          if (b === a || (b.size === 0) !== (a.size === 0) || b.size > a.size || b.csize !== a.csize) return false;
           var strict = b.size < a.size || b.neg > a.neg;
           for (var i = 0; i < W; i++) {
             if (b.pts[i] < a.pts[i]) return false;
@@ -407,8 +415,8 @@
     var keep = {};
     var per = Q.ownedOnly ? 2 * ITEMS_PER_TREE : ITEMS_PER_TREE;
     for (var t = 0; t < W; t++) {
-      [0, 1, 2, 3].forEach(function (size) {
-        useful.filter(function (c) { return c.size === size && c.pts[t] > 0; })
+      [[0, 0], [0, 1], [0, 2], [1, 0], [2, 0], [3, 0]].forEach(function (sz) {   // [size, cuff size]
+        useful.filter(function (c) { return c.size === sz[0] && c.csize === sz[1] && c.pts[t] > 0; })
           .sort(function (a, b) { return b.pts[t] - a.pts[t] || b.helps - a.helps || b.neg - a.neg || a.it.item - b.it.item; })
           .slice(0, per).forEach(function (c) { keep[c.it.item] = c; });
       });
@@ -423,9 +431,11 @@
   /**
    * The cheapest decorations and cuffs that reach every wanted total: fill(missing points per wanted tree, bins
    * of 3, 2 and 1 slots) -> {cost, slotsUsed, picks: [candidate]} or null. Cheapest = fewest slots, then fewest
-   * cuffs. Answers are cached by the arguments.
+   * cuffs. At most cuffMax cuffs, their sizes within the cuff points, one Hiden cuff (hvmhfz_re part 360). Answers
+   * are cached by the arguments.
    */
   function makeFiller(cands, W, cuffMax, limited) {
+    var CUFF_POINTS = D.R.cuffPoints, MAX_HIDEN = D.R.maxHidenCuffs;
     var byTree = [], rate = [], cuffBest = [];
     for (var t = 0; t < W; t++) {
       byTree.push(cands.filter(function (c) { return c.pts[t] > 0; })
@@ -462,7 +472,7 @@
       function fits(n1, n2, n3) {
         return n3 <= A && n2 <= A - n3 + B && n1 <= 3 * (A - n3) + 2 * B + C - 2 * n2;
       }
-      function rec(n1, n2, n3, cu, cost, cuffKey) {
+      function rec(n1, n2, n3, cu, cp, ch, cost, cuffKey) {
         if (++nodes > FILL_NODE_LIMIT) { over = true; return; }
         var t = -1, lb = 0, i;
         for (i = 0; i < W; i++) {
@@ -487,8 +497,13 @@
         for (var k = 0; k < list.length && !over; k++) {
           var c = list[k];
           if (used[c.i] >= c.max) continue;
-          var m1 = n1, m2 = n2, m3 = n3, cu2 = cu;
-          if (!c.size) { if (cu >= cuffMax) continue; cu2++; }
+          var m1 = n1, m2 = n2, m3 = n3, cu2 = cu, cp2 = cp, ch2 = ch;
+          if (!c.size) {
+            if (cu >= cuffMax || cp + c.csize > CUFF_POINTS || (!c.csize && ch >= MAX_HIDEN)) continue;
+            cu2++;
+            cp2 += c.csize;
+            if (!c.csize) ch2++;
+          }
           else {
             if (c.size === 1) m1++; else if (c.size === 2) m2++; else m3++;
             if (!fits(m1, m2, m3)) continue;
@@ -496,14 +511,14 @@
           for (i = 0; i < W; i++) d[i] -= c.pts[i];
           used[c.i]++;
           pick.push(c);
-          rec(m1, m2, m3, cu2, cost + (c.size ? c.size * SLOT_COST : 1), c.size ? cuffKey : cuffKey + c.i + ".");
+          rec(m1, m2, m3, cu2, cp2, ch2, cost + (c.size ? c.size * SLOT_COST : 1), c.size ? cuffKey : cuffKey + c.i + ".");
           pick.pop();
           used[c.i]--;
           for (i = 0; i < W; i++) d[i] += c.pts[i];
         }
       }
       function cuffBestLeft(i, cu) { return cu >= cuffMax ? 0 : cuffBest[i]; }
-      rec(0, 0, 0, 0, 0, "");
+      rec(0, 0, 0, 0, 0, 0, 0, "");
       stats.nodes += nodes;
       if (over) stats.overflow++;
       var out = null;
@@ -610,7 +625,7 @@
    */
   function makePass(Q, allowed, armourWanted, gems, keep) {
     var W = armourWanted.length;
-    var cuffMax = Q.noGRank ? 0 : D.R.cuffSlots;
+    var cuffMax = D.R.cuffSlots;   // an HR hunter gets the cuffs that need no G Rank (itemCount: Rank.itemFits)
     var cands = decoCandidates(Q, armourWanted, cuffMax);
     var filler = makeFiller(cands, W, cuffMax, Q.ownedOnly);
     var need = armourWanted.map(function (w) { return w.need; });

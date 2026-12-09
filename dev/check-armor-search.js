@@ -11,7 +11,8 @@
      and levels respected);
    - the rank rule (js/armor-rank.js, hvmhfz_re part 200 "Site filter"): HR bands from an HR, the band / GR / GSR
      tests (a GSR needs G Rank), the list texts; G-rank and Zenith upgrades of HR pieces need GR 1 / GR 200, also
-     when their upgrade materials put them lower (none fits an HR300-998 hunter, no Zenith piece a GR 199 one); an HR hunter gets no G-rank or Zenith decoration or cuff;
+     when their upgrade materials put them lower (none fits an HR300-998 hunter, no Zenith piece a GR 199 one); an HR hunter gets no G-rank or Zenith decoration or G cuff
+     (G cuffs from GR 50) and every result's cuffs keep to 2 cuff points and one Hiden cuff (hvmhfz_re part 360);
    - HR band 5 searches: no G-rank, Zenith or rarity 8+ piece and no G-rank decoration in any result;
    - Zenith skills: alone, with a skill, with a weapon that guards, by points; each result lit in the calculator
      with the points counted here; impossible ones (no guard weapon, gunner, below GR 200, Zenith pieces off,
@@ -137,7 +138,18 @@ function problemsOf(res, q, need) {
       if (exclude.indexOf("item:" + d) !== -1) out.push(it.name + " was excluded");
     });
   });
-  if (hunter && hunter.band && !hunter.gr && res.set.cuffs.length) out.push("cuffs for an HR hunter");
+  // cuffs (hvmhfz_re part 360): G cuffs need GR 50 (an HR hunter gets only the others); 2 cuff points, one Hiden
+  if (hunter && hunter.band && (!hunter.gr || hunter.gr < Rank.G_CUFF_GR) && !q.ownedOnly &&
+      res.set.cuffs.some(function (c) { return D.items[c].gCuff; })) out.push("G cuffs below GR " + Rank.G_CUFF_GR);
+  let cuffPts = 0, hiden = 0;
+  res.set.cuffs.forEach(function (c) {
+    const it = D.items[c];
+    if (it.kind !== "c") out.push(it.name + " in a cuff place");
+    cuffPts += it.slots;
+    if (!it.slots) hiden++;
+  });
+  if (cuffPts > R.cuffPoints) out.push("cuffs over " + R.cuffPoints + " cuff points");
+  if (hiden > R.maxHidenCuffs) out.push("two Hiden cuffs");
   if (hunter && hunter.band && !hunter.gr && !q.ownedOnly) {
     res.set.armour.forEach(function (a) {
       const p = a[1] ? D.byId[a[0]][a[1]] : null;
@@ -173,6 +185,7 @@ function ranked(results) {
   return true;
 }
 
+const cuffUse = { sets: 0, size: [0, 0, 0] };   // the cuffs results use (hvmhfz_re part 360: sizes 0-2, 2 points)
 function run(label, q, opts) {
   opts = opts || {};
   const t0 = Date.now();
@@ -194,6 +207,8 @@ function run(label, q, opts) {
   check(keys.size === out.results.length, label + ": the same set twice");
   out.results.forEach(function (res, i) {
     const p = problemsOf(res, q, out.stats.wanted);
+    if (res.set.cuffs.length) cuffUse.sets++;
+    res.set.cuffs.forEach(function (c) { cuffUse.size[D.items[c].slots]++; });
     if (p.length) check(false, label + ": result " + i + ": " + p.slice(0, 3).join("; "));
     if (!opts.partial) check(res.met, label + ": result " + i + " does not meet every wanted skill");
     check(Array.isArray(res.skills) && Array.isArray(res.extraSkills) && typeof res.score === "number" && res.res &&
@@ -276,13 +291,16 @@ console.log("rank rule");
   check(zUp > 1000, "Zenith pieces the data puts below GR " + Rank.ZENITH_GR + ": " + zUp);
   check(hrG === 0, hrG + " G-rank, Zenith or rarity 8+ pieces still fit an HR300-998 hunter");
   check(zLow === 0, zLow + " Zenith pieces fit a GR " + (Rank.ZENITH_GR - 1) + " hunter");
-  const item = function (name, kind, zenith) { return { name: name, kind: kind || "d", zenith: zenith || 0 }; };
+  const item = function (name, kind, zenith, gCuff) { return { name: name, kind: kind || "d", zenith: zenith || 0, gCuff: !!gCuff }; };
   check(!Rank.itemFits(item("Hermit G"), h(5, 0)) && !Rank.itemFits(item("Abi BM GX3"), h(7, 0)) &&
-        !Rank.itemFits(item("W.Monoblos BM GF"), h(6, 0)) && !Rank.itemFits(item("SnS・G", "c"), h(5, 0)) &&
-        !Rank.itemFits(item("Skill Slots Up SZ", "d", 1), h(5, 0)), "an HR hunter: no G-rank or Zenith decorations, no cuffs");
+        !Rank.itemFits(item("W.Monoblos BM GF"), h(6, 0)) && !Rank.itemFits(item("SnS・G", "c", 0, true), h(5, 0)) &&
+        !Rank.itemFits(item("Skill Slots Up SZ", "c", 1, true), h(5, 0)) && !Rank.itemFits(item("SnS・G", "c", 0, true), h(7, 49)),
+        "an HR hunter: no G-rank or Zenith decorations, no G cuffs (they need GR 50)");
   check(Rank.itemFits(item("Attack 2 Deco"), h(5, 0)) && Rank.itemFits(item("Sharpness SP"), h(5, 0)) &&
-        Rank.itemFits(item("Hermit G"), h(7, 1)) && Rank.itemFits(item("Hermit G"), null) && Rank.itemFits(item("SnS・G", "c"), h(0, 0, 5)),
-        "HR decorations for an HR hunter; everything with G Rank or no rank");
+        Rank.itemFits(item("Para Res SC1", "c"), h(5, 0)) &&
+        Rank.itemFits(item("Hermit G"), h(7, 1)) && Rank.itemFits(item("Hermit G"), null) &&
+        Rank.itemFits(item("SnS・G", "c", 0, true), h(0, 0, 5)) && Rank.itemFits(item("SnS・G", "c", 0, true), h(7, 50)),
+        "HR decorations and non-G cuffs for an HR hunter; G cuffs from GR 50; everything with no rank");
   check(Rank.text(["hr", 100, 5, "u"]) === "HR band 5" && Rank.text(["gr", 100, 7, "r"]) === "GR 100" &&
         Rank.text(gsr, index.rank.classes) === "GSR 300 Long Sword" && Rank.text(0) === "", "the list texts");
   // every piece the client lists for the Create/G/Zenith menus has a rank; never-offered pieces are not obtainable
@@ -546,6 +564,9 @@ async function browser(chromium) {
 let chromium;
 try { chromium = require("playwright").chromium; } catch (e) { console.log("needs playwright (NODE_PATH=/root/work/pw-tools/node_modules)"); process.exit(2); }
 browser(chromium).then(function () {
+  check(cuffUse.sets > 0 && cuffUse.size[0] > 0 && cuffUse.size[2] > 0, "results use Hiden and size-2 cuffs within the 2 " +
+        "cuff points: " + JSON.stringify(cuffUse));
+  console.log("  cuffs in results: " + JSON.stringify(cuffUse));
   console.log(failed ? failed + " check(s) failed" : "armor search OK");
   process.exit(failed ? 1 : 0);
 }, function (e) { console.log("FAIL " + (e && e.stack || e)); process.exit(1); });

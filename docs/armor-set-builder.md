@@ -24,8 +24,8 @@ use (A: decoded rules in `hvmhfz_re`; C: the API's `/builder` and "missing" endp
 | `dev/check-armor-search.js` | The skill search: known sets, every result checked by the calculator, the query's limits, time budget, the worker in headless Chromium |
 
 Data: `data/armor/<slot>.json` (one per armour slot, about 1.2 MB, 180 KB gzipped, loaded when the slot is first
-opened or a link needs it), `data/armor/index.json` (decorations, Road gems, cuffs, weapon Tower sigils, weapon
-Zenith skills, Tower flags and automatic skills, skill names, the HR bands), `data/armor/rules.json` (the rules and
+opened or a link needs it), `data/armor/index.json` (decorations, Road gems, cuffs with their size, kind and G flag,
+weapon Tower sigils, armour Tower Sigils, weapon Zenith skills, Tower flags and automatic skills, skill names, the HR bands), `data/armor/rules.json` (the rules and
 the skill trees), `data/armor/weapon-craft.json` (the smithy's rank per weapon, loaded with the first weapon list). Weapons come from `data/weapons/`. Field lists are in the docstring of `dev/make-armor-data.py`.
 
 After a client patch: rebuild `hvmhfz_re`'s armour data from the new patch (its `docs/armor-builder.md`,
@@ -57,8 +57,9 @@ One JSON shape for the address, the API and test fixtures:
   Extra levels: reserved for Tower weapon stat levels (empty in phase 1). Decorations: item ids (decorations,
   Road gems, sigils), at most 3.
 - `armour`: always five `[slot, id, level, decorations]` in the order head, chest, arms, waist, legs; id 0 = empty;
-  level from 1; at most 3 decoration item ids.
-- `cuffs`: skill cuff item ids.
+  level from 1; at most 3 decoration item ids. On Tower armour the list may also hold armour Tower Sigils (items
+  11443-11452): the page passes them to the calculator as the piece's plate items (below).
+- `cuffs`: skill cuff item ids, in cuff place order (at most 2).
 - `data`: the game data version the set was made with; the page says so when it differs from its own.
 
 The API reads this same shape (`hvmhfz_rest_api` `builder/BuilderSet.java`): the weapon class gives the weapon's
@@ -77,9 +78,26 @@ The game's own rules, decoded from the client by `hvmhfz_re` (part 199; format a
 (`data/armor_calc_cases.json`; `dev/check-set-builder.js`). In short:
 
 - Points: pieces, their decorations (first four pairs), the weapon's decorations (not a Tower weapon's), both cuffs.
-- Activation rows in table order; the skill limit (10; +1 / +2 for 3-4 / 5+ G-rank, Zenith or Tower pieces; +
-  Zenith Skill Slots Up; + cuffs, a cuff's slot only while its Tech skill is on; at most 28). Over the limit the
-  skills of later table rows drop first, whatever their points; the kept ones are sorted as the game lists them.
+- Activation rows in table order; the skill limit (10; +1 / +2 for 3-4 / 5+ of: G-rank pieces of the counted
+  series, Zenith pieces, GR Armor Sigils on Tower armour; + Zenith Skill Slots Up (its seven sources: weapon, five
+  pieces, the first cuff with a Zenith skill, so 12 + 7 = 19 at most); + a Hiden cuff, its slot only while its Tech
+  skill is on; at most 28). Over the limit the skills of later table rows drop first, whatever their points; the
+  kept ones are sorted as the game lists them. Not counted, in game neither (`hvmhfz_re` part 361): Hiden pieces, GX
+  pieces, the G/GF/GX pieces of the series the client excludes (Varusa, Odiva, Blitz, ...), Tower armour without a
+  GR Armor Sigil.
+- **Skill cuffs** (`hvmhfz_re` part 360, "Skill cuffs"): a cuff is an item category, not "slots 0": S (SA/SB/SC, SZ),
+  P (PA/PB/PC, PZ) and Hiden cuffs (index.json kind `c`, cuff kind `S` / `P` / `H`). They go only in the two cuff
+  places, never in armour. The places share 2 size points: SA, SB, PA, PB, SZ, PZ take 2, SC, PC 1, a Hiden cuff 0;
+  one Hiden cuff at most. The page refuses (a problem, the cuff stays out of the sums) a cuff past the 2 points or a
+  second Hiden cuff, in place order as the game's equip screen fills them. Every cuff adds its points and the first
+  one with a Zenith skill gives it; only a Hiden cuff adds a skill slot. G cuffs (the client's flag: 190 S, 726 P and
+  every SZ, PZ and Hiden cuff) need GR 50: a note when the hunter's GR is set and lower, and the lists and Find sets
+  leave them out below GR 50; a P cuff gets a note (it needs a Poogie outfit that takes P cuffs).
+- **Armour Tower Sigils** (`hvmhfz_re` part 361, "Tower armour plates"): the plate items of Tower armour. A Tower
+  armour piece's decoration list takes them (and only Tower armour: elsewhere a problem); their sizes (Sharp UP and
+  Skill UP 3, Crit Dist UP and GR Armor 2, the others 1) count against the piece's slots at its level together with
+  its decorations (the stricter reading of the live saves, medium). Each GR Armor Sigil counts like a G-rank piece
+  for the limit (the first 15 plate items).
 - Automatic skills (one per piece and weapon) and a Tower weapon's Road gem skills (the best single gem per tree,
   up to 4) are outside the limit.
 - Tech skills give no effect with another weapon class (they still take their place). Zenith skills from the
@@ -88,8 +106,9 @@ The game's own rules, decoded from the client by `hvmhfz_re` (part 199; format a
 - Gender is a hard rule (a problem); blademaster / gunner is only a list filter (no client code refuses a piece by
   it). A Tower weapon's first `slots` places take weapon Tower sigils, the rest Road gems; the set lists them
   without gaps, so the page puts sigils first. Sigils go on nothing else.
-- Left out: Tower armour plates (and the armour Tower sigils that go in them), sigils of non-Tower weapons (rolled
-  per copy, never skill points), defence and resistance from skills, food, songs, buffs, special quest rules.
+- Left out: the armour Tower Sigils' own effects (sharpness, element, defence ...; they only count for the limit
+  here), sigils of non-Tower weapons (rolled per copy, never skill points), defence and resistance from skills,
+  food, songs, buffs, special quest rules, the Poogie outfit (which P cuffs it takes).
 
 ## Page layout
 
@@ -101,14 +120,28 @@ character panel keeps its pickers.
 
 - **Main view (tab "Your set").** The cards: weapon (class, weapon, sockets or a Tower weapon's sigil and Road gem
   places), head to legs (icon, name, level, defence, skills, owned badge, one socket per decoration and one empty
-  socket per free slot), skill cuffs (two sockets); under them one line with the list filters and a Filters button.
+  socket per free slot), skill cuffs (two sockets with each cuff's size, "N/2" cuff slots used, and the rule: "A cuff
+  takes 1 or 2 of the 2 slots. Only a Hiden cuff adds a skill slot while its Tech skill is on; one Hiden cuff at
+  most."); under them one line with the list filters and a Filters button.
   Beside the cards (900 px and up; under them below) the summary: defence and resistances, the skill limit as
   boxes, active skills (automatic, Road gem and over-the-limit skills in their own groups), Zenith skills, problems,
+  In game notes (a G cuff below GR 50, a P cuff's Poogie outfit),
   Copy link / Start over / What am I missing?, and "Skill points" (one bar per tree with points: ticks at its
   thresholds, filled to its points, "N more for ..."; "All skill trees" lists every tree), folded on screens below
   1000 px. An empty set starts with "Start a set": choose a weapon class, or Find sets for skills (six one-skill
   searches). Two cards a row on a wide screen, one on a phone. No Skills tab any more: the tabs are Your set / Find
   sets.
+- **The skill limit in the summary** (`hvmhfz_re` part 361, a player's request of 9 Dec): "Active skills N of M"
+  and the boxes leave out a Hiden cuff's Tech skill and the slot the cuff adds for it: the skill is listed apart as
+  "Tech skill from the Hiden cuff (no slot)", so a Z set with Skill Slots Up+7 and a Hiden cuff reads "19 of 19"
+  (the game's 20 is in `#sb-active` `data-game-limit`). The line under it says what counts: "Skill limit 19: 10 to
+  start, +2 for 5 G-rank pieces, Zenith pieces or GR Armor Sigils, +7 Skill Slots Up"; with 3 or more G-rank
+  (rarity 8+) or Tower pieces that add nothing, a note names them ("... do not raise the skill limit (in game
+  neither)"). The Zenith box: "Zenith skills (outside the limit)", "3, from 5 of 7 sources".
+- **The cuff list**: every S, P and Hiden cuff with its size (a Hiden cuff 0); a cuff that does not fit beside the
+  other place's cuff (over the 2 cuff slots, a second Hiden cuff) is greyed with the reason after the ones that fit,
+  its Use button off.
+- **The decoration list of Tower armour** also offers the armour Tower Sigils that fit the free slots.
 - **The modal** (one at a time, `#sb-modal`; a centred window on a wide screen, a full-screen sheet at 640 px and
   less). Its views stack, with a back button:
   - **List**: an empty card, a socket, Change piece / Change weapon, or a weapon class open the list of that card
@@ -155,7 +188,7 @@ a skill list, find sets by the skills you want. Layout from other builders (wiki
 more", fix and exclude pieces, honest caps, which skill blocks a search):
 
 - **Top, full width**: the wanted skills as chips (× removes one), the room counter (ten boxes, "Room for N more": the
-  game's limit before G-rank, Zenith pieces and cuffs add places, and the engine's 10 wanted skills at most), Find
+  game's limit before G-rank and Zenith pieces, Skill Slots Up and a Hiden cuff add places, and the engine's 10 wanted skills at most), Find
   sets / Cancel / Clear skills, progress; then the filters, folded on screens below 1200 px with a one-line summary:
   weapon class (defaults to the builder's), gender, hunter type (set by the class when there is one), "What I can
   get" and the rank (the list filters', shared: see "Rank needed to craft"), only what I own
@@ -247,8 +280,9 @@ GSR gate also needs the GSR (one number for every class: the page does not know 
   (`limitKind` bit 1, or rarity 12 at an HR band; how `Z`; the Zenith menu's own need). Before this an HR299 search
   returned GX pieces (player report, 16 Nov). A GSR gate also needs G Rank.
 - Decorations and cuffs have no smithy rank in the data. `ArmorRank.itemFits`: an HR hunter (a band, no GR) gets no
-  cuffs, no Zenith decorations and no G-rank decorations, known by name ("... G", "... GF", "... GX", "... GX1" to
-  "GX5"), in the lists and the engine; what the character owns still counts.
+  G cuffs, no Zenith decorations and no G-rank decorations, known by name ("... G", "... GF", "... GX", "... GX1" to
+  "GX5"), in the lists and the engine; a hunter below GR 50 no G cuffs (the client's flag, `gCuff`; 930 S and 1,061
+  P cuffs need no G Rank: `hvmhfz_re` part 360); what the character owns still counts.
 
 ## Upgraded pieces
 
@@ -373,7 +407,9 @@ How it works (the comment at the top of `js/armor-search.js` has the same in sho
    when even the best pieces left plus the best decoration in every free slot and the best two cuffs cannot reach a
    wanted total, or when its defence cannot reach the worst kept result.
 3. **Decorations and cuffs** per complete set: the fewest slots (then cuffs) that reach every wanted total, an exact
-   search over the best few decorations per wanted tree and size plus any that help two wanted trees, packed by slot
+   search over the best few decorations per wanted tree and size (cuffs per cuff size) plus any that help two wanted
+   trees; cuffs from their own budget: at most 2, their sizes within the 2 cuff points, one Hiden cuff (`hvmhfz_re`
+   part 360; an HR hunter gets the cuffs that need no G Rank). Decorations are packed by slot
    size (3-slot decorations in 3-slot pieces, 2-slot in 2-slot first). Answers are cached by the missing points and
    free slots, so most sets cost one lookup. Then `ArmorCalc.calc` decides: a set whose wanted skill is dropped by the
    skill limit, or does nothing with the weapon, is rejected.

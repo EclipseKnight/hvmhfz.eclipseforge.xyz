@@ -26,7 +26,7 @@
 (function () {
   "use strict";
 
-  var WORKER_URL = "/js/armor-search-worker.js?v=5";
+  var WORKER_URL = "/js/armor-search-worker.js?v=6";
   var MAX_RESULTS = 50;
   var MAX_WANTED = 10;          // what the engine searches at most (js/armor-search.js MAX_WANTED)
   var BASE_LIMIT = 10;          // the game's skill limit before G-rank, Zenith pieces and cuffs add to it
@@ -477,7 +477,7 @@
       box.appendChild(meter);
       var left = MAX_WANTED - n;
       box.appendChild(el("span", "sb-room-text", left > 0 ? "Room for " + left + " more" : "Full: " + MAX_WANTED + " skills"));
-      box.title = "The game shows " + BASE_LIMIT + " skills before G-rank and Zenith pieces and cuffs add places; " +
+      box.title = "The game shows " + BASE_LIMIT + " skills before G-rank and Zenith pieces, Skill Slots Up and a Hiden cuff add places; " +
         "the search takes up to " + MAX_WANTED + " wanted skills.";
       return box;
     }
@@ -578,7 +578,7 @@
       if (host.canGetControl) box.appendChild(group("Hunter", host.canGetControl("find", host.rerender), "is-wide"));
       var rg = group("Rank (up to)", host.rankControls("find", host.rerender), "is-wide");
       rg.title = "The same rank as the Your set tab's list filters: only pieces the smithy offers at it (an HR band alone " +
-        "means no G-rank pieces and no cuffs); what your character owns always counts with Only what I own";
+        "means no G-rank pieces and no G cuffs; G cuffs need GR 50); what your character owns always counts with Only what I own";
       box.appendChild(rg);
 
       var opts = el("div", "sb-checks");
@@ -801,7 +801,7 @@
         if (host.canGet && host.canGet()) tips.push("untick What I can get");
         var hr = host.rank();
         if (hr && hr.band && hr.band < 7) tips.push("raise the rank");
-        else if (hr && hr.band && !hr.gr) tips.push("add a GR (an HR alone leaves out G-rank pieces and cuffs)");
+        else if (hr && hr.band && !hr.gr) tips.push("add a GR (an HR alone leaves out G-rank pieces and G cuffs)");
         if (hr && hr.gsr !== null) tips.push("raise or clear the GSR");
         if (Object.keys(f.fixed).length || f.exclude.length) tips.push("keep or leave out fewer pieces");
         if (f.ownedOnly && imp()) tips.push("untick Only what I own");

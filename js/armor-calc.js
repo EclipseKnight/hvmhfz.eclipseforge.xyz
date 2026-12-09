@@ -15,6 +15,8 @@
       "weapon": [class, id, [extra levels], [decoration or sigil item ids]],   class -1 = none, id 0 = any weapon
       "armour": [["head", id, level, [decoration item ids]], ... chest, arms, waist, legs],   id 0 = empty
       "cuffs": [cuff item ids]}
+   A Tower armour piece's list may hold armour Tower Sigils (kind "a"): compute() passes them to calc as the piece's
+   plate items (hvmhfz_re part 361), their sizes counted against the piece's slots together with its decorations.
    In the address it is base64url(JSON) after #s= (encode / decode below).
 
    The rules that look at one row (activation, weapon gate, Zenith, limit parts, growth) are js/armor-rules.js. */
@@ -181,7 +183,8 @@
   }
 
   /** For each Tower armour piece in entry order, the first tree of each item in its plate (read 0, 3, 1, 4, 2;
-      0x10a897d0 -> 0x10a89500). The page never sets plates (what they are in game is not decoded). */
+      0x10a897d0 -> 0x10a89500). The plate items are the armour Tower Sigils (hvmhfz_re part 361): type 10 = GR Armor
+      Sigil, which counts like a G-rank piece toward the limit. */
   function towerPlateValues(T, s) {
     var out = [];
     ENTRY_ORDER.forEach(function (slot) {
@@ -316,7 +319,7 @@
       active: active.map(function (h) { return [h[2], h[1], h[0]]; }),
       automatic: auto,
       dropped: entries.map(function (e) { return e[0]; }).filter(function (sk) { return activeIds.indexOf(sk) === -1; }),
-      limit: parts, final_limit: finalLimit,
+      limit: parts, final_limit: finalLimit, zenith_sources: zenithSources(T, s),
       tower: tower,
       zenith: zen.map(function (z) { return [z, R.zenithLit(z, listed, wclass)]; }),
       weapon_class: wclass,
@@ -364,9 +367,10 @@
              tower_piece: (p.limitKind >> 2) & 1, skills: p.skills, zenith: p.zenith, auto: p.auto };
   }
 
-  /** A page item (decoration, Road gem, cuff, sigil) as calc's decoration row. */
+  /** A page item (decoration, Road gem, cuff, sigil) as calc's decoration row. slots is the item's size: for a cuff
+      0 (Hiden: the only cuff that adds a skill slot), 1 or 2 (hvmhfz_re part 360). */
   function decoRow(d) {
-    return { slots: d.kind === "c" ? 0 : d.slots, skills: d.skills, zenith: d.zenith || 0,
+    return { slots: d.slots, skills: d.skills, zenith: d.zenith || 0,
              first_tree: d.firstTree || 0, first_points: d.firstPoints || 0 };
   }
 
@@ -376,10 +380,12 @@
    *   piece(slot, id)  -> {id, name, rarity, defence, slots, maxSlots, res[5], flags, maxLevel, skills, auto,
    *                        obtainable, defGrowth, slotGrowth, limitKind, zenith} | null   (data/armor/<slot>.json)
    *   weapon(cls, id)  -> {id, name, slots, defense, zenith, tower, auto} | null
-   *   item(id)         -> {item, name, kind "d"|"g"|"c"|"s" (Tower sigil), slots, skills, zenith, firstTree,
-   *                        firstPoints} | null
+   *   item(id)         -> {item, name, kind "d"|"g"|"c" (cuff)|"s" (weapon Tower sigil)|"a" (armour Tower sigil),
+   *                        slots, skills, zenith, firstTree, firstPoints, cuffKind "S"|"P"|"H", gCuff} | null
    *   gender           -> "", "male" or "female" (who wears it)
-   * Only what passes the checks goes into the calculation; the rest is listed in `problems`.
+   *   gr               -> the hunter's GR when known (a number; 0 = no G Rank yet), else null: G cuffs need GR 50
+   * Only what passes the checks goes into the calculation; the rest is listed in `problems`. `notes` are what the
+   * game asks that the set cannot show (a G cuff's GR, a P cuff's Poogie outfit).
    */
   function compute(rawSet, ctx) {
     var set = normalize(rawSet);
@@ -387,6 +393,7 @@
     var cls = set.weapon[0];
     var kind = R.weaponKind(cls);
     var problems = [];
+    var notes = [];
     var names = {};       // item id -> name, for the parts of each sum
     var calcSet = { armour: {}, cuffs: [] };
     if (cls >= 0) calcSet.weapon_class = cls;
@@ -398,20 +405,23 @@
       return d;
     }
 
-    /** Decorations of a piece or non-Tower weapon: the ones that fit, by their slot sizes. */
-    function fitDecos(ids, capacity, where, holder) {
-      var used = 0, rows = [], kept = [];
+    /** Decorations of a piece or non-Tower weapon: the ones that fit, by their slot sizes. A Tower armour piece
+        (towerArmour) also takes armour Tower Sigils, as its plate items, their sizes counted with the decorations'
+        (the stricter reading of live saves, hvmhfz_re part 361). */
+    function fitDecos(ids, capacity, where, holder, towerArmour) {
+      var used = 0, rows = [], kept = [], plates = [];
       ids.forEach(function (id) {
         var d = itemOf(id, where);
         if (!d) return;
         if (d.kind === "c") { problems.push(d.name + " is a skill cuff: it goes in a cuff slot, not in " + holder); return; }
         if (d.kind === "s") { problems.push(d.name + " is a Tower sigil: it goes only on a Tower weapon"); return; }
+        if (d.kind === "a" && !towerArmour) { problems.push(d.name + " goes only on Tower armour, not on " + holder); return; }
         used += d.slots;
         rows.push(d);
-        kept.push(id);
+        (d.kind === "a" ? plates : kept).push(id);
       });
       if (used > capacity) problems.push(holder + ": decorations need " + used + " slots, it has " + capacity);
-      return { used: used, capacity: capacity, decos: rows, ids: kept };
+      return { used: used, capacity: capacity, decos: rows, ids: kept, plates: plates };
     }
 
     /** A Tower weapon's places: its first `slots` hold Tower sigils, the rest (up to 3) Road gems (Tower Decos).
@@ -423,7 +433,8 @@
         if (!d) return;
         if (d.kind === "s") { sigils.push(id); rows.push(d); }
         else if (d.kind === "g") { gems.push(id); rows.push(d); }
-        else problems.push(d.name + " cannot go on " + holder + ": a Tower weapon takes Tower sigils and Road gems");
+        else problems.push(d.name + " cannot go on " + holder + ": a Tower weapon takes Tower sigils and Road gems" +
+                           (d.kind === "a" ? " (armour Tower Sigils go on Tower armour)" : ""));
       });
       var gemPlaces = Math.max(0, MAX_DECOS - sigilPlaces);
       if (sigils.length > sigilPlaces) problems.push(holder + " has " + sigilPlaces + " sigil places, the set has " + sigils.length + " sigils");
@@ -460,22 +471,40 @@
       if (!R.canWear(piece.flags, ctx.gender || "")) problems.push(piece.name + " cannot be worn by a " + ctx.gender + " hunter");
       var row = armourRow(piece);
       var slots = R.slotsAt(row, level);
-      var deco = fitDecos(a[3], slots, slot, piece.name);
+      var deco = fitDecos(a[3], slots, slot, piece.name, !!(piece.limitKind & 4));
       calcSet.armour[slot] = { id: piece.id, level: level, decos: deco.ids };
+      if (deco.plates.length) calcSet.armour[slot].plates = deco.plates;
       pieces.push({ slot: slot, piece: piece, level: level, defence: { value: R.defenceAt(row, level) },
                     slots: { value: slots }, decos: deco, row: row });
     });
 
-    // cuffs
-    var cuffs = [];
+    // cuffs (hvmhfz_re part 360): two places sharing 2 size points (Hiden 0, SC/PC 1, SA/PA/SZ/PZ 2), one Hiden cuff
+    // at most; taken in place order, as the game's equip screen fills them, a cuff it would refuse stays out
+    var cuffs = [], cuffPoints = 0, hiden = 0;
     set.cuffs.forEach(function (id, i) {
       if (i >= R.cuffSlots) { problems.push("Only " + R.cuffSlots + " cuff slots"); return; }
       var d = itemOf(id, "cuff");
       if (!d) return;
       if (d.kind !== "c") { problems.push(d.name + " is not a skill cuff"); return; }
+      if (d.slots === 0 && hiden >= R.maxHidenCuffs) { problems.push(d.name + ": only " + R.maxHidenCuffs + " Hiden cuff can be equipped"); return; }
+      if (cuffPoints + d.slots > R.cuffPoints) {
+        problems.push(d.name + ": no free cuff slot (a cuff takes 1 or 2 of the " + R.cuffPoints + " cuff slots, " +
+                      (R.cuffPoints - cuffPoints) + " left)");
+        return;
+      }
+      cuffPoints += d.slots;
+      if (d.slots === 0) hiden++;
+      if (d.gCuff && typeof ctx.gr === "number" && ctx.gr < R.gCuffGr) {
+        notes.push(d.name + " is a G cuff: the game lets you equip it from GR " + R.gCuffGr);
+      }
       cuffs.push(d);
       calcSet.cuffs.push(id);
     });
+    var pCuffs = cuffs.filter(function (d) { return d.cuffKind === "P"; });
+    if (pCuffs.length) {
+      notes.push(pCuffs.map(function (d) { return d.name; }).join(" and ") + ": a P cuff needs a Poogie outfit that " +
+                 "takes P cuffs (some outfits bought with points do not)");
+    }
 
     var T = {
       R: R,
@@ -520,11 +549,22 @@
     var pointsOf = {};
     c.reached.forEach(function (e) { pointsOf[e[0]] = e[2]; });
     function works(skill) { return !known || !R.noEffect(skill, c.weapon_class); }
+    // A Hiden cuff's slot holds its own Tech skill (0x1097b080): the page lists that skill apart and leaves both out
+    // of "N of M" (hvmhfz_re part 361). Its slot counts only while the skill is kept, so the shown limit never moves.
+    function hidenTech(tree) {
+      return R.isTechTree(tree) && cuffs.some(function (d) {
+        return d.slots === 0 && (d.skills || []).some(function (pr) { return pr[0] === tree; });
+      });
+    }
+    var credit = c.limit.cuffs;
     var active = c.active.map(function (a) {
       var tree = R.treeOf(a[0]);
+      var fromCuff = credit > 0 && hidenTech(a[1]);
+      if (fromCuff) credit--;
       return { skill: a[0], name: R.skillName(a[0]), tree: tree, treeName: treeName(tree), total: pointsOf[a[0]],
-               negative: a[2] < 200, from: "points", works: works(a[0]), dropped: false };
+               negative: a[2] < 200, from: "points", works: works(a[0]), dropped: false, hidenCuff: fromCuff };
     });
+    var hidenKept = active.filter(function (s) { return s.hidenCuff; }).length;
     var autoFrom = {};
     pieces.forEach(function (e) { if (e.piece) autoFrom[AUTO_FIRST + ENTRY_ORDER.indexOf(e.slot)] = e.piece.name; });
     if (weapon) autoFrom[AUTO_WEAPON] = weapon.name;
@@ -546,6 +586,15 @@
       var need = R.zenithNeeds(z[0]);
       return { id: z[0], name: R.zenithName(z[0]), lit: z[1], needs: need ? treeName(need) : "" };
     });
+    // G-rank pieces (rarity 8 and up) and Tower pieces that add nothing to the 11/12 count, as in game: Hiden, GX,
+    // the excluded G/GF/GX series, Tower armour without a GR Armor Sigil (hvmhfz_re part 361)
+    var notCounting = pieces.filter(function (e) {
+      if (!e.piece || (e.piece.limitKind & 3)) return false;
+      if (e.piece.limitKind & 4) {
+        return !e.decos.decos.some(function (d) { return d.kind === "a" && d.firstTree === 10; });
+      }
+      return e.piece.rarity >= 8;
+    }).map(function (e) { return e.piece.name; });
 
     var defence = { pieces: 0, weapon: weapon ? weapon.defense || 0 : 0, total: 0 };
     Object.keys(c.defence).forEach(function (slot) { defence.pieces += c.defence[slot]; });
@@ -556,8 +605,12 @@
     return {
       set: set, kind: kind, weapon: weapon, weaponSlots: weaponSlots, pieces: pieces, cuffs: cuffs,
       trees: trees, active: active, zenith: zenith, calc: c,
-      limit: { limit: c.final_limit, parts: c.limit, count: c.active.length, over: c.dropped.length > 0 },
-      defence: defence, res: res, problems: problems
+      // limit, count: the game's numbers; shownLimit, shownCount: without the Hiden cuff's Tech skill and its slot
+      limit: { limit: c.final_limit, parts: c.limit, count: c.active.length, over: c.dropped.length > 0,
+               hidenTech: hidenKept, shownLimit: c.final_limit - hidenKept, shownCount: c.active.length - hidenKept,
+               notCounting: notCounting },
+      zenithSources: c.zenith_sources.filter(Boolean).length,
+      defence: defence, res: res, problems: problems, notes: notes
     };
   }
 

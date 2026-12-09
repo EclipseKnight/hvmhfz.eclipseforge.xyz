@@ -11,8 +11,8 @@ Inputs (all read here, never copied whole; hvmhfz_re is private, its game data m
     slots), the automatic skill table (the first row of a (type, id) wins).
   - hvmhfz_re data/armor_craft_rank.json (part 200, its docs/armor-builder.md "Rank needed to craft"): the rank at
     which the smithy offers each armour piece and weapon, and the HR bands. Same data_version as the others.
-  - hvmhfz_re data/skills_db.json: only the list of weapon Tower sigils and their effect text (armour Tower sigils
-    are Tower armour plate items and are left out, as the calculator leaves plates out).
+  - hvmhfz_re data/skills_db.json: only the lists of Tower sigils and their effect text: weapon Tower Sigils (天封印)
+    and armour Tower Sigils (天刻印, items 11443-11452, Tower armour plate items: hvmhfz_re part 361).
   - dat/mhfdat.bin of the client patch zip, decoded with hvmhfz_re build/unpack_cli: only its SHA-256. The re
     files name the mhfdat.bin they come from (data_version, the first 12 hex digits); the script stops when that is
     not this patch's, so the page, the API's crafting data and the community-sets catalog all use one patch.
@@ -34,9 +34,12 @@ Writes:
     offers), loaded by the builder's weapon list.
   - data/armor/index.json: {"_about", "version", "source", "res", "flags", "classes", "gunnerClasses",
     "pieceFields", "decorations": [[item, name, kind "d" decoration / "g" Road gem (Tower Deco) / "c" skill cuff,
-    slots, [[tree, points]] (the first four pairs: the only ones the game adds), obtainable 1/0, Zenith skill id,
-    first tree, first points]], "sigils": [[item, name, effect, [[tree, points]], Zenith skill id, first tree, first
-    points]], "weapons": {"melee"|"ranged": {id: [Zenith skill id, Tower 1/0]}} (only weapons with either),
+    slots (a cuff's size: 0 Hiden, 1 or 2), [[tree, points]] (the first four pairs: the only ones the game adds),
+    obtainable 1/0, Zenith skill id, first tree, first points] + for a cuff [cuff kind "S" | "P" | "H" (Hiden), G cuff
+    1/0 (needs GR 50)]] (a cuff is an item category, hvmhfz_re part 360: S/P/SZ/PZ/Hiden cuffs go only in the cuff
+    places), "sigils": [[item, name, effect, [[tree, points]], Zenith skill id, first tree, first points]] (weapon
+    Tower Sigils), "armourSigils": [[item, name, effect, size, type 1-10 (the first tree byte; 10 = GR Armor Sigil),
+    obtainable 1/0]] (Tower armour's plate items), "weapons": {"melee"|"ranged": {id: [Zenith skill id, Tower 1/0]}} (only weapons with either),
     "weaponAuto": {"melee"|"ranged": {id: skill id}}, "skillNames": {skill id: name}, "rank": {"bands": [[HR cap,
     label]] (band 1-7 in order), "classes": [weapon class names of a GSR gate, the set format's class order]}};
   - data/armor/rules.json: hvmhfz_re data/armor_rules.json plus "_about", "version" and "source".
@@ -86,8 +89,9 @@ CLASSES = ("great-sword", "heavy-bowgun", "hammer", "lance", "sword-and-shield",
            "long-sword", "hunting-horn", "gunlance", "bow", "tonfa", "switch-axe-f", "magnet-spike")
 GUNNER = (1, 5, 10)
 # skills_db.json sigil families: weapon Tower Sigils (天封印) go in a Tower weapon's sigil places; armour Tower
-# Sigils (天刻印) are Tower armour plate items, which hvmhfz_re has not decoded (docs/armor-builder.md).
+# Sigils (天刻印) go on Tower armour (its plate items, hvmhfz_re docs/armor-builder.md "Tower armour plates").
 WEAPON_SIGIL = "weapon Tower Sigil"
+ARMOUR_SIGIL = "armour Tower Sigil"
 
 
 def is_dummy(name):
@@ -195,19 +199,28 @@ def build_index(builder, db, auto, version, source, rules, craft_doc):
     by_item = {}
     for d in rows(builder, "decorations", "decoration_columns"):
         by_item[d["item"]] = d
-        kind = "c" if d["slots"] == 0 else DECO_KIND.get(d["kind"])
+        # a cuff is an item category (re column `cuff`, part 360), not "slots 0": PZ, SZ, SA ... are cuffs too
+        kind = "c" if d["cuff"] else DECO_KIND.get(d["kind"])
         if not kind or is_dummy(d["name"]):
             continue
-        decorations.append([d["item"], d["name"], kind, d["slots"], merged(d["skills"]), 1 if d["obtainable"] else 0,
-                            d["zenith"], d["first_tree"], d["first_points"]])
+        row = [d["item"], d["name"], kind, d["slots"], merged(d["skills"]), 1 if d["obtainable"] else 0,
+               d["zenith"], d["first_tree"], d["first_points"]]
+        if kind == "c":
+            row += [d["cuff_kind"], d["g_cuff"]]
+        decorations.append(row)
     decorations.sort(key=lambda r: r[0])
-    sigils = []
+    sigils, armour_sigils = [], []
     for s in sorted(db["sigils"], key=lambda r: r["item"]):
-        if WEAPON_SIGIL not in s["family"]:
-            continue    # armour Tower Sigils are Tower armour plate items: left out until plates are decoded
+        if WEAPON_SIGIL not in s["family"] and ARMOUR_SIGIL not in s["family"]:
+            continue
         d = by_item.get(s["item"])
         if not d:
             sys.exit("Tower sigil %d (%s) is not in armor_builder.json" % (s["item"], s["name"]))
+        if ARMOUR_SIGIL in s["family"]:
+            # type = the first tree byte (1-10), read by the limit (10 = GR Armor Sigil) and the element table
+            armour_sigils.append([s["item"], s["name"], s["effect"], d["slots"], d["first_tree"],
+                                  1 if d["obtainable"] else 0])
+            continue
         sigils.append([s["item"], s["name"], s["effect"], merged(d["skills"]), d["zenith"], d["first_tree"],
                        d["first_points"]])
     weapons = {"melee": {}, "ranged": {}}
@@ -220,12 +233,12 @@ def build_index(builder, db, auto, version, source, rules, craft_doc):
             if skill:
                 weapon_auto[kind][str(wid)] = skill
     return {
-        "_about": "dev/make-armor-data.py: decorations, Road gems (Tower Decos), skill cuffs, Tower sigils, weapon "
-                  "Zenith skills, Tower flags and automatic skills for the Set builder; armour pieces are in "
+        "_about": "dev/make-armor-data.py: decorations, Road gems (Tower Decos), skill cuffs, weapon and armour Tower "
+                  "sigils, weapon Zenith skills, Tower flags and automatic skills for the Set builder; armour pieces are in "
                   "data/armor/<slot>.json. docs/armor-set-builder.md",
         "version": version, "source": source, "res": list(RES), "flags": FLAGS, "classes": list(CLASSES),
         "gunnerClasses": list(GUNNER), "pieceFields": PIECE_FIELDS,
-        "decorations": decorations, "sigils": sigils, "weapons": weapons, "weaponAuto": weapon_auto,
+        "decorations": decorations, "sigils": sigils, "armourSigils": armour_sigils, "weapons": weapons, "weaponAuto": weapon_auto,
         "skillNames": {k: v["name"] for k, v in sorted(rules["skills"].items(), key=lambda kv: int(kv[0]))},
         "rank": {"bands": craft_doc["hr_bands"], "classes": craft_doc["weapon_classes"]},
     }
