@@ -137,7 +137,7 @@ def check_tags(rel, head, problems):
 
 
 def check_root_pages(problems):
-    pages = sorted(ROOT.glob("*.html"))
+    pages = sorted(p for p in ROOT.glob("*.html") if not re.fullmatch(r"google[0-9a-f]+\.html", p.name))
     for path in pages:
         head = parse(path.read_text())
         check_tags(path.name, head, problems)

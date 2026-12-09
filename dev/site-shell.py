@@ -245,7 +245,7 @@ def problems(root=ROOT, write=False):
     """Out-of-date pages and shell errors; rewrites the out-of-date pages when write is true."""
     shell = load(root)
     found = []
-    names = sorted(p.name for p in root.glob("*.html"))
+    names = sorted(p.name for p in root.glob("*.html") if not re.fullmatch(r"google[0-9a-f]+\.html", p.name))  # search-engine ownership files
     for name in sorted(set(shell["pages"]) - set(names)):
         found.append(f"dev/shell/pages.json: {name} is not a page")
     if len(shell["order"]) != len(shell["pages"]):

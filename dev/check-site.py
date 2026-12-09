@@ -79,7 +79,8 @@ class PageParser(HTMLParser):
 
 def check(root):
     problems = []
-    pages = sorted(root.glob("*.html"))
+    # search-engine ownership files (Google Search Console's googleXXXX.html, 9 Dec 2026) are not site pages
+    pages = sorted(p for p in root.glob("*.html") if not re.fullmatch(r"google[0-9a-f]+\.html", p.name))
     if not pages:
         return ["no pages found in " + str(root)]
     footers = {}

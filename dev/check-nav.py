@@ -108,7 +108,7 @@ def problems(root=ROOT, links=True):
     found = []
     entries = {e["page"]: e for e in json.loads((root / "dev/shell/pages.json").read_text(encoding="utf-8"))}
     pages = {}
-    for path in sorted(root.glob("*.html")):
+    for path in sorted(p for p in root.glob("*.html") if not re.fullmatch(r"google[0-9a-f]+\.html", p.name)):
         page = Page()
         page.feed(path.read_text(encoding="utf-8"))
         pages[path.name] = page
