@@ -95,6 +95,7 @@ main.page.wrap.wide.sb-page{max-width:1600px}
 .sb-chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip.sb-chip{padding:7px 10px;font-size:.68rem}
 .chip.sb-chip[disabled]{opacity:.55;cursor:not-allowed}
+.chip.sb-chip.is-blocked{opacity:.45;cursor:not-allowed}
 .sb-hunter .sb-chips{margin:0 0 10px}
 .sb-check{display:flex;align-items:center;gap:8px;min-height:36px;font:.88rem/1.3 var(--font-ui);color:var(--ink);cursor:pointer}
 .sb-check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--teal)}
@@ -296,6 +297,18 @@ main.page.wrap.wide.sb-page{max-width:1600px}
 .sb-room{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 .sb-room .sb-meter{margin:0}
 .sb-room-text{font:700 .68rem var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+/* Find sets' room: normal skills (10 | 2 for G-rank or Zenith pieces | 7 Skill Slots Up | a Hiden cuff's Tech) and
+   Zenith levels (7 sources; the Skill Slots Up the skills need in teal, the weapon's place dashed while none is kept) */
+.sb-room-line{display:flex;align-items:center;gap:8px}
+.sb-room-label{min-width:4.2em;font:700 .62rem var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);text-align:right}
+.sb-meter-group{display:inline-flex;gap:3px}
+.sb-meter-skills{gap:3px 7px}
+.sb-meter-group.is-rank .sb-meter-box,.sb-meter-group.is-up .sb-meter-box,.sb-meter-group.is-tech .sb-meter-box{border-style:dashed}
+.sb-meter-box.is-up.is-used{background:linear-gradient(#7fb3a4,#2e5b4e);border-color:#2e5b4e}
+.sb-meter-box.is-weapon{opacity:.45}
+.sb-room-need{max-width:330px;font:.74rem/1.3 var(--font-ui);color:var(--ink-soft);text-align:right}
+.sb-room-notice{margin:0 0 10px;padding:6px 10px;border-left:3px solid var(--wax);background:rgba(139,47,39,.08);color:var(--ink);
+  font:.84rem/1.4 var(--font-ui)}
 .sb-find-filters{margin:0 0 4px;border-top:1px solid rgba(189,166,122,.55);padding-top:8px}
 .sb-find-filters-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;cursor:pointer;list-style:none;padding:4px 0}
 .sb-find-filters-sum::-webkit-details-marker{display:none}
@@ -380,7 +393,7 @@ main.page.wrap.wide.sb-page{max-width:1600px}
 .sb-result-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .sb-result-rank{font:700 .8rem var(--font-ui);color:var(--gold-ink)}
 .sb-result-def{font:700 1.15rem var(--font-ui)}
-.sb-result-free{font:.8rem var(--font-ui);color:var(--ink-soft)}
+.sb-result-free,.sb-result-limit{font:.8rem var(--font-ui);color:var(--ink-soft)}
 .sb-result-all,.sb-result-miss{margin-left:auto;padding:1px 8px;border-radius:10px;font:700 .68rem/1.6 var(--font-ui);letter-spacing:.04em}
 .sb-result-all{background:rgba(46,91,78,.15);color:var(--teal)}
 .sb-result-miss{background:rgba(139,47,39,.12);color:var(--wax)}
@@ -433,7 +446,9 @@ main.page.wrap.wide.sb-page{max-width:1600px}
 .sb-compare td{padding:6px 10px}
 .sb-compare tr.is-wanted th{color:var(--teal)}
 @media (max-width:640px){
-  .sb-room{flex-direction:row;align-items:center;width:100%}
+  .sb-room{align-items:flex-start;width:100%}
+  .sb-room-label{text-align:left}
+  .sb-room-need{text-align:left;max-width:none}
   .sb-skill-picks{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
   .sb-sorts{margin-left:0}
   .sb-result-decos{grid-column:2/-1}

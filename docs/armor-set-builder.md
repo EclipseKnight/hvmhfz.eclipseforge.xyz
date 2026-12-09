@@ -187,13 +187,26 @@ The "Find sets" tab (`js/set-builder-find.js`). Owner, 2026-11-15 (twice): more 
 a skill list, find sets by the skills you want. Layout from other builders (wiki-db's skill grid, Game8's "room for
 more", fix and exclude pieces, honest caps, which skill blocks a search):
 
-- **Top, full width**: the wanted skills as chips (× removes one), the room counter (ten boxes, "Room for N more": the
-  game's limit before G-rank and Zenith pieces, Skill Slots Up and a Hiden cuff add places, and the engine's 10 wanted skills at most), Find
+- **Top, full width**: the wanted skills as chips (× removes one), the room counter, Find
   sets / Cancel / Clear skills, progress; then the filters, folded on screens below 1200 px with a one-line summary:
   weapon class (defaults to the builder's), gender, hunter type (set by the class when there is one), "What I can
   get" and the rank (the list filters', shared: see "Rank needed to craft"), only what I own
   (with a character), Zenith pieces, Tower decorations; then the pieces: "+ Keep <piece>" for the builder's weapon and
   pieces, and a chip for each piece kept or left out (× undoes it).
+- **How many skills** (`hvmhfz_re` part 361; player report 9 Dec: "still a limit of 10 and no limit on Zenith Skills",
+  ten Zenith skills of 23 levels taken as "10 of 10"): normal and Zenith skills are counted apart, from
+  `ArmorRules` `room` (rules.json). The head says "4 of 19 skills · Zenith 3 of 7". Normal skills: 19 at most (10, +2
+  for 5 G-rank or Zenith pieces, +7 Skill Slots Up), 20 when one is a Weapon Tech skill (all 14 Tech trees have
+  Hiden cuffs; the cuff's slot is its own, as the Your set tab lists it apart). The meter shows the four parts (10,
+  2, 7, the Tech skill's box) and a line says what the skills need: "15 skills need 5 G-rank or Zenith pieces and
+  Skill Slots Up+2". Picks of 11-19 are not refused: the search finds out whether a set reaches them, and each card
+  shows its own limit ("Skills 15/15 · Zenith 3 from 5/7 sources", the Your set tab's numbers). Zenith skills: outside
+  the limit, one level per source (weapon, five pieces, the first cuff with one; the 20 two-level ZP pieces are not
+  obtainable), so 7 levels at most, counting the Skill Slots Up the normal skills need (in teal on the meter). The
+  search picks no weapon, so the 7th level needs the builder's weapon kept with a Zenith skill (its box is dim until
+  then). A chip past either cap is greyed (`aria-disabled`, "Not possible: ..." title) and a tap says why under the
+  counter ("Skill Slots Up+7 not added: the 7th Zenith level is the weapon's: ..."; "... Zenith skills come 7 levels at
+  most, one per source ..."), on phones too.
 - **Left (1200 px and up; below it under the top)**: every skill tree as a tile in a category grid (Attack, Defence,
   Resistance, Gunner, Weapon Tech, Other; chosen by tree name since the game has no categories; and Zenith: one tile
   per Zenith group of `rules.json` `zenith`, a chip per Zenith skill at the fewest Zenith points that give it), one chip per
@@ -204,7 +217,9 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
 - **Right**: the sets found, 12 cards at a time ("Show more"), sortable by best match (the engine's order), defence,
   free slots and extra skills. Each card: rank, defence, free slots, "All N skills" or "Misses X" (the engine's
   `missing`), resistances; the pieces on a dark panel in their rarity colours (the client's equipment colours) with
-  level and decorations; a bar per wanted skill (points / needed, the calculator's); the other skills; Load into
+  level and decorations; a bar per wanted skill (points / needed, the calculator's; an automatic or Road gem skill
+  of the tree is a real active skill and stands for its level's points, so automatic Focus+2 meets a wanted Focus+1
+  with 20 / 10, as the engine's `meets`); the other skills; Load into
   builder and Compare (up to three beside the builder's set). On each armour piece "Keep" fixes it and × leaves it
   out, a decoration's chip leaves it out; each searches again at once.
 - **Messages**: a skill the engine cannot search (`stats.impossible`, e.g. a Tech skill of another class) or, when
@@ -243,7 +258,8 @@ cancel, no engine) and then against the real worker at 1600 and 390 px: Attack U
 Sword and Attack Up Large for a Bow, each card confirmed by the calculator; sort, Show more, Keep and × on a card;
 PwrSwd+3 added blocks the search, every card misses it, "Search without" it finds full sets; HR100-299 (no G-rank,
 GX, Zenith or rarity 8+ piece, no G-rank decoration, no cuff); the Zenith category and Skill Slots Up+2, lit in every
-card. The list part checks skill names as the search, G-rank rows per rank and "What I can get";
+card; the counts apart ("3 of 19 skills · Zenith 0 of 7"), the reported Zenith list refused pick by pick with the
+reason, and 15 skills with a Tech skill (Skill Slots Up+2) giving confirmed cards with their own limit. The list part checks skill names as the search, G-rank rows per rank and "What I can get";
 `dev/check-set-builder-mine.js` checks that a character ticks it and fills the rank.
 
 ## Rank needed to craft
@@ -369,8 +385,8 @@ Query (every field but `wanted` optional):
 
 | Field | Meaning |
 |---|---|
-| `wanted: [{zenith, level}]` | A Zenith skill (`rules.json` `zenith.skills` id): met when the calculator lists it lit at that or a higher skill of its group. `level` 1-7 = Zenith points (default: the fewest that give it). Zenith points come from the weapon, the five pieces and the first cuff with one; in the data every armour piece with a Zenith skill is a Zenith piece and no cuff has one, so the search picks Zenith pieces (a kept weapon's points count). A skill that needs a tree to be lit also aims for that tree's lowest positive skill (`stats.wanted` `implicit`, not counted as met or missing on its own). Impossible (`stats.impossible` `{zenith, problem}`): Guard Up / Reflect Up without a weapon that guards, Stylish Up without a blademaster weapon, Zenith pieces left out, or a rank below GR 200. A result names a missed one as `"z" + id` in `missing` |
-| `wanted: [{skill, level}]` | `skill` = a positive skill id (`rules.json` `skills`); met by it or a higher level of its tree. `level` (optional): 1-7 = the tree's n-th positive skill (1 = lowest), 10 or more = a points total (no positive skill needs fewer than 10 points). The higher of the two needs counts; two wanted skills of one tree become one. At most 10. Unknown skills, negative skills and Tech skills of another weapon class come back in `stats.impossible` and the search returns nothing |
+| `wanted: [{zenith, level}]` | A Zenith skill (`rules.json` `zenith.skills` id): met when the calculator lists it lit at that or a higher skill of its group. `level` 1-7 = Zenith points (default: the fewest that give it). Zenith points come from the weapon, the five pieces and the first cuff with one: the search picks Zenith pieces and SZ / PZ cuffs (all size 2, so one per set; part 360), and a kept weapon's points count. Wanted levels past what the allowed sources give (one Zenith skill per source, 1 level each for every obtainable one) are refused up front with the numbers: "takes the Zenith skills to 23 levels, and these filters allow 6 at most: one Zenith skill of 1 level per source (five pieces, one cuff)"; one group alone: "needs 7 Zenith levels, and the pieces and cuffs these filters allow give 6; keep a weapon with that Zenith skill for one more". A skill that needs a tree to be lit also aims for that tree's lowest positive skill (`stats.wanted` `implicit`, not counted as met or missing on its own). Impossible (`stats.impossible` `{zenith, problem}`): Guard Up / Reflect Up without a weapon that guards, Stylish Up without a blademaster weapon, Zenith pieces left out, a rank below GR 200 (then only a G cuff, from GR 50, gives one level), or the levels above. A result names a missed one as `"z" + id` in `missing` |
+| `wanted: [{skill, level}]` | `skill` = a positive skill id (`rules.json` `skills`); met by it or a higher level of its tree. `level` (optional): 1-7 = the tree's n-th positive skill (1 = lowest), 10 or more = a points total (no positive skill needs fewer than 10 points). The higher of the two needs counts; two wanted skills of one tree become one. The skill limit (part 361): more than 12 normal skills (a wanted Tech skill that a Hiden cuff gives takes no slot; a Road gem's skill is outside the limit) need Skill Slots Up, an implicit Zenith want (13 skills +1 ... 19 skills +7; `stats.slotsUp` `{need, skills}`); more than 19 (20 with such a Tech skill) are refused ("makes 20 skills, and a set holds 19 at most ..."). 40 wanted at most are read. Unknown skills, negative skills and Tech skills of another weapon class come back in `stats.impossible` and the search returns nothing |
 | `weaponClass`, `weaponId` | The set format's class (-1 or absent = none). `weaponId` 0 = any weapon of the class (no weapon slots used); a weapon with slots gets decorations; a Tower weapon gets Road gems (below) |
 | `gender` | `"male"`, `"female"` or `""` (any): a hard rule |
 | `hunterType` | `"blade"`, `"gunner"` or `"any"`: the pieces' blademaster / gunner marks, a list filter as on the page |
@@ -390,7 +406,7 @@ positive working ones of other trees), `defence` (pieces + weapon), `res` (`{fir
 display), `met` (every wanted skill met), `missing` (wanted skill ids not met). `stats`: `ms`, `wanted` (each skill's
 tree and points needed), `impossible`, `notes`, `relaxed`, `timedOut`, `gems` (Road gems chosen), `invalid` (sets
 the calculator refused; always 0 unless the search has a bug) and per pass the pieces kept per slot, decorations
-tried, nodes, sets checked and rejected. `truncated` = the time limit was hit (or a decoration search gave up early),
+tried, nodes, sets "crowded" (below), checked and rejected (a pass cut by the time limit is listed too). `truncated` = the time limit was hit (or a decoration search gave up early),
 so better sets may exist.
 
 Ranking: all wanted skills met, then defence, free slots, fewer negative skills, more other skills (automatic ones
@@ -413,16 +429,28 @@ How it works (the comment at the top of `js/armor-search.js` has the same in sho
    size (3-slot decorations in 3-slot pieces, 2-slot in 2-slot first). Answers are cached by the missing points and
    free slots, so most sets cost one lookup. Then `ArmorCalc.calc` decides: a set whose wanted skill is dropped by the
    skill limit, or does nothing with the weapon, is rejected.
+   **The skill limit** (12 or more wanted normal skills, `tight`): the game keeps the first skills in activation-table
+   order, so unwanted skills of the pieces and decorations push wanted ones out. A branch stops when even its best
+   pieces left cannot raise the limit (10, +1/+2 for 3/5 G-rank or Zenith pieces, + Skill Slots Up of pieces, a kept
+   weapon and one Zenith cuff) to the wanted count; a piece beats another only with no more other trees; a set whose
+   pieces alone reach more skills before the last wanted tree than its best limit holds is not decorated
+   (`crowded`); decorations that add points to other trees (the "SP" kind) cost a slot more each in the fill, and
+   the best clean ones per tree are kept. The Zenith columns share the sources: a branch stops when the pieces left
+   and one cuff cannot give the Zenith levels missing. With more than 9 wanted trees a set's decoration search stops
+   sooner (its answer may use a slot more), so more sets get tried.
 4. **Tower weapon**: a wanted skill one Road gem reaches on its own takes a gem place (hardest skills first, as many
    as the weapon has gem places); Tower sigils are not chosen (they give no skill points).
 5. **Nothing meets every skill**: it searches again without one wanted skill at a time (sharing the time left)
    and returns the best of those with `met: false` and `missing`.
 
 Limits it accepts: a piece that another one beats is never tried, even when its other skills would have kept a set
-under the skill limit; decorations' negative points outside the wanted trees only count in the ranking; automatic
+under the skill limit (from 12 wanted skills the number of other trees counts); a set whose pieces alone crowd the
+limit is skipped even if a decoration's negative points could cancel one of those skills; the search picks no
+weapon, so a weapon's Zenith skill counts only when it is kept; decorations' negative points outside the wanted trees only count in the ranking; automatic
 and Zenith skills are not aimed for (they show when a set has them); a cuff is used at most once per set.
 
-Speed (node, `dev/check-armor-search.js`): 3 to 8 wanted skills take 50-250 ms; in headless Chromium the worker
+Speed (node, `dev/check-armor-search.js`): 3 to 8 wanted skills take 50-250 ms; 12 to 15 (with Skill Slots Up) find
+full sets in 1-6 s, usually stopped by the time limit (truncated); in headless Chromium the worker
 loads the data and answers a 5 skill search in about half a second.
 
 Check: `NODE_PATH=/root/work/pw-tools/node_modules node dev/check-armor-search.js` (`BUDGET_MS`, default 3000, is the

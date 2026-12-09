@@ -21,15 +21,20 @@
    key "z" + group, and the engine names it so in missing. When the worker file is not on the site the tab says so
    and searches nothing.
 
+   How many skills (hvmhfz_re part 361, js/armor-rules.js room): normal skills and Zenith skills are counted apart.
+   A set holds 19 normal skills at best (10, +2 for 5 G-rank or Zenith pieces, +7 Skill Slots Up), 20 when one is a
+   Weapon Tech skill a Hiden cuff gives (its slot is the cuff's); 13 or more need Skill Slots Up, which takes Zenith
+   levels. Zenith skills are outside the limit but come one level per source (weapon, five pieces, one cuff): 7
+   levels at most, 6 while no weapon with a Zenith skill is kept (the search picks no weapon). A pick past either
+   is refused with the reason; the search finds out whether a set reaches the rest, and each card shows its limit.
+
    Every result is recalculated here with js/armor-calc.js for what the cards show, so the cards always follow the
    game's rules as the builder does. js/set-builder.js creates this with a host object (see create()). */
 (function () {
   "use strict";
 
-  var WORKER_URL = "/js/armor-search-worker.js?v=6";
+  var WORKER_URL = "/js/armor-search-worker.js?v=7";
   var MAX_RESULTS = 50;
-  var MAX_WANTED = 10;          // what the engine searches at most (js/armor-search.js MAX_WANTED)
-  var BASE_LIMIT = 10;          // the game's skill limit before G-rank, Zenith pieces and cuffs add to it
   var TIME_LIMIT_MS = 10000;
   var MAX_COMPARE = 3;
   var PAGE = 12;                // result cards shown before "Show more"
@@ -85,7 +90,7 @@
       exclude: [],        // [{key: "head:123" | "item:5803", name}]
       sort: "best", filtersOpen: null, limit: PAGE,
       engine: null, worker: null, running: false, progress: null, asked: null,
-      result: null, shown: null, error: "", stopped: false, compare: []
+      result: null, shown: null, error: "", stopped: false, compare: [], notice: ""
     };
     var trees = null;   // the trees the picker offers: [{tree, name, cat, cls, levels, labels, text}]
 
@@ -138,6 +143,54 @@
     }
 
     function isZenith(w) { return typeof w.skill === "string" && w.skill.charAt(0) === "z"; }
+
+    var ROOM = R.room;
+
+    /** The kept builder weapon's Zenith skill id (0: none kept, or none on it). */
+    function keptWeaponZenith() {
+      var id = keptWeapon(), w = id ? host.data.weapons[effClass()] : null;
+      var x = w && w.byId ? w.byId[id] : null;
+      return x ? x.zenith || 0 : 0;
+    }
+
+    /** What a list of wanted skills takes: normal skills against the most a set holds, the Skill Slots Up they need,
+        and the Zenith levels (that Skill Slots Up included) against the sources the search can use. */
+    function roomOf(list) {
+      var normal = list.filter(function (w) { return !isZenith(w); });
+      var tech = normal.some(function (w) { return R.isTechTree(w.tree); });
+      var slotsUp = ROOM.slotsUp(normal.length, tech);
+      var zen = 0, ssu = 0;
+      list.forEach(function (w) {
+        if (!isZenith(w)) return;
+        if (Number(w.tree.slice(1)) === ROOM.slotsUpGroup) ssu = w.points;
+        else zen += w.points;
+      });
+      return { skills: normal.length, cap: ROOM.maxSkills + (tech ? 1 : 0), tech: tech, slotsUp: slotsUp,
+               slotsUpWanted: ssu, zenith: zen + Math.max(ssu, slotsUp), zenithCap: ROOM.sources - (keptWeaponZenith() ? 0 : 1) };
+    }
+
+    /** Why a list of wanted skills cannot be searched as it is ("" = it can). */
+    function refusal(r) {
+      if (r.skills > r.cap) {
+        return "a set holds " + ROOM.maxSkills + " skills at most (" + ROOM.base + ", +" + ROOM.rankBonus + " for 5 G-rank or Zenith pieces, +" +
+          ROOM.slotsUpMax + " Skill Slots Up)" + (r.tech ? ", " + r.cap + " with the Weapon Tech skill from a Hiden cuff" : "");
+      }
+      var by = r.slotsUp > r.slotsUpWanted ? " (" + r.skills + " skills take Skill Slots Up+" + r.slotsUp + " of them)" : "";
+      if (r.zenith > ROOM.sources) {
+        return "Zenith skills come " + ROOM.sources + " levels at most, one per source: the weapon, five pieces and one cuff" + by;
+      }
+      if (r.zenith > r.zenithCap) {
+        return "the " + ROOM.sources + "th Zenith level is the weapon's: put a weapon with a Zenith skill in Your set and keep it here" + by;
+      }
+      return "";
+    }
+
+    /** The wanted list with one level of a tree picked (or that tree's pick changed). */
+    function withLevel(t, level) {
+      var w = wantedOf(t.tree);
+      return f.wanted.filter(function (x) { return x !== w; })
+        .concat([{ tree: t.tree, skill: level[1], points: level[0], name: t.name }]);
+    }
 
     // ---- what the filters mean -------------------------------------------------------------------------
 
@@ -281,9 +334,14 @@
 
     function toggleWanted(t, level) {
       var w = wantedOf(t.tree);
+      f.notice = "";
       if (w && w.skill === level[1]) f.wanted = f.wanted.filter(function (x) { return x !== w; });
-      else if (w) { w.skill = level[1]; w.points = level[0]; }
-      else if (f.wanted.length < MAX_WANTED) f.wanted.push({ tree: t.tree, skill: level[1], points: level[0], name: t.name });
+      else {
+        var why = refusal(roomOf(withLevel(t, level)));
+        if (why) f.notice = nameOf(level[1]) + " not added: " + why + ".";
+        else if (w) { w.skill = level[1]; w.points = level[0]; }
+        else f.wanted.push({ tree: t.tree, skill: level[1], points: level[0], name: t.name });
+      }
       render();
     }
 
@@ -341,7 +399,6 @@
       list.textContent = "";
       var words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
       var cls = effClass();
-      var full = f.wanted.length >= MAX_WANTED;
       // a search looks in every category; Tech skills of another weapon class are left out
       var shown = pickable().filter(function (t) {
         if (t.cls !== null && cls >= 0 && t.cls !== cls) return false;
@@ -358,13 +415,13 @@
         h.appendChild(el("span", "sb-skill-cat-count", String(mine.length)));
         group.appendChild(h);
         var ul = el("ul", "sb-skill-picks");
-        mine.forEach(function (t) { ul.appendChild(treeTile(t, full)); });
+        mine.forEach(function (t) { ul.appendChild(treeTile(t)); });
         group.appendChild(ul);
         list.appendChild(group);
       });
     }
 
-    function treeTile(t, full) {
+    function treeTile(t) {
       var w = wantedOf(t.tree);
       var li = el("li", "sb-skill-pick" + (w ? " is-wanted" : ""));
       li.setAttribute("data-tree", t.tree);
@@ -388,7 +445,13 @@
         var ptsWord = t.zenith ? " Zenith point" + (l[0] === 1 ? "" : "s") : " points";
         b.setAttribute("aria-label", fullName + ", " + l[0] + ptsWord);
         b.title = (on ? "Remove " : "Want ") + fullName + " (" + l[0] + ptsWord + ")";
-        if (!w && full) { b.disabled = true; b.title = "The search takes up to " + MAX_WANTED + " skills"; }
+        // a pick past what a set holds is refused with the reason (shown on a tap too: phones have no tooltips)
+        var why = on ? "" : refusal(roomOf(withLevel(t, l)));
+        if (why) {
+          b.classList.add("is-blocked");
+          b.setAttribute("aria-disabled", "true");
+          b.title = "Not possible: " + why;
+        }
         levels.appendChild(b);
       });
       li.appendChild(levels);
@@ -399,7 +462,8 @@
 
     function searchPanel() {
       var n = f.wanted.length;
-      var box = UI.section("Skills you want", n ? n + " of " + MAX_WANTED : "");
+      var r = roomOf(f.wanted);
+      var box = UI.section("Skills you want", n ? r.skills + " of " + r.cap + " skills · Zenith " + r.zenith + " of " + ROOM.sources : "");
       box.id = "sb-find-search";
       box.classList.add("sb-find-search");
       var top = el("div", "sb-find-top");
@@ -415,12 +479,12 @@
         x.type = "button";
         x.setAttribute("aria-label", "Remove " + nameOf(w.skill));
         x.setAttribute("data-focus", "find|unwant|" + w.tree);
-        x.addEventListener("click", function () { f.wanted = f.wanted.filter(function (o) { return o !== w; }); render(); });
+        x.addEventListener("click", function () { f.wanted = f.wanted.filter(function (o) { return o !== w; }); f.notice = ""; render(); });
         c.appendChild(x);
         chips.appendChild(c);
       });
       top.appendChild(chips);
-      top.appendChild(roomMeter());
+      top.appendChild(roomMeter(r));
       var actions = el("div", "bui-actions sb-find-actions");
       var go = el("button", "btn btn-primary", f.running ? "Searching" : "Find sets");
       go.type = "button";
@@ -441,11 +505,18 @@
         var clear = el("button", "ghost-btn small", "Clear skills");
         clear.type = "button";
         clear.setAttribute("data-focus", "find|clear");
-        clear.addEventListener("click", function () { f.wanted = []; render(); });
+        clear.addEventListener("click", function () { f.wanted = []; f.notice = ""; render(); });
         actions.appendChild(clear);
       }
       top.appendChild(actions);
       box.appendChild(top);
+      var why = n ? refusal(r) : "";
+      if (f.notice || why) {
+        var nt = el("p", "sb-room-notice", f.notice || "These skills cannot all be searched: " + why + ".");
+        nt.id = "sb-find-notice";
+        nt.setAttribute("role", "status");
+        box.appendChild(nt);
+      }
       var prog = el("div", "sb-progress");
       prog.id = "sb-find-progress";
       prog.setAttribute("role", "status");
@@ -466,19 +537,58 @@
       return box;
     }
 
-    /** How many of the skill limit's places the wanted skills take, as boxes. */
-    function roomMeter() {
-      var n = f.wanted.length;
+    /** How many places the wanted skills take, as boxes: the normal skills against the most a set holds (10 to
+        start, 2 for G-rank or Zenith pieces, 7 for Skill Slots Up, 1 for a Hiden cuff's Tech skill), and the
+        Zenith levels against their 7 sources (the Skill Slots Up the skills need marked). */
+    function roomMeter(r) {
       var box = el("div", "sb-room");
       box.id = "sb-find-room";
-      var meter = el("div", "sb-meter");
+      var used = r.skills - (r.tech ? 1 : 0);   // the Tech skill from a Hiden cuff fills the cuff's own box
+      var line = el("div", "sb-room-line");
+      line.appendChild(el("span", "sb-room-label", "Skills"));
+      var meter = el("div", "sb-meter sb-meter-skills");
       meter.setAttribute("aria-hidden", "true");
-      for (var i = 0; i < BASE_LIMIT; i++) meter.appendChild(el("span", "sb-meter-box" + (i < n ? " is-used" : "")));
-      box.appendChild(meter);
-      var left = MAX_WANTED - n;
-      box.appendChild(el("span", "sb-room-text", left > 0 ? "Room for " + left + " more" : "Full: " + MAX_WANTED + " skills"));
-      box.title = "The game shows " + BASE_LIMIT + " skills before G-rank and Zenith pieces, Skill Slots Up and a Hiden cuff add places; " +
-        "the search takes up to " + MAX_WANTED + " wanted skills.";
+      var parts = [[ROOM.base, "is-base"], [ROOM.rankBonus, "is-rank"], [ROOM.slotsUpMax, "is-up"]];
+      if (r.tech) parts.push([1, "is-tech"]);
+      var k = 0;
+      parts.forEach(function (p) {
+        var g = el("span", "sb-meter-group " + p[1]);
+        for (var i = 0; i < p[0]; i++, k++) {
+          g.appendChild(el("span", "sb-meter-box" + ((p[1] === "is-tech" ? r.tech : k < used) ? " is-used" : "")));
+        }
+        meter.appendChild(g);
+      });
+      line.appendChild(meter);
+      box.appendChild(line);
+      var zline = el("div", "sb-room-line");
+      zline.appendChild(el("span", "sb-room-label", "Zenith"));
+      var zm = el("div", "sb-meter sb-meter-zenith");
+      zm.setAttribute("aria-hidden", "true");
+      var slotsUpBoxes = Math.max(r.slotsUp - r.slotsUpWanted, 0);
+      for (var z = 0; z < ROOM.sources; z++) {
+        var cls = "sb-meter-box" + (z < r.zenith - slotsUpBoxes ? " is-used" : z < r.zenith ? " is-used is-up" : "") +
+          (z >= r.zenithCap ? " is-weapon" : "");
+        zm.appendChild(el("span", cls));
+      }
+      zline.appendChild(zm);
+      box.appendChild(zline);
+      var left = r.cap - r.skills;
+      box.appendChild(el("span", "sb-room-text", left > 0 ? "Room for " + left + " more skill" + (left === 1 ? "" : "s") : "Full: " + r.cap + " skills"));
+      // what the skills ask of a set, as in game (hvmhfz_re part 361)
+      var need = "";
+      var n = r.skills - (r.tech ? 1 : 0);
+      var pieces = function (count) {
+        var b = ROOM.rankPieces.filter(function (x) { return x[1] >= count; })[0];
+        return b ? b[0] + " G-rank or Zenith pieces" : "";
+      };
+      if (n > ROOM.base + ROOM.rankBonus) need = r.skills + " skills need " + pieces(ROOM.rankBonus) + " and Skill Slots Up+" + r.slotsUp;
+      else if (n > ROOM.base) need = r.skills + " skills need " + pieces(n - ROOM.base) + " (or Skill Slots Up)";
+      if (need && r.tech) need += "; the Weapon Tech skill from a Hiden cuff takes no slot";
+      if (need) box.appendChild(el("span", "sb-room-need", need + "."));
+      box.title = "Normal skills: " + ROOM.base + " fit any set; 3 or 5 G-rank or Zenith pieces add 1 or 2 (GX, Hiden and some other G-rank " +
+        "series do not count); Skill Slots Up+1 to +" + ROOM.slotsUpMax + " adds as many, so " + ROOM.maxSkills + " at most, " +
+        (ROOM.maxSkills + ROOM.hiden) + " with a Weapon Tech skill from a Hiden cuff. Zenith skills are outside that limit: one level per source " +
+        "(weapon, five pieces, one cuff), " + ROOM.sources + " at most; the search uses a weapon's only when you keep the builder's weapon.";
       return box;
     }
 
@@ -686,12 +796,14 @@
       return c.active.filter(function (s) { return !s.dropped && s.works && !s.negative && !(s.from === "points" && wantedTree(s.tree)); }).length;
     }
 
-    /** The set's Zenith points in a group (weapon and pieces; js/armor-calc.js zenithSources). */
+    /** The set's Zenith points in a group (weapon, pieces, first Zenith cuff; js/armor-calc.js zenithSources). */
     function zenithGroupPoints(c, group) {
       var Z = R.raw.zenith, p = 0;
       var add = function (zid) { var z = zid ? Z.skills[zid] : null; if (z && z.group === group) p += z.points; };
       if (c.weapon) add(c.weapon.zenith);
       c.pieces.forEach(function (x) { if (x.piece) add(x.piece.zenith); });
+      var zc = c.cuffs.filter(function (d) { return d.zenith; })[0];   // the first cuff with a Zenith skill
+      if (zc) add(zc.zenith);
       return p;
     }
 
@@ -701,14 +813,27 @@
         return c.zenith.some(function (z) { return z.lit && Z.skills[z.id] && Z.skills[z.id].group === g && row.indexOf(z.id) >= at; });
       }
       return c.active.some(function (s) {
-        return !s.dropped && s.works && (s.skill === w.skill || (s.from === "points" && s.tree === w.tree && !s.negative && s.total >= w.points));
+        if (s.dropped || !s.works || s.negative || s.tree !== w.tree) return false;
+        return s.from === "points" ? s.total >= w.points : givenPoints(s) >= w.points;
       });
+    }
+
+    /** The points an automatic or Road gem skill stands for: its level's points in its tree (Focus+2 is 20), so it
+        meets a wanted level at or below it, as js/armor-search.js meets() and the game's tree levels have it. */
+    function givenPoints(s) {
+      var t = R.tree(s.tree);
+      var l = t && t.levels.filter(function (x) { return x[1] === s.skill && x[0] > 0; })[0];
+      return l ? l[0] : 0;
     }
 
     function pointsOf(c, tree) {
       if (typeof tree === "string") return zenithGroupPoints(c, Number(tree.slice(1)));
       var t = c.trees.filter(function (x) { return x.tree === tree; })[0];
-      return t ? t.total : 0;
+      var pts = t ? t.total : 0;
+      c.active.forEach(function (s) {
+        if (s.tree === tree && s.from !== "points" && s.works && !s.dropped) pts = Math.max(pts, givenPoints(s));
+      });
+      return pts;
     }
 
     function sortedShown() {
@@ -900,6 +1025,12 @@
       def.setAttribute("data-defence", String(c.defence.total));
       head.appendChild(def);
       head.appendChild(el("span", "sb-result-free", r.free + " free slot" + (r.free === 1 ? "" : "s")));
+      // the set's own skill limit and Zenith sources, as the Your set tab counts them (a Hiden cuff's Tech skill apart)
+      var lim = el("span", "sb-result-limit", "Skills " + c.limit.shownCount + "/" + c.limit.shownLimit +
+        (c.zenithSources ? " · Zenith " + c.zenith.length + " from " + c.zenithSources + "/" + ROOM.sources + " sources" : ""));
+      lim.title = "Active skills " + c.limit.shownCount + " of the set's limit " + c.limit.shownLimit +
+        (c.limit.hidenTech ? " (plus the Hiden cuff's Tech skill)" : "") + "; Zenith skills are outside it, one level per source";
+      head.appendChild(lim);
       if (missing.length) {
         var miss = el("span", "sb-result-miss", "Misses " + skillNames(missing).join(", "));
         head.appendChild(miss);

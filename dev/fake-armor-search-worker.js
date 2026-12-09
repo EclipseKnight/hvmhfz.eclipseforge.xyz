@@ -7,7 +7,7 @@
    the helm) for the query's weapon class, and echoes the query in result.stats.query so a check can read what the
    page sent; met and missing are left to the page's calculator (met: true, missing: []). A query whose first wanted
    skill is 0 answers {type: "error"}; one with 4 or more wanted skills is slow (a second a step), so a check can
-   cancel it. Only the fast checks (dev/check-set-builder*.js) use it; dev/check-set-builder.js also runs the real
+   cancel it. A query that wants Focus+1 gets the Gore Helm (automatic Focus+2) in the first set. Only the fast checks (dev/check-set-builder*.js) use it; dev/check-set-builder.js also runs the real
    worker. */
 "use strict";
 
@@ -19,6 +19,8 @@ function sets(query) {
   var base = [["head", 29, 7, []], ["chest", 32, 7, []], ["arms", 0, 1, []], ["waist", 0, 1, []], ["legs", 33, 7, []]];
   var withDeco = JSON.parse(JSON.stringify(base));
   withDeco[0][3] = [5100];
+  // Focus+1 (skill 303) wanted: the Gore Helm's automatic Focus+2 (no Focus points) meets it, as the real engine has it
+  if ((query.wanted || []).some(function (w) { return w.skill === 303; })) withDeco[0] = ["head", 11400, 1, []];
   return [
     { set: { v: 1, data: "", weapon: weapon, armour: withDeco, cuffs: [] }, skills: [], extraSkills: [], defence: 0, res: {}, freeSlots: 5, score: 2,
       met: true, missing: [] },

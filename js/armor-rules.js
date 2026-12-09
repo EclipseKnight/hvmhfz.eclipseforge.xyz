@@ -139,6 +139,27 @@
                limit: Math.min(r.max_active, r.base_active + bonus + up + c) };
     }
 
+    /** The most a set can hold, for a search's wanted skills (hvmhfz_re parts 360-361): normal skills up to 10, + the
+        highest rank bonus (12), + the highest Skill Slots Up (19); a Hiden cuff's Tech skill takes no slot (20 when
+        one wanted skill is a Tech skill). Zenith skills are outside that limit: one Zenith skill id per source
+        (weapon, five pieces, the first cuff with one), so `sources` Zenith levels at most (obtainable sources give
+        1 level each). slotsUp(n, tech) = the Skill Slots Up level n normal skills need at best (0 up to 12). */
+    var slotsUpGroup = 0, slotsUpMax = 0;
+    Object.keys(r.zenith_slot_skills || {}).forEach(function (k) {
+      var row = zenSkills[Number(k)];
+      if (row && row.group && !slotsUpGroup) slotsUpGroup = row.group;
+      slotsUpMax = Math.max(slotsUpMax, r.zenith_slot_skills[k]);
+    });
+    var rankMax = (r.rank_bonus || []).reduce(function (m, b) { return Math.max(m, b[1]); }, 0);
+    var room = {
+      base: r.base_active, rankBonus: rankMax, slotsUpMax: slotsUpMax, slotsUpGroup: slotsUpGroup,
+      maxSkills: r.base_active + rankMax + slotsUpMax,
+      hiden: r.max_hiden_cuffs === undefined ? 1 : r.max_hiden_cuffs,
+      sources: r.zenith_source_count || 7,
+      rankPieces: (r.rank_bonus || []).slice().sort(function (a, b) { return a[1] - b[1]; }),
+      slotsUp: function (n, tech) { return Math.max(0, n - (tech ? 1 : 0) - r.base_active - rankMax); }
+    };
+
     /** Defence at a level (0x10baaca0): the level 1 value as a float32, multiplied for each level above 1 by its
         growth row's factor, rounded up after each step. rec: {defence, def_growth}. */
     function defenceAt(rec, level) {
@@ -171,6 +192,7 @@
       maxHidenCuffs: r.max_hiden_cuffs === undefined ? 1 : r.max_hiden_cuffs,
       gCuffGr: r.g_cuff_gr === undefined ? 50 : r.g_cuff_gr,
       maxEntries: 28,
+      room: room,
       tree: function (id) { return treeById[id] || null; },
       skillName: function (id) { var s = json.skills[String(id)]; return s ? s.name : "Skill " + id; },
       zenithName: function (id) { return zenSkills[id] ? zenSkills[id].name : "Zenith skill " + id; },

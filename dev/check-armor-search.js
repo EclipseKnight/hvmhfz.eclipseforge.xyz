@@ -16,7 +16,13 @@
    - HR band 5 searches: no G-rank, Zenith or rarity 8+ piece and no G-rank decoration in any result;
    - Zenith skills: alone, with a skill, with a weapon that guards, by points; each result lit in the calculator
      with the points counted here; impossible ones (no guard weapon, gunner, below GR 200, Zenith pieces off,
-     unknown) reported; a Zenith skill no set reaches is named "z" + id in missing;
+     unknown) reported; a Zenith skill no set reaches is named "z" + id in missing; the results' Zenith points
+     count the first Zenith cuff (SZ / PZ), and below GR 200 Skill Slots Up+1 comes from one;
+   - the skill limit (hvmhfz_re part 361): 13 skills need Skill Slots Up+1, 15 with a Hiden cuff's Tech skill +2,
+     and every result meets them all with that limit; 20 normal skills are refused (19 at most); Zenith levels:
+     8 refused (7 sources, with a Skill Slots Up weapon), the player's reported list (10 Zenith skills, 23 levels)
+     refused with its reason, Skill Slots Up+7 without a weapon refused (the 7th source is the weapon's); a mix of
+     12 skills and 2 Zenith skills finds sets;
    - common searches (3 to 5 skills, with gender, blademaster / gunner, HR999 without G Rank, HR band 3, GR 50,
      GSR 1, no Zenith, a Tower weapon, a weapon with slots, fixed and excluded pieces): every result is checked on its own with ArmorCalc.compute (no
      problem, every wanted skill active and working with the weapon, defence and free slots as reported), every
@@ -95,6 +101,8 @@ function problemsOf(res, q, need) {
       const add = function (zid) { if (zid && Z.skills[zid].group === w.group) pts += Z.skills[zid].points; };
       if (r.weapon) add(r.weapon.zenith);
       r.pieces.forEach(function (p) { if (p.piece) add(p.piece.zenith); });
+      const zcuff = res.set.cuffs.map(function (id) { return D.items[id]; }).filter(function (it) { return it && it.zenith; })[0];
+      if (zcuff) add(zcuff.zenith);   // the first cuff with a Zenith skill (SZ / PZ)
       if (lit && pts < w.need) out.push("Zenith skill " + w.zenith + " lit with " + pts + " of " + w.need + " points");
       if (!lit) missing.push("z" + w.zenith);
       return;
@@ -436,7 +444,7 @@ check(run("Zenith, points level: Earplugs Up 2 points", ZEN[3][1]).stats.wanted.
 [["Guard Up+1", { weaponClass: ls }, "works only with a weapon that guards"],
  ["Stylish Up", { weaponClass: 10 }, "works only with a blademaster weapon"],
  ["Skill Slots Up+1", { weaponClass: ls, rankMax: { band: 5, gr: 0 } }, "needs Zenith pieces, which need GR 200"],
- ["Skill Slots Up+1", { weaponClass: ls, rankMax: { band: 7, gr: 199 } }, "needs Zenith pieces, which need GR 200"],
+ ["Skill Slots Up+2", { weaponClass: ls, rankMax: { band: 7, gr: 199 } }, "needs 2 Zenith levels: Zenith pieces need GR 200, and a Zenith cuff gives 1 level"],
  ["Skill Slots Up+1", { weaponClass: ls, allowZenith: false }, "needs Zenith pieces, which the filters leave out"]].forEach(function (c) {
   const out = Search.search(Object.assign({ wanted: [{ zenith: zenith(c[0]) }] }, c[1]));
   check(!out.results.length && out.stats.impossible.length === 1 && out.stats.impossible[0].zenith === zenith(c[0]) &&
@@ -445,10 +453,71 @@ check(run("Zenith, points level: Earplugs Up 2 points", ZEN[3][1]).stats.wanted.
 const zbad = Search.search({ wanted: [{ zenith: 999 }], weaponClass: ls });
 check(!zbad.results.length && zbad.stats.impossible[0].problem === "unknown Zenith skill", "an unknown Zenith skill is reported");
 // nothing meets both: the partial result names the Zenith skill as "z" + id
-const zpart = run("Zenith blocked by fixed pieces", { wanted: [{ zenith: zenith("Skill Slots Up+1") }].concat(wanted(["Fire Res+10"])), weaponClass: ls,
+// (a Zenith cuff can give Drug Knowledge Up, but nothing here reaches the skill that lights it)
+const zpart = run("Zenith blocked by fixed pieces", { wanted: [{ zenith: zenith("Drug Knowledge Up") }].concat(wanted(["Fire Res+10"])), weaponClass: ls,
   gender: "male", fixed: { head: 53, chest: 0, arms: 0, waist: 0, legs: 0 }, timeLimitMs: 3000 }, { partial: true });
-check(zpart.stats.relaxed && zpart.results.length && zpart.results.every(function (r) { return !r.met && r.missing[0] === "z" + zenith("Skill Slots Up+1"); }),
+check(zpart.stats.relaxed && zpart.results.length && zpart.results.every(function (r) { return !r.met && r.missing[0] === "z" + zenith("Drug Knowledge Up"); }),
       "a Zenith skill no set can reach is named in missing");
+
+/* ---- the skill limit and Zenith levels (hvmhfz_re part 361; player report 9 Dec: Find sets took 10 skills at
+   most, Zenith ones included, and any number of Zenith levels) ---- */
+console.log("skill limit and Zenith levels");
+function limitOf(res, q) { return Calc.compute(res.set, ctxWith(q.gender)).limit; }
+// 13 normal skills (no Tech skill): a set holds 12 without Skill Slots Up, so every result has Skill Slots Up+1 or
+// more and a limit of 13 or more; the wanted list is the active skills of a set made from the data (reachable)
+const thirteen = { wanted: wanted(["Quake Res+2", "Strong Attack+3", "Sword God+2", "Wide-Area+2", "Unaffected+2", "Rush", "Issen+1",
+                                  "Lone Wolf", "Thunder Clad", "Speed Eating", "Status Attack Up", "Critical Eye +1", "Recovery Items Up"]),
+                   weaponClass: ls, gender: "male", hunterType: "blade", timeLimitMs: 4000, maxResults: 10 };
+const t13 = run("13 skills with Skill Slots Up", thirteen, { slow: true });
+check(t13.stats.slotsUp.need === 1 && t13.stats.slotsUp.skills === 13, "13 skills need Skill Slots Up+1 (got " + JSON.stringify(t13.stats.slotsUp) + ")");
+check(t13.results.length > 0 && t13.results.every(function (r) {
+  const l = limitOf(r, thirteen);
+  return r.met && l.limit >= 13 && l.parts.skill_slots_up >= 1;
+}), "13 skills: every result meets all 13 with a limit of 13 or more from Skill Slots Up");
+// 15 with a Long Sword Tech skill a Hiden cuff gives (its slot is the cuff's): Skill Slots Up+2 at least
+const fifteen = { wanted: wanted(["Combination+30%", "Strong Attack+3", "Trap Master", "Autotracker", "Focus+1", "LS Tech (Expert)",
+                                 "Critical Eye +1", "Unaffected+1", "Sword God+1", "Vampirism+1", "Saving Master", "Issen+1", "Speed Eating",
+                                 "Marathon Runner", "Earplugs"]), weaponClass: ls, gender: "male", hunterType: "blade", timeLimitMs: 6000, maxResults: 5 };
+const t15 = run("15 skills with a Tech skill and Skill Slots Up", fifteen, { slow: true });
+check(t15.stats.slotsUp.need === 2, "15 skills with a Hiden cuff's Tech skill need Skill Slots Up+2 (got " + JSON.stringify(t15.stats.slotsUp) + ")");
+check(t15.results.every(function (r) { return r.met && limitOf(r, fifteen).parts.skill_slots_up >= 2; }), "15 skills: Skill Slots Up+2 or more in every result");
+// more than a set can hold: 20 normal skills without a Tech skill
+const twenty = Search.search({ wanted: Object.keys(R.raw.skills).map(Number).filter(function (id) {
+  const t = R.tree(R.treeOf(id));
+  return t && !R.isTechTree(t.id) && t.levels.slice(3).some(function (l) { return l[1] === id; });
+}).filter(function (id, i, all) { return all.findIndex(function (o) { return R.treeOf(o) === R.treeOf(id); }) === i; }).slice(0, 20)
+  .map(function (id) { return { skill: id }; }), weaponClass: ls });
+check(!twenty.results.length && twenty.stats.impossible.length === 1 && /makes 20 skills, and a set holds 19 at most/.test(twenty.stats.impossible[0].problem),
+      "20 normal skills are refused: a set holds 19 (got " + JSON.stringify(twenty.stats.impossible) + ")");
+// Zenith levels: one per source (weapon, five pieces, one cuff)
+const ssuLs = Object.keys(D.weapons[ls]).map(Number).find(function (id) { return D.weapons[ls][id].zenith === zenith("Skill Slots Up+1"); });
+check(!!ssuLs, "a Long Sword with Skill Slots Up+1");
+const eight = Search.search({ wanted: [{ zenith: zenith("Skill Slots Up+7") }, { zenith: zenith("Thunder Clad Up+1") }].concat(wanted(["Thunder Clad"])),
+                              weaponClass: ls, weaponId: ssuLs });
+check(!eight.results.length && eight.stats.impossible.length === 1 && eight.stats.impossible[0].zenith === zenith("Thunder Clad Up+1") &&
+      /takes the Zenith skills to 8 levels, and these filters allow 7 at most/.test(eight.stats.impossible[0].problem),
+      "8 Zenith levels are refused, 7 sources (got " + JSON.stringify(eight.stats.impossible) + ")");
+// the player's list: ten Zenith skills, 23 levels
+const shot = ["Skill Slots Up+7", "Vigorous Up", "Para Res Up+2", "Earplugs Up+3", "Bullet Saver Up+2", "C. Conversion Up+2",
+              "Encourage Up+2", "Poison Res Up+2", "Assistance Up", "Drug Knowledge Up"];
+const shotOut = Search.search({ wanted: shot.map(function (n) { return { zenith: zenith(n) }; }), weaponClass: ls });
+check(!shotOut.results.length && shotOut.stats.impossible.length === 1 &&
+      /^takes the Zenith skills to 23 levels, and these filters allow 6 at most: one Zenith skill of 1 level per source \(five pieces, one cuff\)$/.test(shotOut.stats.impossible[0].problem),
+      "the reported list (10 Zenith skills, 23 levels) is refused with the reason (got " + JSON.stringify(shotOut.stats.impossible) + ")");
+// Skill Slots Up for 19 skills takes all seven sources: without a kept weapon one is missing, said so
+const ssu7 = Search.search({ wanted: [{ zenith: zenith("Skill Slots Up+7") }], weaponClass: ls });
+check(!ssu7.results.length && /needs 7 Zenith levels, and the pieces and cuffs these filters allow give 6; keep a weapon with that Zenith skill for one more/.test(
+      (ssu7.stats.impossible[0] || {}).problem), "Skill Slots Up+7 without a weapon: the 7th source is the weapon (got " + JSON.stringify(ssu7.stats.impossible) + ")");
+// a reachable mix: 12 normal skills and two Zenith skills lit by two of them; a Zenith cuff counts as a source
+const mixQ = { wanted: wanted(["Issen+2", "Sword God+2", "Strong Attack+3", "Unaffected+2", "Thunder Clad", "Vampirism+1", "Saving Master",
+                               "Load UP", "Hi-Speed Gathering", "Fishing Expert", "Gathering +1", "Critical Eye +1"])
+                 .concat([{ zenith: zenith("Thunder Clad Up+1") }, { zenith: zenith("Vampirism Up+1") }]),
+               weaponClass: ls, gender: "male", hunterType: "blade", timeLimitMs: 6000, maxResults: 5 };
+const mix = run("12 skills and 2 Zenith skills", mixQ, { slow: true });
+check(mix.results.length > 0 && mix.results.every(function (r) { return r.met; }), "the Zenith + normal mix finds sets that meet all 14");
+const gr199 = run("Skill Slots Up+1 at GR 199 (a Zenith cuff)", { wanted: [{ zenith: zenith("Skill Slots Up+1") }], weaponClass: ls, rankMax: { band: 7, gr: 199 } });
+check(gr199.results.every(function (r) { return r.set.cuffs.some(function (c) { return D.items[c].zenith === zenith("Skill Slots Up+1"); }); }),
+      "below GR 200 Skill Slots Up+1 comes from a Zenith cuff");
 
 /* ---- limits ---- */
 console.log("limits");

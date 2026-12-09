@@ -53,7 +53,11 @@
    adding PwrSwd+3 (no Long Sword set reaches it) says it blocks the search and each card misses it, and "Search
    without" it finds full sets again; an HR100-299 search sends the band and no card has a G-rank, GX, Zenith or
    rarity 8+ piece, a G-rank or Zenith decoration or a G cuff; the Zenith category has a tile per Zenith group and
-   Skill Slots Up+2 gives cards where the calculator lights it. No sideways scrolling and no script errors. SHOTS=<dir> saves screenshots
+   Skill Slots Up+2 gives cards where the calculator lights it. The skill limit (hvmhfz_re part 361): the head counts
+   normal skills ("N of 19", 20 with a Weapon Tech skill) and Zenith levels ("Zenith N of 7") apart; the player's
+   reported Zenith list is refused pick by pick with the reason (7 levels, the 7th the weapon's); 15 skills with a
+   Tech skill say what they need (5 G-rank or Zenith pieces, Skill Slots Up+2) and give cards the calculator
+   confirms, each showing its own limit. No sideways scrolling and no script errors. SHOTS=<dir> saves screenshots
    (the Find sets ones with the real engine's results).
 
    One data version: the API's crafting data (HVMHFZ_API, default /root/mhfz/hvmhfz_rest_api) names the page's
@@ -1107,6 +1111,22 @@ async function run(chromium) {
             (await pg.evaluate(function () { return window.__sbSent.some(function (m) { return m.type === "cancel"; }); })),
             V + " Cancel sends cancel and stops the search at once");
 
+      // an automatic skill above the wanted level meets it (the stand-in gives the Gore Helm, automatic Focus+2, for
+      // Focus+1): the card's bar agrees with the calculator and the engine (js/armor-search.js meets)
+      await pg.click('[data-focus="find|clear"]');
+      await pg.fill("#sb-find-q", "Focus");
+      await pg.click('[data-focus="find|want|128|303"]');
+      await pg.fill("#sb-find-q", "");
+      await pg.click("#sb-find-go");
+      await pg.waitForSelector(".sb-result");
+      const autoCard = await pg.$eval('.sb-result[data-index="0"]', function (c) {
+        const b = c.querySelector('.sb-rbar[data-skill="303"]');
+        return { set: c.getAttribute("data-set"), met: !!b && b.classList.contains("is-met"), pts: b ? b.querySelector(".sb-rbar-pts").textContent : "" };
+      });
+      const autoJudge = judge(autoCard.set, [{ tree: 128, skill: 303, points: 10 }]);
+      check(autoJudge.met[0] && autoJudge.set.armour[0][1] === 11400 && autoCard.met && autoCard.pts === "20 / 10",
+            V + " automatic Focus+2 meets a wanted Focus+1 on the card as in the calculator " + JSON.stringify([autoCard.met, autoCard.pts, autoJudge.met]));
+
       if (!phone) {
         engine = "none";
         await pg.reload({ waitUntil: "load" });
@@ -1146,7 +1166,13 @@ function judge(code, wanted) {
   const set = Calc.decode(code);
   const r = Calc.compute(set, ctxWith(""));
   const met = wanted.map(function (w) {
-    return r.active.some(function (a) { return !a.dropped && a.works && a.tree === w.tree && !a.negative && a.total >= w.points; });
+    return r.active.some(function (a) {
+      if (a.dropped || !a.works || a.tree !== w.tree || a.negative) return false;
+      if (a.from === "points") return a.total >= w.points;
+      // an automatic or Road gem skill of the tree counts at its level's points (as js/armor-search.js meets)
+      const lv = rulesJson.trees.find(function (t) { return t.id === w.tree; }).levels.find(function (l) { return l[1] === a.skill && l[0] > 0; });
+      return !!lv && lv[0] >= w.points;
+    });
   });
   return { set: set, def: r.defence.total, met: met, problems: r.problems };
 }
@@ -1179,7 +1205,8 @@ async function realSearch(browser, base, view, shots) {
     return pg.$$eval(".sb-result", function (list) {
       return list.map(function (c) {
         return { set: c.getAttribute("data-set"), def: Number(c.querySelector(".sb-result-def").getAttribute("data-defence")),
-                 unmet: c.querySelectorAll(".sb-rbar.is-unmet").length, miss: (c.querySelector(".sb-result-miss") || {}).textContent || "" };
+                 unmet: c.querySelectorAll(".sb-rbar.is-unmet").length,
+                 unmetSkills: Array.prototype.map.call(c.querySelectorAll(".sb-rbar.is-unmet"), function (b) { return b.getAttribute("data-skill"); }), miss: (c.querySelector(".sb-result-miss") || {}).textContent || "" };
       });
     });
   };
@@ -1204,7 +1231,8 @@ async function realSearch(browser, base, view, shots) {
       if (bad) return;
       if (j.def !== c.def) bad = "#" + (i + 1) + " defence " + c.def + " vs calculator " + j.def;
       else if (j.problems.length) bad = "#" + (i + 1) + " problems " + j.problems.join("; ");
-      else if (!j.met.every(Boolean) || c.unmet) bad = "#" + (i + 1) + " misses a wanted skill " + JSON.stringify(j.met);
+      else if (!j.met.every(Boolean) || c.unmet) bad = "#" + (i + 1) + " misses a wanted skill " + JSON.stringify(j.met) +
+        (c.unmet ? " card unmet " + JSON.stringify(c.unmetSkills) + " set " + c.set : "");
       else if (gunner && j.set.armour.some(function (a) { return a[1] && !rules.kindFits(pieceById[a[0]][a[1]][7], "gunner"); })) bad = "#" + (i + 1) + " has a blademaster piece";
     });
     check(list.length > 0 && !bad, V + " " + what + ": " + list.length + " cards, each confirmed by the calculator " + (bad || ""));
@@ -1216,7 +1244,9 @@ async function realSearch(browser, base, view, shots) {
   await pg.waitForSelector("#sb-find-q");
   await weaponClass(7);
   for (const w of WANT_LS) await want(w);
-  check((await pg.textContent("#sb-find-room")).indexOf("Room for 7 more") !== -1, V + " the room counter counts the wanted skills");
+  check((await pg.textContent("#sb-find-room")).indexOf("Room for 16 more skills") !== -1, V + " the room counter counts the wanted skills (19 at most)");
+  check(/^3 of 19 skills · Zenith 0 of 7$/.test(await pg.textContent("#sb-find-search .panel-note")), V + " the head counts skills and Zenith levels apart: " +
+        await pg.textContent("#sb-find-search .panel-note"));
   await searched();
   let q = await lastQuery();
   check(q.weaponClass === 7 && q.hunterType === "blade" && q.wanted.length === 3 &&
@@ -1332,6 +1362,63 @@ async function realSearch(browser, base, view, shots) {
   });
   check(list.length > 0 && !zBad, V + " Skill Slots Up+2: " + list.length + " cards, each lit in the calculator " + (zBad || ""));
   await shot("find-zenith");
+
+  // the skill limit and Zenith levels (hvmhfz_re part 361; player report 9 Dec: "still a limit of 10 and no limit on
+  // Zenith Skills"): normal skills and Zenith levels counted apart; a pick past them is refused with the reason
+  const zPick = function (name) {
+    const zid = rulesJson.zenith.skills.findIndex(function (z) { return z && z.name === name; });
+    const g = rulesJson.zenith.skills[zid].group;
+    return { tree: "z" + g, skill: "z" + zid, points: rulesJson.zenith.groups[g].indexOf(zid) + 1, name: name.replace(/\s*\+\d+$/, "") };
+  };
+  const byName = function (name) {
+    for (const t of rulesJson.trees) {
+      const l = t.levels.find(function (x) { return x[1] && x[0] > 0 && rules.skillName(x[1]) === name; });
+      if (l) return { tree: t.id, skill: l[1], points: l[0], name: t.name };
+    }
+    throw new Error("no skill " + name);
+  };
+  async function tryWant(w) {
+    await pg.fill("#sb-find-q", w.name);
+    // a refused chip is aria-disabled but still answers a tap with the reason (phones show no tooltip)
+    await pg.click('[data-focus="find|want|' + w.tree + "|" + w.skill + '"]', { force: true });
+    await pg.fill("#sb-find-q", "");
+  }
+  const notice = async function () { return (await pg.$("#sb-find-notice")) ? pg.textContent("#sb-find-notice") : ""; };
+  await pg.click('[data-focus="find|clear"]');
+  const REPORTED = ["Skill Slots Up+7", "Vigorous Up", "Para Res Up+2", "Earplugs Up+3", "Bullet Saver Up+2", "C. Conversion Up+2",
+                    "Encourage Up+2", "Poison Res Up+2", "Assistance Up", "Drug Knowledge Up"];
+  const notices = {};
+  for (const n of REPORTED) { await tryWant(zPick(n)); notices[n] = await notice(); }
+  const kept = await pg.$$eval("#sb-find-wanted .sb-want", function (ns) { return ns.map(function (x) { return x.getAttribute("data-skill"); }); });
+  const levels = kept.reduce(function (sum, k) { return sum + REPORTED.map(zPick).find(function (z) { return z.skill === k; }).points; }, 0);
+  check(levels <= 6 && kept.length >= 2, V + " the reported Zenith list: only " + levels + " Zenith levels taken (6 without a weapon kept) " + JSON.stringify(kept));
+  check(/^Skill Slots Up\+7 not added: the 7th Zenith level is the weapon's/.test(notices["Skill Slots Up+7"]),
+        V + " Skill Slots Up+7 without a kept weapon is refused with the reason: " + notices["Skill Slots Up+7"]);
+  check(Object.keys(notices).some(function (n) { return /not added: Zenith skills come 7 levels at most, one per source/.test(notices[n]); }),
+        V + " a pick past 7 Zenith levels is refused with the reason " + JSON.stringify(notices));
+  check(/Zenith 6 of 7$/.test(await pg.textContent("#sb-find-search .panel-note")), V + " the head says Zenith 6 of 7");
+  check(await pg.$eval('[data-focus="find|want|' + zPick("Encourage Up+2").tree + "|" + zPick("Encourage Up+2").skill + '"]',
+        function (b) { return b.classList.contains("is-blocked") && b.getAttribute("aria-disabled") === "true" && /Not possible/.test(b.title); }),
+        V + " a Zenith chip past the levels is greyed with the reason");
+  await shot("find-zenith-limit");
+
+  // 15 normal skills (a Long Sword Tech skill from a Hiden cuff among them): Skill Slots Up+2, sets that reach them
+  await pg.click('[data-focus="find|clear"]');
+  const FIFTEEN = ["Combination+30%", "Strong Attack+3", "Trap Master", "Autotracker", "Focus+1", "LS Tech (Expert)", "Critical Eye +1",
+                   "Unaffected+1", "Sword God+1", "Vampirism+1", "Saving Master", "Issen+1", "Speed Eating", "Marathon Runner", "Earplugs"].map(byName);
+  for (const w of FIFTEEN) await want(w);
+  check(/^15 of 20 skills · Zenith 2 of 7$/.test(await pg.textContent("#sb-find-search .panel-note")),
+        V + " 15 skills with a Tech skill: 15 of 20, Skill Slots Up+2 in the Zenith count: " + await pg.textContent("#sb-find-search .panel-note"));
+  check(/15 skills need 5 G-rank or Zenith pieces and Skill Slots Up\+2/.test(await pg.textContent("#sb-find-room")), V + " the room says what 15 skills need");
+  await searched();
+  q = await lastQuery();
+  check(q.wanted.length === 15, V + " all 15 skills go to the engine (" + q.wanted.length + ")");
+  list = await cards();
+  allConfirmed(list, FIFTEEN, "15 skills with Skill Slots Up");
+  const limits = await pg.$$eval(".sb-result-limit", function (ns) { return ns.map(function (x) { return x.textContent; }); });
+  check(limits.length > 0 && limits.every(function (t) { const m = /^Skills (\d+)\/(\d+)/.exec(t); return m && Number(m[2]) >= 14 && Number(m[1]) <= Number(m[2]); }),
+        V + " each card shows its own skill limit (14+ here, the Tech skill apart) " + JSON.stringify(limits.slice(0, 3)));
+  await shot("find-15");
 
   const over = await pg.evaluate(function () {
     const m = document.querySelector("main") || document.body;
