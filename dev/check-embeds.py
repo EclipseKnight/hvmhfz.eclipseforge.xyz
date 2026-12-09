@@ -41,7 +41,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASE = "https://frontier.hunsterverse.net"
 GENERIC = "/assets/og/hunsterverse.png"
 # Pages nobody shares for their content (sign-in, admin, error, legal): the brand card is right for them.
-GENERIC_OK = {"404.html", "account.html", "admin.html", "privacy.html", "bot-terms.html"}
+GENERIC_OK = {"404.html", "account.html", "admin.html", "privacy.html", "bot-terms.html", "rules.html"}
 DISCORD_UA = "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)"
 
 

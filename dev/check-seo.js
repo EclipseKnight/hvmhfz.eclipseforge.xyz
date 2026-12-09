@@ -130,6 +130,7 @@ async function main() {
   await canonicalOf("/monster.html?m=rathian&rank=low-rank#drops", SITE + "/db/monster/rathian.html");
   if (old) await canonicalOf("/monster.html?m=" + old.oldSlug, SITE + "/db/monster/" + old.slug + ".html");
   await canonicalOf("/monsters.html?q=rath", SITE + "/monsters.html");
+  await canonicalOf("/rules.html", SITE + "/rules.html");
 
   {
     const { page, context, errors } = await open("/faq.html", 375, "down");

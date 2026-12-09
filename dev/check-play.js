@@ -79,6 +79,7 @@ async function main() {
     && tip("other-server-client").links.join() === "#windows,#windows-launcher");
   check("tip: account first", tip("account-first").title === "Your account" && tip("account-first").links.includes("/#signup")
     && /REGISTER in the launcher/.test(tip("account-first").text) && /at your first login/.test(tip("account-first").text));
+  check("tip: account links the rules", tip("account-first").links.includes("/rules.html"), JSON.stringify(tip("account-first").links));
   for (const t of tips) for (const href of t.links.filter((h) => h.startsWith("#"))) {
     check("tip link target " + href, (await page.locator(href).count()) === 1);
   }
