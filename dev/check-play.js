@@ -2,7 +2,7 @@
 /* Checks play.html and js/play.js in headless Chromium (no API needed): four cards with a numbered checklist
    each; ticks are kept in localStorage (hvmhfz.play) and come back after a reload; the progress count and
    the "clear the ticks" button; the three short boxes under the path tiles (game didn't open, a client from another
-   server, account first) and their links; the copy buttons put the server settings on the clipboard; the installer and
+   server, your account) and their links; the copy buttons put the server settings on the clipboard; the installer and
    full download slots are hidden until their flag and URL are set (the test serves js/play.js with them
    switched on); the home page's main button and the "New here" tiles go to /play.html (cards by anchor); the "More help"
    sections (troubleshooting, patch, Linux per distribution, Android settings and start file, language, Discord commands)
@@ -77,8 +77,8 @@ async function main() {
     && /#help-desk/.test(tip("game-did-not-open").text) && /Problem report/.test(tip("game-did-not-open").text));
   check("tip: other server", /another server/.test(tip("other-server-client").title) && /client patch/.test(tip("other-server-client").text)
     && tip("other-server-client").links.join() === "#windows,#windows-launcher");
-  check("tip: account first", tip("account-first").title === "Make your account first" && tip("account-first").links.includes("/#signup")
-    && /REGISTER in the launcher/.test(tip("account-first").text) && /does not make an account/.test(tip("account-first").text));
+  check("tip: account first", tip("account-first").title === "Your account" && tip("account-first").links.includes("/#signup")
+    && /REGISTER in the launcher/.test(tip("account-first").text) && /at your first login/.test(tip("account-first").text));
   for (const t of tips) for (const href of t.links.filter((h) => h.startsWith("#"))) {
     check("tip link target " + href, (await page.locator(href).count()) === 1);
   }
