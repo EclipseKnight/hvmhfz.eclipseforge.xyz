@@ -138,6 +138,8 @@ async function huntersPage(browser, opts) {
     }
     return route.fulfill({ status: 404, headers: CORS, body: "" });
   });
+  // js/nav.js's Discord counts fall back to Discord's public invite: answer it here too, so nothing leaves the VM
+  await page.route("https://discord.com/**", (route) => route.fulfill({ status: 404, headers: CORS, body: "" }));
   await page.goto("http://127.0.0.1:" + server.address().port + "/hunters.html");
   return { page, errors };
 }
@@ -264,6 +266,7 @@ async function reducedMotion(browser) {
 async function guide(browser) {
   const page = await browser.newPage();
   await page.route("https://api.hvmhfz.eclipseforge.xyz/**", (route) => route.fulfill({ status: 404, headers: CORS, body: "" }));
+  await page.route("https://discord.com/**", (route) => route.fulfill({ status: 404, headers: CORS, body: "" }));
   await page.goto("http://127.0.0.1:" + server.address().port + "/guide-frontier-armour.html");
   await wait(300);
   const marked = await page.$$eval(".hv-loading-text", (ns) => ns.map((n) => n.textContent));

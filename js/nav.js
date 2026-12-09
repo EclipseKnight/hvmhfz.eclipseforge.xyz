@@ -265,6 +265,106 @@
   schedule();
 })();
 
+/* Discord counts: the bar's Discord button on every page (dev/shell/nav.html, .nav-discord) and the home page's
+   Discord card ([data-discord-card]). The numbers come from the API's GET /api/public/discord/counts (our server and
+   the main Hunsterverse server, read from Discord at most every 10 minutes); when the API is not there or has no
+   numbers for our server, from Discord's public invite (our server only: the main-server line stays out). With
+   nothing, the button and card show no numbers. The answer is kept 10 minutes in sessionStorage (a failure 2
+   minutes), so moving between pages does not ask again. The main server gets no link (owner's rule). */
+var HvDiscord = (function () {
+  "use strict";
+
+  var API = "https://api.hvmhfz.eclipseforge.xyz";
+  var INVITE = "NQrvRdRwU8";
+  var KEY = "hvmhfz.discord";
+  var KEEP_MS = 10 * 60 * 1000;
+  var KEEP_EMPTY_MS = 2 * 60 * 1000;
+
+  function pick(server) {
+    return server && typeof server.members === "number"
+      ? { members: server.members, online: typeof server.online === "number" ? server.online : null }
+      : null;
+  }
+
+  /* 155 -> "155", 12,681 -> "12,681", 143,464 -> "143k", 1,250,000 -> "1.2M": rounded down, never more than there are. */
+  function round(n) {
+    if (n >= 1e6) return (Math.floor(n / 1e5) / 10).toLocaleString("en-US") + "M";
+    if (n >= 1e5) return Math.floor(n / 1000) + "k";
+    return n.toLocaleString("en-US");
+  }
+
+  function fromInvite() {
+    return fetch("https://discord.com/api/v10/invites/" + INVITE + "?with_counts=true")
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (invite) {
+        return pick({ members: invite.approximate_member_count, online: invite.approximate_presence_count });
+      });
+  }
+
+  function fetchCounts() {
+    return fetch(API + "/api/public/discord/counts")
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (body) {
+        var counts = { ours: pick(body && body.ours), main: pick(body && body.main) };
+        if (counts.ours) return counts;
+        return fromInvite().then(function (ours) { counts.ours = ours; return counts; },
+          function () { return counts; });
+      }, function () {
+        return fromInvite().then(function (ours) { return { ours: ours, main: null }; });
+      })
+      .catch(function () { return { ours: null, main: null }; });
+  }
+
+  function showCounts(counts) {
+    var ours = counts && counts.ours, main = counts && counts.main;
+    document.querySelectorAll(".nav-discord").forEach(function (link) {
+      link.setAttribute("data-state", ours ? "ok" : "none");
+      var n = link.querySelector(".nav-discord-n");
+      if (n) n.textContent = ours ? round(ours.members) : "";
+      link.title = ours
+        ? "Our Discord: " + ours.members.toLocaleString("en-US") + " members"
+          + (ours.online !== null ? ", " + ours.online.toLocaleString("en-US") + " online" : "")
+        : "Join our Discord";
+    });
+    // The card's HTML holds stand-ins ("the hunters", a hidden "(00 online)") of about the numbers' size.
+    document.querySelectorAll("[data-discord-card]").forEach(function (card) {
+      var members = card.querySelector("[data-discord-members]");
+      var online = card.querySelector("[data-discord-online]");
+      var sub = card.querySelector("[data-discord-sub]");
+      if (members && ours) members.textContent = round(ours.members) + " hunters";
+      if (online && ours && ours.online !== null) online.textContent = " (" + round(ours.online) + " online)";
+      if (sub && main) sub.textContent = "Part of Hunsterverse: " + round(main.members) + " members on its main Discord.";
+      card.setAttribute("data-state", ours ? "ok" : "none");
+      // without an online count its stand-in stays hidden but keeps its place (no jump in any case)
+      card.toggleAttribute("data-online", !!(ours && ours.online !== null));
+    });
+  }
+
+  function loadCounts() {
+    try {
+      var kept = JSON.parse(sessionStorage.getItem(KEY) || "null");
+      var keep = kept && kept.counts && kept.counts.ours ? KEEP_MS : KEEP_EMPTY_MS;
+      if (kept && typeof kept.at === "number" && Date.now() - kept.at < keep && Date.now() >= kept.at) {
+        showCounts(kept.counts);
+        return;
+      }
+    } catch (error) { /* a damaged entry: ask again */ }
+    fetchCounts().then(function (counts) {
+      try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), counts: counts })); } catch (error) { /* private mode */ }
+      showCounts(counts);
+    });
+  }
+
+  if (document.querySelector(".nav-discord, [data-discord-card]")) loadCounts();
+  return { round: round, show: showCounts };
+})();
+
 /* Breadcrumbs on a detail page (one monster, quest, hunter or guild): HvCrumbs.item(name) puts the
    item's name last. The trail itself comes from dev/shell/pages.json (dev/site-shell.py). If its last
    crumb is a stand-in (data-crumb-item) the name replaces it; otherwise that crumb (the list page)

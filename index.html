@@ -22,9 +22,9 @@
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
-    <link rel="stylesheet" href="/css/styles.css?v=38" />
+    <link rel="stylesheet" href="/css/styles.css?v=39" />
     <script src="/js/loading.js?v=1"></script>
-    <script src="/js/nav.js?v=3" defer></script>
+    <script src="/js/nav.js?v=4" defer></script>
     <script src="/js/background.js" defer></script>
     <script src="/js/consent.js" defer></script>
     <!-- Structured data for search engines (dev/check-structured-data.py checks it): the site, who runs it and the
@@ -98,6 +98,7 @@
             <p class="nav-status-links"><a href="/play.html">Setup guide</a><a href="/worlds.html">Worlds</a><a href="https://discord.gg/NQrvRdRwU8">Discord</a></p>
           </div>
         </div>
+        <a class="nav-discord" href="https://discord.gg/NQrvRdRwU8" rel="noopener" data-state="loading"><span class="nav-discord-name">Discord</span><span class="nav-discord-count"><span class="nav-discord-dot" aria-hidden="true">·</span> <span class="nav-discord-n">000</span><span class="nav-discord-unit"> members</span></span></a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-menu" hidden>Menu</button>
         <nav id="site-menu" aria-label="Main">
           <div class="nav-group">
@@ -187,6 +188,14 @@
           </div>
           <!-- js/nav.js fills this from the same status check as the bar's (no hunter count here). -->
           <p class="hero-status" data-hero-status data-state="loading" hidden><span class="nav-status-dot" aria-hidden="true"></span><span class="hero-status-label">Checking the server</span> · <a href="/worlds.html">Worlds</a></p>
+          <!-- js/nav.js fills the numbers (README "Discord counts"). Their places are kept while they load, so nothing moves. -->
+          <div class="hero-discord" data-discord-card data-state="loading">
+            <div class="hero-discord-text">
+              <p class="hero-discord-title">Join <strong data-discord-members>the hunters</strong> on our Discord<span class="hero-discord-online" data-discord-online> (00 online)</span></p>
+              <p class="hero-discord-sub" data-discord-sub>Chat, find a hunting party, get help and link your account.</p>
+            </div>
+            <a class="btn btn-secondary hero-discord-btn" href="https://discord.gg/NQrvRdRwU8" rel="noopener">Join the Discord</a>
+          </div>
           <ul class="hero-pitch">
             <li><a href="/sky-corridor.html"><strong>Sky Corridor</strong></a> with an endless climb and weekly floors, and <strong>Diva Defense</strong> in English, both live.</li>
             <li>A weekly <a href="/tournaments.html"><strong>Speedrun Cup and VS Bracket</strong></a>, festivals, and a <a href="/road-vote.html">Hunting Road</a> that players vote on.</li>

@@ -2115,6 +2115,61 @@ main.sheet > .breadcrumbs [aria-current]{color:var(--ink)}
   .brand-logo{height:24px}
 }
 
+/* Discord button in the bar, every page (dev/shell/nav.html; js/nav.js "Discord counts" fills the number): beside
+   the status pill, so it shows at once on phones too. data-state: loading (a hidden "000" keeps the number's place,
+   so nothing moves when it arrives), ok (with the number), none (no number: the logo, and "Discord" on wide screens).
+   The full bar has little room to spare (see the menu icons below; signed in, "My account" takes more): 1760px and
+   wider "Discord · 155"; below, the logo and "155" ("Discord" and "members" stay for screen readers), and the bar's
+   logo gives up what the button takes; below 360px (phones) the logo alone. */
+.nav-discord{display:inline-flex;align-items:center;flex:none;gap:.45em;padding:8px 10px;border:1px solid var(--frame);
+  border-radius:999px;background:rgba(88,101,242,.18);color:var(--text-light);font:600 .72rem/1 var(--font-ui);
+  letter-spacing:.08em;white-space:nowrap}
+.nav-discord:hover,.nav-discord:focus-visible{border-color:var(--gold);color:var(--gold-bright);background:rgba(88,101,242,.3)}
+.site-nav .nav-discord::before{width:1.35em;height:1.35em;margin:0;vertical-align:0}
+.nav-discord-n{font-variant-numeric:tabular-nums}
+.nav-discord-dot{display:none;margin-inline-end:.1em;opacity:.7}
+.nav-discord-name,.nav-discord-unit{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+  clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.nav-discord[data-state="loading"] .nav-discord-count{visibility:hidden}
+.nav-discord[data-state="none"] .nav-discord-count{display:none}
+.nav-discord[data-state="none"]{padding:8px}
+@media (min-width:1760px){
+  .nav-discord-name{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto}
+  .nav-discord-dot{display:inline}
+  .nav-discord,.nav-discord[data-state="none"]{padding:8px 12px}
+}
+@media (min-width:1161px) and (max-width:1759px){
+  .site-nav .brand{flex:0 1 auto;min-width:0}
+  .site-nav .brand-logo{min-width:0;max-width:100%;object-fit:contain;object-position:left center}
+}
+@media (max-width:480px){.nav-discord{padding:7px;letter-spacing:.04em}.nav-discord[data-state="none"]{padding:7px}}
+/* Folded bar with the Discord button: the logo takes what is left (at least 100px), so the status pill stays on one
+   line while it can and wraps only on the narrowest phones. */
+@media (max-width:1160px){.site-nav.collapsible .brand{flex:1 1 0;min-width:100px}}
+@media (max-width:359px){
+  .nav-discord .nav-discord-count{display:none}
+  .nav-discord{padding:7px}
+}
+
+/* Home page: the Discord card under the Play button (index.html [data-discord-card], js/nav.js). Two lines whose
+   place never changes: "Join 155 hunters on our Discord (45 online)", then the main Hunsterverse server's size when
+   the API knows it, else what the server is for. The main server has no link (owner's rule). */
+.hero-discord{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;max-width:760px;margin:0 0 20px;
+  padding:12px 14px 12px 16px;border:1px solid var(--frame);border-left:4px solid #5865f2;border-radius:4px;
+  background:rgba(0,0,0,.3)}
+.hero-discord-text{flex:1 1 300px;min-width:0}
+.hero-discord-title{margin:0;color:var(--parchment);font-size:1.04rem;line-height:1.35}
+.hero-discord-title strong{color:var(--gold-bright)}
+.hero-discord-online{color:var(--text-dim);font-size:.92em}
+.hero-discord:not([data-online]) .hero-discord-online{visibility:hidden}
+.hero-discord-sub{margin:3px 0 0;color:var(--text-dim);font-size:.88rem;line-height:1.4}
+.hero-discord .hero-discord-btn{flex:none;padding:11px 18px}
+/* phones: the button under the text, and two lines kept for the second line (either text takes two) */
+@media (max-width:560px){
+  .hero-discord .hero-discord-btn{flex:1 1 100%;justify-content:center}
+  .hero-discord-sub{min-height:2.8em}
+}
+
 /* Tournaments: "How to enter" under the Speedrun Cup's title (js/tournaments.js drawEnter). The cup's title is not a
    quest name in game, so each quest shows its in-game name, linked to its quest page, and where to find it. */
 .cup-enter{margin:10px 0 16px;padding:12px 16px;background:rgba(255,250,236,.55);border:1px solid var(--line);

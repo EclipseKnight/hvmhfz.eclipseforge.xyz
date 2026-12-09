@@ -88,7 +88,13 @@ async function main() {
     check(tag + "the Play button is in the first screen", box && box.y + box.height <= 800, box && JSON.stringify(box));
     const pitch = await page.locator(".hero-pitch li").allTextContents();
     check(tag + "six pitch lines", pitch.length === 6, String(pitch.length));
-    const hero = await page.textContent(".hero");
+    // the pitch and the status line make no population claim; the Discord card's member counts (owner, 9 Dec 2026:
+    // "how many people are in it") are Discord's own numbers and sit apart from the pitch, so they are left out here
+    const hero = await page.evaluate(() => {
+      const copy = document.querySelector(".hero").cloneNode(true);
+      copy.querySelectorAll("[data-discord-card]").forEach((card) => card.remove());
+      return copy.textContent;
+    });
     check(tag + "no Steam Deck, Android or population claims in the pitch", !/steam deck|android|\d[\d,]* *(players|hunters|members|online)/i.test(hero));
     check(tag + "sign-in form in the Account row", (await page.locator("#your-account #login-form #username").count()) === 1);
     const status = (await page.textContent("[data-hero-status] .hero-status-label")).trim();
