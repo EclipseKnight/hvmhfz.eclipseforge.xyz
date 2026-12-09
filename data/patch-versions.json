@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.44",
+      "published": "2026-12-09T02:41Z",
+      "sha256": "f2acaba22ec2c006e13c364219e632d3f5e7b42f29c56ed60af0de1800b11941",
+      "size": 143769114,
+      "files": 144,
+      "changes": "Japanese mode (pick 日本語 or English in the mod menu), Tower Info pages, the Sky Corridor floor crash fix, and Poison and Blast rows on the damage meter.",
+      "changelog": "/changelog.html#d-2026-12-09-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.44/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.43",
       "published": "2026-12-05T19:12Z",
       "sha256": "01997cb444577d1c0b0a85e54972a02f0f9ac3f64a94757aeaa46fbb2d533783",
@@ -11,7 +22,7 @@
       "changes": "Frontier menu style (thinner frame), bounty menu on a controller, damage meter Small monsters, panel size and fonts, Sky Corridor Road points, party damage after a faint, orb quests GR 100, Gougarf quiz",
       "changelog": "/changelog.html#d-2026-12-05-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.43/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.42",
