@@ -1,12 +1,14 @@
 /* Set builder page (set-builder.html): build an armour set on cards, or pick the skills you want and let "Find
    sets" (js/set-builder-find.js) look for sets that reach them.
 
-   Layout (css/set-builder.css): on a wide screen three columns: the set as cards (weapon, five armour pieces with
-   their level and decoration sockets, cuffs, hunter filters) on the left; in the centre the list for whatever card or
-   socket is being edited (searchable, sortable; pointing at a row compares it with what you have); on the right the
-   set's skills (every tree with points as a bar to its next threshold, the skill limit, dropped and idle skills,
-   Zenith skills), defence and resistances. Below 1200 px the skills move to their own tab; on a phone the tabs are
-   Equipment / Skills / Find sets. Nothing is a dropdown-only flow: every card, socket, row and chip is a button.
+   Layout (css/set-builder.css, docs/armor-set-builder.md "Page layout"): the main view is the set at a glance: the
+   cards (weapon, five armour pieces with their level and decoration sockets, cuffs) and the set's summary (defence
+   and resistances, active skills, Zenith skills, problems; every tree's points folded below). Everything you pick
+   opens in one modal window (js/modal.js; a full-screen sheet on a phone): a card or socket opens its list
+   (searchable, sortable, the list filters folded above it; pointing at a row compares it with what you have), a
+   row opens its details (skill points, slots, defence, resistances, rank, materials) with "Use this", a filled
+   card opens its piece (level, decorations, change, remove). Nothing is a dropdown-only flow: every card, socket,
+   row and chip is a button; Enter in a list's search uses its first row, Escape or the phone's Back closes.
 
    Data (static, dev/make-armor-data.py): data/armor/index.json (decorations, cuffs, sigils, weapon Zenith skills,
    Tower flags and automatic skills, skill names), data/armor/<slot>.json (pieces; loaded when the slot is first
@@ -38,23 +40,27 @@
 
   var app = document.getElementById("sb-app");
   var editor = document.getElementById("sb-editor");
-  var listBox = document.getElementById("sb-list");
   var summary = document.getElementById("sb-summary");
   var findBox = document.getElementById("sb-find");
   var mineBox = document.getElementById("sb-mine-box");
   var status = document.getElementById("sb-status");
   var postBox = document.getElementById("sb-post");
-  var missingBox = document.getElementById("sb-missing");
   var Api = window.CommunityApi;
   var Form = window.SetPostForm;
+  // The one modal window of the editor. Its view stack (ui.stack, last = shown): {view: "list"} (the list of
+  // state.edit), {view: "detail", id} (one row of that list), {view: "slot", where} (a filled card: "weapon" or an
+  // armour slot), {view: "filters"} (the list filters), {view: "missing"} (Missing for this set).
+  var ui = { modal: null, stack: [], returnFocus: null, shownView: "" };
+  var listBox = null;      // the list's <section id="sb-list"> while the list view is shown
 
   var data = { index: null, rules: null, types: [], weapons: {}, pieces: {}, items: {}, weaponIds: null };
   var loading = {};
   // edit: what the centre list is for: {kind: "class"|"weapon"|"piece"|"deco"|"cuff", slot, where, index}
   // rank: the hunter's rank for the lists and Find sets (js/armor-rank.js): band 0 = any, 1-7; gr and gsr as typed
   // canGet: "What I can get" = only what players can get, at the hunter's rank (filled from a loaded character)
+  // filtersOpen: the list filters unfolded above a list; treesOpen: every tree's points unfolded in the summary
   var state = { set: Calc.empty(), gender: "", obtainable: true, canGet: false, rank: { band: 0, gr: "", gsr: "" }, edit: { kind: "class" },
-                view: "equip", list: freshList(), allTrees: false, preview: null };
+                view: "equip", list: freshList(), allTrees: false, preview: null, filtersOpen: false, treesOpen: null };
   var optionCache = {};
   var current = null;      // the last compute() of the set shown
   // the Community sets panel: editId = the player's set the address names (&edit=), item = that set once loaded,
@@ -77,8 +83,6 @@
       return res.json();
     });
   }
-
-  function wide() { return window.matchMedia("(min-width: 1200px)").matches; }
 
   // ---- data ----------------------------------------------------------------------------------------
 
@@ -116,7 +120,7 @@
 
   function charImport() { return mine && mine.importData ? mine.importData() : null; }
 
-  /** "What I can get" on or off (the Hunter card and Find sets share it): on = only what players can get, at the
+  /** "What I can get" on or off (the list filters and Find sets share it): on = only what players can get, at the
       loaded character's rank (or the rank picked); off = any rank. */
   function setCanGet(on) {
     state.canGet = !!on;
@@ -154,7 +158,7 @@
     return box;
   }
 
-  /** The rank controls (band chips, GR, GSR), in the Hunter card and in Find sets (prefix "filter" / "find"). */
+  /** The rank controls (band chips, GR, GSR), in the list filters and in Find sets (prefix "filter" / "find"). */
   function rankControls(prefix, onChange) {
     var box = el("div", "sb-rank-box");
     var chips = el("div", "sb-chips sb-rank-bands");
@@ -446,10 +450,16 @@
   // ---- changing the set ---------------------------------------------------------------------------------
 
   function changed() {
+    writeAddress();
+    render();
+  }
+
+  /** The set into the address (#s=...). Also run when the modal closes: going back over its history entry returns
+      the address to what it was when it opened (js/modal.js). */
+  function writeAddress() {
     var code = Calc.encode(state.set);
     var hash = "#s=" + code + (post.editId ? "&edit=" + post.editId : "");
-    if (location.hash !== hash) history.replaceState(null, "", location.pathname + location.search + hash);
-    render();
+    if (location.hash !== hash) history.replaceState(history.state, "", location.pathname + location.search + hash);
   }
 
   function slotIndex(slot) { return Calc.SLOTS.indexOf(slot); }
@@ -497,14 +507,19 @@
     return set;
   }
 
+  /** Uses a list row (id; 0 = clear) for state.edit, then moves on: a weapon class opens its weapons, a decoration
+      moves to the next free socket while there is room, anything else goes back to the piece it was opened from
+      or closes the modal. */
   function choose(id) {
     var t = state.edit;
     applyChoice(state.set, t, id);
     state.preview = null;
+    popTo("list");
     if (t.kind === "class") {
       state.edit = { kind: "weapon" };
       state.list = freshList();
-      loadWeapons(id).then(changed, function () { showStatus("Could not load the weapons."); });
+      loadWeapons(id).then(function () { changed(); if (ui.modal && ui.modal.isOpen()) ui.modal.focus(); },
+                           function () { showStatus("Could not load the weapons."); });
       return;
     }
     if (t.kind === "deco" && id) {
@@ -515,50 +530,104 @@
       if (h) h.list.forEach(function (d) { used += itemSize(d, h.tower); });
       if (h && t.index === h.list.length - 1 && used < h.capacity && h.list.length < Calc.MAX_DECOS) {
         state.edit = { kind: "deco", where: t.where, index: h.list.length };
+        state.list.q = "";
+        state.list.limit = PAGE;
+        state.list.done = (data.items[id] ? data.items[id].name : "It") + " is in slot " + (t.index + 1) + ".";
+        changed();
+        return;
       }
     }
+    ui.stack.pop();   // the list is done
+    if (!ui.stack.length) closeModal();
     changed();
   }
 
-  /** Opens the list for a card or socket. */
-  function edit(t) {
+  /** Opens the list for a card or socket: in the modal, on top of the piece's view when it is open (fromSlot). */
+  function edit(t, fromSlot) {
     var sameList = listKind(t) === listKind(state.edit);
     state.edit = t;
     state.preview = null;
     if (!sameList) state.list = freshList();
     var cls = state.set.weapon[0];
     var job = t.kind === "piece" ? loadSlot(t.slot) : t.kind === "weapon" && cls >= 0 ? loadWeapons(cls) : null;
-    render();
-    if (job) job.then(render, function () { showStatus("Could not load the list. Try again."); });
-    if (!wide()) {
-      setView("equip");
-      listBox.scrollIntoView({ block: "start" });
+    openView({ view: "list" }, fromSlot);
+    // a list loaded the first time: draw it and put the focus in its search box
+    if (job) job.then(function () { render(); if (ui.modal.isOpen()) ui.modal.focus(); }, function () { showStatus("Could not load the list. Try again."); });
+  }
+
+  // ---- the modal: its views ------------------------------------------------------------------------------
+
+  function topView() { return ui.stack.length ? ui.stack[ui.stack.length - 1] : null; }
+
+  /** Shows a view: on top of the ones open (push) or alone. Opens the modal when it is closed. */
+  function openView(v, push) {
+    if (!ui.modal) ui.modal = HvModal.create({ id: "sb-modal", wide: true, onClose: modalClosed });
+    if (!ui.modal.isOpen()) {
+      var a = document.activeElement;
+      ui.returnFocus = a && a.getAttribute ? a.getAttribute("data-focus") : null;
+      ui.stack = [];
     }
+    if (!push) ui.stack = [];
+    ui.stack.push(v);
+    state.preview = null;
+    if (!ui.modal.isOpen()) ui.modal.open();
+    render();
+    ui.modal.focus();
+  }
+
+  /** Back one view (the modal's back button). */
+  function backView() {
+    ui.stack.pop();
+    state.preview = null;
+    if (!ui.stack.length) { closeModal(); return; }
+    render();
+    ui.modal.focus();
+  }
+
+  /** Drops the views above the last one of this kind (a detail above its list). */
+  function popTo(kind) {
+    while (ui.stack.length && topView().view !== kind) ui.stack.pop();
+  }
+
+  function closeModal() { if (ui.modal && ui.modal.isOpen()) ui.modal.close(); }
+
+  function modalClosed() {
+    ui.stack = [];
+    ui.shownView = "";
+    state.preview = null;
+    listBox = null;
+    writeAddress();
+    render();
+    var again = ui.returnFocus && document.querySelector('[data-focus="' + ui.returnFocus + '"]');
+    if (again && !again.disabled) again.focus({ preventScroll: true });
+    ui.returnFocus = null;
   }
 
   function listKind(t) {
     return t.kind === "deco" ? "deco|" + t.where : t.kind === "piece" ? "piece|" + t.slot : t.kind === "cuff" ? "cuff" : t.kind;
   }
 
-  function sameTarget(a, b) {
-    return a.kind === b.kind && (a.slot || a.where || "") === (b.slot || b.where || "") && (a.index || 0) === (b.index || 0);
-  }
+  // ---- the cards (main view) ------------------------------------------------------------------------------
 
-  // ---- the cards (left) ---------------------------------------------------------------------------------
-
-  function editButton(cls, text, focusKey, target, label) {
+  /** A button that runs onClick (cards, sockets, the piece view's actions). */
+  function actButton(cls, text, focusKey, label, onClick) {
     var b = el("button", cls, text);
     b.type = "button";
-    b.setAttribute("data-focus", focusKey);
+    if (focusKey) b.setAttribute("data-focus", focusKey);
     if (label) b.setAttribute("aria-label", label);
-    var on = sameTarget(target, state.edit) || (target.kind === "weapon" && state.edit.kind === "class" && cls.indexOf("sb-card-name") !== -1);
-    b.setAttribute("aria-pressed", on ? "true" : "false");
-    b.addEventListener("click", function () { edit(target); });
+    b.addEventListener("click", onClick);
     return b;
   }
 
-  function card(slotKey, title, iconSrc, editing) {
-    var box = el("section", "sb-card" + (editing ? " is-editing" : ""));
+  /** A button that opens the list for a target (on top of the piece view when fromSlot). */
+  function editButton(cls, text, focusKey, target, label, fromSlot) {
+    var b = actButton(cls, text, focusKey, label, function () { edit(target, fromSlot); });
+    b.setAttribute("aria-haspopup", "dialog");
+    return b;
+  }
+
+  function card(slotKey, title, iconSrc) {
+    var box = el("section", "sb-card");
     box.setAttribute("data-slot", slotKey);
     box.setAttribute("aria-label", title);
     var top = el("div", "sb-card-top");
@@ -570,17 +639,14 @@
   }
 
   function clearButton(focusKey, label, onClick) {
-    var b = el("button", "sb-card-clear", "×");
-    b.type = "button";
-    b.setAttribute("data-focus", focusKey);
-    b.setAttribute("aria-label", label);
+    var b = actButton("sb-card-clear", "×", focusKey, label, onClick);
     b.title = label;
-    b.addEventListener("click", onClick);
     return b;
   }
 
-  /** The sockets of a piece or weapon: one button per decoration (it spans its size) and one per free slot. */
-  function sockets(where, list, capacity, tower, title) {
+  /** The sockets of a piece or weapon: one button per decoration (it spans its size) and one per free slot; each
+      opens the decoration list. keys: the data-focus prefix ("head" on the card, "sheet|head" in the piece view). */
+  function sockets(where, list, capacity, tower, title, keys, fromSlot) {
     var row = el("div", "sb-sockets");
     row.setAttribute("role", "group");
     row.setAttribute("aria-label", title + " decoration slots");
@@ -594,8 +660,8 @@
       var size = itemSize(id, tower);
       used += size;
       var name = d ? d.name : "Item " + id;
-      var b = editButton("sb-socket is-filled", null, where + "|deco|" + i, { kind: "deco", where: where, index: i },
-                         title + " slot " + (i + 1) + ": " + name + ". Change or remove it");
+      var b = editButton("sb-socket is-filled", null, keys + "|deco|" + i, { kind: "deco", where: where, index: i },
+                         title + " slot " + (i + 1) + ": " + name + ". Change or remove it", fromSlot);
       b.setAttribute("data-size", String(size));
       b.appendChild(icon(itemIcon(id), "sb-socket-icon"));
       b.appendChild(el("span", "sb-socket-name", name));
@@ -605,8 +671,8 @@
     var free = Math.max(0, capacity - used);
     var room = list.length < Calc.MAX_DECOS;
     for (var k = 0; k < free; k++) {
-      var e = editButton("sb-socket is-empty", "+", where + "|deco|" + (list.length + k),
-                         { kind: "deco", where: where, index: list.length }, title + ": empty slot, choose a decoration");
+      var e = editButton("sb-socket is-empty", "+", keys + "|deco|" + (list.length + k),
+                         { kind: "deco", where: where, index: list.length }, title + ": empty slot, choose a decoration", fromSlot);
       if (!room) { e.disabled = true; e.title = "At most 3 decorations a piece"; }
       row.appendChild(e);
     }
@@ -616,38 +682,38 @@
     return row;
   }
 
+  function weaponFacts(w) {
+    return "R" + w.rarity + " · " + (w.tower ? "Tower weapon" : slotWord(w.slots)) + (w.defense ? " · Def +" + w.defense : "") +
+      (w.zenith ? " · " + data.rules.zenithName(w.zenith) : "") + (w.auto ? " · automatic " + data.rules.skillName(w.auto) : "");
+  }
+
   function weaponCard(result) {
     var cls = state.set.weapon[0];
     var type = typeOf(cls);
     var w = result.weapon;
-    var editing = state.edit.kind === "class" || state.edit.kind === "weapon" || (state.edit.kind === "deco" && state.edit.where === "weapon");
-    var c = card("weapon", "Weapon", cls >= 0 ? weaponIcon(cls, w) : UI.PLACEHOLDER, editing);
+    var c = card("weapon", "Weapon", cls >= 0 ? weaponIcon(cls, w) : UI.PLACEHOLDER);
     c.box.classList.add("sb-weapon");
+    if (!w) c.box.classList.add("is-empty");
     var kind = el("div", "sb-card-kind");
     kind.appendChild(el("span", null, "Weapon"));
     if (type) kind.appendChild(editButton("sb-card-class", type.name, "weapon|class", { kind: "class" }, "Weapon class " + type.name + ": change it"));
     c.main.appendChild(kind);
     if (cls < 0) {
       c.main.appendChild(editButton("sb-card-name is-empty", "Choose a weapon class", "weapon|class", { kind: "class" }));
-    } else {
-      c.main.appendChild(editButton("sb-card-name" + (w ? "" : " is-empty"), w ? w.name : "Any " + type.name, "weapon|id",
-                                    { kind: "weapon" }, (w ? w.name : "Any " + type.name) + ": choose a weapon"));
-      c.top.appendChild(clearButton("weapon|clear", "Remove the weapon", function () { state.set.weapon = [-1, 0, [], []]; changed(); }));
+      return c.box;
     }
+    var name = w ? actButton("sb-card-name", w.name, "weapon|id", w.name + ": details, decorations, change", function () { openView({ view: "slot", where: "weapon" }); })
+      : editButton("sb-card-name is-empty", "Any " + type.name + ": choose one", "weapon|id", { kind: "weapon" }, "Any " + type.name + ": choose a weapon");
+    if (w) name.setAttribute("aria-haspopup", "dialog");
+    c.main.appendChild(name);
+    c.top.appendChild(clearButton("weapon|clear", "Remove the weapon", function () { state.set.weapon = [-1, 0, [], []]; changed(); }));
     if (w) {
-      var facts = el("p", "sb-card-facts");
-      facts.textContent = "R" + w.rarity + " · " + (w.tower ? "Tower weapon" : slotWord(w.slots)) + (w.defense ? " · Def +" + w.defense : "") +
-        (w.zenith ? " · " + data.rules.zenithName(w.zenith) : "") + (w.auto ? " · automatic " + data.rules.skillName(w.auto) : "");
+      var facts = el("p", "sb-card-facts", weaponFacts(w) + " ");
       if (mine && mine.loaded()) facts.appendChild(ownBadge(mine.ownsWeapon(cls, w.id) ? "yours" : "", mine.ownsWeapon(cls, w.id) ? 1 : 0));
-      c.box.appendChild(facts);
-      if (w.tower) {
-        var ws = result.weaponSlots;
-        c.box.appendChild(el("p", "sb-card-hint", ws.sigilPlaces + " sigil and " + ws.gemPlaces + " Road gem place" +
-          (ws.gemPlaces === 1 ? "" : "s") + ": Road gems give their own skills (outside the limit)."));
-      }
-      c.box.appendChild(sockets("weapon", state.set.weapon[3], w.tower ? Calc.MAX_DECOS : w.slots, w.tower, w.name));
-    } else if (type) {
-      c.box.appendChild(el("p", "sb-card-facts", kindLabel(cls) + (mine && mine.loaded() ? " · yours: " + mine.weaponCount(cls) : "") +
+      c.main.appendChild(facts);
+      c.box.appendChild(sockets("weapon", state.set.weapon[3], w.tower ? Calc.MAX_DECOS : w.slots, w.tower, w.name, "weapon"));
+    } else {
+      c.main.appendChild(el("p", "sb-card-facts", kindLabel(cls) + (mine && mine.loaded() ? " · yours: " + mine.weaponCount(cls) : "") +
         " · skills that do nothing with it are marked"));
     }
     return c.box;
@@ -664,46 +730,49 @@
     var slot = a[0];
     var info = result.pieces[index];
     var piece = info && info.piece;
-    var editing = (state.edit.kind === "piece" && state.edit.slot === slot) || (state.edit.kind === "deco" && state.edit.where === slot);
-    var c = card(slot, SLOT_NAMES[slot], pieceIcon(slot, piece), editing);
+    var c = card(slot, SLOT_NAMES[slot], pieceIcon(slot, piece));
     c.box.classList.add("sb-slot");
     if (!piece) c.box.classList.add("is-empty");
     var kind = el("div", "sb-card-kind");
     kind.appendChild(el("span", null, SLOT_NAMES[slot]));
-    if (piece) kind.appendChild(el("span", "sb-card-def", "Def " + info.defence.value));
+    if (piece) {
+      kind.appendChild(el("span", "sb-card-lv", piece.maxLevel > 1 ? "Lv " + info.level + "/" + piece.maxLevel : "Lv 1"));
+      kind.appendChild(el("span", "sb-card-def", "Def " + info.defence.value));
+    }
     c.main.appendChild(kind);
-    c.main.appendChild(editButton("sb-card-name" + (piece ? "" : " is-empty"), piece ? piece.name : "Choose a " + SLOT_NAMES[slot].toLowerCase() + " piece",
-                                  slot + "|piece", { kind: "piece", slot: slot }, (piece ? piece.name : SLOT_NAMES[slot] + ", empty") + ": choose a piece"));
-    if (!piece) return c.box;
+    if (!piece) {
+      c.main.appendChild(editButton("sb-card-name is-empty", "Choose a " + SLOT_NAMES[slot].toLowerCase() + " piece", slot + "|piece",
+                                    { kind: "piece", slot: slot }, SLOT_NAMES[slot] + ", empty: choose a piece"));
+      return c.box;
+    }
+    var name = actButton("sb-card-name", piece.name, slot + "|piece", piece.name + ": details, level, decorations, change",
+                         function () { openView({ view: "slot", where: slot }); });
+    name.setAttribute("aria-haspopup", "dialog");
+    c.main.appendChild(name);
     c.top.appendChild(clearButton(slot + "|clear", "Take off the " + SLOT_NAMES[slot].toLowerCase() + " piece", function () {
       applyChoice(state.set, { kind: "piece", slot: slot }, 0);
       changed();
     }));
     var facts = el("p", "sb-card-facts");
-    facts.appendChild(document.createTextNode("R" + piece.rarity + (piece.skills.length ? " · " + skillText(piece.skills) : "") +
+    facts.appendChild(document.createTextNode((piece.skills.length ? skillText(piece.skills) : "No skill points") +
       (piece.zenith ? " · " + data.rules.zenithName(piece.zenith) : "") + (piece.auto ? " · automatic " + data.rules.skillName(piece.auto) : "") + " "));
     if (!piece.obtainable) facts.appendChild(el("span", "badge sb-badge-bad", "not obtainable"));
     if (mine && mine.loaded()) {
       var have = mine.ownedLevel(slot, piece.id);
       facts.appendChild(ownBadge(have ? "yours: Lv " + have : "", have));
     }
-    var link = el("a", "sb-card-link", "Materials");
-    link.href = "/equipment.html?slot=" + slot + "&id=" + piece.id;
-    link.title = "Materials and upgrades of " + piece.name;
-    facts.appendChild(link);
-    c.box.appendChild(facts);
-    if (piece.maxLevel > 1) c.box.appendChild(levelRow(index, info, piece));
-    c.box.appendChild(sockets(slot, a[3], info.slots.value, false, SLOT_NAMES[slot]));
+    c.main.appendChild(facts);
+    c.box.appendChild(sockets(slot, a[3], info.slots.value, false, SLOT_NAMES[slot], slot));
     return c.box;
   }
 
-  /** Level pips 1..max: each a button, the current one pressed. */
+  /** Level pips 1..max (the piece view): each a button, the current one pressed. */
   function levelRow(index, info, piece) {
     var a = state.set.armour[index];
     var row = el("div", "sb-levels");
     row.setAttribute("role", "group");
     row.setAttribute("aria-label", SLOT_NAMES[a[0]] + " level");
-    row.appendChild(el("span", "sb-levels-label", "Lv"));
+    row.appendChild(el("span", "sb-levels-label", "Level"));
     var owned = mine && mine.loaded() ? mine.ownedLevel(a[0], piece.id) : 0;
     for (var l = 1; l <= piece.maxLevel; l++) {
       (function (l) {
@@ -726,13 +795,13 @@
   }
 
   function cuffCard() {
-    var editing = state.edit.kind === "cuff";
-    var c = card("cuffs", "Skill cuffs", itemIcon(state.set.cuffs[0]) || UI.PLACEHOLDER, editing);
+    var c = card("cuffs", "Skill cuffs", itemIcon(state.set.cuffs[0]) || UI.PLACEHOLDER);
+    if (!state.set.cuffs.length) c.box.classList.add("is-empty");
     var kind = el("div", "sb-card-kind");
     kind.appendChild(el("span", null, "Skill cuffs"));
     kind.appendChild(el("span", "sb-card-def", data.rules.cuffSlots + " slots"));
     c.main.appendChild(kind);
-    c.main.appendChild(el("p", "sb-card-hint", "Each cuff adds a skill slot while its Tech skill is on."));
+    c.main.appendChild(el("p", "sb-card-facts", "Each cuff adds a skill slot while its Tech skill is on."));
     var row = el("div", "sb-sockets");
     row.setAttribute("role", "group");
     row.setAttribute("aria-label", "Cuff slots");
@@ -753,10 +822,39 @@
     return c.box;
   }
 
-  function hunterCard() {
-    var box = el("section", "sb-card sb-hunter");
-    box.setAttribute("aria-label", "Hunter");
-    box.appendChild(el("div", "sb-card-kind", "Hunter"));
+  // ---- the list filters (the modal's list and its Filters view) -----------------------------------------------
+
+  /** What the list filters are set to, in one line. */
+  function filtersText() {
+    var parts = [state.gender ? (state.gender === "male" ? "Male" : "Female") : "Any gender"];
+    var h = hunterRank();
+    parts.push(h && h.gr ? "up to GR " + h.gr : h && h.band ? "up to " + Rank.bandLabel(h.band, rankBands()) : "any rank");
+    if (h && h.gsr !== null) parts.push("GSR " + h.gsr);
+    if (state.canGet) parts.push("what I can get");
+    else if (state.obtainable) parts.push("only what players can get");
+    if (mine && mine.filtering()) parts.push("only what I own");
+    return parts.join(" · ");
+  }
+
+  /** The main view's line under the cards: the filters in a line, a button to change them. */
+  function filtersLine() {
+    var p = el("p", "sb-filters-line");
+    p.appendChild(el("span", "sb-filters-label", "Lists show"));
+    var now = el("span", "sb-filters-now", filtersText());
+    now.id = "sb-filters-now";
+    p.appendChild(now);
+    var b = actButton("ghost-btn small sb-filters-open", "Filters", "main|filters", "List filters: gender, rank, what players can get",
+                      function () { openView({ view: "filters" }); });
+    b.setAttribute("aria-haspopup", "dialog");
+    p.appendChild(b);
+    return p;
+  }
+
+  /** The hunter's filters for every list: gender, What I can get, only what players can get, the rank, and with a
+      character Only what I own. */
+  function filterControls() {
+    var box = el("div", "sb-hunter");
+    box.appendChild(el("div", "sb-filter-label", "Gender"));
     var chips = el("div", "sb-chips");
     chips.setAttribute("role", "group");
     chips.setAttribute("aria-label", "Gender (some pieces are made for one)");
@@ -781,8 +879,19 @@
     label.appendChild(check);
     label.appendChild(document.createTextNode("Only what players can get"));
     box.appendChild(label);
+    if (mine && mine.loaded()) {
+      var own = el("label", "bui-check sb-check");
+      var oc = el("input");
+      oc.type = "checkbox";
+      oc.checked = mine.filtering();
+      oc.setAttribute("data-focus", "filter|owned");
+      oc.addEventListener("change", function () { mine.setOwnedOnly(oc.checked); });
+      own.appendChild(oc);
+      own.appendChild(document.createTextNode("Only what I own (" + mine.importData().name + ")"));
+      box.appendChild(own);
+    }
     var rk = el("div", "sb-hunter-rank");
-    rk.appendChild(el("div", "sb-card-kind", "Rank (up to)"));
+    rk.appendChild(el("div", "sb-filter-label", "Rank (up to)"));
     rk.appendChild(rankControls("filter", render));
     rk.title = "Lists show only what the smithy offers at this rank (and what your character owns)";
     box.appendChild(rk);
@@ -937,18 +1046,22 @@
     return { rows: rows, cols: cols, sortKey: col.key, dir: dir, match: match };
   }
 
-  function renderList(result) {
+  /** The list of state.edit, into the modal's body: search (focused), the filters folded above it, the preview of
+      the row pointed at (wide screens), the rows; a row's name opens its details, "Use" takes it. */
+  function renderList(result, host) {
     var model = listModel(result);
-    listBox.textContent = "";
-    var head = el("div", "panel-head");
-    head.appendChild(el("h2", null, model.kind === "class" && isEmptySet() ? "Start a set" : model.title));
-    var count = el("span", "panel-note");
+    listBox = el("section", "sb-list");
+    listBox.id = "sb-list";
+    listBox.setAttribute("aria-label", model.title);
+    listBox.setAttribute("data-kind", model.kind);
+    host.appendChild(listBox);
+    ui.modal.setTitle(model.title);
+    var head = el("div", "sb-list-head");
+    var count = el("span", "sb-list-count");
     count.id = "sb-list-count";
     head.appendChild(count);
     listBox.appendChild(head);
-    listBox.setAttribute("data-kind", model.kind);
     if (model.kind === "class") {
-      if (isEmptySet()) listBox.appendChild(quickStart());
       listBox.appendChild(classTiles());
       return;
     }
@@ -958,9 +1071,12 @@
     var bar = el("div", "sb-list-bar");
     var search = el("input", "sb-search");
     search.type = "search";
-    search.placeholder = model.kind === "weapon" ? "Search weapons" : "Search by name or skill (a skill name sorts by its points)";
-    search.setAttribute("aria-label", "Search the " + model.what + " list");
+    search.placeholder = model.kind === "weapon" ? "Search weapons" : "Search a name or skill";
+    search.title = model.kind === "weapon" ? "" : "A skill's name (Attack, Attack Up Large, Evasion+2) lists what gives its points, best first";
+    search.setAttribute("aria-label", "Search the " + model.what + " list. Enter uses the first row");
     search.setAttribute("data-focus", "list|q");
+    search.setAttribute("data-modal-focus", "");
+    search.setAttribute("enterkeyhint", "done");
     search.value = state.list.q;
     search.addEventListener("input", function () {
       // a skill tree's name as the search sorts by its points, whatever sort was picked before
@@ -971,7 +1087,8 @@
     });
     search.addEventListener("keydown", function (e) {
       if (e.key === "Enter") {
-        var first = listBox.querySelector(".sb-pick");
+        e.preventDefault();
+        var first = listBox.querySelector(".sb-use");
         if (first) first.click();
       } else if (e.key === "ArrowDown") {
         var row = listBox.querySelector(".sb-pick");
@@ -990,8 +1107,11 @@
       var other = el("button", "ghost-btn small", "Change class");
       other.type = "button";
       other.setAttribute("data-focus", "list|classes");
-      other.addEventListener("click", function () { edit({ kind: "class" }); });
+      other.addEventListener("click", function () { state.edit = { kind: "class" }; state.list = freshList(); render(); ui.modal.focus(); });
       bar.appendChild(other);
+    }
+    if (model.kind === "deco" || model.kind === "cuff") {
+      bar.appendChild(actButton("ghost-btn small sb-list-done", "Done", "list|done", "Done: back to " + (ui.stack.length > 1 ? "the piece" : "the set"), backView));
     }
     if (model.clear) {
       var clear = el("button", "ghost-btn small sb-clear", model.clear);
@@ -1002,6 +1122,13 @@
       bar.appendChild(clear);
     }
     listBox.appendChild(bar);
+    listBox.appendChild(filtersFold());
+    if (state.list.done) {
+      var done = el("p", "road-ok sb-list-done-note", state.list.done + " Pick one for this slot too, or Done.");
+      done.setAttribute("role", "status");
+      listBox.appendChild(done);
+      state.list.done = "";
+    }
     if (model.sub) listBox.appendChild(el("p", "note-text sb-list-sub", model.sub));
     var preview = el("div", "sb-preview");
     preview.id = "sb-preview";
@@ -1012,6 +1139,21 @@
     listBox.appendChild(rowsBox);
     renderRows(model);
     showPreview(null);
+  }
+
+  /** The list filters folded above a list: what they are in the summary line, the controls inside. */
+  function filtersFold() {
+    var d = el("details", "sb-list-filters");
+    d.id = "sb-filters";
+    d.open = !!state.filtersOpen;
+    var sum = el("summary", "sb-list-filters-sum");
+    sum.setAttribute("data-focus", "list|filters");
+    sum.appendChild(el("span", "sb-filter-label", "Filters"));
+    sum.appendChild(el("span", "sb-list-filters-now", filtersText()));
+    d.appendChild(sum);
+    d.appendChild(filterControls());
+    d.addEventListener("toggle", function () { state.filtersOpen = d.open; });
+    return d;
   }
 
   function renderRows(model) {
@@ -1052,6 +1194,9 @@
       }
       tr.appendChild(th);
     });
+    var useHead = el("th", "sb-col-use");
+    useHead.appendChild(el("span", "visually-hidden", "Use"));
+    tr.appendChild(useHead);
     thead.appendChild(tr);
     table.appendChild(thead);
     var tbody = el("tbody");
@@ -1065,6 +1210,8 @@
           b.type = "button";
           b.setAttribute("data-id", String(r.id));
           b.setAttribute("data-focus", "list|row|" + r.id);
+          b.setAttribute("aria-haspopup", "dialog");
+          b.title = "Details of " + r.name;
           if (r.id === model.current) b.setAttribute("aria-current", "true");
           b.appendChild(icon(r.icon, "sb-row-icon"));
           b.appendChild(el("span", "sb-row-name", r.name));
@@ -1078,12 +1225,22 @@
         if (c.label) td.setAttribute("data-label", c.label);
         row.appendChild(td);
       });
+      var useCell = el("td", "sb-col-use");
+      var use = el("button", "ghost-btn small sb-use", r.id === model.current ? "Now" : "Use");
+      use.type = "button";
+      use.setAttribute("data-id", String(r.id));
+      use.setAttribute("data-focus", "list|use|" + r.id);
+      use.setAttribute("aria-label", (r.id === model.current ? "Keep " : "Use ") + r.name);
+      useCell.appendChild(use);
+      row.appendChild(useCell);
       tbody.appendChild(row);
     });
     table.appendChild(tbody);
     tbody.addEventListener("click", function (e) {
+      var u = e.target.closest(".sb-use");
+      if (u) { choose(Number(u.getAttribute("data-id"))); return; }
       var b = e.target.closest(".sb-pick");
-      if (b) choose(Number(b.getAttribute("data-id")));
+      if (b) openView({ view: "detail", id: Number(b.getAttribute("data-id")) }, true);
     });
     tbody.addEventListener("mouseover", function (e) {
       var row = e.target.closest("tr[data-id]");
@@ -1138,8 +1295,15 @@
     a.appendChild(el("span", "sb-start-step", "1"));
     var at = el("div");
     at.appendChild(el("h3", "sb-start-title", "Build it piece by piece"));
-    at.appendChild(el("p", "sb-start-text", "Pick your weapon class below, then click each card on the left to choose a piece; " +
-      "the list shows what every choice changes."));
+    at.appendChild(el("p", "sb-start-text", "Pick your weapon class, then tap each card to choose a piece: the list shows " +
+      "what every choice changes, and a piece's details its skills, slots and materials."));
+    var cls = el("button", "btn btn-primary btn-small", "Choose a weapon class");
+    cls.type = "button";
+    cls.id = "sb-start-class";
+    cls.setAttribute("data-focus", "start|class");
+    cls.setAttribute("aria-haspopup", "dialog");
+    cls.addEventListener("click", function () { edit({ kind: "class" }); });
+    at.appendChild(cls);
     a.appendChild(at);
     two.appendChild(a);
     var b = el("div", "sb-start-way is-find");
@@ -1147,7 +1311,7 @@
     var bt = el("div");
     bt.appendChild(el("h3", "sb-start-title", "Or start from the skills you want"));
     bt.appendChild(el("p", "sb-start-text", "Find sets searches every piece, decoration and cuff for sets that reach them."));
-    var go = el("button", "btn btn-primary btn-small", "Find sets for skills");
+    var go = el("button", "ghost-btn small", "Find sets for skills");
     go.type = "button";
     go.id = "sb-start-find";
     go.setAttribute("data-focus", "start|find");
@@ -1245,6 +1409,304 @@
     return box;
   }
 
+  // ---- the modal's views: one row's details, a filled card's piece, the filters --------------------------------
+
+  /** A definition list of facts: [[label, value (text or node), title]]; empty values are left out. */
+  function factList(pairs) {
+    var dl = el("dl", "sb-facts");
+    pairs.forEach(function (p) {
+      if (p[1] === null || p[1] === undefined || p[1] === "") return;
+      var pair = el("div", "sb-fact");
+      pair.appendChild(el("dt", null, p[0]));
+      var dd = el("dd");
+      if (p[1] instanceof Node) dd.appendChild(p[1]); else dd.textContent = String(p[1]);
+      if (p[2]) dd.title = p[2];
+      pair.appendChild(dd);
+      dl.appendChild(pair);
+    });
+    return dl;
+  }
+
+  /** Skill points as a list, each tree linked to its page; negative points marked. */
+  function pointsList(skills) {
+    var ul = el("ul", "sb-detail-points");
+    (skills || []).forEach(function (s) {
+      var li = el("li", "sb-pt" + (s[1] < 0 ? " is-neg" : ""));
+      var a = el("a", null, treeName(s[0]));
+      a.href = "/skill.html?id=" + s[0];
+      li.appendChild(a);
+      li.appendChild(el("span", "sb-detail-pts", signed(s[1])));
+      ul.appendChild(li);
+    });
+    if (!ul.firstChild) ul.appendChild(el("li", "sb-none", "No skill points"));
+    return ul;
+  }
+
+  /** Resistances of a piece (the data's order: fire, water, thunder, dragon, ice) in the game's screen order. */
+  function resNode(res) {
+    var box = el("span", "sb-detail-res");
+    var by = {};
+    ["fire", "water", "thunder", "dragon", "ice"].forEach(function (k, i) { by[k] = (res || [])[i] || 0; });
+    RES_ORDER.forEach(function (k) { box.appendChild(el("span", "sb-res is-" + k + (by[k] < 0 ? " is-neg" : ""), RES_NAMES[k] + " " + signed(by[k]))); });
+    return box;
+  }
+
+  function wearText(flags) {
+    var F = window.ArmorRules.FLAG;
+    var who = (flags & F.male) && (flags & F.female) ? "Any gender" : flags & F.male ? "Male only" : flags & F.female ? "Female only" : "";
+    var kind = (flags & F.blademaster) && (flags & F.gunner) ? "Blademaster and Gunner" : flags & F.blademaster ? "Blademaster" : flags & F.gunner ? "Gunner" : "";
+    return [kind, who].filter(Boolean).join(" · ");
+  }
+
+  function rankNode(craft) {
+    if (!craft) return "Not made at the smithy";
+    return rankCell({ craft: craft });
+  }
+
+  /** The recipes of a piece or weapon (data/equipment/<slot>/<chunk>.json, js/equipment-materials.js), loaded
+      when shown; the names of the pieces it is upgraded from come from the lists the page has. */
+  var recipeCache = {};
+  function recipeNode(slot, id, names) {
+    var box = el("div", "sb-detail-mats");
+    var link = el("a", "sb-detail-more", "Upgrade line and every source on its equipment page");
+    link.href = "/equipment.html?slot=" + slot + "&id=" + id;
+    if (!window.HvMaterials) { box.appendChild(link); return box; }
+    var key = slot + "/" + Math.floor(id / 1024);
+    var status = el("p", "note-text", "Loading the recipe.");
+    box.appendChild(status);
+    box.appendChild(link);
+    if (!recipeCache[key]) recipeCache[key] = getJson("/data/equipment/" + key + ".json").catch(function () { return null; });
+    recipeCache[key].then(function (chunk) {
+      if (!box.isConnected) return;
+      if (!chunk) { status.textContent = "The recipe did not load."; return; }
+      var lookup = {};
+      var entry = chunk.eq[id] || null;
+      ((entry && entry.make) || []).forEach(function (m) { if (m[0] === "u" && names(m[1])) lookup[m[1]] = [names(m[1])]; });
+      box.replaceChild(window.HvMaterials.list({ names: lookup, entry: entry, items: chunk.items || {} }, slot, id), status);
+    });
+    return box;
+  }
+
+  /** What the row's thing is, for the detail and piece views: {name, icon, facts, points, extra, slot, recipe}. */
+  function aboutRow(kind, id, level) {
+    var cls = state.set.weapon[0];
+    if (kind === "piece") {
+      var slot = state.edit.slot;
+      var p = data.pieces[slot] && data.pieces[slot].byId[id];
+      if (!p) return null;
+      var row = { defence: p.defence, def_growth: p.defGrowth, slots: p.slots, max_slots: p.maxSlots, slot_growth: p.slotGrowth };
+      var lv = level || p.maxLevel;
+      var def1 = data.rules.defenceAt(row, 1), defN = data.rules.defenceAt(row, lv);
+      var sl1 = data.rules.slotsAt(row, 1), slN = data.rules.slotsAt(row, lv);
+      return {
+        name: p.name, icon: pieceIcon(slot, p), rarity: p.rarity, obtainable: p.obtainable,
+        owned: mine && mine.loaded() ? mine.ownedLevel(slot, id) : -1,
+        facts: [["Defence", lv > 1 ? def1 + " at Lv 1, " + defN + " at Lv " + lv : String(defN)],
+                ["Slots", lv > 1 && sl1 !== slN ? sl1 + " at Lv 1, " + slN + " at Lv " + lv : slotWord(slN)],
+                ["Levels", p.maxLevel > 1 ? "1 to " + p.maxLevel : "1"],
+                ["Resistances", resNode(p.res)],
+                ["Rank to craft", rankNode(p.craft)],
+                ["Who wears it", wearText(p.flags)],
+                ["Zenith skill", p.zenith ? data.rules.zenithName(p.zenith) : ""],
+                ["Automatic skill", p.auto ? data.rules.skillName(p.auto) : ""]],
+        points: p.skills, recipe: { slot: slot, names: function (x) { var q = data.pieces[slot].byId[x]; return q ? q.name : ""; } }
+      };
+    }
+    if (kind === "weapon") {
+      var w = data.weapons[cls] && data.weapons[cls].byId[id];
+      if (!w) return null;
+      var wslot = data.weapons[cls].kind === "melee" ? "melee" : "ranged";
+      return {
+        name: w.name, icon: weaponIcon(cls, w), rarity: w.rarity, obtainable: true,
+        owned: mine && mine.loaded() ? (mine.ownsWeapon(cls, id) ? 1 : 0) : -1,
+        facts: [["Class", typeOf(cls).name + " (" + kindLabel(cls) + ")"],
+                [w.tower ? "Places" : "Slots", w.tower ? w.slots + " sigil places, the rest Road gems (3 in all)" : slotWord(w.slots)],
+                ["Defence bonus", w.defense ? "+" + w.defense : "none"],
+                ["Rank to craft", rankNode(w.craft)],
+                ["Zenith skill", w.zenith ? data.rules.zenithName(w.zenith) : ""],
+                ["Automatic skill", w.auto ? data.rules.skillName(w.auto) : ""]],
+        points: null, recipe: { slot: wslot, names: function (x) { var q = data.weapons[cls].byId[x]; return q ? q.name : ""; } }
+      };
+    }
+    var d = data.items[id];
+    if (!d) return null;
+    var kindText = d.kind === "c" ? "Skill cuff" : d.kind === "g" ? "Road gem (Tower weapons)" : d.kind === "s" ? "Tower sigil" : "Decoration";
+    return {
+      name: d.name, icon: itemIcon(id), rarity: 0, obtainable: d.kind === "s" || d.obtainable,
+      ownedText: mine && mine.loaded() ? mine.itemHint(id) : "",
+      facts: [["Kind", kindText],
+              ["Size", d.kind === "c" ? "" : d.kind === "g" || d.kind === "s" ? "1 place" : slotWord(d.slots)],
+              ["Effect", d.effect || ""],
+              ["Zenith skill", d.zenith ? data.rules.zenithName(d.zenith) : ""]],
+      points: d.skills, item: id
+    };
+  }
+
+  /** The head of a detail or piece view: icon, name, rarity and badges. */
+  function aboutHead(a) {
+    var head = el("div", "sb-detail-head");
+    head.appendChild(icon(a.icon, "sb-detail-icon"));
+    var t = el("div", "sb-detail-title");
+    t.appendChild(el("h3", "sb-detail-name", a.name));
+    var tags = el("p", "sb-detail-tags");
+    if (a.rarity) tags.appendChild(el("span", "badge", "Rarity " + a.rarity));
+    if (!a.obtainable) tags.appendChild(el("span", "badge sb-badge-bad", "not obtainable"));
+    if (a.owned > 0) tags.appendChild(ownBadge(a.owned > 1 || state.edit.kind === "piece" ? "yours: Lv " + a.owned : "yours", a.owned));
+    else if (a.owned === 0) tags.appendChild(ownBadge("", 0));
+    if (a.ownedText) tags.appendChild(el("span", "badge" + (/^yours/.test(a.ownedText) ? " sb-badge-own" : ""), a.ownedText));
+    if (tags.firstChild) t.appendChild(tags);
+    head.appendChild(t);
+    return head;
+  }
+
+  function aboutBody(box, a) {
+    box.appendChild(factList(a.facts));
+    if (a.points) {
+      box.appendChild(el("h4", "sb-group", "Skill points"));
+      box.appendChild(pointsList(a.points));
+    }
+  }
+
+  /** One row of the list: what it is, what it changes, its recipe; "Use this ..." takes it. */
+  function renderDetail(result, host, id) {
+    var model = listModel(result);
+    var row = (model.rows || []).filter(function (r) { return r.id === id; })[0];
+    var a = row && aboutRow(model.kind, id);
+    var box = el("section", "sb-detail");
+    box.id = "sb-detail";
+    host.appendChild(box);
+    ui.modal.setTitle(model.title);
+    if (!a) { box.appendChild(UI.note("This row is not in the list any more.")); return; }
+    box.setAttribute("data-id", String(id));
+    box.appendChild(aboutHead(a));
+    var actions = el("div", "bui-actions sb-detail-actions");
+    var isNow = id === model.current;
+    var use = el("button", "btn btn-primary", isNow ? "Keep it" : "Use this " + (model.kind === "deco" ? "decoration" : model.what));
+    use.type = "button";
+    use.id = "sb-detail-use";
+    use.setAttribute("data-modal-focus", "");
+    use.addEventListener("click", function () { choose(id); });
+    actions.appendChild(use);
+    actions.appendChild(actButton("ghost-btn", "Back to the list", "detail|back", null, backView));
+    box.appendChild(actions);
+    if (!isNow) {
+      box.appendChild(el("h4", "sb-group", "With it, your set gets"));
+      box.appendChild(deltaNode(result, compute(applyChoice(cloneSet(state.set), state.edit, id))));
+    } else box.appendChild(UI.note("This is what the set has now."));
+    aboutBody(box, a);
+    if (a.recipe) {
+      box.appendChild(el("h4", "sb-group", "Materials"));
+      box.appendChild(recipeNode(a.recipe.slot, id, a.recipe.names));
+    } else if (a.item) {
+      var more = el("a", "sb-detail-more", "Where to get it and what it is used for");
+      more.href = "/item.html?id=" + a.item;
+      box.appendChild(more);
+    }
+  }
+
+  /** A filled card's piece (or weapon): its facts at its level, the level, its decorations, change and remove. */
+  function renderSlotView(result, host, where) {
+    var box = el("section", "sb-detail sb-piece-view");
+    box.id = "sb-slot";
+    box.setAttribute("data-slot", where);
+    host.appendChild(box);
+    var actions = el("div", "bui-actions sb-detail-actions");
+    if (where === "weapon") {
+      var cls = state.set.weapon[0];
+      var w = result.weapon;
+      ui.modal.setTitle("Weapon");
+      if (!w) { box.appendChild(UI.note("No weapon picked.")); return; }
+      state.edit = { kind: "weapon" };
+      box.appendChild(aboutHead(aboutRow("weapon", w.id)));
+      var cw = editButton("btn btn-primary", "Change weapon", "sheet|change", { kind: "weapon" }, null, true);
+      cw.setAttribute("data-modal-focus", "");
+      actions.appendChild(cw);
+      actions.appendChild(editButton("ghost-btn", "Change class", "sheet|class", { kind: "class" }, null, true));
+      actions.appendChild(actButton("ghost-btn", "Remove", "sheet|remove", "Remove the weapon", function () {
+        state.set.weapon = [-1, 0, [], []];
+        closeModal();
+        changed();
+      }));
+      box.appendChild(actions);
+      if (w.tower) {
+        var ws = result.weaponSlots;
+        box.appendChild(el("p", "sb-card-hint", ws.sigilPlaces + " sigil and " + ws.gemPlaces + " Road gem place" +
+          (ws.gemPlaces === 1 ? "" : "s") + ": Road gems give their own skills (outside the limit)."));
+      }
+      box.appendChild(el("h4", "sb-group", w.tower ? "Sigils and Road gems" : "Decorations"));
+      box.appendChild(sockets("weapon", state.set.weapon[3], w.tower ? Calc.MAX_DECOS : w.slots, w.tower, w.name, "sheet|weapon", true));
+      aboutBody(box, aboutRow("weapon", w.id));
+      box.appendChild(el("h4", "sb-group", "Materials"));
+      box.appendChild(recipeNode(data.weapons[cls].kind === "melee" ? "melee" : "ranged", w.id, function (x) { var q = data.weapons[cls].byId[x]; return q ? q.name : ""; }));
+      return;
+    }
+    var index = slotIndex(where);
+    var info = result.pieces[index];
+    var piece = info && info.piece;
+    ui.modal.setTitle(SLOT_NAMES[where]);
+    if (!piece) { box.appendChild(UI.note("No " + SLOT_NAMES[where].toLowerCase() + " piece picked.")); return; }
+    state.edit = { kind: "piece", slot: where };
+    var a = aboutRow("piece", piece.id, info.level);
+    box.appendChild(aboutHead(a));
+    var cp = editButton("btn btn-primary", "Change piece", "sheet|change", { kind: "piece", slot: where }, null, true);
+    cp.setAttribute("data-modal-focus", "");
+    actions.appendChild(cp);
+    actions.appendChild(actButton("ghost-btn", "Remove", "sheet|remove", "Take off the " + SLOT_NAMES[where].toLowerCase() + " piece", function () {
+      applyChoice(state.set, { kind: "piece", slot: where }, 0);
+      closeModal();
+      changed();
+    }));
+    box.appendChild(actions);
+    box.appendChild(factList([["Defence now", String(info.defence.value)], ["Slots now", slotWord(info.slots.value)]]));
+    if (piece.maxLevel > 1) box.appendChild(levelRow(index, info, piece));
+    box.appendChild(el("h4", "sb-group", "Decorations"));
+    box.appendChild(sockets(where, state.set.armour[index][3], info.slots.value, false, SLOT_NAMES[where], "sheet|" + where, true));
+    aboutBody(box, a);
+    box.appendChild(el("h4", "sb-group", "Materials"));
+    box.appendChild(recipeNode(where, piece.id, a.recipe.names));
+  }
+
+  function renderFiltersView(host) {
+    ui.modal.setTitle("List filters");
+    var box = el("section", "sb-filters-view");
+    box.id = "sb-filters-view";
+    box.appendChild(el("p", "note-text", "Every list (weapons, pieces, decorations, cuffs) shows only what these allow. " +
+      "Find sets has the same rank and What I can get."));
+    box.appendChild(filterControls());
+    var done = actButton("btn btn-primary", "Done", "filters|done", null, closeModal);
+    done.setAttribute("data-modal-focus", "");
+    var row = el("div", "bui-actions");
+    row.appendChild(done);
+    box.appendChild(row);
+    host.appendChild(box);
+  }
+
+  /** Fills the modal with its top view (after a change, the same view again at the same scroll). */
+  function renderModal(result) {
+    var v = topView();
+    if (!v || !ui.modal) return;
+    var body = ui.modal.body;
+    var key = v.view + "|" + (v.id || v.where || "") + "|" + listKind(state.edit) + "|" + (state.edit.index || 0);
+    var keep = key === ui.shownView ? body.scrollTop : 0;
+    body.textContent = "";
+    listBox = null;
+    if (v.view === "list") renderList(result, body);
+    else if (v.view === "detail") renderDetail(result, body, v.id);
+    else if (v.view === "slot") renderSlotView(result, body, v.where);
+    else if (v.view === "filters") renderFiltersView(body);
+    else if (v.view === "missing") {
+      ui.modal.setTitle("Missing for this set");
+      var box = el("section", "sb-missing");
+      box.id = "sb-missing";
+      body.appendChild(box);
+      if (mine) mine.renderMissing(box);
+    }
+    body.scrollTop = keep;
+    ui.shownView = key;
+    var below = ui.stack.length > 1 ? ui.stack[ui.stack.length - 2] : null;
+    ui.modal.setBack(below ? backView : null, below ? (below.view === "list" ? "the list" : below.view === "slot" ? "the piece" : "") : "");
+  }
+
   // ---- the skills panel (right) -----------------------------------------------------------------------------
 
   function summaryView(result) {
@@ -1264,7 +1726,7 @@
     RES_ORDER.forEach(function (r) { stat(RES_NAMES[r], signed(result.res[r]), null, "is-" + r + (result.res[r] < 0 ? " is-neg" : "")); });
     dl.setAttribute("data-defence", result.defence.total);
     stats.appendChild(dl);
-    stats.appendChild(UI.note("Skills such as Defense+ or Fire Res+ are not added here."));
+    stats.title = "Skills such as Defense+ or Fire Res+ are not added here.";
     frag.appendChild(stats);
 
     var lim = result.limit;
@@ -1324,7 +1786,7 @@
       frag.appendChild(prob);
     }
 
-    var share = UI.section("Share");
+    var share = UI.section("Share and more");
     var actions = el("div", "bui-actions");
     var copy = UI.button("Copy link", function () {
       var url = location.href;
@@ -1347,6 +1809,17 @@
     reset.setAttribute("data-focus", "summary|reset");
     actions.appendChild(copy);
     actions.appendChild(reset);
+    if (mine && mine.importData && mine.importData()) {
+      var miss = UI.button("What am I missing?", function () {
+        openView({ view: "missing" });
+        mine.missingFirst();
+      });
+      miss.id = "sb-missing-open";
+      miss.setAttribute("data-focus", "summary|missing");
+      miss.setAttribute("aria-haspopup", "dialog");
+      miss.title = "What " + mine.importData().name + " still needs for this set: pieces, decorations, materials and zenny";
+      actions.appendChild(miss);
+    }
     share.appendChild(actions);
     share.appendChild(UI.note("The link holds the whole set; nothing is saved on our server."));
     frag.appendChild(share);
@@ -1396,8 +1869,22 @@
     return out.sort(function (a, b) { return a[0] - b[0]; });
   }
 
+  /** A panel that folds: its head is the <summary> (title and a note), the rest shows when open. */
+  function foldSection(title, note, open, onToggle) {
+    var box = el("details", "panel bui-section sb-fold");
+    box.open = !!open;
+    var head = el("summary", "panel-head");
+    head.appendChild(el("h2", null, title));
+    if (note) head.appendChild(el("span", "panel-note", note));
+    box.appendChild(head);
+    box.addEventListener("toggle", function () { onToggle(box.open); });
+    return box;
+  }
+
   function treesPanel(result) {
-    var box = UI.section("Skill points", state.allTrees ? "every skill tree" : "per skill tree");
+    if (state.treesOpen === null) state.treesOpen = window.matchMedia("(min-width: 1000px)").matches;
+    var box = foldSection("Skill points", state.allTrees ? "every skill tree" : result.trees.length + " trees with points", state.treesOpen,
+                          function (open) { state.treesOpen = open; });
     box.id = "sb-trees";
     var actions = el("div", "sb-trees-bar");
     var all = chip(state.allTrees ? "Only trees with points" : "All skill trees", false, "summary|alltrees", function () {
@@ -1606,7 +2093,7 @@
     state.view = view;
     app.setAttribute("data-view", view);
     Array.prototype.forEach.call(document.querySelectorAll(".sb-tab"), function (tab) {
-      var on = tab.getAttribute("data-view") === view || (view === "skills" && wide() && tab.getAttribute("data-view") === "equip");
+      var on = tab.getAttribute("data-view") === view;
       tab.setAttribute("aria-selected", on ? "true" : "false");
       tab.tabIndex = on ? 0 : -1;
     });
@@ -1628,7 +2115,6 @@
         setView(next.getAttribute("data-view"));
       });
     });
-    window.matchMedia("(min-width: 1200px)").addEventListener("change", function () { setView(state.view); });
   }
 
   function rememberFocus() {
@@ -1655,14 +2141,14 @@
     mineBox.textContent = "";
     if (mine) mineBox.appendChild(mine.panel());
     editor.textContent = "";
+    if (isEmptySet()) editor.appendChild(quickStart());
     editor.appendChild(weaponCard(result));
     state.set.armour.forEach(function (_a, i) { editor.appendChild(slotCard(i, result)); });
     editor.appendChild(cuffCard());
-    editor.appendChild(hunterCard());
-    renderList(result);
+    editor.appendChild(filtersLine());
     summary.textContent = "";
     summary.appendChild(summaryView(result));
-    if (mine) mine.renderMissing(missingBox);
+    if (ui.modal && ui.modal.isOpen()) renderModal(result);
     if (find && state.view === "find") find.render();
     restoreFocus(focus);
     app.setAttribute("data-ready", "1");
@@ -1767,6 +2253,7 @@
           if (find) find.characterChanged();
         },
         render: render,
+        fold: foldSection,
         maxLevelOf: function (slot, id) { var p = ctx().piece(slot, id); return p ? p.maxLevel : 0; },
         loadSet: function (set) { loadSet(set); }
       });
@@ -1788,6 +2275,7 @@
       if (window.console) console.warn(err);
     });
     window.addEventListener("hashchange", function () {
+      if (ui.modal && ui.modal.isOpen()) return;   // the modal's own history entry; it writes the set when it closes
       var set = fromHash();
       if (set && Calc.encode(set) !== Calc.encode(state.set)) loadHash();
     });

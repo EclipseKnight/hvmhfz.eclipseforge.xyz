@@ -1,90 +1,83 @@
-/* Set builder (set-builder.html, js/set-builder.js, js/set-builder-find.js). Builds on styles.css: panels, chips,
-   tabs, tables. Wide screens (1200 px and up) get three columns: the set as cards, the list for the card being
-   edited, the skills; the list and the skills stay in view with their own scroll. Below 1200 px the skills are a
-   tab of their own; below 760 px the list goes under the cards. Find sets: the skill picker beside the search and
-   its results. */
-main.page.wrap.wide.sb-page{max-width:2400px}   /* the whole screen: three columns need it */
+/* Set builder (set-builder.html, js/set-builder.js, js/set-builder-find.js). Builds on styles.css (panels, chips,
+   tabs, tables) and css/modal.css (the modal every list, detail and piece view opens in). The main view is the set
+   at a glance: the cards (two columns of them on a wide screen) beside the summary (defence, skills); below 900 px
+   one column, the summary under the cards. Find sets: the skill picker beside the search and its results. */
+main.page.wrap.wide.sb-page{max-width:1600px}
 .sb-head{margin-bottom:18px}
 .sb-head .page-sub{max-width:120ch}
 .sb-mine-box .panel{margin-bottom:18px}
+.sb-mine-line{margin:0 0 14px;font:.9rem/1.45 var(--font-ui);color:var(--text-dim)}
+.sb-mine-line strong{color:var(--gold-pale)}
 .sb-tabs{margin:0 0 18px}
-.sb-tabs .tab{cursor:pointer}
+.sb-tabs .tab{cursor:pointer;min-height:44px}
 .sb-tabs .tab:not([aria-selected="true"]){background:transparent}
-@media (max-width:480px){
-  .sb-tabs .tab{padding:12px 11px;letter-spacing:.08em}
-}
-@media (min-width:1200px){
-  #sb-tab-skills{display:none}
-}
 .sb-icon{display:inline-block;object-fit:contain;image-rendering:auto}
 
-/* ---- the three columns ---- */
-.sb-build{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr) minmax(320px,400px);gap:18px;align-items:start}
+/* ---- the main view: cards and summary ---- */
+.sb-build{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:18px;align-items:start}
 .sb-app[data-view="find"] .sb-build{display:none}
 .sb-app:not([data-view="find"]) .sb-find{display:none}
-.sb-slots,.sb-list,.sb-summary{min-width:0}
-.sb-list{margin:0}
+.sb-slots,.sb-summary{min-width:0}
 .sb-summary .panel{margin-bottom:16px}
-@media (min-width:1200px){
-  .sb-list,.sb-summary{position:sticky;top:calc(var(--nav-h) + 12px);max-height:calc(100vh - var(--nav-h) - 24px)}
-  .sb-list{display:flex;flex-direction:column}
-  .sb-list .sb-rows{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
-  .sb-summary{overflow:auto;overscroll-behavior:contain;padding:4px 6px 0}
+@media (min-width:900px){
+  .sb-summary{position:sticky;top:calc(var(--nav-h) + 12px);max-height:calc(100vh - var(--nav-h) - 24px);overflow:auto;
+    overscroll-behavior:contain;padding:4px 6px 0}
 }
-@media (max-width:1199px){
-  .sb-build{grid-template-columns:minmax(280px,340px) minmax(0,1fr)}
-  .sb-app[data-view="equip"] .sb-summary{display:none}
-  .sb-app[data-view="skills"] .sb-slots,.sb-app[data-view="skills"] .sb-list{display:none}
-  .sb-app[data-view="skills"] .sb-build{grid-template-columns:minmax(0,1fr)}
-  .sb-list .sb-rows{max-height:75vh;overflow:auto;overscroll-behavior:contain}   /* the page stays short */
-}
-@media (max-width:760px){
+@media (max-width:899px){
   .sb-build{grid-template-columns:minmax(0,1fr)}
 }
+/* a folding panel (Skill points, Your character): the head is the summary */
+.sb-fold > summary.panel-head{cursor:pointer;list-style:none}
+.sb-fold > summary.panel-head::-webkit-details-marker{display:none}
+.sb-fold > summary.panel-head::after{content:"\25b8";margin-left:auto;color:var(--gold);font-size:.9rem}
+.sb-fold[open] > summary.panel-head::after{content:"\25be"}
+.sb-fold:not([open]){padding-bottom:0}
+.sb-fold:not([open]) > summary.panel-head{margin-bottom:0;border-bottom:0;border-radius:3px}
+.sb-fold > summary .panel-note{text-transform:none;letter-spacing:.02em;font-size:.76rem}
 
-/* ---- cards: the weapon, five pieces, cuffs, the hunter ---- */
-.sb-slots{display:flex;flex-direction:column;gap:12px}
-.sb-card{position:relative;padding:10px 12px;color:var(--ink);border:1px solid #7d5d33;border-radius:4px;
+/* ---- cards: the weapon, five pieces, cuffs; the list filters' line ---- */
+.sb-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
+.sb-slots > .sb-start,.sb-slots > .sb-filters-line{grid-column:1/-1}
+.sb-card{position:relative;padding:8px 10px 10px;color:var(--ink);border:1px solid #7d5d33;border-radius:4px;
   background:radial-gradient(circle at 10% 0,rgba(255,255,255,.4),transparent 45%),linear-gradient(160deg,#f4e9ce 0%,#e9d8b4 70%,#e0cba1 100%);
   box-shadow:0 0 0 2px var(--frame-dark),0 6px 14px rgba(0,0,0,.4);--link:#7a4b12;--link-hover:var(--wax);--focus:var(--wax)}
-.sb-card.is-editing{box-shadow:0 0 0 2px var(--gold-bright),0 0 0 4px var(--frame-dark),0 8px 20px rgba(0,0,0,.5)}
 .sb-card.is-empty{background:linear-gradient(160deg,#efe3c6,#e3d2ae)}
-.sb-card-top{display:flex;gap:10px;align-items:center}
-.sb-card-icon{width:44px;height:44px;flex:none;padding:5px;border:1px solid var(--frame);border-radius:6px;
+.sb-card-top{display:flex;gap:10px;align-items:flex-start}
+.sb-card-icon{width:40px;height:40px;flex:none;padding:4px;border:1px solid var(--frame);border-radius:6px;
   background:radial-gradient(circle at 50% 35%,#4a3420,#1a110a 75%);box-shadow:inset 0 0 0 1px rgba(232,200,119,.12)}
 .sb-card.is-empty .sb-card-icon{opacity:.55}
 .sb-card-main{flex:1;min-width:0}
 .sb-card-kind{display:flex;gap:8px;align-items:baseline;font:700 .64rem/1.3 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
 .sb-card-def{margin-left:auto;color:var(--gold-ink);letter-spacing:.06em}
-.sb-card-class{padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--gold-ink);cursor:pointer;
+.sb-card-lv{letter-spacing:.06em}
+.sb-card-def + .sb-card-lv,.sb-card-lv + .sb-card-def{margin-left:0}
+.sb-card-kind .sb-card-lv{margin-left:auto}
+.sb-card-class{min-height:24px;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--gold-ink);cursor:pointer;
   text-decoration:underline dotted;text-underline-offset:2px}
 .sb-card-class:hover{color:var(--wax)}
-.sb-card-name{display:block;width:100%;padding:2px 0;border:0;background:none;text-align:left;cursor:pointer;
+.sb-card-name{display:block;width:100%;min-height:32px;padding:2px 0;border:0;background:none;text-align:left;cursor:pointer;
   font:700 1rem/1.25 var(--font-body);color:var(--ink);overflow-wrap:anywhere}
-.sb-card-name:hover{color:var(--wax)}
+.sb-card-name:hover{color:var(--wax);text-decoration:underline}
 .sb-card-name.is-empty{font-weight:400;font-style:italic;color:var(--ink-soft)}
 .sb-card-name.is-empty::before{content:"+ ";font-style:normal;color:var(--gold-ink)}
-.sb-card-name[aria-pressed="true"]{color:var(--wax)}
-.sb-card-clear{flex:none;align-self:flex-start;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:50%;
+.sb-card-clear{flex:none;width:32px;height:32px;padding:0;border:1px solid var(--line);border-radius:50%;
   background:var(--parchment-3);color:var(--ink-soft);font-size:1.05rem;line-height:1;cursor:pointer}
 .sb-card-clear:hover{color:var(--wax);border-color:var(--wax)}
-.sb-card-facts{margin:6px 0 0;font:.76rem/1.45 var(--font-ui);color:var(--ink-soft)}
+.sb-card-facts{margin:2px 0 0;font:.76rem/1.4 var(--font-ui);color:var(--ink-soft)}
 .sb-card-facts .badge{margin-left:4px}
-.sb-card-link{margin-left:6px;white-space:nowrap}
 .sb-card-hint{margin:4px 0 0;font:.74rem/1.4 var(--font-ui);color:var(--ink-soft)}
-.sb-levels{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px}
-.sb-levels-label{margin-right:2px;font:700 .64rem var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
-.sb-level{min-width:30px;height:30px;padding:0 6px;border:1px solid var(--line);border-radius:3px;background:var(--parchment-3);
-  font:700 .78rem var(--font-ui);color:var(--ink-soft);cursor:pointer}
+.sb-levels{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 4px}
+.sb-levels-label{margin-right:4px;font:700 .64rem var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.sb-level{min-width:40px;height:40px;padding:0 8px;border:1px solid var(--line);border-radius:3px;background:var(--parchment-3);
+  font:700 .86rem var(--font-ui);color:var(--ink-soft);cursor:pointer}
 .sb-level:hover{border-color:var(--gold);color:var(--ink)}
 .sb-level.is-owned{border-color:var(--teal);color:var(--teal)}
 .sb-level[aria-pressed="true"]{background:linear-gradient(#2c1c11,#1a110a);border-color:var(--frame);color:var(--gold-bright)}
 .sb-sockets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
-.sb-socket{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:3px 10px 3px 4px;border:1px solid var(--frame);border-radius:16px;
+.sb-socket{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:34px;padding:3px 10px 3px 4px;border:1px solid var(--frame);border-radius:17px;
   background:linear-gradient(#3a2817,#1a110a);color:var(--gold-pale);font:600 .76rem/1.2 var(--font-ui);cursor:pointer}
 .sb-socket:hover{border-color:var(--gold)}
-.sb-socket[aria-pressed="true"]{box-shadow:0 0 0 2px var(--gold-bright)}
-.sb-socket.is-empty{justify-content:center;width:32px;height:32px;padding:0;border-style:dashed;border-color:var(--ink-soft);
+.sb-socket.is-empty{justify-content:center;width:34px;height:34px;padding:0;border-style:dashed;border-color:var(--ink-soft);
   background:rgba(43,33,24,.06);color:var(--ink-soft);font-size:1rem}
 .sb-socket.is-empty:hover{color:var(--wax);border-color:var(--wax)}
 .sb-socket.sb-cuff.is-empty{width:auto;padding:0 12px;font-size:.74rem}
@@ -95,27 +88,55 @@ main.page.wrap.wide.sb-page{max-width:2400px}   /* the whole screen: three colum
 .sb-socket[data-size="3"]::after{content:"\25cf\25cf\25cf";font-size:.5rem;letter-spacing:1px;color:var(--gold)}
 .sb-socket-count{margin-left:auto;font:600 .7rem var(--font-ui);color:var(--ink-soft)}
 .sb-socket-none{font:italic .74rem var(--font-ui);color:var(--ink-soft)}
+.sb-filters-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:2px 0 0;font:.84rem/1.4 var(--font-ui);color:var(--text-dim)}
+.sb-filters-label{font:700 .64rem var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.sb-filters-now{flex:1 1 200px;color:var(--gold-pale)}
 .sb-chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip.sb-chip{padding:7px 10px;font-size:.68rem}
 .chip.sb-chip[disabled]{opacity:.55;cursor:not-allowed}
-.sb-hunter .sb-chips{margin:8px 0}
-.sb-check{display:flex;align-items:center;gap:8px;font:.84rem/1.3 var(--font-ui);color:var(--ink);cursor:pointer}
-.sb-check input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--teal)}
+.sb-hunter .sb-chips{margin:0 0 10px}
+.sb-check{display:flex;align-items:center;gap:8px;min-height:36px;font:.88rem/1.3 var(--font-ui);color:var(--ink);cursor:pointer}
+.sb-check input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--teal)}
 .sb-check input:disabled{cursor:not-allowed}
 .sb-canget{display:flex;flex-direction:column;gap:2px;margin:4px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:rgba(0,128,128,.06)}
 .sb-canget-check strong{font-weight:700}
-.sb-canget-note{font:.78rem/1.3 var(--font-ui);color:var(--ink-soft);padding-left:26px}
+.sb-canget-note{font:.78rem/1.3 var(--font-ui);color:var(--ink-soft);padding-left:28px}
 .sb-bad{color:var(--wax);font-weight:700}
 .sb-badge-bad{background:var(--wax);color:#fff}
 .sb-badge-own{background:var(--teal);color:#fff}
+@media (max-width:640px){
+  /* phone: every control a finger can hit (40 px) */
+  .sb-slots{grid-template-columns:minmax(0,1fr);gap:10px}
+  .sb-card-name{min-height:40px}
+  .sb-card-clear{width:40px;height:40px;margin:-4px -4px 0 0}
+  .sb-card-class{min-height:40px;padding:0 6px;margin:-12px 0 -12px -6px}
+  .sb-socket{min-height:40px;border-radius:20px}
+  .sb-socket.is-empty{width:40px;height:40px}
+  .sb-socket-name{max-width:150px}
+  .chip.sb-chip{min-height:40px}
+  .sb-check{min-height:40px}
+  .sb-filters-line .ghost-btn{min-height:40px}
+}
 
-/* ---- the list (centre) ---- */
+/* ---- the modal: a list, one row's details, a card's piece, the filters ---- */
+.sb-list-head{display:flex;justify-content:flex-end;margin:-6px 0 4px}
+.sb-list-count{font:600 .7rem var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
 .sb-list-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
-.sb-search{flex:1 1 260px;min-width:0}
+.sb-search{flex:1 1 260px;min-width:0;min-height:44px}
 .sb-list-sub{margin:0 0 8px}
+.sb-list-filters{margin:0 0 10px;padding:0 10px;border:1px solid var(--line);border-radius:3px;background:rgba(255,250,236,.5)}
+.sb-list-filters-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:40px;padding:10px 0;cursor:pointer;list-style:none}
+.sb-list-filters-sum::-webkit-details-marker{display:none}
+.sb-list-filters-sum::before{content:"\25b8";color:var(--gold-ink);font-size:.8rem}
+.sb-list-filters[open] > .sb-list-filters-sum::before{content:"\25be"}
+.sb-list-filters-sum .sb-filter-label{margin:0}
+.sb-list-filters-now{font:.82rem var(--font-ui);color:var(--ink)}
+.sb-list-filters .sb-hunter{padding:0 0 12px}
+.sb-filters-view .sb-hunter{margin:0 0 16px}
 /* a fixed height: rows must not move under the pointer when the preview's text changes (that would preview
-   another row, and so on) */
-.sb-preview{height:108px;overflow-y:auto;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:3px;background:rgba(255,250,236,.55)}
+   another row, and so on); only where there is a pointer to point with */
+.sb-preview{height:86px;overflow-y:auto;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:3px;background:rgba(255,250,236,.55)}
+@media (hover:none),(max-width:640px){ .sb-preview{display:none} }
 .sb-preview-hint{margin:0;font:.8rem var(--font-ui);color:var(--ink-soft)}
 .sb-preview-title{margin:0 0 4px;font:700 .8rem var(--font-ui)}
 .sb-delta{display:flex;flex-wrap:wrap;gap:4px}
@@ -132,12 +153,15 @@ main.page.wrap.wide.sb-page{max-width:2400px}   /* the whole screen: three colum
 .sb-sort:hover{color:var(--gold-pale)}
 .sb-table th[aria-sort="ascending"] .sb-sort::after{content:" \25b2"}
 .sb-table th[aria-sort="descending"] .sb-sort::after{content:" \25bc"}
-.sb-pick{display:inline-flex;align-items:center;gap:8px;padding:2px 0;border:0;background:none;text-align:left;cursor:pointer;
+.sb-pick{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:2px 0;border:0;background:none;text-align:left;cursor:pointer;
   font:600 .88rem/1.25 var(--font-ui);color:var(--ink)}
 .sb-pick:hover .sb-row-name,.sb-pick:focus-visible .sb-row-name{color:var(--wax);text-decoration:underline}
 .sb-pick[aria-current="true"] .sb-row-name::after{content:" (yours now)";font-weight:400;color:var(--ink-soft)}
 .sb-row-icon{width:28px;height:28px;flex:none}
 .sb-kind{margin-left:6px}
+.sb-col-use{width:1%;text-align:right}
+.sb-table .sb-use{min-width:64px;padding:8px 12px}
+.sb-table tr.is-current .sb-use{opacity:.7}
 .sb-row-skills{display:flex;flex-wrap:wrap;gap:2px 10px;font:.76rem/1.4 var(--font-ui)}
 .sb-pt.is-neg{color:var(--wax)}
 .sb-pt.is-note{font-style:italic;color:var(--ink-soft)}
@@ -153,20 +177,49 @@ main.page.wrap.wide.sb-page{max-width:2400px}   /* the whole screen: three colum
 .sb-class-kind{font-size:.68rem;font-weight:400;color:var(--ink-soft)}
 .sb-class[aria-pressed="true"] .sb-class-kind{color:var(--text-dim)}
 @media (max-width:640px){
-  /* one row per item: the name on its own line, the numbers after it with their labels */
+  /* one card per row: the name and Use on the first line, the numbers after it with their labels */
   .sb-table,.sb-table thead,.sb-table tbody{display:block}
-  .sb-table thead tr{display:flex;flex-wrap:wrap}            /* the headers stay as a row of sort buttons */
-  .sb-table thead th{padding:7px 9px}
+  .sb-table thead tr{display:flex;flex-wrap:wrap;background:linear-gradient(#2c1c11,#1a110a)}   /* the headers stay as a row of sort buttons */
+  .sb-table thead th{padding:0}
+  .sb-table thead th .sb-sort{min-height:40px;padding:0 10px}
   .sb-table thead th:not([aria-sort]){display:none}
-  .sb-table tr{display:flex;flex-wrap:wrap;gap:2px 12px;padding:6px 8px;border-top:1px solid rgba(189,166,122,.45)}
+  .sb-table tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;padding:6px 8px;border-top:1px solid rgba(189,166,122,.45)}
   .sb-table td{padding:0;border:0}
-  .sb-table td:first-child{flex-basis:100%}
+  .sb-table td:first-child{flex:1 1 calc(100% - 92px);min-width:0}
+  .sb-table td.sb-col-use{order:-1;flex:none;width:auto;margin-left:auto}
+  .sb-table td:first-child{order:-2}
+  .sb-table .sb-use{min-height:40px}
+  .sb-pick{min-height:40px}
   .sb-table td.num::before,.sb-table td.sb-col-own::before{content:attr(data-label) " ";font-size:.68rem;color:var(--ink-soft)}
   .sb-table td.sb-col-skills,.sb-table td.sb-col-notes{flex-basis:100%}
   .sb-classes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sb-list-bar .ghost-btn,.sb-list-bar .chip{min-height:40px}
 }
+/* one row's details and a card's piece */
+.sb-detail-head{display:flex;gap:12px;align-items:center;margin:0 0 12px}
+.sb-detail-icon{width:56px;height:56px;flex:none;padding:6px;border:1px solid var(--frame);border-radius:8px;
+  background:radial-gradient(circle at 50% 35%,#4a3420,#1a110a 75%)}
+.sb-detail-name{margin:0;font:700 1.2rem/1.25 var(--font-body);color:var(--ink);overflow-wrap:anywhere}
+.sb-detail-tags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0}
+.sb-detail-actions{margin:0 0 14px}
+.sb-detail-actions .btn,.sb-detail-actions .ghost-btn{min-height:44px}
+.sb-detail .sb-group{margin:16px 0 6px}
+.sb-detail .sb-delta{margin-bottom:14px}
+.sb-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 16px;margin:0}
+.sb-fact{min-width:0}
+.sb-fact dt{font:700 .64rem/1.3 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.sb-fact dd{margin:2px 0 0;font:600 .9rem/1.35 var(--font-ui);color:var(--ink)}
+.sb-detail-res{display:flex;flex-wrap:wrap;gap:2px 10px}
+.sb-res.is-neg{color:var(--wax)}
+.sb-detail-points{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 16px;list-style:none;margin:0;padding:0;font:.9rem/1.4 var(--font-ui)}
+.sb-detail-points li{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid rgba(189,166,122,.45)}
+.sb-detail-pts{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.sb-detail-points .is-neg .sb-detail-pts{color:var(--wax)}
+.sb-detail-mats .note-text{margin:0 0 6px}
+.sb-detail-more{display:inline-block;margin-top:10px;font:.86rem var(--font-ui)}
+.sb-piece-view .sb-facts{margin-bottom:4px}
 
-/* ---- the skills (right) ---- */
+/* ---- the summary: defence, skills, skill points ---- */
 .sb-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;margin:0}
 .sb-stat{min-width:0}
 .sb-stats dt{font:700 .64rem/1.2 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
@@ -366,6 +419,9 @@ main.page.wrap.wide.sb-page{max-width:2400px}   /* the whole screen: three colum
 .sb-result .ghost-btn:not(.dark){color:var(--ink);background:var(--parchment-3);border-color:var(--line);box-shadow:none}
 .sb-result .ghost-btn[aria-pressed="true"]{color:var(--gold-bright);background:linear-gradient(#2c1c11,#1a110a);border-color:var(--frame)}
 .sb-compare-wrap{margin:0 0 16px;background:var(--parchment-3)}
+.sb-compare-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:8px 12px;border-left:3px solid var(--teal);
+  background:rgba(46,91,78,.14);color:var(--gold-pale);font:.86rem var(--font-ui)}
+.sb-compare-bar .ghost-btn{min-height:40px}
 .sb-compare tbody th{padding:6px 10px;font:600 .82rem var(--font-ui);color:var(--ink);background:none;text-transform:none;letter-spacing:0;white-space:normal}
 .sb-compare td{padding:6px 10px}
 .sb-compare tr.is-wanted th{color:var(--teal)}
@@ -377,10 +433,12 @@ main.page.wrap.wide.sb-page{max-width:2400px}   /* the whole screen: three colum
 }
 
 /* the empty set's welcome (Equipment tab) */
-.sb-start{margin:0 0 16px}
+.sb-start{margin:0}
 .sb-start-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.sb-start-way{display:flex;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:rgba(255,250,236,.55)}
-.sb-start-way.is-find{border-color:var(--teal);background:rgba(46,91,78,.08)}
+.sb-start-way{display:flex;gap:12px;padding:14px 16px;border:1px solid #7d5d33;border-radius:4px;color:var(--ink);
+  background:linear-gradient(160deg,#f4e9ce 0%,#e9d8b4 70%,#e0cba1 100%);box-shadow:0 0 0 2px var(--frame-dark)}
+.sb-start-way.is-find{box-shadow:0 0 0 2px var(--frame-dark),inset 3px 0 0 var(--teal)}
+.sb-start-way .ghost-btn,.sb-start-way .btn{min-height:40px}
 .sb-start-step{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
   background:linear-gradient(#2c1c11,#1a110a);color:var(--gold-bright);font:700 .9rem var(--font-ui)}
 .sb-start-title{margin:2px 0 4px;font:700 1rem var(--font-body);color:var(--ink)}
@@ -388,7 +446,8 @@ main.page.wrap.wide.sb-page{max-width:2400px}   /* the whole screen: three colum
 .sb-start-quick{margin-top:10px}
 .sb-start-quick .chip.sb-chip{text-transform:none;letter-spacing:.02em}
 
-/* Your character (js/set-builder-mine.js): the "Missing for this set" panel. */
+/* Your character (js/set-builder-mine.js): its folded strip, the "Missing for this set" view of the modal. */
+.sb-missing-for{margin:0 0 10px}
 .sb-mine-facts .btn{margin-left:6px}
 .sb-missing-part{margin-top:14px}
 .sb-missing td.num{text-align:right;font-variant-numeric:tabular-nums}
@@ -403,4 +462,12 @@ main.page.wrap.wide.sb-page{max-width:2400px}   /* the whole screen: three colum
 .sb-missing-notes{margin:10px 0 0;padding-left:1.2em;font-size:.86rem;color:var(--ink-soft)}
 @media (max-width:640px){
   .sb-missing td.num{text-align:left}   /* the tables are one card per row here (styles.css .bui-table) */
+}
+@media (max-width:640px){
+  .sb-head .page-sub{font-size:.95rem;line-height:1.55}
+  /* the summary's skill and tree names are links: rows tall enough to tap */
+  .sb-skill{min-height:40px;align-items:center}
+  .sb-tree-name,.sb-skill-name{display:inline-flex;align-items:center;min-height:40px}
+  .sb-tree{padding:2px 0 6px}
+  .sb-summary .bui-btn{min-height:40px}
 }

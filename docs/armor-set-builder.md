@@ -7,7 +7,8 @@ use (A: decoded rules in `hvmhfz_re`; C: the API's `/builder` and "missing" endp
 
 | File | What |
 |---|---|
-| `set-builder.html`, `js/set-builder.js`, `css/set-builder.css` | The page (see "Page layout"): the set as cards (weapon, five pieces with level pips and decoration sockets, cuffs, hunter filters), the list for the card being edited, the skills panel; the set in the address |
+| `set-builder.html`, `js/set-builder.js`, `css/set-builder.css` | The page (see "Page layout"): the set as cards (weapon, five pieces with their level and decoration sockets, cuffs) and the summary (defence, skills); lists, a row's details, a filled card's piece, the list filters and Missing in one modal; the set in the address |
+| `js/modal.js`, `css/modal.css` | The site's shared modal window (`HvModal`, native `<dialog>`; README "js/modal.js") |
 | `js/set-builder-find.js` | The "Find sets" tab: skill grid, filters, kept and excluded pieces, the search engine's worker, result cards, compare (see "Find sets") |
 | `dev/fake-armor-search-worker.js` | A stand-in for `js/armor-search-worker.js` with the same messages, for the fast page checks; `dev/check-set-builder.js` also runs the real worker |
 | `js/armor-calc.js` | The calculator and the set format (encode, decode, normalize; `calc` = the game's recompute, `compute` = the page's set checked and calculated). No page code; node runs it too |
@@ -92,31 +93,60 @@ The game's own rules, decoded from the client by `hvmhfz_re` (part 199; format a
 
 ## Page layout
 
-Owner, 2026-11-15: a wide, game-like page with a skill list, not a column of dropdowns. Every step is a button
-(cards, sockets, level pips, list rows, chips), so the page works from the keyboard; only the character panel keeps
-its pickers.
+Owner, 2026-11-15: a wide, game-like page with a skill list, not a column of dropdowns. Owner, 2026-12-09: "Everything
+is cluttered. Set builder on mobile is awful ... use modals to look at certain armor pieces or weapons, to add or
+search for each piece." So the main view is the set at a glance, and choosing happens in a modal (`js/modal.js`).
+Every step is a button (cards, sockets, level pips, list rows, chips), so the page works from the keyboard; only the
+character panel keeps its pickers.
 
-- **Wide screens (1200 px and up), three columns.** Left: the set as cards: weapon (class, weapon, sockets or a Tower
-  weapon's sigil and Road gem places), head to legs (icon, name, defence, skills, owned badge, level pips, one socket
-  per decoration and one empty socket per free slot), skill cuffs (two sockets), hunter filters (gender, "Only what
-  players can get", "What I can get", the rank: see "Rank needed to craft"). Clicking a card's name or a socket opens its list in the centre. Centre: that list, searchable
-  (name or skill; a skill tree's whole name, a skill's whole name such as "Attack Up Large" or "Evasion+2", or the
-  start of one tree's names such as "attack up" lists only rows with that tree's points and sorts by them; spaces and
-  case do not count; weapons have no skill points, so their list searches names only), sortable by its
-  headers, paged by 80; a "Yours" column with a character loaded; pointing at or tabbing to a row shows what it
-  changes against what you have (defence, skills gained and lost, points per tree). Right: defence and resistances,
-  the skill limit as boxes, active skills (automatic, Road gem and over-the-limit skills in their own groups), Zenith
-  skills, one bar per tree with points (ticks at its thresholds, filled to its points, "N more for ..."; "All skill
-  trees" lists every tree), problems, share. The list and the skills stay in view with their own scroll.
-- **Below 1200 px** the skills are their own tab (Equipment / Skills / Find sets); **below 760 px** the list sits
-  under the cards with its own scroll, its headers a row of sort buttons and each row one card.
-- The character panel ("Your character", `js/set-builder-mine.js`) is a strip above the tabs, so "Only what I own"
-  filters every list and Find sets can send the import to the search.
+- **Main view (tab "Your set").** The cards: weapon (class, weapon, sockets or a Tower weapon's sigil and Road gem
+  places), head to legs (icon, name, level, defence, skills, owned badge, one socket per decoration and one empty
+  socket per free slot), skill cuffs (two sockets); under them one line with the list filters and a Filters button.
+  Beside the cards (900 px and up; under them below) the summary: defence and resistances, the skill limit as
+  boxes, active skills (automatic, Road gem and over-the-limit skills in their own groups), Zenith skills, problems,
+  Copy link / Start over / What am I missing?, and "Skill points" (one bar per tree with points: ticks at its
+  thresholds, filled to its points, "N more for ..."; "All skill trees" lists every tree), folded on screens below
+  1000 px. An empty set starts with "Start a set": choose a weapon class, or Find sets for skills (six one-skill
+  searches). Two cards a row on a wide screen, one on a phone. No Skills tab any more: the tabs are Your set / Find
+  sets.
+- **The modal** (one at a time, `#sb-modal`; a centred window on a wide screen, a full-screen sheet at 640 px and
+  less). Its views stack, with a back button:
+  - **List**: an empty card, a socket, Change piece / Change weapon, or a weapon class open the list of that card
+    or socket with its search box focused: name or skill (a skill tree's whole name, a skill's whole name such as
+    "Attack Up Large" or "Evasion+2", or the start of one tree's names such as "attack up" lists only rows with that
+    tree's points and sorts by them; spaces and case do not count; weapons have no skill points, so their list
+    searches names only), sortable by its headers, paged by 80, the list filters folded above it ("Filters" with a
+    one-line summary: gender, "What I can get", "Only what players can get", the rank, "Only what I own" with a
+    character: see "Rank needed to craft"); a "Yours" column with a character loaded. Each row: its name opens its
+    details, "Use" takes it; Enter in the search uses the first row. With a mouse, pointing at or tabbing to a row
+    shows what it changes against what you have (defence, skills gained and lost, points per tree) in a box of fixed
+    height above the rows (rows must not move under a still pointer); without one (touch, 640 px and less) the box
+    is hidden and the details say it. On a phone the headers are a row of sort buttons and each row one card with
+    Use beside its name. The tables are not `.table-wrap`, whose swipe hint (`js/tablesort.js`) came and went as
+    the phone layout reflowed.
+  - **Details** of a row: icon, name, rarity, badges (not obtainable, yours), "Use this ..." (focused) and Back,
+    what it changes, its facts (a piece: defence and slots at level 1 and its top level, levels, resistances, rank to
+    craft, who wears it, Zenith and automatic skill; a weapon: class, slots or Tower places, defence bonus, rank; a
+    decoration, sigil or cuff: kind, size, effect), skill points (each tree linked), and materials: the recipes of
+    `data/equipment/<slot>/<id // 1024>.json` drawn by `js/equipment-materials.js` (loaded when shown), with a link
+    to the equipment page for the upgrade line.
+  - **Piece** of a filled card: its facts at its level, the level pips, its decorations (sockets), Change piece (or
+    Change weapon / Change class) and Remove.
+  - **Filters** (the main view's Filters button) and **Missing for this set** (the summary's button; it checks the
+    first time it opens, after that it shows the last answer and says when the set changed since).
 - A new piece keeps the decorations that still fit; a lower level drops the ones that no longer fit. Filling a socket
-  moves on to the next free one.
-- The list's preview box has a fixed height: rows must not move under a still pointer (that previewed the next row,
-  and so on). The tables are not `.table-wrap`, whose swipe hint (`js/tablesort.js`) came and went as the phone
-  layout reflowed.
+  moves the list on to the next free one ("X is in slot 1"), Done closes it. Using a row goes back to the piece it
+  was opened from, or closes the modal.
+- Closing: ×, Escape, a click on the backdrop, the phone's Back (the modal adds one history entry with the same
+  address; the set is written to the address again when it closes). The focus goes back to the card that opened it.
+- **Your character** (`js/set-builder-mine.js`) is a strip above the tabs that folds to one line (name, rank, "only
+  what I own"); it starts open while no character is picked. "Only what I own" filters every list and Find sets can
+  send the import to the search. Signed out it is one line with the sign-in link.
+- **Find sets** keeps its layout (below); Compare opens the table in a modal, and the results keep "Open compare".
+- Phone (390 px): no sideways scrolling, every control on the main view and in the modal at least 40 px tall
+  (`dev/check-set-builder.js` checks the main view's).
+- Set links did not change: `#s=` is read and written as before (`dev/check-set-builder.js` opens a fixed link of
+  the 15 Nov format and checks the set).
 
 ## Find sets
 
@@ -128,7 +158,7 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
   game's limit before G-rank, Zenith pieces and cuffs add places, and the engine's 10 wanted skills at most), Find
   sets / Cancel / Clear skills, progress; then the filters, folded on screens below 1200 px with a one-line summary:
   weapon class (defaults to the builder's), gender, hunter type (set by the class when there is one), "What I can
-  get" and the rank (the Hunter card's, shared: see "Rank needed to craft"), only what I own
+  get" and the rank (the list filters', shared: see "Rank needed to craft"), only what I own
   (with a character), Zenith pieces, Tower decorations; then the pieces: "+ Keep <piece>" for the builder's weapon and
   pieces, and a chip for each piece kept or left out (× undoes it).
 - **Left (1200 px and up; below it under the top)**: every skill tree as a tile in a category grid (Attack, Defence,
@@ -154,7 +184,7 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
 Every result is recalculated with `ArmorCalc.compute` for what the cards show; each card carries its set in
 `data-set` (the `#s=` code). Without the worker file the tab says the search is not on the site and searches nothing.
 
-The Equipment tab's empty set opens on "Start a set": build piece by piece (the weapon class tiles below) or Find sets
+The Your set tab's empty set opens on "Start a set": build piece by piece (Choose a weapon class opens the class tiles) or Find sets
 for skills, with one-skill searches for six common skills (Attack Up Large, Critical Eye +3, Razor Sharp +1,
 Evasion+2, Guard+1, Health+30) that open Find sets and search.
 
@@ -175,8 +205,8 @@ the builder's weapon is kept), `gender` (`""`, `male`, `female`), `hunterType` (
 `missing` and show what the calculator gives for the set (defence, free slots, skills), so they agree with the
 builder and the compare table.
 
-Checks: `dev/check-set-builder.js` runs Find sets against the stand-in (the query, cards, compare, load, cancel, no
-engine) and then against the real worker at 1600 and 390 px: Attack Up Large + Razor Sharp +1 + Evasion+2 for a Long
+Checks: `dev/check-set-builder.js` runs Find sets against the stand-in (the query, cards, compare in its modal, load,
+cancel, no engine) and then against the real worker at 1600 and 390 px: Attack Up Large + Razor Sharp +1 + Evasion+2 for a Long
 Sword and Attack Up Large for a Bow, each card confirmed by the calculator; sort, Show more, Keep and × on a card;
 PwrSwd+3 added blocks the search, every card misses it, "Search without" it finds full sets; HR100-299 (no G-rank,
 GX, Zenith or rarity 8+ piece, no G-rank decoration, no cuff); the Zenith category and Skill Slots Up+2, lit in every
@@ -196,11 +226,11 @@ The rule (hvmhfz_re "Site filter"), in `js/armor-rank.js` for the lists, Find se
 with HR band b (G Rank = band 7) and GR g reaches a piece when it is `hr` with band <= b or `gr` with value <= g; a
 GSR gate also needs the GSR (one number for every class: the page does not know a hunter's GSR per class).
 
-- **"What I can get"** (Hunter card and Find sets, one state; player request 16 Nov): only what players can get, at
+- **"What I can get"** (the list filters and Find sets, one state; player request 16 Nov): only what players can get, at
   the hunter's rank. A loaded character ticks it the first time and fills the band and GR from its HR and GR
   (ticking it again refills them); without one it uses the rank picked. Unticking it clears the rank to Any;
   unticking "Only what players can get" or picking Any unticks it. It is not "Only what I own" (the character's boxes).
-- **Hunter card** "Rank (up to)": band chips (Any, HR1 ... HR300-998, HR999 / G Rank), GR, GSR. Any = no filter.
+- **List filters** "Rank (up to)" (the builder's Filters, in the modal): band chips (Any, HR1 ... HR300-998, HR999 / G Rank), GR, GSR. Any = no filter.
   A GR above 0 picks the G Rank band. Find sets shows the same controls (one state). A loaded character fills the
   band and GR when no rank is set (its shown HR's band: an HR30 hunter past the HR31 Urgent gets band 2, one band
   low).

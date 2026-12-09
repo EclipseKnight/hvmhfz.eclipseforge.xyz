@@ -12,18 +12,20 @@
      owned levels and item counts, the /missing body (data = the page's mhfdat SHA-256 prefix, levels capped, null
      when there is nothing to count).
    In headless Chromium at 1280 and 390 px:
-   - signed out: a sign-in link that comes back to the page; no Missing panel; no API call for characters;
+   - signed out: a sign-in link that comes back to the page; no Missing button; no API call for characters;
    - signed in: the character list, picking one loads its import (with the sign-in header), the facts line, the
      in-game warning; the choice is remembered over a reload; Refresh asks again;
    - Load: the worn set and a My Set land in the address as the set format; the lost-piece note;
-   - "Only what I own": the head, weapon, decoration and cuff lists (sigils only on Tower weapons) list only owned
-     things with their counts; picking an owned piece takes its owned level; the owned badge on the cards;
+   - the character strip folds to one line with the character (folded at first once a character is remembered);
+   - "Only what I own": the head, weapon, decoration and cuff lists (in the modal; sigils only on Tower weapons) list
+     only owned things with their counts; the list's Filters show the same tick; picking an owned piece takes its
+     owned level; the owned badge on the cards;
    - Find sets and the Hunter card: the rank (G Rank band, GR) comes from the character and "What I can get" is ticked
      (unticking clears the rank, ticking again fills it), "Only what I own" sends the import to the search engine
      (dev/fake-armor-search-worker.js served as js/armor-search-worker.js);
-   - Missing: the POST body is the set format the API reads, the pieces with status and steps, the item and material
+   - Missing (the summary's button opens it in the modal and checks at once): the POST body is the set format the API reads, the pieces with status and steps, the item and material
      tables with links to item pages and sources, zenny with the incomplete note, the API's notes; a changed set says
-     to check again; the API's {"error"} is shown;
+     to check again (opening it again does not ask the API by itself); the API's {"error"} is shown;
    - no sideways scrolling, no page errors.
 
      NODE_PATH=/root/work/pw-tools/node_modules [SHOTS=<folder>] node dev/check-set-builder-mine.js
@@ -245,7 +247,7 @@ async function run(chromium) {
       await pg.waitForSelector("#sb-app[data-ready]");
       await pg.waitForSelector("#sb-mine-signin");
       check(V + " signed out: sign-in link comes back", (await pg.getAttribute("#sb-mine-signin", "href")).indexOf("next=%2Fset-builder.html") !== -1);
-      check(V + " signed out: no Missing panel", await pg.isHidden("#sb-missing"));
+      check(V + " signed out: no Missing button", !(await pg.$("#sb-missing-open")));
       check(V + " signed out: no character call", !api.calls.some((c) => c.path === "/api/account/characters"));
       check(V + " signed out: no page errors", !errors.length, errors.join(" | "));
       await ctx.close();
@@ -266,22 +268,33 @@ async function run(chromium) {
         await pg.click('.bui-pop .bui-option:has(.bui-name:text-is("' + exact + '"))');
         await pg.waitForFunction(() => document.querySelector(".bui-pop").hidden);
       }
-      // the centre list of a card or socket: each row's name and its "Yours" cell
+      async function closeModal() {
+        if (!(await pg.$("dialog[open]"))) return;
+        await pg.keyboard.press("Escape");
+        await pg.waitForFunction(() => !document.querySelector("dialog[open]"));
+      }
+      // the list of a card or socket (in the modal; a filled card opens its piece view, whose Change opens the
+      // list): each row's name and its "Yours" cell
       async function optionsOf(focusKey) {
+        await closeModal();
         await pg.click('[data-focus="' + focusKey + '"]');
+        await pg.waitForSelector("#sb-modal[open] #sb-slot, #sb-modal[open] #sb-list");
+        if (await pg.$("#sb-modal #sb-slot")) await pg.click('[data-focus="sheet|change"]');
         await pg.waitForSelector("#sb-list .sb-search");
         await pg.fill("#sb-list .sb-search", "");
         await pg.waitForSelector("#sb-list .sb-pick");
         return pg.evaluate(() => Array.from(document.querySelectorAll("#sb-list tbody tr")).map((tr) =>
           ({ name: tr.querySelector(".sb-row-name").textContent, hint: (tr.querySelector(".sb-col-own") || {}).textContent || "" })));
       }
-      // open a card's list and pick the row with exactly this name
+      // open an empty card's list and use the row with exactly this name
       async function pickRow(focusKey, exact) {
+        await closeModal();
         await pg.click('[data-focus="' + focusKey + '"]');
         await pg.waitForSelector("#sb-list .sb-search");
-        const row = '#sb-list .sb-pick:has(.sb-row-name:text-is("' + exact + '"))';
+        const row = '#sb-list tr:has(.sb-row-name:text-is("' + exact + '")) .sb-use';
         await pg.waitForSelector(row);
         await pg.click(row);
+        await pg.waitForFunction(() => !document.querySelector("dialog[open]"));
       }
       const setInAddress = () => pg.evaluate(() => location.hash).then((h) => Calc.decode(/s=([A-Za-z0-9_-]+)/.exec(h)[1]));
       async function noSideways(what) {
@@ -302,7 +315,8 @@ async function run(chromium) {
       check(V + " import asked with sign-in", call && call.auth === "Bearer " + TOKEN);
       check(V + " facts line", /Aldric · GR 120 · 123,456 zenny · 3 pieces/.test(await pg.textContent(".sb-mine-facts")));
       check(V + " in-game warning", await pg.isVisible("#sb-mine-online"));
-      check(V + " Missing panel shows", await pg.isVisible("#sb-missing-check"));
+      check(V + " Missing button shows", await pg.isVisible("#sb-missing-open"));
+      check(V + " the character strip folds to one line", /Aldric · GR 120/.test(await pg.textContent("#sb-mine > summary")));
 
       // Load the worn set, then the My Set
       await pick("mine|load", "Worn set");
@@ -316,6 +330,7 @@ async function run(chromium) {
       await noSideways("loaded");
 
       // Only what I own
+      await closeModal();
       await pg.check("#sb-owned-only");
       await pg.waitForSelector("#sb-owned-only:checked");
       let opts = await optionsOf("head|piece");
@@ -331,11 +346,17 @@ async function run(chromium) {
       check(V + " owned decorations only, no sigils on a non-Tower weapon", same(names, ["Attack G", "G Trained・Attack"]), JSON.stringify(names));
       const ag = opts.find((o) => o.name === "Attack G");
       check(V + " decoration counts with in-use", ag && /yours: 2 in boxes · 1 set in gear/.test(ag.hint), ag && ag.hint);
+      // the list's Filters have the same "Only what I own"
+      if (!(await pg.evaluate(() => document.getElementById("sb-filters").open))) await pg.click('[data-focus="list|filters"]');
+      check(V + " the list filters show Only what I own, ticked", await pg.isChecked('[data-focus="filter|owned"]') &&
+            /only what I own/.test(await pg.textContent("#sb-filters .sb-list-filters-now")));
       // "Only what players can get" (ticked by the character) still lists an owned decoration with no known source,
       // as it does pieces, but not the unowned ones of its kind
-      await pg.uncheck("#sb-owned-only");
-      await pg.waitForSelector("#sb-owned-only:not(:checked)");
+      await pg.uncheck('[data-focus="filter|owned"]');
+      await pg.waitForSelector('[data-focus="filter|owned"]:not(:checked)');
       check(V + " what-I-can-get ticked", await pg.isChecked('[data-focus="filter|obtainable"]'));
+      await closeModal();
+      check(V + " the character strip's tick follows", !(await pg.isChecked("#sb-owned-only")));
       await optionsOf("weapon|deco|0");
       // the search also matches skill text ("Trained +3"), so keep only the rows named G Trained
       await pg.fill("#sb-list .sb-search", "g trained");
@@ -344,6 +365,7 @@ async function run(chromium) {
       const gt = await pg.evaluate(() => Array.from(document.querySelectorAll("#sb-list tbody .sb-row-name"))
         .map((n) => n.textContent).filter((n) => /^G Trained/.test(n)));
       check(V + " owned unobtainable decoration listed", same(gt, ["G Trained・Attack"]), JSON.stringify(gt));
+      await closeModal();
       await pg.check("#sb-owned-only");
       await pg.waitForSelector("#sb-owned-only:checked");
       // Pick the owned head: its owned level, the owned badge
@@ -353,9 +375,9 @@ async function run(chromium) {
       check(V + " owned piece at its level", s.armour[0][2] === 7);
       check(V + " chest kept its level 3 and says yours", (await pg.getAttribute('.sb-slot[data-slot="chest"] [data-owned]', "data-owned")) === "3");
 
-      // Missing
-      await pg.click("#sb-missing-check");
-      await pg.waitForSelector(".sb-missing-pieces");
+      // Missing: the button opens it in the modal and checks at once
+      await pg.click("#sb-missing-open");
+      await pg.waitForSelector("#sb-modal[open] .sb-missing-pieces");
       const post = api.calls.filter((c) => /\/missing$/.test(c.path)).pop();
       check(V + " missing body is the set format", post && post.body.data === SHA12 && validateSet(post.body) === null && post.body.weapon[0] === 7, post && JSON.stringify(post.body));
       const shown = await pg.evaluate(() => ({
@@ -381,21 +403,22 @@ async function run(chromium) {
       await noSideways("missing");
       if (process.env.SHOTS) {
         fs.mkdirSync(process.env.SHOTS, { recursive: true });
-        // from the top with the header in the flow: sticky parts are drawn where the scroll left them
-        const nav = await pg.addStyleTag({ content: ".site-nav{position:static !important}" });
-        await pg.evaluate(() => window.scrollTo(0, 0));
-        await pg.screenshot({ path: path.join(process.env.SHOTS, V + "-missing.png"), fullPage: true });
-        await nav.evaluate((n) => n.remove());
+        await pg.screenshot({ path: path.join(process.env.SHOTS, V + "-missing.png") });
       }
 
-      // A change makes the answer stale
+      // A change makes the answer stale: opened again, it says so and does not ask again by itself
+      await closeModal();
+      const asked = api.calls.filter((c) => /\/missing$/.test(c.path)).length;
       await pg.click('[data-focus="chest|clear"]');
-      await pg.waitForSelector("#sb-missing-stale");
+      await pg.click("#sb-missing-open");
+      await pg.waitForSelector("#sb-modal[open] #sb-missing-stale");
+      check(V + " opening Missing again does not ask again", api.calls.filter((c) => /\/missing$/.test(c.path)).length === asked);
       // The API's refusal
       api.refuse = "armour: head is in the set twice.";
       await pg.click("#sb-missing-check");
       await pg.waitForFunction(() => /twice/.test((document.querySelector("#sb-missing .form-alert") || {}).textContent || ""));
       api.refuse = null;
+      await closeModal();
 
       // Find sets: rank from the character, "Only what I own" sends the import
       await pg.addScriptTag({ content: "window.__sbSent = []; (function () { var post = Worker.prototype.postMessage; " +
@@ -404,7 +427,6 @@ async function run(chromium) {
       await pg.waitForSelector("#sb-find-q");
       check(V + " find: rank filled from the character", (await pg.inputValue('[data-focus="find|gr"]')) === "120" &&
             (await pg.getAttribute('[data-focus="find|band|7"]', "aria-pressed")) === "true");
-      check(V + " builder: the Hunter card shows the same rank", (await pg.inputValue('[data-focus="filter|gr"]')) === "120");
       // "What I can get" turns on with the character: its rank and only what players can get, apart from Only what I own
       if (!(await pg.evaluate(() => document.querySelector(".sb-find-filters").open))) await pg.click(".sb-find-filters-sum");
       check(V + " find: What I can get is ticked from the character", (await pg.isChecked('[data-focus="find|canget"]')) &&
@@ -425,11 +447,17 @@ async function run(chromium) {
       check(V + " find: owned-only query carries the import and the rank", fq && fq.ownedOnly === true && fq.owned && fq.owned.name === "Aldric" &&
             same(fq.rankMax, { band: 7, gr: 120, gsr: null }) && fq.gender === "female", JSON.stringify(fq && { ownedOnly: fq.ownedOnly, rankMax: fq.rankMax, gender: fq.gender }));
       await pg.click("#sb-tab-equip");
+      await pg.click('[data-focus="main|filters"]');
+      await pg.waitForSelector('#sb-modal[open] [data-focus="filter|gr"]');
+      check(V + " builder: the list filters show the same rank", (await pg.inputValue('[data-focus="filter|gr"]')) === "120");
+      await closeModal();
 
-      // Remembered over a reload; Refresh asks again
+      // Remembered over a reload (the strip folded: a character is remembered); Refresh asks again
       const before = api.calls.filter((c) => c.path === "/api/account/characters/5/builder").length;
       await pg.reload({ waitUntil: "load" });
-      await pg.waitForSelector(".sb-mine-facts");
+      await pg.waitForSelector(".sb-mine-facts", { state: "attached" });
+      check(V + " a remembered character's strip starts folded", !(await pg.evaluate(() => document.getElementById("sb-mine").open)));
+      await pg.click("#sb-mine > summary");
       await pg.click("#sb-mine-refresh");
       await pg.waitForSelector(".sb-mine-facts");
       const after = api.calls.filter((c) => c.path === "/api/account/characters/5/builder").length;

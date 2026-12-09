@@ -3,7 +3,7 @@
    filters (weapon class, gender, hunter type, rank, only what I own, Zenith pieces, Tower decorations), pieces to
    keep or leave out, search, and the sets found as cards: pieces, a bar per wanted skill, other skills, defence,
    free slots; sortable; "Load into builder" puts a set on the cards, "Compare" lines up to three sets beside the
-   builder's. A result's piece can be kept for every search or left out of it from its card.
+   builder's (in a modal, js/modal.js). A result's piece can be kept for every search or left out of it from its card.
 
    The search itself is the armour search engine (js/armor-search.js, run in the Web Worker
    js/armor-search-worker.js; docs/armor-set-builder.md "Skill search"). Messages:
@@ -211,7 +211,7 @@
       f.limit = PAGE;
       checkEngine().then(function (ok) {
         if (!ok) {
-          f.error = "The skill search is not on the site yet, so nothing was searched. Build the set on the Equipment tab for now.";
+          f.error = "The skill search is not on the site yet, so nothing was searched. Build the set on the Your set tab for now.";
           render();
           return;
         }
@@ -287,7 +287,7 @@
       render();
     }
 
-    /** Quick start from the Equipment tab: want these skills ([skill id]) and search. */
+    /** Quick start from the Your set tab: want these skills ([skill id]) and search. */
     function quick(skills) {
       f.wanted = [];
       skills.forEach(function (sk) {
@@ -577,7 +577,7 @@
 
       if (host.canGetControl) box.appendChild(group("Hunter", host.canGetControl("find", host.rerender), "is-wide"));
       var rg = group("Rank (up to)", host.rankControls("find", host.rerender), "is-wide");
-      rg.title = "The same rank as the Equipment tab's Hunter card: only pieces the smithy offers at it (an HR band alone " +
+      rg.title = "The same rank as the Your set tab's list filters: only pieces the smithy offers at it (an HR band alone " +
         "means no G-rank pieces and no cuffs); what your character owns always counts with Only what I own";
       box.appendChild(rg);
 
@@ -857,7 +857,7 @@
       box.appendChild(head);
       verdict(box);
       if (!n) return box;
-      if (f.compare.length) box.appendChild(compareTable());
+      if (f.compare.length) box.appendChild(compareBar());
       var grid = el("div", "sb-results");
       var list = sortedShown();
       list.slice(0, f.limit).forEach(function (r) { grid.appendChild(resultCard(r)); });
@@ -986,10 +986,12 @@
       cmp.setAttribute("data-focus", "find|compare|" + i);
       cmp.disabled = !on && f.compare.length >= MAX_COMPARE;
       if (cmp.disabled) cmp.title = "Compare up to " + MAX_COMPARE + " sets";
+      cmp.setAttribute("aria-haspopup", "dialog");
       cmp.addEventListener("click", function () {
         if (on) f.compare = f.compare.filter(function (x) { return x !== i; });
         else f.compare.push(i);
         render();
+        if (!on) openCompare();
       });
       actions.appendChild(cmp);
       card.appendChild(actions);
@@ -1050,6 +1052,41 @@
         li.appendChild(decos);
       }
       return li;
+    }
+
+    /** Over the results while sets are picked to compare: how many, open the table, clear. */
+    function compareBar() {
+      var bar = el("div", "sb-compare-bar");
+      bar.appendChild(el("span", null, "Comparing " + f.compare.map(function (i) { return "#" + (i + 1); }).join(", ") + " with your builder set"));
+      var open = el("button", "ghost-btn small", "Open compare");
+      open.type = "button";
+      open.id = "sb-compare-open";
+      open.setAttribute("data-focus", "find|compare-open");
+      open.setAttribute("aria-haspopup", "dialog");
+      open.addEventListener("click", openCompare);
+      bar.appendChild(open);
+      var clear = el("button", "ghost-btn small", "Clear");
+      clear.type = "button";
+      clear.setAttribute("data-focus", "find|compare-clear");
+      clear.addEventListener("click", function () { f.compare = []; render(); });
+      bar.appendChild(clear);
+      return bar;
+    }
+
+    /** The compare table in a modal (js/modal.js); it follows the picks while open. */
+    var cmpModal = null;
+    function openCompare() {
+      if (!f.compare.length) return;
+      if (!cmpModal) cmpModal = window.HvModal.create({ id: "sb-compare-modal", title: "Compare sets", wide: true });
+      fillCompare();
+      cmpModal.open();
+    }
+
+    function fillCompare() {
+      cmpModal.body.textContent = "";
+      if (!f.compare.length || !f.shown) { cmpModal.body.appendChild(UI.note("No set picked to compare.")); return; }
+      cmpModal.body.appendChild(el("p", "note-text", "Your builder set and the sets picked, side by side. ✓ = active, – = not there."));
+      cmpModal.body.appendChild(compareTable());
     }
 
     /** The builder's set and the sets picked to compare, side by side: stats, wanted skills, other skills. */
@@ -1139,6 +1176,7 @@
           if (sel && again.setSelectionRange) try { again.setSelectionRange(sel[0], sel[1]); } catch (e) { /* not text */ }
         }
       }
+      if (cmpModal && cmpModal.isOpen()) fillCompare();
       if (f.engine === null) checkEngine().then(function () { if (f.engine === false) render(); });
     }
 

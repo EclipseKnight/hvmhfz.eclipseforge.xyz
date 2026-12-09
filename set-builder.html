@@ -22,7 +22,8 @@
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
     <link rel="stylesheet" href="/css/styles.css?v=36" />
-    <link rel="stylesheet" href="/css/set-builder.css?v=6" />
+    <link rel="stylesheet" href="/css/modal.css?v=1" />
+    <link rel="stylesheet" href="/css/set-builder.css?v=7" />
     <link rel="stylesheet" href="/css/community-sets.css?v=1" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=3" defer></script>
@@ -137,7 +138,7 @@
       <!-- /site-shell:crumbs -->
       <header class="page-head sb-head">
         <h1>Set builder</h1>
-        <p class="page-sub">Build a set on the cards: click a piece or a decoration socket and pick from the list beside it, with what each choice changes. Or open Find sets, pick the skills you want and get sets that reach them. It runs in your browser on the game's own data; the address holds the set, so a link shares it. Signed in, load your character's gear and see what you are missing.</p>
+        <p class="page-sub">Build a set on the cards: tap a piece or a decoration socket to search its list, see what each choice changes and use it. Or open Find sets, pick the skills you want and get sets that reach them. It runs in your browser on the game's own data; the address holds the set, so a link shares it. Signed in, load your character's gear and see what you are missing.</p>
         <p class="tool-credit" id="sb-data">Loading the game data.</p>
       </header>
 
@@ -147,18 +148,15 @@
       <div class="sb-app" id="sb-app" data-view="equip" hidden>
         <div class="sb-mine-box" id="sb-mine-box"></div>
         <div class="tabs sb-tabs" role="tablist" aria-label="Set builder">
-          <button type="button" class="tab sb-tab" role="tab" id="sb-tab-equip" data-view="equip" aria-selected="true" aria-controls="sb-build">Equipment</button>
-          <button type="button" class="tab sb-tab" role="tab" id="sb-tab-skills" data-view="skills" aria-selected="false" aria-controls="sb-summary" tabindex="-1">Skills</button>
+          <button type="button" class="tab sb-tab" role="tab" id="sb-tab-equip" data-view="equip" aria-selected="true" aria-controls="sb-build">Your set</button>
           <button type="button" class="tab sb-tab" role="tab" id="sb-tab-find" data-view="find" aria-selected="false" aria-controls="sb-find" tabindex="-1">Find sets</button>
         </div>
         <div class="sb-build" id="sb-build">
           <div class="sb-slots" id="sb-editor" role="region" aria-label="Your set"></div>
-          <section class="panel sb-list" id="sb-list" aria-label="Choose"></section>
           <aside class="sb-summary" id="sb-summary" aria-label="The set's skills and stats" aria-live="polite"></aside>
         </div>
         <div class="sb-find" id="sb-find" role="region" aria-label="Find sets"></div>
       </div>
-      <section class="panel sb-missing" id="sb-missing" aria-label="What you are missing for this set" aria-live="polite" hidden></section>
       <section class="panel sb-post" id="sb-post" aria-label="Post this set to Community Sets" hidden></section>
       <p class="tool-credit">Another search: <b>Frontier Set Searcher</b> by <a href="https://github.com/d0t-execute">d0t-execute</a> also searches every piece for the skills you want: <a href="https://d0t-execute.github.io/frontier-set-searcher/">open it in its own tab</a> (<a href="https://github.com/d0t-execute/frontier-set-searcher">source</a>, <a href="https://github.com/d0t-execute/frontier-set-searcher/issues">its issue page</a>).</p>
       <p class="tool-credit">The skill rules are the game's own, read from the client: the skill limit and which skills drop over it, automatic, Zenith and Tower Deco skills, which skills a weapon can use, defence and slots by armour level. Not counted: Tower armour plates, sigils of non-Tower weapons, food, Diva songs and other buffs, and special quest rules. A skill that looks wrong? <a href="/report.html">Report it</a>.</p>
@@ -208,6 +206,8 @@
     <script src="/js/page-report.js?v=2" defer></script>
     <script src="/js/search.js?v=9" defer></script>
     <script src="/js/builder-ui.js?v=4" defer></script>
+    <script src="/js/modal.js?v=1" defer></script>
+    <script src="/js/equipment-materials.js?v=1" defer></script>
     <script src="/js/armor-rules.js?v=2" defer></script>
     <script src="/js/armor-calc.js?v=2" defer></script>
     <script src="/js/signin-next.js"></script>
@@ -215,8 +215,8 @@
     <script src="/js/set-post-form.js?v=1"></script>
     <script src="/js/armor-owned.js?v=1" defer></script>
     <script src="/js/armor-rank.js?v=3" defer></script>
-    <script src="/js/set-builder-mine.js?v=2" defer></script>
-    <script src="/js/set-builder-find.js?v=5" defer></script>
-    <script src="/js/set-builder.js?v=9" defer></script>
+    <script src="/js/set-builder-mine.js?v=3" defer></script>
+    <script src="/js/set-builder-find.js?v=6" defer></script>
+    <script src="/js/set-builder.js?v=10" defer></script>
   </body>
 </html>

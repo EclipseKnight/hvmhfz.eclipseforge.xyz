@@ -9,8 +9,10 @@
                                                          materials with sources, zenny
    The import's meaning for the builder (sets, owned counts, the request body) is js/armor-owned.js.
    js/set-builder.js creates this with a host object: getSet(), data (the page's data), setGender(g),
-   loadSet(set) (replaces the set and redraws), render(), maxLevelOf(slot, id). The panel sits in a strip above the
-   builder's tabs, so "Only what I own" filters the Equipment lists and Find sets can use the import too. */
+   loadSet(set) (replaces the set and redraws), render(), maxLevelOf(slot, id), fold(title, note, open, onToggle) (a
+   panel that folds). The panel is a folded strip above the builder's tabs (one line until opened), so "Only what
+   I own" filters the lists and Find sets can use the import too; "Missing for this set" is drawn into the builder's
+   modal (renderMissing). */
 (function () {
   "use strict";
 
@@ -38,7 +40,7 @@
     var classOf = Owned.classFinder(host.data.weaponIds);
     var mine = {
       chars: null, charsError: "", charId: 0, imp: null, inv: null, loading: false, error: "", ownedOnly: false,
-      loadNote: "", version: 0,
+      loadNote: "", version: 0, open: null,
       missing: { code: "", result: null, error: "", loading: false }
     };
 
@@ -111,18 +113,24 @@
     // ---- the character panel (top of the editor) -------------------------------------------------------
 
     function panel() {
-      var box = UI.section("Your character", mine.imp ? "from the last save" : "");
-      box.id = "sb-mine";
       if (!Api.signedIn()) {
-        var p = el("p", "note-text");
+        var p = el("p", "sb-mine-line");
+        p.id = "sb-mine";
+        p.appendChild(el("strong", null, "Your character: "));
         var a = link(Api.signinUrl("/set-builder.html" + location.hash), "Sign in");
         a.id = "sb-mine-signin";
         p.appendChild(a);
         p.appendChild(document.createTextNode(" to load your worn set or a My Set, list only the gear you own and see what " +
           "you are missing for a set."));
-        box.appendChild(p);
-        return box;
+        return p;
       }
+      // folded to one line; open at first while no character is picked
+      if (mine.open === null) mine.open = !saved();
+      var note = mine.imp ? mine.imp.name + " · " + rankText(mine.imp.hr, mine.imp.gr) + (filtering() ? " · only what I own" : "")
+        : mine.loading ? "loading" : "pick one to load your gear";
+      var box = host.fold("Your character", note, mine.open, function (open) { mine.open = open; });
+      box.id = "sb-mine";
+      box.classList.add("sb-mine");
       if (mine.charsError) { box.appendChild(alert(mine.charsError)); return box; }
       if (!mine.chars) { box.appendChild(UI.note("Loading your characters.")); return box; }
       if (!mine.chars.length) { box.appendChild(UI.note("This account has no characters yet.")); return box; }
@@ -249,14 +257,18 @@
       });
     }
 
+    /** Opening "Missing for this set" the first time checks at once; later it shows the last answer (and says when
+        the set changed since), so a check is one tap and the API is not asked on every open. */
+    function missingFirst() {
+      if (!mine.missing.code && !mine.missing.loading) checkMissing();
+    }
+
+    /** "Missing for this set", into a box of the builder's modal. */
     function renderMissing(box) {
       box.textContent = "";
       box.hidden = !mine.imp;
       if (!mine.imp) return;
-      var head = el("div", "panel-head");
-      head.appendChild(el("h2", null, "Missing for this set"));
-      head.appendChild(el("span", "panel-note", "for " + mine.imp.name));
-      box.appendChild(head);
+      box.appendChild(el("p", "note-text sb-missing-for", "For " + mine.imp.name + ", from the last save."));
       var m = mine.missing;
       var stale = m.code && m.code !== Calc.encode(Calc.normalize(host.getSet()));
       var row = el("div", "bui-actions");
@@ -404,7 +416,9 @@
     }
 
     return {
-      start: start, panel: panel, renderMissing: renderMissing, filtering: filtering, ownedLevel: ownedLevel,
+      start: start, panel: panel, renderMissing: renderMissing, checkMissing: checkMissing, missingFirst: missingFirst,
+      setOwnedOnly: function (on) { mine.ownedOnly = !!on; mine.version++; host.render(); },
+      filtering: filtering, ownedLevel: ownedLevel,
       ownsWeapon: ownsWeapon, weaponCount: weaponCount, ownsItem: ownsItem, itemHint: itemHint,
       loaded: function () { return !!mine.inv; },
       version: function () { return mine.version; },

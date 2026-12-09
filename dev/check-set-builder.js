@@ -18,22 +18,28 @@
    does nothing; gender is a hard rule, blademaster/gunner only a list filter; a Tower weapon's Road gem gives its
    skill outside the limit and sigils go to the sigil places.
 
-   Page, at 1600 px and 390 px: on the cards pick a weapon class (tiles) and weapon, a head piece (its slot's list
-   loads on the first open; pointing at a row previews the defence it adds), a decoration in the first socket and a
-   cuff, each from the centre list by search; the skills panel shows the skills, one bar per tree, the defence and
-   resistances the calculator gives for that set; the address holds the set and a reload restores it; the list
-   sorts by a header and a skill tree's name, a skill's name ("Attack Up Large", "Evasion+2") or the start of one
-   tree's names ("attack up") as the search lists only pieces (and decorations) with its points, best first; G-rank
-   upgrades of HR pieces show "GR 1" and an HR100-299 hunter sees no G-rank row, GSR piece, G-rank or Zenith
-   decoration or cuff; "What I can get" ticks "Only what players can get", says what it means and is shared with
-   Find sets (unticking clears the rank); a level
-   pip changes the level and drops the decorations that no longer fit; a cuff for another weapon marks the skill "no
-   effect"; a broken link says so. Layout: cards, list and skills side by side on a wide screen; on a phone the
-   skills are their own tab; an empty set offers the quick start (weapon class tiles, Find sets, one-skill
-   searches). Find sets, fast (dev/fake-armor-search-worker.js served as js/armor-search-worker.js): a skill level
+   Page, at 1600 px and 390 px (docs/armor-set-builder.md "Page layout"): the main view is the cards and no list; an
+   empty set offers the quick start (weapon class, Find sets, one-skill searches); every list opens in the modal
+   (js/modal.js: a centred window, a full-screen sheet on a phone, the focus in its search box): pick a weapon class
+   (tiles) and weapon (Enter uses the first row), a head piece (its slot's list loads on the first open; pointing at
+   a row previews the defence it adds, with a mouse), its details (defence by level, slots, resistances, rank, skill
+   points, what it changes, materials; Use this focused), a decoration (the list moves on to the next free socket and
+   says so) and a cuff, each by search; closing gives the focus back to the card; the summary shows the skills, one
+   bar per tree, the defence and resistances the calculator gives for that set; the address holds the set and a
+   reload restores it; a filled card opens its piece (level, decorations, change, remove); the phone's Back closes
+   the modal and keeps the page and the set; the list sorts by a header and a skill tree's name, a skill's name
+   ("Attack Up Large", "Evasion+2") or the start of one tree's names ("attack up") as the search lists only pieces
+   (and decorations) with its points, best first; G-rank upgrades of HR pieces show "GR 1" and an HR100-299 hunter
+   (the list's Filters) sees no G-rank row, GSR piece, G-rank or Zenith decoration or cuff; "What I can get" ticks
+   "Only what players can get", says what it means, shows on the main view's filters line and is shared with Find
+   sets (unticking clears the rank); a level pip changes the level and drops the decorations that no longer fit; a
+   cuff for another weapon marks the skill "no effect"; an old link (a fixed code of the 15 Nov format) opens the same
+   set; a broken link says so. Layout: cards and summary side by side on a wide screen; on a phone the summary under
+   the cards (no Skills tab) and every control on the main view at least 40 px tall. Find sets, fast
+   (dev/fake-armor-search-worker.js served as js/armor-search-worker.js): a skill level
    chip makes the wanted skill, Find sets sends the engine the query of the interface, shows progress and one card
    per result with the defence and the wanted skills met as the calculator says, Compare lines a result up with the
-   builder's set, Load into builder puts it in the address, Cancel stops a search at once; without the worker file
+   builder's set (in a modal), Load into builder puts it in the address, Cancel stops a search at once; without the worker file
    the tab says the search is not there. Find sets with the real engine (js/armor-search-worker.js), at both sizes:
    Attack Up Large + Razor Sharp +1 + Evasion+2 for a Long Sword and Attack Up Large for a Bow (gunner) give sets
    whose cards the calculator confirms (defence, every wanted skill, no problem, gunner pieces); sorting by
@@ -494,14 +500,37 @@ async function run(chromium) {
         await pg.screenshot({ path: path.join(shots, V + "-" + name + ".png"), fullPage: full !== false });
         await nav.evaluate(function (n) { n.remove(); });
       }
-      // open a card's list, search it and pick the row with exactly this name
+      const modalOpen = function () { return pg.evaluate(function () { return !!document.querySelector("#sb-modal[open]"); }); };
+      // close the modal (Escape) and wait until it is gone and the address holds the set again
+      async function closeModal() {
+        if (!(await modalOpen())) return;
+        await pg.keyboard.press("Escape");
+        await pg.waitForFunction(function () { return !document.querySelector("dialog[open]") && /#s=/.test(location.hash); });
+      }
+      // open a card's or socket's list (in the modal), search it and use the row with exactly this name; a list
+      // that stays open (the next free socket) is closed
       async function pick(focusKey, typed, exact) {
+        await closeModal();
         await pg.click('[data-focus="' + focusKey + '"]');
-        await pg.waitForSelector("#sb-list .sb-search");
+        await pg.waitForSelector("#sb-modal[open] #sb-list .sb-search");
         await pg.fill("#sb-list .sb-search", typed);
-        const row = '#sb-list .sb-pick:has(.sb-row-name:text-is("' + exact + '"))';
-        await pg.waitForSelector(row);
-        await pg.click(row);
+        const use = '#sb-list tr:has(.sb-row-name:text-is("' + exact + '")) .sb-use';
+        await pg.waitForSelector(use);
+        await pg.click(use);
+        await pg.waitForTimeout(50);
+        await closeModal();
+      }
+      // a filled card opens its piece view; Change opens the list on top of it
+      async function openList(slot) {
+        await closeModal();
+        await pg.click('[data-focus="' + slot + '|piece"]');
+        await pg.waitForSelector("#sb-modal[open] #sb-slot");
+        await pg.click('[data-focus="sheet|change"]');
+        await pg.waitForSelector('#sb-list[data-kind="piece"] .sb-search');
+      }
+      async function filtersOpen() {
+        if (!(await pg.evaluate(function () { return document.getElementById("sb-filters").open; }))) await pg.click('[data-focus="list|filters"]');
+        await pg.waitForSelector('#sb-filters[open] [data-focus="filter|band|0"]');
       }
       const setInAddress = function () {
         return pg.evaluate(function () { return location.hash; }).then(function (h) { return Calc.decode(/s=([A-Za-z0-9_-]+)/.exec(h)[1]); });
@@ -515,33 +544,84 @@ async function run(chromium) {
       check((await pg.textContent("#sb-data")).indexOf(index.version) !== -1, V + " names the data version");
       check(await pg.$('a[href="https://d0t-execute.github.io/frontier-set-searcher/"]') !== null && await pg.$("iframe") === null,
             V + " the other searcher is a link, not embedded");
-      check(await pg.$$eval("#sb-list .sb-class", function (n) { return n.length; }) === weaponTypes.length,
-            V + " an empty set opens on the weapon class tiles");
-      check(await pg.isVisible("#sb-start-find") && (await pg.$$eval(".sb-start-quick .sb-chip", function (n) { return n.length; })) >= 4,
-            V + " an empty set offers Find sets and one-skill searches");
+      check(await pg.isVisible("#sb-start-class") && await pg.isVisible("#sb-start-find") && (await pg.$$eval(".sb-start-quick .sb-chip", function (n) { return n.length; })) >= 4,
+            V + " an empty set offers a weapon class, Find sets and one-skill searches");
+      check(!(await modalOpen()) && (await pg.$$eval("#sb-editor .sb-card", function (n) { return n.length; })) === 7,
+            V + " the main view is the set: weapon, five pieces and cuffs as cards, no list until one is opened");
       await shot("empty", false);
 
-      // weapon class tile, weapon, head piece (with the compare preview), decoration socket, cuff
+      // the weapon class tiles in the modal (focus in it, the page behind inert), weapon, head piece with its details
+      // and the compare preview, decoration socket, cuff
+      await pg.click("#sb-start-class");
+      await pg.waitForSelector("#sb-modal[open] #sb-list .sb-class");
+      check(await pg.$$eval("#sb-list .sb-class", function (n) { return n.length; }) === weaponTypes.length,
+            V + " Choose a weapon class opens the class tiles in the modal");
+      const geo = await pg.evaluate(function () {
+        const d = document.getElementById("sb-modal").getBoundingClientRect();
+        return { l: d.left, t: d.top, w: d.width, h: d.height, vw: document.documentElement.clientWidth, vh: innerHeight,
+                 inModal: document.getElementById("sb-modal").contains(document.activeElement), title: document.getElementById("sb-modal-title").textContent };
+      });
+      check(geo.inModal && /class/i.test(geo.title), V + " the modal takes the focus and names the list " + JSON.stringify(geo));
+      if (phone) check(geo.l <= 0 && geo.t <= 0 && geo.w >= geo.vw - 1 && geo.h >= geo.vh - 1, V + " the modal is a full-screen sheet " + JSON.stringify(geo));
+      else check(geo.l > 20 && geo.w < geo.vw - 40 && geo.t > 10, V + " the modal is a centred window " + JSON.stringify(geo));
+      await shot("modal-classes", false);
       await pg.click('[data-focus="list|class|7"]');
       await pg.waitForSelector('#sb-list[data-kind="weapon"] .sb-search');
-      await pick("weapon|id", "Black Katana", "Black Katana Mk.Ⅲ");
+      check(await pg.evaluate(function () { return document.activeElement && document.activeElement.classList.contains("sb-search"); }),
+            V + " a list opens with its search box focused");
+      // Enter in the search uses the first row
+      await pg.fill("#sb-list .sb-search", "Black Katana Mk.Ⅲ");
+      await pg.waitForFunction(function () { const n = document.querySelector("#sb-list .sb-row-name"); return n && n.textContent === "Black Katana Mk.Ⅲ"; });
+      await pg.press("#sb-list .sb-search", "Enter");
       await pg.waitForSelector('[data-focus="weapon|id"]:text("Black Katana")');
+      await pg.waitForFunction(function () { return !document.querySelector("dialog[open]"); });
+      check(true, V + " Enter in a list's search uses its first row and closes the modal");
       await pg.click('[data-focus="head|piece"]');
       await pg.waitForSelector('#sb-list[data-kind="piece"] .sb-search');
       await pg.fill("#sb-list .sb-search", "Rathalos Helm");
       const helmRow = '#sb-list .sb-pick:has(.sb-row-name:text-is("Rathalos Helm"))';
       await pg.waitForSelector(helmRow);
-      await pg.hover(helmRow);
-      await pg.waitForSelector("#sb-preview .sb-delta");
-      const preview = await pg.textContent("#sb-preview");
-      check(new RegExp("Def \\+" + rules.defenceAt({ defence: helm[3], def_growth: helm[12] }, helm[8]) + "(?!\\d)").test(preview),
-            V + " pointing at a piece previews the defence it adds: " + preview);
+      const helmDef = rules.defenceAt({ defence: helm[3], def_growth: helm[12] }, helm[8]);
+      if (!phone) {
+        await pg.hover(helmRow);
+        await pg.waitForSelector("#sb-preview .sb-delta");
+        const preview = await pg.textContent("#sb-preview");
+        check(new RegExp("Def \\+" + helmDef + "(?!\\d)").test(preview), V + " pointing at a piece previews the defence it adds: " + preview);
+      } else {
+        check(!(await pg.isVisible("#sb-preview")), V + " no pointer, no preview box: the row's details show it");
+      }
+      await shot("modal-list", false);
       await pg.click(helmRow);
+      await pg.waitForSelector("#sb-detail");
+      const detail = await pg.evaluate(function () {
+        const d = document.getElementById("sb-detail");
+        return { name: d.querySelector(".sb-detail-name").textContent, delta: d.querySelector(".sb-delta").textContent,
+                 facts: Array.from(d.querySelectorAll(".sb-fact")).map(function (f) { return f.textContent; }).join(" | "),
+                 points: Array.from(d.querySelectorAll(".sb-detail-points li")).map(function (li) { return li.textContent; }),
+                 focus: document.activeElement && document.activeElement.id, back: !document.querySelector("#sb-modal .hv-modal-back").hidden };
+      });
+      const helmPoints = helm[9].map(function (s) { return rules.tree(s[0]).name + (s[1] > 0 ? "+" : "") + s[1]; });
+      check(detail.name === "Rathalos Helm" && new RegExp("Def \\+" + helmDef + "(?!\\d)").test(detail.delta) &&
+            new RegExp(helmDef + " at Lv " + helm[8]).test(detail.facts) && /Resistances/.test(detail.facts) && /Rank to craft/.test(detail.facts) &&
+            same(detail.points, helmPoints) && detail.focus === "sb-detail-use" && detail.back,
+            V + " a row's details: defence by level, slots, resistances, rank, skill points, what it changes; Use focused " + JSON.stringify(detail));
+      await pg.waitForSelector("#sb-detail .mat-ways, #sb-detail .sb-detail-mats .note-text:text('did not load')");
+      check(await pg.$("#sb-detail .mat-ways .mat-list a.src-mat") !== null, V + " the details list the piece's materials");
+      await shot("modal-detail", false);
+      await pg.click("#sb-detail-use");
+      await pg.waitForFunction(function () { return !document.querySelector("dialog[open]"); });
       check(loaded.indexOf("head.json") !== -1 && loaded.indexOf("legs.json") === -1, V + " only the opened slot's list loaded");
+      check(await pg.evaluate(function () { return document.activeElement && document.activeElement.getAttribute("data-focus"); }) === "head|piece",
+            V + " closing the modal gives the focus back to the card");
       await pg.waitForSelector('[data-focus="head|deco|0"]');
-      await pick("head|deco|0", "Attack G", "Attack G");
+      // a decoration moves on to the next free socket and stays open
+      await pg.click('[data-focus="head|deco|0"]');
+      await pg.fill("#sb-list .sb-search", "Attack G");
+      await pg.click('#sb-list tr:has(.sb-row-name:text-is("Attack G")) .sb-use');
+      await pg.waitForFunction(function () { return /slot 2/.test(document.getElementById("sb-modal-title").textContent); });
+      check(/Attack G is in slot 1/.test(await pg.textContent("#sb-list")), V + " a decoration moves on to the next free socket and says so");
+      await closeModal();
       await pick("cuff|0", "SnS", "SnS・G");
-      await pg.waitForFunction(function () { return /#s=/.test(location.hash); });
       const fromPage = await setInAddress();
       check(fromPage && same(fromPage.armour[0], ["head", helm[0], helm[8], [attackG[0]]]) &&
             fromPage.weapon[1] === katana[0] && same(fromPage.cuffs, [snsCuff[0]]), V + " the address holds the set");
@@ -561,27 +641,39 @@ async function run(chromium) {
       await noSideways("set");
       const layout = await pg.evaluate(function () {
         const box = function (id) { const b = document.getElementById(id).getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width }; };
-        return { cards: box("sb-editor"), list: box("sb-list"), skills: box("sb-summary") };
+        return { cards: box("sb-editor"), skills: box("sb-summary"), tabs: document.querySelectorAll(".sb-tab").length };
       });
       if (!phone) {
-        check(layout.list.l >= layout.cards.r - 1 && layout.skills.l >= layout.list.r - 1 && layout.skills.w > 0,
-              V + " cards, list and skills side by side " + JSON.stringify(layout));
-        await shot("set", false);
+        check(layout.skills.l >= layout.cards.r - 1 && layout.skills.w > 0 && layout.tabs === 2, V + " cards and summary side by side " + JSON.stringify(layout));
       } else {
-        check(layout.skills.w === 0 && layout.list.t >= layout.cards.b - 1, V + " list under the cards, skills in their own tab " + JSON.stringify(layout));
-        await shot("equipment");
-        await pg.click("#sb-tab-skills");
-        const tabbed = await pg.evaluate(function () {
-          return { skills: document.getElementById("sb-summary").getBoundingClientRect().width, cards: document.getElementById("sb-editor").getBoundingClientRect().width };
+        check(layout.skills.w > 0 && layout.skills.t >= layout.cards.b - 1 && layout.tabs === 2, V + " the summary under the cards, no Skills tab " + JSON.stringify(layout));
+        // a finger's size: every button and field on the main view at least 40 px tall (links inside text aside)
+        const small = await pg.evaluate(function () {
+          return Array.from(document.querySelectorAll("#sb-app button, #sb-app input:not([type=checkbox]), #sb-app summary, #sb-summary a"))
+            .filter(function (b) { return b.offsetParent !== null && !b.closest(".sb-find"); })
+            .map(function (b) { const q = b.getBoundingClientRect(); return [b.getAttribute("data-focus") || b.className, Math.round(q.height)]; })
+            .filter(function (x) { return x[1] < 40; });
         });
-        check(tabbed.skills > 0 && tabbed.cards === 0, V + " the Skills tab shows the skills alone " + JSON.stringify(tabbed));
-        await shot("skills");
-        await noSideways("skills tab");
-        await pg.click("#sb-tab-equip");
+        check(!small.length, V + " every control on the main view is at least 40 px tall " + JSON.stringify(small.slice(0, 8)));
       }
+      await shot("set", false);
+
+      // the piece view of a filled card: level pips, decorations, change, remove
+      await pg.click('[data-focus="head|piece"]');
+      await pg.waitForSelector("#sb-modal[open] #sb-slot");
+      check(await pg.$$eval('#sb-slot [data-focus^="head|level|"]', function (n) { return n.length; }) === helm[8] &&
+            /Attack G/.test(await pg.textContent('#sb-slot [data-focus="sheet|head|deco|0"]')) && await pg.isVisible('[data-focus="sheet|remove"]'),
+            V + " a filled card opens its piece: level, decorations, change, remove");
+      await shot("modal-piece", false);
+      // the phone's Back closes the modal, not the page; the set stays
+      const before = await pg.evaluate(function () { return location.href; });
+      await pg.goBack();
+      await pg.waitForFunction(function () { return !document.querySelector("dialog[open]"); });
+      check(await pg.evaluate(function () { return location.href; }) === before && Number(await pg.getAttribute(".sb-stats", "data-defence")) === r.defence.total,
+            V + " Back closes the modal and stays on the page with the set");
 
       // sorting and a skill tree's name as the search
-      await pg.click('[data-focus="head|piece"]');
+      await openList("head");
       await pg.fill("#sb-list .sb-search", "");
       await pg.waitForSelector('#sb-list th[aria-sort="descending"] [data-focus="list|sort|def"]');
       await pg.click('[data-focus="list|sort|def"]');
@@ -614,8 +706,9 @@ async function run(chromium) {
         check(byPoints(got), V + " \"" + typed[0] + "\" lists pieces with " + typed[1] + " points, best first " + got.slice(0, 8).join(","));
       }
 
-      // the hunter's rank (Hunter card): each row shows the smithy's rank; a band, a GR and a GSR filter the list
+      // the hunter's rank (the list's Filters): each row shows the smithy's rank; a band, a GR and a GSR filter the list
       await pg.fill("#sb-list .sb-search", "");
+      await filtersOpen();
       const count = async function () { return Number((await pg.textContent("#sb-list-count")).replace(/\D/g, "")); };
       const anyRank = await count();
       const rankTexts = function () { return pg.$$eval("#sb-list tbody .sb-col-rank", function (tds) { return tds.map(function (td) { return td.textContent; }); }); };
@@ -631,6 +724,7 @@ async function run(chromium) {
       await pg.click('[data-focus="filter|band|5"]');
       await pg.waitForSelector('[data-focus="filter|band|5"][aria-pressed="true"]');
       await pg.waitForFunction(function () { return !document.querySelector("#sb-list tbody .sb-col-rank"); });
+      check(/up to HR100-299/.test(await pg.textContent("#sb-filters .sb-list-filters-now")), V + " the Filters line says the rank");
       await pg.fill("#sb-list .sb-search", "");
       await pg.waitForFunction(function () { return document.querySelectorAll("#sb-list tbody .sb-col-rank").length > 20; });
       const band5 = await rankTexts();
@@ -662,6 +756,7 @@ async function run(chromium) {
 
       // the decoration list: a skill's name lists decorations with its points, best first; an HR hunter gets no
       // G-rank or Zenith decoration and no cuff
+      await closeModal();
       await pg.click('[data-focus="head|deco|0"]');
       await pg.waitForSelector('#sb-list[data-kind="deco"] .sb-search');
       await pg.fill("#sb-list .sb-search", "Attack Up Large");
@@ -671,17 +766,20 @@ async function run(chromium) {
       await shot("list-skill-name", false);
       const decoNames = function () { return pg.$$eval("#sb-list tbody .sb-row-name", function (n) { return n.map(function (x) { return x.textContent; }); }); };
       check((await decoNames()).some(function (n) { return / G(F|X)?\d*$/.test(n); }), V + " G-rank decorations listed with no rank set");
+      await filtersOpen();
       await pg.click('[data-focus="filter|band|5"]');
       await pg.waitForSelector('[data-focus="filter|band|5"][aria-pressed="true"]');
       const hrDecos = await decoNames();
       check(hrDecos.length > 3 && !hrDecos.some(function (n) { return / G(F|X)?\d*$/.test(n) || / [SP]Z\d*$/.test(n); }),
             V + " HR100-299: no G-rank or Zenith decoration " + hrDecos.slice(0, 5).join(", "));
+      await closeModal();
       await pg.click('[data-focus="cuff|0"]');
       await pg.waitForSelector('#sb-list[data-kind="cuff"]');
-      check(!(await pg.$("#sb-list tbody .sb-pick:not(.is-current)")) || (await decoNames()).length === 0, V + " HR100-299: no cuffs to pick");
+      check(!(await pg.$('#sb-list tbody tr:not(.is-current)')), V + " HR100-299: no cuffs to pick");
+      await filtersOpen();
       await pg.click('[data-focus="filter|band|0"]');
-      await pg.click('[data-focus="head|piece"]');
-      await pg.waitForSelector('#sb-list[data-kind="piece"] .sb-search');
+      await openList("head");
+      await filtersOpen();
 
       // "What I can get": only what players can get at the hunter's rank (no character here: the rank picked)
       check(!(await pg.isChecked('[data-focus="filter|canget"]')), V + " What I can get starts off without a character");
@@ -693,15 +791,19 @@ async function run(chromium) {
       await pg.click('[data-focus="filter|band|5"]');
       check(/Up to HR100-299 \(no G Rank\) · only what players can get/.test(await pg.textContent("#sb-canget-note")) &&
             (await pg.isChecked('[data-focus="filter|canget"]')), V + " What I can get says what it means: " + await pg.textContent("#sb-canget-note"));
+      await closeModal();
+      check(/up to HR100-299 · what I can get/.test(await pg.textContent("#sb-filters-now")), V + " the main view's line says the list filters");
       await pg.click("#sb-tab-find");
       if (!(await pg.evaluate(function () { return document.querySelector(".sb-find-filters").open; }))) await pg.click(".sb-find-filters-sum");
       check((await pg.isChecked('[data-focus="find|canget"]')) && /what I can get/.test(await pg.textContent(".sb-find-filters-now")),
             V + " Find sets shows the same What I can get");
       await pg.click('[data-focus="find|canget"]');
       check(await pg.getAttribute('[data-focus="find|band|0"]', "aria-pressed") === "true", V + " unticking What I can get clears the rank");
-      await pg.click(phone ? "#sb-tab-equip" : "#sb-tab-equip");
-      await pg.waitForSelector('[data-focus="filter|canget"]');
-      check(!(await pg.isChecked('[data-focus="filter|canget"]')), V + " and the Hunter card's tick follows");
+      await pg.click("#sb-tab-equip");
+      await pg.click('[data-focus="main|filters"]');
+      await pg.waitForSelector('#sb-modal[open] [data-focus="filter|canget"]');
+      check(!(await pg.isChecked('[data-focus="filter|canget"]')), V + " and the list filters' tick follows");
+      await closeModal();
 
       await pg.reload({ waitUntil: "load" });
       await pg.waitForSelector("#sb-app[data-ready]");
@@ -710,13 +812,33 @@ async function run(chromium) {
       check(Number(again) === r.defence.total, V + " a reload restores the set");
       check((await pg.textContent('[data-focus="head|piece"]')).indexOf("Rathalos Helm") !== -1, V + " the piece's name is back");
 
-      // a level pip: level 1 has no slots, so the decoration comes off
+      // a level pip (the piece view): level 1 has no slots, so the decoration comes off
+      await pg.click('[data-focus="head|piece"]');
+      await pg.waitForSelector("#sb-modal[open] #sb-slot");
       await pg.click('[data-focus="head|level|1"]');
       await pg.waitForFunction(function () { return document.querySelector('[data-focus="head|level|1"][aria-pressed="true"]'); });
       let s1 = await setInAddress();
       check(s1.armour[0][2] === 1 && s1.armour[0][3].length === 0, V + " level 1 from its pip, the decoration that no longer fits is off " + JSON.stringify(s1.armour[0]));
       await pg.click('[data-focus="head|level|' + helm[8] + '"]');
       await pg.waitForFunction(function (l) { return document.querySelector('[data-focus="head|level|' + l + '"][aria-pressed="true"]'); }, helm[8]);
+      await closeModal();
+      check(/Lv 7\/7/.test(await pg.textContent('.sb-slot[data-slot="head"] .sb-card-lv')), V + " the card shows the level");
+
+      // an old link (the address format of 15 Nov) opens the same set: this code must never change meaning
+      const OLD_LINK = "eyJ2IjoxLCJkYXRhIjoidjEuMjkiLCJ3ZWFwb24iOls3LDMxLFtdLFs1MTAwXV0sImFybW91ciI6W1siaGVhZCIsMjksNyxbNTEwMF1dLFsiY2hlc3QiLDAsMSxbXV0sWyJhcm1zIiwwLDEsW11dLFsid2Fpc3QiLDAsMSxbXV0sWyJsZWdzIiwwLDEsW11dXSwiY3VmZnMiOlsxNjE2MV19";
+      const oldSet = { v: 1, data: "v1.29", weapon: [7, 31, [], [5100]], armour: [["head", 29, 7, [5100]], ["chest", 0, 1, []], ["arms", 0, 1, []],
+                       ["waist", 0, 1, []], ["legs", 0, 1, []]], cuffs: [16161] };
+      check(same(Calc.decode(OLD_LINK), oldSet), "the old link's code still decodes to its set");
+      await pg.goto(base + "/set-builder.html#s=" + OLD_LINK, { waitUntil: "load" });
+      await pg.waitForSelector("#sb-app[data-ready]");
+      await pg.waitForSelector(".sb-skill", { state: "attached" });
+      const oldR = Calc.compute(oldSet, ctxWith());
+      check(Number(await pg.getAttribute(".sb-stats", "data-defence")) === oldR.defence.total &&
+            (await pg.textContent('[data-focus="head|piece"]')) === "Rathalos Helm" && /Black Katana/.test(await pg.textContent('[data-focus="weapon|id"]')) &&
+            (await pg.evaluate(function () { return location.hash; })) === "#s=" + OLD_LINK, V + " an old link opens the same set and keeps its address");
+      await pg.goBack();
+      await pg.waitForSelector("#sb-app[data-ready]");
+      await pg.waitForSelector(".sb-skill", { state: "attached" });
 
       // Find sets with the stand-in engine
       await pg.click("#sb-tab-find");
@@ -754,6 +876,11 @@ async function run(chromium) {
         return { cols: document.querySelectorAll("#sb-compare thead th").length, def: rows[0].children[2].textContent };
       });
       check(cmp.cols === 3 && cmp.def === String(fake0.defence.total), V + " Compare lines the result up with the builder's set " + JSON.stringify(cmp));
+      check(await pg.isVisible("#sb-compare-modal[open] #sb-compare") && await pg.isVisible("#sb-compare-open"),
+            V + " Compare opens the table in a modal; the results keep a button to open it again");
+      await shot("compare", false);
+      await pg.keyboard.press("Escape");
+      await pg.waitForFunction(function () { return !document.querySelector("dialog[open]"); });
       await noSideways("find results");
       await pg.click('.sb-result[data-index="0"] .sb-result-load');
       await pg.waitForFunction(function () { return document.getElementById("sb-app").getAttribute("data-view") === "equip"; });
