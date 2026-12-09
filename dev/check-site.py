@@ -11,7 +11,8 @@ dev/shell/ (nav.html, footer.html, pages.json). For every *.html page in the sit
   - every local href/src points at a file that exists, and so does every picture in js/background.js;
   - every { in css/*.css is closed;
   - everything dev/check-nav.py checks (pages reachable from home, breadcrumbs, search, titles, sitemap,
-    and every internal link through dev/check-links.py).
+    and every internal link through dev/check-links.py);
+  - the structured data (dev/check-structured-data.py: valid JSON-LD, the home page's and the FAQ's).
 
 Usage: python3 dev/check-site.py   (exit code 0 = all good, 1 = problems, listed)
 """
@@ -173,6 +174,12 @@ if __name__ == "__main__":
     check_nav = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(check_nav)
     found += check_nav.problems()
+    # Structured data: valid JSON-LD everywhere, the home page's WebSite/Organization/VideoGame, the FAQ's
+    # FAQPage matching its visible questions (dev/check-structured-data.py).
+    spec = importlib.util.spec_from_file_location("check_structured_data", ROOT / "dev" / "check-structured-data.py")
+    check_ld = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check_ld)
+    found += check_ld.check()
     for line in found:
         print(line)
     print(f"{len(found)} problem(s)" if found else "site shell OK")

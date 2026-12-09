@@ -140,6 +140,19 @@
     return m === 1 ? "1 minute ago" : m + " minutes ago";
   }
 
+  /* The home page's status line under the Play button ([data-hero-status]): the state in words, without the
+     hunter count (the bar beside the logo has it); hidden while the check can't be reached. */
+  function heroStatus(state, status) {
+    var up = state === "online" || (state === "degraded" && status && status.online);
+    var words = up ? "Server online" : state === "degraded" ? "Partial outage"
+        : state === "offline" ? "Server offline: restarts are announced on Discord" : null;
+    document.querySelectorAll("[data-hero-status]").forEach(function (line) {
+      line.setAttribute("data-state", up ? "online" : state);
+      line.querySelector(".hero-status-label").textContent = words || "";
+      line.hidden = !words;
+    });
+  }
+
   function render(status) {
     var state = status ? status.state : "unknown";
     box.setAttribute("data-state", state);
@@ -164,6 +177,7 @@
       sub.textContent = "The status check could not be reached. The connection details below still apply.";
     }
     toggle.setAttribute("aria-label", "Server status: " + label.textContent + ". Show how to connect");
+    heroStatus(state, status);
 
     while (ports.firstChild) ports.removeChild(ports.firstChild);
     (status && status.ports || []).forEach(function (port) {
@@ -254,9 +268,28 @@
 /* Breadcrumbs on a detail page (one monster, quest, hunter or guild): HvCrumbs.item(name) puts the
    item's name last. The trail itself comes from dev/shell/pages.json (dev/site-shell.py). If its last
    crumb is a stand-in (data-crumb-item) the name replaces it; otherwise that crumb (the list page)
-   becomes a link and the name is added after it. Calling it again only changes the name. */
+   becomes a link and the name is added after it. Calling it again only changes the name.
+   It also gives the page its canonical link when the HTML has none (detail pages: dev/site-shell.py writes
+   none, because one address serves every item): the page with only the parameters that name the item
+   (CANONICAL_KEYS), so search engines keep /quest.html?id=1 and /quest.html?id=2 apart and drop ?rank= and
+   the like. A page with a better address sets its own first (the monster page: /db/monster/<slug>.html). */
 window.HvCrumbs = {
+  CANONICAL_KEYS: ["m", "id", "slot", "type"],
+  canonical: function (href) {
+    var link = document.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "canonical";
+      document.head.appendChild(link);
+    }
+    link.href = new URL(href, "https://frontier.hunsterverse.net/").href;
+  },
   item: function (name) {
+    if (!document.querySelector('link[rel="canonical"]')) {
+      var params = new URLSearchParams(location.search), keep = new URLSearchParams();
+      this.CANONICAL_KEYS.forEach(function (key) { if (params.get(key)) keep.set(key, params.get(key)); });
+      this.canonical(location.pathname + (keep.toString() ? "?" + keep.toString() : ""));
+    }
     var list = document.querySelector("nav.breadcrumbs ol");
     if (!list || !name) return;
     var last = list.lastElementChild;

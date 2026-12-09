@@ -137,7 +137,7 @@ Object.keys(byId).forEach(function (id) {
 ["pariapuria", "zinogre", "guanzorumu", "mi-ru", "elzelion"].forEach(function (k) {
   const slug = "musou-" + k;
   if (!index.some(function (m) { return m.slug === slug; })) fail("index: " + slug + " (player report #26) is missing");
-  if (!fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8").includes("monster.html?m=" + slug + "<")) fail("sitemap.xml: " + slug + " is missing");
+  if (!fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8").includes("/db/monster/" + slug + ".html<")) fail("sitemap.xml: db/monster/" + slug + ".html is missing");
 });
 
 problems.forEach(function (p) { console.log("FAIL: " + p); });

@@ -237,8 +237,13 @@ def check_css(path):
     return problems
 
 
+def site_pages():
+    """Every page: the site root and the static database pages (db/<kind>/, dev/make-db-pages.py)."""
+    return sorted(ROOT.glob("*.html")) + sorted(ROOT.glob("db/*/*.html"))
+
+
 def main(args):
-    pages = [ROOT / a for a in args] if args else sorted(ROOT.glob("*.html"))
+    pages = [ROOT / a for a in args] if args else site_pages()
     problems, skipped = [], []
     for page in pages:
         problems += check_page(page, skipped)

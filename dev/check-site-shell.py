@@ -4,7 +4,8 @@
 A page without markers gets them, its menu link and menu marked, the search script and its breadcrumbs
 (group, trail, item stand-in; none on a page with crumbs false) in place of its "Hunsterverse · X" kicker or
 its old breadcrumbs; a second run changes nothing; a hand-edited nav, a page missing from pages.json and a
-wrong group are reported.
+wrong group are reported; an indexable page gets a self-canonical link, a detail page none, and a noindex page
+keeps its own.
 
 Usage: python3 dev/check-site-shell.py   (exit code 0 = all good)
 """
@@ -36,7 +37,9 @@ NAV = """<a class="skip-link" href="#content">Skip to content</a>
 FOOTER = '<footer class="site-foot"><a href="/privacy.html">Privacy</a></footer>\n'
 PAGE = """<!DOCTYPE html>
 <html>
-  <head><title>{title}</title></head>
+  <head><title>{title}</title>
+    <meta name="description" content="About {title}." />{head}
+  </head>
   <body>
     <a class="skip-link" href="#content">Skip</a>
     <header class="site-nav">old nav</header>
@@ -59,7 +62,10 @@ PAGES = [
     {"page": "home.html", "group": None, "label": "Home", "title": "home", "current": None, "crumbs": False},
     {"page": "old.html", "group": "A", "label": "It's old", "title": "old", "current": "/one.html"},
     {"page": "a.html", "group": "A", "label": "A", "title": "a", "current": "/a.html"},
+    {"page": "moved.html", "group": "A", "label": "Moved", "title": "moved", "current": "/one.html"},
 ]
+# Extra head lines per page: a noindex page keeps its canonical to the page that replaced it.
+HEADS = {"moved.html": '\n    <meta name="robots" content="noindex" />\n    <link rel="canonical" href="https://frontier.hunsterverse.net/one.html" />'}
 OLD_CRUMBS = '<nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li>hand-made</li></ol></nav>\n'
 INLINE = '<main id="content">inline</main>'
 
@@ -79,7 +85,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (root / "dev/shell/footer.html").write_text(FOOTER)
     (root / "dev/shell/pages.json").write_text(json.dumps(PAGES))
     for entry in PAGES:
-        (root / entry["page"]).write_text(PAGE.format(title=entry["title"]))
+        (root / entry["page"]).write_text(PAGE.format(title=entry["title"], head=HEADS.get(entry["page"], "")))
     old = (root / "old.html").read_text()
     (root / "old.html").write_text(old.replace("    <main", OLD_CRUMBS + "    <main", 1))
     two = (root / "two.html").read_text()
@@ -115,6 +121,14 @@ with tempfile.TemporaryDirectory() as tmp:
            'href="/two.html" aria-current="page"' in two and "is-current" not in two)
     expect("top-level page: Home > page, inline main content kept",
            '<li><a href="/">Home</a></li><li aria-current="page">Two</li>' in two and "inline</main>" in two)
+    one = (root / "one.html").read_text()
+    expect("an indexable page names itself as canonical, after its description",
+           one.count('rel="canonical"') == 1 and one.index('name="description"')
+           < one.index('<link rel="canonical" href="https://frontier.hunsterverse.net/one.html" />'))
+    expect("a detail page (item) gets no static canonical", 'rel="canonical"' not in sub)
+    moved = (root / "moved.html").read_text()
+    expect("a noindex page keeps its own canonical",
+           moved.count('rel="canonical"') == 1 and 'href="https://frontier.hunsterverse.net/one.html"' in moved)
     expect("header markers wrap the shell", sub.index("site-shell:header") < sub.index("skip-link") < sub.index("/site-shell:header"))
 
     before = {p.name: p.read_text() for p in root.glob("*.html")}
@@ -125,7 +139,7 @@ with tempfile.TemporaryDirectory() as tmp:
     expect("hand-edited nav is reported", any("one.html: out of sync" in p for p in shell.problems(root)))
     (root / "one.html").write_text(before["one.html"])
 
-    (root / "new.html").write_text(PAGE.format(title="new"))
+    (root / "new.html").write_text(PAGE.format(title="new", head=""))
     expect("page missing from pages.json is reported", any("new.html: not in" in p for p in shell.problems(root)))
     (root / "new.html").unlink()
 

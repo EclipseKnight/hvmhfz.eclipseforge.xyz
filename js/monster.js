@@ -405,6 +405,8 @@
     var index = fetch("/data/monsters/index.json").then(function (r) { return r.json(); });
     // The game's own data (data/monsters/game/<id>.json) by the entry's first monster id; none: community only.
     function withGame(detail, entry) {
+      // Search engines get the static page of the monster (dev/make-db-pages.py), which has the same tables.
+      if (entry && window.HvCrumbs) window.HvCrumbs.canonical("/db/monster/" + entry.slug + ".html");
       var id = entry && entry.ids && entry.ids[0];
       if (!id || !window.HvMonsterGame) return render(detail, null);
       return fetch("/data/monsters/game/" + id + ".json").then(function (r) { return r.ok ? r.json() : null; })

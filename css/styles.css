@@ -444,12 +444,29 @@ input.is-searching{padding-right:34px}
 .steps li::before{content:counter(step);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
   border:1px solid var(--gold);background:rgba(232,200,119,.08);color:var(--gold-bright);font:700 .85rem var(--font-ui)}
 .steps strong{color:var(--parchment)}
-/* Home page routes (index.html): the hero and the sign-in box side by side, then one row of tiles per
-   audience. On narrow screens (below 1160px, see the end of this file) the tiles come before the sign-in box. */
-.home{grid-template-areas:"hero login" "routes routes"}
+/* Home page (index.html): the pitch above the fold (what the server is, why play here, the Play button and the
+   server's state), then one row of tiles per audience; the sign-in box sits in the last row, Account, beside its
+   tiles (under them on phones). */
+.home{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "routes";gap:40px}
 .home .hero{grid-area:hero}
-.home .login-box{grid-area:login}
 .home .routes{grid-area:routes}
+.hero h1{max-width:28ch}
+.hero-pitch{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;max-width:1040px}
+.hero-pitch li{position:relative;padding-left:22px;color:var(--text-dim);line-height:1.45}
+.hero-pitch li::before{content:"\2756";position:absolute;left:0;top:.1em;color:var(--gold);font-size:.8em}
+.hero-pitch strong{color:var(--parchment)}
+.hero-pitch a{color:inherit}
+.hero-pitch a strong{color:var(--parchment)}
+.hero .hero-actions{margin:24px 0 12px}
+.hero-actions .btn-play{min-width:180px;font-size:1.05rem}
+.hero-status{display:flex;align-items:center;gap:8px;margin:0 0 14px;font:600 .82rem var(--font-ui);letter-spacing:.06em;color:var(--text-dim)}
+.hero-status{--st:#9a8a6d}
+.hero-status[data-state="online"]{--st:#58c48f}
+.hero-status[data-state="degraded"]{--st:#e3a842}
+.hero-status[data-state="offline"]{--st:#e0604e}
+.hero-signin{margin:18px 0 0;font-size:.92rem;color:var(--text-dim)}
+.route-account{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px;align-items:start}
+.route-tiles.route-tiles-side{grid-template-columns:minmax(0,1fr);max-width:340px}
 .routes h2{margin:0 0 6px;font:700 .74rem var(--font-ui);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
 .route-row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:12px 24px;align-items:start;
   padding:16px 0;border-top:1px solid rgba(201,162,39,.22)}
@@ -481,8 +498,8 @@ input.is-searching{padding-right:34px}
     radial-gradient(circle at 0 100%,#8a6a3a 0 3px,transparent 4px),
     radial-gradient(circle at 100% 100%,#8a6a3a 0 3px,transparent 4px)}
 .login-box .kicker{color:var(--gold-ink)}
-.login-box h2{margin:0;font-size:1.9rem;color:#2a1c10}
-.login-box h2::after{content:"\2756  \2756  \2756";display:block;margin-top:10px;color:var(--gold);letter-spacing:.4em;font-size:.6rem}
+.login-box h2,.login-box h4{margin:0;font-size:1.9rem;color:#2a1c10}
+.login-box h2::after,.login-box h4::after{content:"\2756  \2756  \2756";display:block;margin-top:10px;color:var(--gold);letter-spacing:.4em;font-size:.6rem}
 .login-sub{color:#4a3a26;font-size:.95rem;margin:14px 0 22px}
 .login-box .field{position:relative;z-index:1}
 .login-box #submit,.login-box #signup-submit{margin-top:6px;position:relative;z-index:1}
@@ -999,10 +1016,12 @@ h2.panel-head::before{content:"\25C6";color:var(--gold);font-size:.7em}
 /* Small phones: the Cloudflare check in the sign-in box is a fixed 300px, so below 380px the page and
    the box give up some side padding to keep it inside the screen. */
 @media (max-width:1160px){
-  .home{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "routes" "login"}
+  .route-account{grid-template-columns:minmax(0,1fr)}
+  .route-tiles.route-tiles-side{max-width:none}
   .route-tiles{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 }
 @media (max-width:720px){
+  .hero-pitch{grid-template-columns:minmax(0,1fr)}
   .route-row{grid-template-columns:minmax(0,1fr)}
   .route-tiles{grid-template-columns:minmax(0,1fr);gap:8px}
   .route-tile{flex-direction:row;align-items:center;gap:12px;padding:10px 12px}
@@ -2727,3 +2746,18 @@ main.sheet table.fields code{overflow-wrap:anywhere;white-space:normal}
   border-radius:4px;background:rgba(183,138,51,.1);color:var(--gold-ink);font:600 .8rem/1.5 var(--font-ui);
   text-decoration:none;overflow-wrap:anywhere;max-width:100%}
 .next-step-links a:hover,.next-step-links a:focus-visible{border-color:var(--gold);color:var(--ink)}
+
+/* Static monster pages (db/monster/<slug>.html, dev/make-db-pages.py): the interactive page's tables in plain
+   HTML for search engines, one panel per section stacked. The hitzone heat is a class per step (hz-0 to hz-10,
+   js/monster-game.js heat() in 11 steps; hz-n below 0) instead of an inline colour per cell. */
+.monster-static main > .panel{margin:0 0 22px}
+.monster-static .panel h4{margin:16px 0 6px;font:700 .82rem var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:#6b4a20}
+.monster-title-sub{display:block;font-size:.5em;font-weight:600;letter-spacing:.02em;color:var(--text-dim);margin-top:6px}
+.monster-static .monster-title{display:block}
+.monster-static .page-sub{margin:6px 0 0}
+.monster-static .monster-hero-actions .btn{padding:10px 18px}
+.monster-static .data-table.drop-table{width:auto;min-width:min(100%,420px)}
+.hz-0{background:hsl(48,55%,93%)}.hz-1{background:hsl(44,58%,89%)}.hz-2{background:hsl(40,61%,85%)}
+.hz-3{background:hsl(36,64%,81%)}.hz-4{background:hsl(32,67%,77%)}.hz-5{background:hsl(28,70%,73%)}
+.hz-6{background:hsl(24,73%,69%)}.hz-7{background:hsl(20,76%,65%)}.hz-8{background:hsl(16,79%,61%)}
+.hz-9{background:hsl(12,82%,57%)}.hz-10{background:hsl(8,85%,53%)}.hz-n{background:hsl(205,45%,86%)}

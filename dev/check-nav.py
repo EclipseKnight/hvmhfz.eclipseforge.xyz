@@ -12,8 +12,9 @@ For every *.html page in the site root:
     footer count, as they are on every page). A detail page (pages.json "item": true) counts as one click
     past its list page (the last crumb of its trail), whose script links each item. Not checked: the
     pages in UNLISTED below and forwarding notices (<meta http-equiv="refresh">);
-  - sitemap.xml lists every page without noindex, except detail pages, and lists monster.html?m= for
-    exactly the monsters of data/monsters/index.json, by their current slugs.
+  - sitemap.xml lists every page without noindex, except detail pages, and lists db/monster/<slug>.html
+    (dev/make-db-pages.py) for exactly the monsters of data/monsters/index.json, by their current slugs, and
+    no monster.html?m=; dev/make-sitemap.py --check agrees (the same pages, lastmod not older than git's).
 Then it runs dev/check-links.py over the whole site (local links, anchors, query parameters, sitemap).
 
 Usage: python3 dev/check-nav.py              (exit code 0 = all good, 1 = problems, listed)
@@ -162,14 +163,20 @@ def problems(root=ROOT, links=True):
             continue
         if name not in listed:
             found.append(f"sitemap.xml: {name} is missing")
+    # Monsters are listed by their static pages (dev/make-db-pages.py), not by monster.html?m=.
     index = root / "data/monsters/index.json"
     if index.is_file() and "monster.html" in pages:
         slugs = {m["slug"] for m in json.loads(index.read_text(encoding="utf-8"))}
-        in_map = {m for loc in locs for m in re.findall(r"^/monster\.html\?m=([^&#]+)$", html.unescape(loc))}
+        in_map = {m for loc in locs for m in re.findall(r"^/db/monster/([^/]+)\.html$", html.unescape(loc))}
         for slug in sorted(in_map - slugs):
-            found.append(f"sitemap.xml: monster.html?m={slug} is not a current monster slug (data/monsters/index.json)")
+            found.append(f"sitemap.xml: db/monster/{slug}.html is not a current monster slug (data/monsters/index.json)")
         for slug in sorted(slugs - in_map):
-            found.append(f"sitemap.xml: monster.html?m={slug} is missing")
+            found.append(f"sitemap.xml: db/monster/{slug}.html is missing")
+        for loc in locs:
+            if loc.startswith("/monster.html?"):
+                found.append(f"sitemap.xml: {loc}: list the static page db/monster/<slug>.html instead")
+    for problem in load_module("make_sitemap", "make-sitemap.py").check(root) if (root / ".git").exists() else []:
+        found.append(problem)
 
     # Titles set by scripts follow the same format.
     for script in sorted((root / "js").glob("*.js")) if (root / "js").is_dir() else []:
@@ -181,7 +188,7 @@ def problems(root=ROOT, links=True):
     if links:
         check_links = load_module("check_links", "check-links.py")
         skipped = []
-        for path in sorted(check_links.ROOT.glob("*.html")):
+        for path in check_links.site_pages():
             found += check_links.check_page(path, skipped)
         for css in sorted((check_links.ROOT / "css").glob("*.css")):
             found += check_links.check_css(css)

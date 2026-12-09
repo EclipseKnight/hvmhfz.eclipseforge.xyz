@@ -43,7 +43,8 @@ SERIF_BOLD = font_file("DejaVuSerifCondensed-Bold.ttf")
 SANS = font_file("DejaVuSansCondensed.ttf")
 
 PAGES = {
-    "index": ("Hunsterverse", "Monster Hunter Frontier Z, live"),
+    "index": ("Hunsterverse", "Monster Hunter Frontier Z private server in English"),
+    "faq": ("Questions and answers", "Cost, systems, the client patch, backups, Japanese mode"),
     "hunters": ("Hunters", "Profiles, playtime, weapons and Road placings"),
     "leaderboards": ("Leaderboards", "Monster slays, Road clears and weapon usage"),
     "achievements": ("Achievement board", "Every badge, how to earn it and who holds it"),

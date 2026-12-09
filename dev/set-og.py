@@ -19,7 +19,7 @@ PAGE_CARD = {
     "play.html": "play", "weapons.html": "weapons", "balance.html": "balance", "tournaments.html": "tournaments",
     "sky-corridor.html": "sky-corridor", "tower-weapons.html": "tower-weapons", "road-data.html": "road-data", "road-history.html": "road-history",
     "road.html": "road", "report.html": "report", "diagnostics-data.html": "diagnostics-data", "guide-roads.html": "guide-roads",
-    "guide-frontier.html": "guide-frontier",
+    "guide-frontier.html": "guide-frontier", "faq.html": "faq",
 }
 # Every Frontier guide chapter with a card of its own (dev/make-og.py); the moved chapters keep the guide's.
 for _card in sorted((ROOT / "assets" / "og").glob("guide-frontier-*.png")):

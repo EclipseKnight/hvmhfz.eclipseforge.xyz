@@ -10,7 +10,9 @@ site root and every share page under s/ (dev/make-share-pages.py):
   - twitter:card and theme-color set;
   - a public page has a picture of its own, not the plain brand card (GENERIC_OK lists the exceptions);
   - a share page sends people to a page and a thing that exist (monster, quest, item, weapon type,
-    skill, changelog day), and s/ is what dev/make-share-pages.py writes now.
+    skill, changelog day), and s/ is what dev/make-share-pages.py writes now;
+  - a static database page (db/, dev/make-db-pages.py) names itself as canonical, is not noindex, and db/ is
+    what that script writes now.
 Hunters, guilds and leaderboards are API data: their pages here keep the page's card, and their share links
 are served by the API (https://api.hvmhfz.eclipseforge.xyz/share/hunter/<id>, /share/guild/<id>,
 /share/leaderboard/<board>[/<option>]; the API README's "Share links", tested by its ShareEndpointTests),
@@ -189,6 +191,32 @@ def check_share_pages(problems):
     return count
 
 
+def check_db_pages(problems):
+    """The static database pages (db/<kind>/<key>.html, dev/make-db-pages.py): the shared tags, their own
+    canonical address, no noindex, and db/ is what the generator writes now."""
+    count = 0
+    for path in sorted((ROOT / "db").glob("*/*.html")):
+        count += 1
+        rel = str(path.relative_to(ROOT))
+        text = path.read_text()
+        head = parse(text)
+        check_tags(rel, head, problems)
+        if head.canonical != f"{BASE}/{rel}":
+            problems.append(f"{rel}: canonical is {head.canonical}, not its own address")
+        if "noindex" in head.meta.get("robots", ""):
+            problems.append(f"{rel}: says noindex, but it is there to be indexed")
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(ROOT / "dev"))
+    made = importlib.import_module("make-db-pages").build()
+    on_disk = {str(p.relative_to(ROOT / "db")) for p in (ROOT / "db").glob("*/*.html")}
+    for rel in sorted(set(made) ^ on_disk):
+        problems.append(f"db/{rel}: {'missing' if rel in made else 'no longer made'}: run python3 dev/make-db-pages.py")
+    for rel in sorted(set(made) & on_disk):
+        if (ROOT / "db" / rel).read_text() != made[rel]:
+            problems.append(f"db/{rel}: out of date: run python3 dev/make-db-pages.py")
+    return count
+
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -206,7 +234,7 @@ def serve_and_fetch(problems):
     first_quest = json.loads((ROOT / "data" / "quests.json").read_text())["quests"][0]["id"]
     first_item = min(int(p.stem) for p in (ROOT / "data" / "items").glob("*.json") if p.stem.isdigit())
     sample = ["/", "/play.html", "/guide-frontier-zenith.html", "/weapons.html", "/monster.html?m=akantor",
-              "/s/monster/akantor.html", f"/s/quest/{first_quest}.html", f"/s/item/{first_item}.html",
+              "/s/monster/akantor.html", "/db/monster/akantor.html", "/faq.html", f"/s/quest/{first_quest}.html", f"/s/item/{first_item}.html",
               "/s/weapon/lance.html?w=812", f"/s/changelog/{newest}.html#d-{newest}",
               # API data: the page's own card here; the preview of one hunter is the API's /share/hunter/<id>
               "/hunters.html?id=1"]
@@ -236,11 +264,12 @@ def main():
     problems = []
     pages = check_root_pages(problems)
     shares = check_share_pages(problems)
+    shares += check_db_pages(problems)
     if "--serve" in sys.argv[1:]:
         serve_and_fetch(problems)
     for line in problems:
         print(line)
-    print(f"\n{pages} pages and {shares} share pages checked: " + ("embeds OK" if not problems else f"{len(problems)} problems"))
+    print(f"\n{pages} pages and {shares} share and database pages checked: " + ("embeds OK" if not problems else f"{len(problems)} problems"))
     sys.exit(1 if problems else 0)
 
 

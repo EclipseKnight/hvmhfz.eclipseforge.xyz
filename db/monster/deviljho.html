@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- dev/make-db-pages.py writes this page: edit the generator, then run python3 dev/make-db-pages.py -->
+    <title>Deviljho hitzones, HP and drops · MHF-Z · Hunsterverse</title>
+    <meta name="description" content="Deviljho in Monster Hunter Frontier Z: brute Wyvern · weak to Thunder and Dragon. Base HP 10,000 · best cut Head 39 · forms: GR. Hitzones of every rank, status, drops and HP from the game&#x27;s data." />
+    <link rel="canonical" href="https://frontier.hunsterverse.net/db/monster/deviljho.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hunsterverse" />
+    <meta property="og:title" content="Deviljho hitzones, HP and drops · MHF-Z" />
+    <meta property="og:description" content="Deviljho in Monster Hunter Frontier Z: brute Wyvern · weak to Thunder and Dragon. Base HP 10,000 · best cut Head 39 · forms: GR. Hitzones of every rank, status, drops and HP from the game&#x27;s data." />
+    <meta property="og:url" content="https://frontier.hunsterverse.net/db/monster/deviljho.html" />
+    <meta property="og:image" content="https://frontier.hunsterverse.net/assets/og/monster/deviljho.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#150e09" />
+    <link rel="icon" href="/assets/favicon.png?v=2" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
+    <link rel="stylesheet" href="/css/styles.css?v=35" />
+    <script src="/js/loading.js?v=1"></script>
+    <script src="/js/nav.js?v=3" defer></script>
+    <script src="/js/background.js" defer></script>
+    <script src="/js/consent.js" defer></script>
+  </head>
+
+  <body class="public-page monster-page monster-static">
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-nav">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="Hunsterverse Z home"><img class="brand-logo" src="/assets/brand/hunsterverse.gif" alt="Hunsterverse Z" /></a>
+        <div class="nav-status" data-state="loading">
+          <button type="button" class="nav-status-toggle" aria-expanded="false" aria-controls="nav-status-panel">
+            <span class="nav-status-dot" aria-hidden="true"></span><span class="nav-status-label">Server</span>
+          </button>
+          <div class="nav-status-panel" id="nav-status-panel" role="region" aria-label="Server status and how to connect" hidden>
+            <p class="nav-status-head"><span class="nav-status-dot" aria-hidden="true"></span><strong class="nav-status-title">Checking the server</strong></p>
+            <p class="nav-status-sub">Hunters online and which ports answer, checked every minute.</p>
+            <ul class="nav-status-ports"></ul>
+            <h3 class="nav-status-h">Connect in the launcher</h3>
+            <table class="nav-status-connect">
+              <tbody>
+                <tr><th scope="row">Host</th><td><code data-connect="host">129.213.54.221</code></td><td><button type="button" class="nav-copy" data-nav-copy="host">Copy</button></td></tr>
+                <tr><th scope="row">Launcher port</th><td><code data-connect="launcherPort">8080</code></td><td><button type="button" class="nav-copy" data-nav-copy="launcherPort">Copy</button></td></tr>
+                <tr><th scope="row">Game port</th><td><code data-connect="gamePort">53310</code></td><td><button type="button" class="nav-copy" data-nav-copy="gamePort">Copy</button></td></tr>
+                <tr><th scope="row">Server mode</th><td><code data-connect="mode">API</code></td><td></td></tr>
+                <tr><th scope="row">Version</th><td><code data-connect="version">ZZ</code></td><td></td></tr>
+              </tbody>
+            </table>
+            <p class="nav-status-note">API mode will not log in? Use launcher port <code data-connect="signPort">53312</code> with mode <code data-connect="fallbackMode">SignV1</code>.</p>
+            <p class="nav-status-links"><a href="/play.html">Setup guide</a><a href="/worlds.html">Worlds</a><a href="https://discord.gg/NQrvRdRwU8">Discord</a></p>
+          </div>
+        </div>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-menu" hidden>Menu</button>
+        <nav id="site-menu" aria-label="Main">
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-guides">Guides</button>
+            <div class="nav-menu" id="nav-guides">
+              <a class="navlink" href="/play.html">Play</a>
+              <a class="navlink" href="/guide-frontier.html">Frontier guide</a>
+              <a class="navlink" href="/faq.html">FAQ</a>
+            </div>
+          </div>
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle is-current" aria-expanded="false" aria-controls="nav-database">Database</button>
+            <div class="nav-menu" id="nav-database">
+              <a class="navlink" href="/database.html">Search everything</a>
+              <a class="navlink" href="/monsters.html" aria-current="page">Monsters</a>
+              <a class="navlink" href="/quests.html">Quests</a>
+              <a class="navlink" href="/items.html">Items</a>
+              <a class="navlink" href="/sources.html">Sources</a>
+              <a class="navlink" href="/currencies.html">Currencies</a>
+              <a class="navlink" href="/skills.html">Skills</a>
+              <a class="navlink" href="/food.html">Food and Bentos</a>
+              <a class="navlink" href="/weapons.html">Weapons</a>
+              <a class="navlink" href="/balance.html">Balance changes</a>
+            </div>
+          </div>
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-tools">Tools</button>
+            <div class="nav-menu" id="nav-tools">
+              <a class="navlink" href="/set-builder.html">Set builder</a>
+              <a class="navlink" href="/community-sets.html">Community sets</a>
+              <a class="navlink" href="/quest-editor.html">Quest builder</a>
+              <a class="navlink" href="/weapons.html#calc">Damage calculator</a>
+            </div>
+          </div>
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-road">Hunting Road</button>
+            <div class="nav-menu" id="nav-road">
+              <a class="navlink" href="/road-vote.html">Rotation and vote</a>
+              <a class="navlink" href="/road.html">Road builder</a>
+              <a class="navlink" href="/road-history.html">Past winners</a>
+              <a class="navlink" href="/road-data.html">Road data</a>
+              <a class="navlink" href="/guide-roads.html">Roads in game</a>
+              <a class="navlink" href="/sky-corridor.html">Sky Corridor</a>
+              <a class="navlink" href="/tower-weapons.html">Tower weapons</a>
+            </div>
+          </div>
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-community">Community</button>
+            <div class="nav-menu" id="nav-community">
+              <a class="navlink" href="/hunters.html">Hunters</a>
+              <a class="navlink" href="/guilds.html">Guilds</a>
+              <a class="navlink" href="/leaderboards.html">Leaderboards</a>
+              <a class="navlink" href="/achievements.html">Achievements</a>
+              <a class="navlink" href="https://discord.gg/NQrvRdRwU8">Discord</a>
+            </div>
+          </div>
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-server">Server</button>
+            <div class="nav-menu" id="nav-server">
+              <a class="navlink" href="/worlds.html">Worlds</a>
+              <a class="navlink" href="/events.html">Events</a>
+              <a class="navlink" href="/tournaments.html">Tournaments</a>
+              <a class="navlink" href="/changelog.html">Changelog</a>
+              <a class="navlink" href="/report.html">Report a problem</a>
+              <a class="navlink" href="/diagnostics-data.html">Live diagnostics data</a>
+            </div>
+          </div>
+          <a class="navlink nav-cta nav-account" href="/account.html">Sign in</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="content" class="wrap page wide monster-page">
+      <nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/database.html">Database</a></li><li><a href="/monsters.html">Monsters</a></li><li aria-current="page">Deviljho</li></ol></nav>
+      <a class="back-link" href="/monsters.html">All monsters</a>
+      <header class="monster-hero">
+        <div class="monster-hero-art"><img src="/assets/monsters/icons/deviljho.png" alt="Deviljho" width="140" height="140" /></div>
+        <div class="monster-hero-info">
+          <p class="kicker">Brute Wyvern</p>
+          <h1 class="monster-title">Deviljho <span class="monster-title-sub">hitzones, HP and drops</span></h1>
+          <p class="page-sub">Brute Wyvern · weak to Thunder and Dragon. Base HP 10,000 · best cut Head 39 · forms: GR.</p>
+          
+          <div class="monster-hero-actions">
+            <a class="btn btn-primary" href="/monster.html?m=deviljho">Open the interactive page</a>
+            <a class="ghost-btn small" href="/quests.html?monster=Deviljho">Quests with Deviljho</a>
+          </div>
+        </div>
+      </header>
+<section class="panel" id="key-stats">
+<h2 class="panel-head">Key stats</h2>
+<dl class="mg-keystats"><dt>Base HP</dt><dd>10,000</dd><dt>HP range</dt><dd>3,000 to 30,000</dd><dt>Weak to</dt><dd>Thunder, Dragon (G rank)</dd><dt>Best cut</dt><dd>Head (39)</dd><dt>Best impact</dt><dd>Head (39)</dd><dt>Best shot</dt><dd>Head (36)</dd><dt>Best thunder</dt><dd>Chest (20)</dd></dl>
+<p class="panel-note">From the game's data (G rank, normal state). A quest's level picks the HP: the base times its multiplier.</p>
+</section>
+<section class="panel" id="hitzones">
+<div class="panel-head"><h2>Hitzones</h2><span class="panel-note mg-source">from the game's data</span></div>
+<h3 class="subhead">Low rank · High rank</h3>
+<h4>Normal</h4>
+<p class="mg-weak"><strong>Weak points:</strong> Cut Head (52) · Impact Head (52) · Shot Head (48) · Thunder Chest (20)</p>
+<div class="table-wrap"><table class="data-table hitzone-table mg-heat sticky-first"><thead><tr>
+<th>Part</th>
+<th>Cut</th>
+<th>Impact</th>
+<th>Shot</th>
+<th>Fire</th>
+<th>Water</th>
+<th>Thndr</th>
+<th>Dragon</th>
+<th>Ice</th>
+<th>Stun</th>
+</tr></thead><tbody>
+<tr><th scope="row" class="mg-part">Head</th><td class="mg-hz hz-5 mg-best">52</td><td class="mg-hz hz-5 mg-best">52</td><td class="mg-hz hz-5 mg-best">48</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-10 mg-best">100</td></tr>
+<tr><th scope="row" class="mg-part">Chest</th><td class="mg-hz hz-4">37</td><td class="mg-hz hz-4">37</td><td class="mg-hz hz-4">35</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-2 mg-best">10</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Torso</th><td class="mg-hz hz-2">25</td><td class="mg-hz hz-2">25</td><td class="mg-hz hz-2">25</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Hand</th><td class="mg-hz hz-3">30</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Leg</th><td class="mg-hz hz-4">43</td><td class="mg-hz hz-4">38</td><td class="mg-hz hz-4">35</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Tail</th><td class="mg-hz hz-4">35</td><td class="mg-hz hz-3">32</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+</tbody></table></div>
+<h4>Enraged</h4>
+<p class="mg-weak"><strong>Weak points:</strong> Cut Chest (61) · Impact Chest (61) · Shot Chest (48) · Thunder Torso (25)</p>
+<div class="table-wrap"><table class="data-table hitzone-table mg-heat sticky-first"><thead><tr>
+<th>Part</th>
+<th>Cut</th>
+<th>Impact</th>
+<th>Shot</th>
+<th>Fire</th>
+<th>Water</th>
+<th>Thndr</th>
+<th>Dragon</th>
+<th>Ice</th>
+<th>Stun</th>
+</tr></thead><tbody>
+<tr><th scope="row" class="mg-part">Head</th><td class="mg-hz hz-3">30</td><td class="mg-hz hz-3">34</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-10 mg-best">120</td></tr>
+<tr><th scope="row" class="mg-part">Chest</th><td class="mg-hz hz-6 mg-best">61</td><td class="mg-hz hz-6 mg-best">61</td><td class="mg-hz hz-5 mg-best">48</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Torso</th><td class="mg-hz hz-2">22</td><td class="mg-hz hz-2">22</td><td class="mg-hz hz-2">20</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-5 mg-best">25</td><td class="mg-hz hz-5 mg-best">25</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Hand</th><td class="mg-hz hz-3">27</td><td class="mg-hz hz-3">27</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Leg</th><td class="mg-hz hz-4">35</td><td class="mg-hz hz-3">32</td><td class="mg-hz hz-2">25</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Tail</th><td class="mg-hz hz-4">38</td><td class="mg-hz hz-4">35</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+</tbody></table></div>
+<details class="monster-details"><summary>Stagger and break values (Low rank · High rank)</summary>
+<div class="table-wrap"><table class="data-table mg-breaks"><thead><tr>
+<th>Part</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr><td>Part 1</td><td>150</td></tr>
+<tr><td>Part 2</td><td>100</td></tr>
+<tr><td>Part 3</td><td>100</td></tr>
+<tr><td>Part 4</td><td>180</td></tr>
+<tr><td>Part 5</td><td>180</td></tr>
+<tr><td>Part 6</td><td>90</td></tr>
+<tr><td>Part 7</td><td>200</td></tr>
+<tr><td>Part 8</td><td>140</td></tr>
+<tr><td>Part 9</td><td>140</td></tr>
+<tr><td>Part 10</td><td>3</td></tr>
+</tbody></table></div>
+</details>
+<h3 class="subhead">HR100+ / Hardcore</h3>
+<h4>Normal</h4>
+<p class="mg-weak"><strong>Weak points:</strong> Cut Head (52) · Impact Head (52) · Shot Head (48) · Thunder Chest (20)</p>
+<div class="table-wrap"><table class="data-table hitzone-table mg-heat sticky-first"><thead><tr>
+<th>Part</th>
+<th>Cut</th>
+<th>Impact</th>
+<th>Shot</th>
+<th>Fire</th>
+<th>Water</th>
+<th>Thndr</th>
+<th>Dragon</th>
+<th>Ice</th>
+<th>Stun</th>
+</tr></thead><tbody>
+<tr><th scope="row" class="mg-part">Head</th><td class="mg-hz hz-5 mg-best">52</td><td class="mg-hz hz-5 mg-best">52</td><td class="mg-hz hz-5 mg-best">48</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-10 mg-best">100</td></tr>
+<tr><th scope="row" class="mg-part">Chest</th><td class="mg-hz hz-4">37</td><td class="mg-hz hz-4">37</td><td class="mg-hz hz-4">35</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-2 mg-best">10</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Torso</th><td class="mg-hz hz-2">25</td><td class="mg-hz hz-2">25</td><td class="mg-hz hz-2">25</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Hand</th><td class="mg-hz hz-3">30</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Leg</th><td class="mg-hz hz-4">43</td><td class="mg-hz hz-4">38</td><td class="mg-hz hz-4">35</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Tail</th><td class="mg-hz hz-4">35</td><td class="mg-hz hz-3">32</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+</tbody></table></div>
+<h4>Enraged</h4>
+<p class="mg-weak"><strong>Weak points:</strong> Cut Chest (61) · Impact Chest (61) · Shot Chest (48) · Thunder Torso (25)</p>
+<div class="table-wrap"><table class="data-table hitzone-table mg-heat sticky-first"><thead><tr>
+<th>Part</th>
+<th>Cut</th>
+<th>Impact</th>
+<th>Shot</th>
+<th>Fire</th>
+<th>Water</th>
+<th>Thndr</th>
+<th>Dragon</th>
+<th>Ice</th>
+<th>Stun</th>
+</tr></thead><tbody>
+<tr><th scope="row" class="mg-part">Head</th><td class="mg-hz hz-3">30</td><td class="mg-hz hz-3">34</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-10 mg-best">120</td></tr>
+<tr><th scope="row" class="mg-part">Chest</th><td class="mg-hz hz-6 mg-best">61</td><td class="mg-hz hz-6 mg-best">61</td><td class="mg-hz hz-5 mg-best">48</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Torso</th><td class="mg-hz hz-2">22</td><td class="mg-hz hz-2">22</td><td class="mg-hz hz-2">20</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-5 mg-best">25</td><td class="mg-hz hz-5 mg-best">25</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Hand</th><td class="mg-hz hz-3">27</td><td class="mg-hz hz-3">27</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Leg</th><td class="mg-hz hz-4">35</td><td class="mg-hz hz-3">32</td><td class="mg-hz hz-2">25</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Tail</th><td class="mg-hz hz-4">38</td><td class="mg-hz hz-4">35</td><td class="mg-hz hz-3">30</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+</tbody></table></div>
+<details class="monster-details"><summary>Stagger and break values (HR100+ / Hardcore)</summary>
+<div class="table-wrap"><table class="data-table mg-breaks"><thead><tr>
+<th>Part</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr><td>Part 1</td><td>875</td></tr>
+<tr><td>Part 2</td><td>700</td></tr>
+<tr><td>Part 3</td><td>500</td></tr>
+<tr><td>Part 4</td><td>375</td></tr>
+<tr><td>Part 5</td><td>550</td></tr>
+<tr><td>Part 6</td><td>550</td></tr>
+<tr><td>Part 7</td><td>450</td></tr>
+</tbody></table></div>
+</details>
+<h3 class="subhead">G rank</h3>
+<h4>Normal</h4>
+<p class="mg-weak"><strong>Weak points:</strong> Cut Head (39) · Impact Head (39) · Shot Head (36) · Thunder Chest (20)</p>
+<div class="table-wrap"><table class="data-table hitzone-table mg-heat sticky-first"><thead><tr>
+<th>Part</th>
+<th>Cut</th>
+<th>Impact</th>
+<th>Shot</th>
+<th>Fire</th>
+<th>Water</th>
+<th>Thndr</th>
+<th>Dragon</th>
+<th>Ice</th>
+<th>Stun</th>
+</tr></thead><tbody>
+<tr><th scope="row" class="mg-part">Head</th><td class="mg-hz hz-4 mg-best">39</td><td class="mg-hz hz-4 mg-best">39</td><td class="mg-hz hz-4 mg-best">36</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-10 mg-best">100</td></tr>
+<tr><th scope="row" class="mg-part">Chest</th><td class="mg-hz hz-3">26</td><td class="mg-hz hz-3">26</td><td class="mg-hz hz-2">25</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-2 mg-best">10</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Torso</th><td class="mg-hz hz-2">18</td><td class="mg-hz hz-2">18</td><td class="mg-hz hz-2">18</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Hand</th><td class="mg-hz hz-2">21</td><td class="mg-hz hz-2">21</td><td class="mg-hz hz-2">21</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Leg</th><td class="mg-hz hz-3">30</td><td class="mg-hz hz-3">27</td><td class="mg-hz hz-2">25</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Tail</th><td class="mg-hz hz-2">25</td><td class="mg-hz hz-2">22</td><td class="mg-hz hz-2">21</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-4 mg-best">20</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+</tbody></table></div>
+<h4>Enraged</h4>
+<p class="mg-weak"><strong>Weak points:</strong> Cut Chest (46) · Impact Chest (46) · Shot Chest (36) · Thunder Torso (25)</p>
+<div class="table-wrap"><table class="data-table hitzone-table mg-heat sticky-first"><thead><tr>
+<th>Part</th>
+<th>Cut</th>
+<th>Impact</th>
+<th>Shot</th>
+<th>Fire</th>
+<th>Water</th>
+<th>Thndr</th>
+<th>Dragon</th>
+<th>Ice</th>
+<th>Stun</th>
+</tr></thead><tbody>
+<tr><th scope="row" class="mg-part">Head</th><td class="mg-hz hz-2">21</td><td class="mg-hz hz-2">24</td><td class="mg-hz hz-2">21</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-10 mg-best">120</td></tr>
+<tr><th scope="row" class="mg-part">Chest</th><td class="mg-hz hz-5 mg-best">46</td><td class="mg-hz hz-5 mg-best">46</td><td class="mg-hz hz-4 mg-best">36</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Torso</th><td class="mg-hz hz-2">15</td><td class="mg-hz hz-2">15</td><td class="mg-hz hz-1">14</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-5 mg-best">25</td><td class="mg-hz hz-5 mg-best">25</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Hand</th><td class="mg-hz hz-2">19</td><td class="mg-hz hz-2">19</td><td class="mg-hz hz-2">21</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-3 mg-best">15</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Leg</th><td class="mg-hz hz-2">25</td><td class="mg-hz hz-2">22</td><td class="mg-hz hz-2">18</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-2">10</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-3">15</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+<tr><th scope="row" class="mg-part">Tail</th><td class="mg-hz hz-3">27</td><td class="mg-hz hz-2">25</td><td class="mg-hz hz-2">21</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-4">20</td><td class="mg-hz hz-1">5</td><td class="mg-hz hz-0">0</td></tr>
+</tbody></table></div>
+<details class="monster-details"><summary>Stagger and break values (G rank)</summary>
+<div class="table-wrap"><table class="data-table mg-breaks"><thead><tr>
+<th>Part</th>
+<th>Value</th>
+</tr></thead><tbody>
+<tr><td>Part 1</td><td>1,200</td></tr>
+<tr><td>Part 2</td><td>1,100</td></tr>
+<tr><td>Part 3</td><td>900</td></tr>
+<tr><td>Part 4</td><td>750</td></tr>
+<tr><td>Part 5</td><td>1,020</td></tr>
+<tr><td>Part 6</td><td>1,020</td></tr>
+<tr><td>Part 7</td><td>850</td></tr>
+</tbody></table></div>
+</details>
+<p class="mg-note">Higher is weaker: the share of damage that gets through. The best part of each column is outlined. A name with * is matched from the community table by its values.</p>
+</section>
+<section class="panel" id="status">
+<h2 class="panel-head">Status (G rank)</h2>
+<div class="table-wrap"><table class="data-table mg-status"><thead><tr>
+<th>Status</th>
+<th>Threshold</th>
+<th>Increase</th>
+<th>Most</th>
+<th>Duration</th>
+<th>Recovery</th>
+<th>Damage</th>
+</tr></thead><tbody>
+<tr><td>Poison</td><td>200</td><td>+600 (×4)</td><td>2,600</td><td>80s</td><td>10 every 5s</td><td>80 every 5s</td></tr>
+<tr><td>Paralysis</td><td>600</td><td>+600 (×4)</td><td>3,000</td><td>10s</td><td>5 every 10s</td><td>-</td></tr>
+<tr><td>Sleep</td><td>400</td><td>+600 (×4)</td><td>2,800</td><td>30s</td><td>5 every 10s</td><td>-</td></tr>
+<tr><td>Stun (KO)</td><td>300</td><td>+250 (×4)</td><td>1,300</td><td>10s</td><td>5 every 10s</td><td>-</td></tr>
+<tr><td>Tranquilizer</td><td>100</td><td>none</td><td>100</td><td>60s</td><td>5 every 10s</td><td>-</td></tr>
+<tr><td>Blast</td><td>400</td><td>+200 (×12)</td><td>2,800</td><td>-</td><td>-</td><td>1200 damage</td></tr>
+</tbody></table></div>
+<p class="mg-note">Build-up needed the first time; each time it wears off the threshold grows by the increase, up to the number of times shown. The other ranks are on the interactive page.</p>
+</section>
+<section class="panel" id="drops">
+<h2 class="panel-head">Drops</h2>
+<h3 class="subhead">LR · HR · Arena</h3>
+<h4>Carves (4)</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=28">Ancient Potion</a></td><td>x1</td><td>5%</td></tr>
+<tr><td><a href="/item.html?id=27">Max Potion</a></td><td>x1</td><td>20%</td></tr>
+<tr><td><a href="/item.html?id=7">Potion</a></td><td>x1</td><td>75%</td></tr>
+</tbody></table></div>
+<h4>Tail carves (2)</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=28">Ancient Potion</a></td><td>x1</td><td>5%</td></tr>
+<tr><td><a href="/item.html?id=27">Max Potion</a></td><td>x1</td><td>20%</td></tr>
+<tr><td><a href="/item.html?id=7">Potion</a></td><td>x1</td><td>75%</td></tr>
+</tbody></table></div>
+<h4>Shiny drops</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=28">Ancient Potion</a></td><td>x1</td><td>5%</td></tr>
+<tr><td><a href="/item.html?id=27">Max Potion</a></td><td>x1</td><td>20%</td></tr>
+<tr><td><a href="/item.html?id=7">Potion</a></td><td>x1</td><td>75%</td></tr>
+</tbody></table></div>
+<h4>Capture</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6878">Deviljho Hide</a></td><td>x1</td><td>40%</td></tr>
+<tr><td><a href="/item.html?id=6880">Deviljho talon</a></td><td>x1</td><td>20%</td></tr>
+<tr><td><a href="/item.html?id=6881">Deviljho Scalp</a></td><td>x1</td><td>36%</td></tr>
+<tr><td><a href="/item.html?id=6883">Deviljho Gem</a></td><td>x1</td><td>4%</td></tr>
+</tbody></table></div>
+<h4>Break (part flag 1)</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6879">Deviljho Fang</a></td><td>x1</td><td>50%</td></tr>
+<tr><td><a href="/item.html?id=6881">Deviljho Scalp</a></td><td>x1</td><td>50%</td></tr>
+</tbody></table></div>
+<h3 class="subhead">Elite</h3>
+<h4>Carves (4)</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6877">Deviljho Scale</a></td><td>x1</td><td>38%</td></tr>
+<tr><td><a href="/item.html?id=6878">Deviljho Hide</a></td><td>x1</td><td>23%</td></tr>
+<tr><td><a href="/item.html?id=6879">Deviljho Fang</a></td><td>x1</td><td>15%</td></tr>
+<tr><td><a href="/item.html?id=6880">Deviljho talon</a></td><td>x1</td><td>20%</td></tr>
+<tr><td><a href="/item.html?id=6883">Deviljho Gem</a></td><td>x1</td><td>4%</td></tr>
+</tbody></table></div>
+<h4>Tail carves (2)</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6877">Deviljho Scale</a></td><td>x1</td><td>32%</td></tr>
+<tr><td><a href="/item.html?id=6882">Deviljho Tail</a></td><td>x1</td><td>65%</td></tr>
+<tr><td><a href="/item.html?id=6883">Deviljho Gem</a></td><td>x1</td><td>3%</td></tr>
+</tbody></table></div>
+<h4>Shiny drops</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6880">Deviljho talon</a></td><td>x1</td><td>35%</td></tr>
+<tr><td><a href="/item.html?id=325">Wyvern Tears</a></td><td>x1</td><td>65%</td></tr>
+</tbody></table></div>
+<h4>Capture</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6878">Deviljho Hide</a></td><td>x1</td><td>40%</td></tr>
+<tr><td><a href="/item.html?id=6880">Deviljho talon</a></td><td>x1</td><td>20%</td></tr>
+<tr><td><a href="/item.html?id=6881">Deviljho Scalp</a></td><td>x1</td><td>36%</td></tr>
+<tr><td><a href="/item.html?id=6883">Deviljho Gem</a></td><td>x1</td><td>4%</td></tr>
+</tbody></table></div>
+<h4>Break: Jaw</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6879">Deviljho Fang</a></td><td>x1</td><td>50%</td></tr>
+<tr><td><a href="/item.html?id=6881">Deviljho Scalp</a></td><td>x1</td><td>50%</td></tr>
+</tbody></table></div>
+<h3 class="subhead">GR</h3>
+<h4>Carves (4)</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6884">Deviljho Shard</a></td><td>x1</td><td>40%</td></tr>
+<tr><td><a href="/item.html?id=6885">Deviljho Coat</a></td><td>x1</td><td>20%</td></tr>
+<tr><td><a href="/item.html?id=6886">Deviljho Hardfang</a></td><td>x1</td><td>15%</td></tr>
+<tr><td><a href="/item.html?id=6887">Deviljho Ripper</a></td><td>x1</td><td>20%</td></tr>
+<tr><td><a href="/item.html?id=6883">Deviljho Gem</a></td><td>x1</td><td>3%</td></tr>
+<tr><td><a href="/item.html?id=6889">Deviljho Crook</a></td><td>x1</td><td>2%</td></tr>
+</tbody></table></div>
+<h4>Tail carves (2)</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6884">Deviljho Shard</a></td><td>x1</td><td>36%</td></tr>
+<tr><td><a href="/item.html?id=6888">Deviljho Flail</a></td><td>x1</td><td>60%</td></tr>
+<tr><td><a href="/item.html?id=6883">Deviljho Gem</a></td><td>x1</td><td>2%</td></tr>
+<tr><td><a href="/item.html?id=6889">Deviljho Crook</a></td><td>x1</td><td>2%</td></tr>
+</tbody></table></div>
+<h4>Shiny drops</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6887">Deviljho Ripper</a></td><td>x1</td><td>40%</td></tr>
+<tr><td><a href="/item.html?id=6635">Wyvern Prisma Tear</a></td><td>x1</td><td>60%</td></tr>
+</tbody></table></div>
+<h4>Capture</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6885">Deviljho Coat</a></td><td>x1</td><td>40%</td></tr>
+<tr><td><a href="/item.html?id=6887">Deviljho Ripper</a></td><td>x1</td><td>20%</td></tr>
+<tr><td><a href="/item.html?id=6881">Deviljho Scalp</a></td><td>x1</td><td>35%</td></tr>
+<tr><td><a href="/item.html?id=6883">Deviljho Gem</a></td><td>x1</td><td>3%</td></tr>
+<tr><td><a href="/item.html?id=6889">Deviljho Crook</a></td><td>x1</td><td>2%</td></tr>
+</tbody></table></div>
+<h4>Break: Jaw</h4>
+<div class="table-wrap"><table class="data-table drop-table"><thead><tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Chance</th>
+</tr></thead><tbody>
+<tr><td><a href="/item.html?id=6886">Deviljho Hardfang</a></td><td>x1</td><td>50%</td></tr>
+<tr><td><a href="/item.html?id=6881">Deviljho Scalp</a></td><td>x1</td><td>50%</td></tr>
+</tbody></table></div>
+<p class="mg-note">Chance per carve, drop or reward roll. The count after a carve list is how many carves the body gives.</p>
+</section>
+<p class="panel-note monster-credit">Numbers from the game's own data. Community tables from the <a href="https://xl3lackout.github.io/MHFZ-Ferias-English-Project/">MHF-Z Ferias English Project</a>, maintained by Deerby, Supream and the MHFZ community.</p>
+      <p class="panel-note">The <a href="/monster.html?m=deviljho">interactive page</a> also has every rank's status, the attacks, the stats by quest level and the map.</p>
+    </main>
+
+    <footer class="site-foot">
+      <div class="wrap">
+        <nav class="foot-links" aria-label="Footer">
+          <div class="foot-col">
+            <h2 class="foot-head">Guides</h2>
+            <a href="/play.html">Play</a>
+            <a href="/guide-frontier.html">Frontier guide</a>
+            <a href="/faq.html">FAQ</a>
+            <a href="/guide-roads.html">Roads in game</a>
+          </div>
+          <div class="foot-col">
+            <h2 class="foot-head">Explore</h2>
+            <a href="/database.html">Database</a>
+            <a href="/monsters.html">Monsters</a>
+            <a href="/quests.html">Quests</a>
+            <a href="/items.html">Items</a>
+            <a href="/leaderboards.html">Leaderboards</a>
+            <a href="/road-vote.html">Hunting Road</a>
+          </div>
+          <div class="foot-col">
+            <h2 class="foot-head">Server</h2>
+            <a href="/changelog.html">Changelog</a>
+            <a href="/worlds.html">Worlds</a>
+            <a href="/report.html">Report a problem</a>
+            <a href="/api.html">API</a>
+          </div>
+          <div class="foot-col">
+            <h2 class="foot-head">About</h2>
+            <a href="/privacy.html">Privacy</a>
+            <a href="/diagnostics-data.html">Live diagnostics data</a>
+                <a href="/bot-terms.html">Bot terms</a>
+            <a href="https://discord.gg/NQrvRdRwU8">Discord</a>
+            <a href="https://hunstermonter.net">hunstermonter.net</a>
+          </div>
+        </nav>
+        <p>Hunsterverse, a Monster Hunter Frontier Z private server. Not affiliated with Capcom.</p>
+      </div>
+    </footer>
+
+    <script src="/js/search.js?v=9" defer></script>
+  </body>
+</html>

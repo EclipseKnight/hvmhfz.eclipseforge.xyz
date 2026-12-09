@@ -3,28 +3,69 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Play Monster Hunter Frontier Z · Hunsterverse</title>
-    <meta name="description" content="Hunsterverse, a Monster Hunter Frontier Z private server: install checklists, sign in, Discord linking, guilds and hunter rankings." />
+    <title>Monster Hunter Frontier Z Private Server in English · Hunsterverse</title>
+    <meta name="description" content="Play Monster Hunter Frontier Z free on Hunsterverse, a private server in English: Sky Corridor, Diva Defense, a weekly Speedrun Cup and VS Bracket, and a one-click installer for Windows and Linux." />
+    <link rel="canonical" href="https://frontier.hunsterverse.net/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Hunsterverse" />
-    <meta property="og:title" content="Play Monster Hunter Frontier Z · Hunsterverse" />
-    <meta property="og:description" content="Hunsterverse, a Monster Hunter Frontier Z private server: install checklists, sign in, Discord linking, guilds and hunter rankings." />
+    <meta property="og:title" content="Monster Hunter Frontier Z Private Server in English · Hunsterverse" />
+    <meta property="og:description" content="Play Monster Hunter Frontier Z free on Hunsterverse, a private server in English: Sky Corridor, Diva Defense, a weekly Speedrun Cup and VS Bracket, and a one-click installer for Windows and Linux." />
     <meta property="og:url" content="https://frontier.hunsterverse.net/" />
     <meta property="og:image" content="https://frontier.hunsterverse.net/assets/og/index.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Play Monster Hunter Frontier Z · Hunsterverse" />
-    <meta name="twitter:description" content="Hunsterverse, a Monster Hunter Frontier Z private server: install checklists, sign in, Discord linking, guilds and hunter rankings." />
+    <meta name="twitter:title" content="Monster Hunter Frontier Z Private Server in English · Hunsterverse" />
+    <meta name="twitter:description" content="Play Monster Hunter Frontier Z free on Hunsterverse, a private server in English: Sky Corridor, Diva Defense, a weekly Speedrun Cup and VS Bracket, and a one-click installer for Windows and Linux." />
     <meta name="twitter:image" content="https://frontier.hunsterverse.net/assets/og/index.png" />
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
-    <link rel="stylesheet" href="/css/styles.css?v=34" />
+    <link rel="stylesheet" href="/css/styles.css?v=35" />
     <script src="/js/loading.js?v=1"></script>
-    <script src="/js/nav.js?v=2" defer></script>
+    <script src="/js/nav.js?v=3" defer></script>
     <script src="/js/background.js" defer></script>
     <script src="/js/consent.js" defer></script>
+    <!-- Structured data for search engines (dev/check-structured-data.py checks it): the site, who runs it and the
+         game it serves. Platforms: only the ones we test (Windows, Linux), not the Steam Deck or Android yet. -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://frontier.hunsterverse.net/#website",
+          "url": "https://frontier.hunsterverse.net/",
+          "name": "Hunsterverse",
+          "description": "Monster Hunter Frontier Z private server in English: install guide, account, monster database, tools and changelog.",
+          "inLanguage": "en",
+          "publisher": {"@id": "https://frontier.hunsterverse.net/#organization"}
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://frontier.hunsterverse.net/#organization",
+          "name": "Hunsterverse",
+          "url": "https://frontier.hunsterverse.net/",
+          "logo": "https://frontier.hunsterverse.net/assets/brand/hunsterverse-static.png",
+          "sameAs": ["https://discord.gg/NQrvRdRwU8"]
+        },
+        {
+          "@type": "VideoGame",
+          "@id": "https://frontier.hunsterverse.net/#game",
+          "name": "Monster Hunter Frontier Z",
+          "alternateName": "MHF-Z",
+          "url": "https://frontier.hunsterverse.net/",
+          "description": "The last version of Monster Hunter Frontier, played on the Hunsterverse private server with an English client patch.",
+          "gamePlatform": ["Windows", "Linux"],
+          "operatingSystem": "Windows, Linux",
+          "applicationCategory": "Game",
+          "inLanguage": ["en", "ja"],
+          "isAccessibleForFree": true,
+          "gameServer": {"@type": "GameServer", "name": "Hunsterverse", "url": "https://frontier.hunsterverse.net/"}
+        }
+      ]
+    }
+    </script>
   </head>
 
   <body class="home-page">
@@ -62,6 +103,7 @@
             <div class="nav-menu" id="nav-guides">
               <a class="navlink" href="/play.html">Play</a>
               <a class="navlink" href="/guide-frontier.html">Frontier guide</a>
+              <a class="navlink" href="/faq.html">FAQ</a>
             </div>
           </div>
           <div class="nav-group">
@@ -130,63 +172,24 @@
     <main id="content">
       <div class="wrap home">
         <section class="hero" aria-labelledby="hero-title">
-          <p class="kicker">Monster Hunter Frontier Z private server</p>
-          <h1 id="hero-title">Hunt the Frontier again</h1>
-          <p class="hero-lead">Hunsterverse runs Frontier Z, the last version of Monster Hunter Frontier. Start at the Play page to install the game and make your account, then sign in here to link Discord and keep track of your hunters.</p>
+          <p class="kicker">Free to play on Hunsterverse</p>
+          <h1 id="hero-title">Monster Hunter Frontier Z private server, in English</h1>
+          <p class="hero-lead">Hunsterverse runs Frontier Z, the last version of Monster Hunter Frontier, with an English client patch and events you can join every week.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="/play.html">New here? Start playing</a>
-            <a class="btn btn-secondary" href="#login-form">Already playing? Sign in</a>
+            <a class="btn btn-primary btn-play" href="/play.html">Play</a>
+            <a class="btn btn-secondary" href="/faq.html">Questions? Read the FAQ</a>
           </div>
-        </section>
-
-        <section class="login-box" aria-labelledby="signin-title">
-          <p class="kicker">Account</p>
-          <h2 id="signin-title">Sign in</h2>
-          <p class="login-sub" id="login-sub">Use the username and password from the game. No account yet? <a href="#signup">Create an account</a>, then <a href="/play.html">start at Play</a>. If your Discord is not linked yet, the next page gives you a <code>/link</code> command to run in any channel of our <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>.</p>
-
-          <div id="login-form">
-            <p class="note-text" id="login-next" hidden></p>
-            <p class="form-alert" id="login-warning" role="alert" hidden>Incorrect Username/Password.</p>
-            <div class="field">
-              <label for="username">Username</label>
-              <input type="text" id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required />
-            </div>
-            <div class="field">
-              <label for="password">Password</label>
-              <input type="password" id="password" autocomplete="current-password" required />
-            </div>
-
-            <div id="turnstile-slot" class="turnstile-slot"></div>
-
-            <button type="button" id="submit" class="btn btn-primary btn-block">Sign in</button>
-            <p class="login-switch">No account yet? <a href="#signup" id="signup-open">Create an account</a></p>
-          </div>
-
-          <!-- Sign-up (js/signup.js): shown instead of the sign-in form for /#signup. POST /api/auth/signup makes the
-               game account and signs the player in. The rules match the API's SignupRules. -->
-          <div id="signup" hidden>
-            <p class="login-sub">Make your game account here, or with REGISTER in the launcher. You use it to log in to the game and to this site.</p>
-            <p class="form-alert" id="signup-warning" role="alert" hidden></p>
-            <div class="field">
-              <label for="signup-username">Username</label>
-              <input type="text" id="signup-username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" aria-describedby="signup-username-help" required />
-              <p class="field-help" id="signup-username-help">3 to 20 characters: letters A-Z, digits and <code>_ . -</code>. <strong>Case-sensitive:</strong> type it exactly like this, capitals included, every time you log in. <code>Hunter</code> and <code>hunter</code> are not the same name.</p>
-            </div>
-            <div class="field">
-              <label for="signup-password">Password</label>
-              <input type="password" id="signup-password" autocomplete="new-password" maxlength="72" aria-describedby="signup-password-help" required />
-              <p class="field-help" id="signup-password-help">6 to 72 characters, letters, digits and the symbols on an English keyboard.</p>
-            </div>
-            <div class="field">
-              <label for="signup-password2">Password again</label>
-              <input type="password" id="signup-password2" autocomplete="new-password" maxlength="72" required />
-            </div>
-
-            <div id="signup-turnstile-slot" class="turnstile-slot"></div>
-
-            <button type="button" id="signup-submit" class="btn btn-primary btn-block">Create account</button>
-            <p class="login-switch">Already have an account? <a href="#login-form" id="signup-close">Sign in</a></p>
-          </div>
+          <!-- js/nav.js fills this from the same status check as the bar's (no hunter count here). -->
+          <p class="hero-status" data-hero-status data-state="loading" hidden><span class="nav-status-dot" aria-hidden="true"></span><span class="hero-status-label">Checking the server</span> · <a href="/worlds.html">Worlds</a></p>
+          <ul class="hero-pitch">
+            <li><a href="/sky-corridor.html"><strong>Sky Corridor</strong></a> with an endless climb and weekly floors, and <strong>Diva Defense</strong> in English, both live.</li>
+            <li>A weekly <a href="/tournaments.html"><strong>Speedrun Cup and VS Bracket</strong></a>, festivals, and a <a href="/road-vote.html">Hunting Road</a> that players vote on.</li>
+            <li><strong>A one-click installer and our own launcher</strong> for Windows and Linux, with a connection check.</li>
+            <li><strong>Our client patch:</strong> English text (Japanese mode if you want it), a mod menu, a damage meter, and in-game bounty and guide windows.</li>
+            <li><strong>A full website:</strong> <a href="/monsters.html">monster hitzones and drops</a>, a set builder, a quest builder, leaderboards and a public <a href="/changelog.html">changelog</a> for every update.</li>
+            <li><strong>Bring your character</strong> from another server: <a href="/play.html#transfer">import it</a> on the site or in Discord.</li>
+          </ul>
+          <p class="hero-signin">Already playing? <a href="#login-form">Sign in</a> to link Discord, back up characters and see your item box.</p>
         </section>
 
         <section class="routes" aria-labelledby="routes-title">
@@ -231,10 +234,61 @@
             </div>
           </section>
           <section class="route-row" id="your-account" aria-labelledby="your-account-title">
-            <div class="route-head"><h3 id="your-account-title">Account</h3><p>Your hunters, items and Discord link.</p></div>
-            <div class="route-tiles">
-              <a class="tile route-tile" href="#login-form"><img src="/assets/guide/item-box/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Sign in</strong><span class="tile-meta">Link Discord, back up characters and see your item box.</span></span></a>
-              <a class="tile route-tile" href="/report.html"><img src="/assets/guide/weapons/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Report a problem</strong><span class="tile-meta">Tell us about a bug or ask for a feature.</span></span></a>
+            <div class="route-head"><h3 id="your-account-title">Account</h3><p>Sign in with your game account to link Discord, back up characters and see your item box.</p></div>
+            <div class="route-account">
+              <section class="login-box" aria-labelledby="signin-title">
+                <p class="kicker">Account</p>
+                <h4 id="signin-title">Sign in</h4>
+                <p class="login-sub" id="login-sub">Use the username and password from the game. No account yet? <a href="#signup">Create an account</a>, then <a href="/play.html">start at Play</a>. If your Discord is not linked yet, the next page gives you a <code>/link</code> command to run in any channel of our <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>.</p>
+
+                <div id="login-form">
+                  <p class="note-text" id="login-next" hidden></p>
+                  <p class="form-alert" id="login-warning" role="alert" hidden>Incorrect Username/Password.</p>
+                  <div class="field">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+                  </div>
+                  <div class="field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" autocomplete="current-password" required />
+                  </div>
+
+                  <div id="turnstile-slot" class="turnstile-slot"></div>
+
+                  <button type="button" id="submit" class="btn btn-primary btn-block">Sign in</button>
+                  <p class="login-switch">No account yet? <a href="#signup" id="signup-open">Create an account</a></p>
+                </div>
+
+                <!-- Sign-up (js/signup.js): shown instead of the sign-in form for /#signup. POST /api/auth/signup makes the
+                     game account and signs the player in. The rules match the API's SignupRules. -->
+                <div id="signup" hidden>
+                  <p class="login-sub">Make your game account here, or with REGISTER in the launcher. You use it to log in to the game and to this site.</p>
+                  <p class="form-alert" id="signup-warning" role="alert" hidden></p>
+                  <div class="field">
+                    <label for="signup-username">Username</label>
+                    <input type="text" id="signup-username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" aria-describedby="signup-username-help" required />
+                    <p class="field-help" id="signup-username-help">3 to 20 characters: letters A-Z, digits and <code>_ . -</code>. <strong>Case-sensitive:</strong> type it exactly like this, capitals included, every time you log in. <code>Hunter</code> and <code>hunter</code> are not the same name.</p>
+                  </div>
+                  <div class="field">
+                    <label for="signup-password">Password</label>
+                    <input type="password" id="signup-password" autocomplete="new-password" maxlength="72" aria-describedby="signup-password-help" required />
+                    <p class="field-help" id="signup-password-help">6 to 72 characters, letters, digits and the symbols on an English keyboard.</p>
+                  </div>
+                  <div class="field">
+                    <label for="signup-password2">Password again</label>
+                    <input type="password" id="signup-password2" autocomplete="new-password" maxlength="72" required />
+                  </div>
+
+                  <div id="signup-turnstile-slot" class="turnstile-slot"></div>
+
+                  <button type="button" id="signup-submit" class="btn btn-primary btn-block">Create account</button>
+                  <p class="login-switch">Already have an account? <a href="#login-form" id="signup-close">Sign in</a></p>
+                </div>
+              </section>
+              <div class="route-tiles route-tiles-side">
+                <a class="tile route-tile" href="/report.html"><img src="/assets/guide/weapons/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Report a problem</strong><span class="tile-meta">Tell us about a bug or ask for a feature.</span></span></a>
+                <a class="tile route-tile" href="/faq.html"><img src="/assets/guide/menus/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>FAQ</strong><span class="tile-meta">Cost, systems, the client patch, backups and Japanese mode.</span></span></a>
+              </div>
             </div>
           </section>
         </section>
@@ -261,6 +315,7 @@
             <h2 class="foot-head">Guides</h2>
             <a href="/play.html">Play</a>
             <a href="/guide-frontier.html">Frontier guide</a>
+            <a href="/faq.html">FAQ</a>
             <a href="/guide-roads.html">Roads in game</a>
           </div>
           <div class="foot-col">

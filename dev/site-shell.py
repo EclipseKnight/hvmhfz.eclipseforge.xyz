@@ -22,7 +22,9 @@ its <footer class="site-foot">. The breadcrumbs (Home › group › trail › pa
 replacing, on a page without those markers, its <nav class="breadcrumbs"> line, else written as the
 first thing in its <main id="content">; the old "Hunsterverse · X" kicker line is removed. In the header, the page's `current` link gets aria-current="page"
 and the button of the menu holding it the class is-current. A page that does not load
-/js/search.js gets it before </body>. Everything else on the page (head, main, scripts) is kept.
+/js/search.js gets it before </body>. An indexable page gets <link rel="canonical"> with its own
+address after its meta description (not noindex pages, forwarding notices or detail pages, see
+canonical_for). Everything else on the page (head, main, scripts) is kept.
 
 Usage: python3 dev/site-shell.py          rewrites the pages that are out of date
        python3 dev/site-shell.py --check  lists them and exits 1, changes nothing
@@ -35,6 +37,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHELL = ROOT / "dev" / "shell"
+SITE = "https://frontier.hunsterverse.net"
 INDENT = "    "  # the shell sits directly in <body>
 SEARCH = '<script src="/js/search.js?v=9" defer></script>'  # bump ?v= on every page when js/search.js changes
 MARKERS = {
@@ -183,6 +186,41 @@ def put_crumbs(text, name, entry, hubs=None):
     return text[:at.start()] + block + text[at.end():]
 
 
+CANONICAL = re.compile(r'^([ \t]*)<link rel="canonical"[^>]*>[ \t]*\n', re.M)
+DESCRIPTION = re.compile(r'^([ \t]*)<meta name="description"[^>]*>[ \t]*\n', re.M)
+
+
+def canonical_for(name, text, entry):
+    """The page's own address for <link rel="canonical">, or None when the page should not name itself:
+    noindex pages and forwarding notices (they keep what they have, e.g. a canonical to the new page),
+    and detail pages (pages.json "item": one address serves every item, so js/nav.js HvCrumbs adds
+    the canonical with the item's id once it knows it)."""
+    if entry.get("item") or re.search(r'<meta name="robots" content="[^"]*noindex', text) \
+            or re.search(r'<meta http-equiv="refresh"', text, re.I):
+        return None
+    return SITE + "/" + ("" if name == "index.html" else name)
+
+
+def put_canonical(text, name, entry):
+    """Every indexable page names itself as canonical, so search engines fold ?q=, #anchors and the old
+    hvmhfz.eclipseforge.xyz address into one URL. Written after the meta description."""
+    href = canonical_for(name, text, entry)
+    found = list(CANONICAL.finditer(text))
+    if href is None:
+        if entry.get("item") and found:  # a static one would fold every item into one page
+            text = CANONICAL.sub("", text)
+        return text
+    if len(found) > 1:
+        raise ShellError(f"{name}: {len(found)} canonical links")
+    if found:
+        return text[:found[0].start()] + f'{found[0].group(1)}<link rel="canonical" href="{href}" />\n' \
+            + text[found[0].end():]
+    desc = list(DESCRIPTION.finditer(text))
+    if len(desc) != 1:
+        raise ShellError(f"{name}: no single meta description to put the canonical link after")
+    return text[:desc[0].end()] + f'{desc[0].group(1)}<link rel="canonical" href="{href}" />\n' + text[desc[0].end():]
+
+
 def render(text, name, shell):
     """The page text with its shell written in."""
     entry = shell["pages"].get(name)
@@ -192,6 +230,7 @@ def render(text, name, shell):
     if not title or html.unescape(title.group(1).strip()) != entry.get("title"):
         raise ShellError(f'{name}: <title> is {html.unescape(title.group(1)) if title else None!r}, '
                          f'pages.json says {entry.get("title")!r}')
+    text = put_canonical(text, name, entry)
     text = put(text, name, "header", header_for(shell["nav"], entry))
     text = put(text, name, "footer", shell["footer"])
     text = put_crumbs(text, name, entry, shell.get("hubs"))

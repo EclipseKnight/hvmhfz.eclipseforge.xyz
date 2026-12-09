@@ -23,7 +23,8 @@ The pages' "Copy link" button (js/share.js) copies these addresses.
 
 X reads the og: tags when the twitter: ones are missing, so only twitter:card is repeated.
 About 20,100 files of about 1.5 KB (mostly quests and items). They are noindex: search engines keep the
-real pages (sitemap.xml). dev/check-embeds.py checks them.
+real pages and, for monsters, the static pages of dev/make-db-pages.py (sitemap.xml, dev/make-sitemap.py).
+dev/check-embeds.py checks them.
 """
 import html
 import json
