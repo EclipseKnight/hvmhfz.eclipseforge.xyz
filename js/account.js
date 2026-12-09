@@ -207,7 +207,7 @@
 
     var box = el("div", "command-box");
     box.appendChild(el("code", "command", window.HvLinkCommand.command(discord)));
-    var copy = el("button", "ghost-btn small", "Copy code");
+    var copy = el("button", "ghost-btn small copy-btn", "Copy code");
     copy.type = "button";
     copy.addEventListener("click", function () {
       var value = window.HvLinkCommand.code(discord);

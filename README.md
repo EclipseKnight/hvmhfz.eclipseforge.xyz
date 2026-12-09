@@ -126,7 +126,8 @@ js/builder-ui.js      controls shared by the Road and Quest builders: picker wit
 js/modal.js           the shared modal window (window.HvModal; styles css/modal.css): the native <dialog> with showModal(), so focus stays inside and the page behind is inert; a centred window on a wide screen, a full-screen sheet at 640 px and less. HvModal.create({id, title, wide, onClose(how)}) -> {body, open(), close(), isOpen(), setTitle(text), setBack(fn, label), focus()}; the page fills .body (open() focuses its first [autofocus] / [data-modal-focus] element). Closes on ×, Escape (even in a search box), a backdrop click and the phone's Back button: opening adds one history entry with the same address, closing any other way goes back over it, then onClose runs (a page that keeps state in its #address writes it there in onClose). Used by the Set builder (lists, details, pieces, filters, Missing, Find sets' compare); the Report a problem form (js/page-report.js) predates it and keeps its own dialog
 js/quest-editor.js    Quest builder (quest-editor.html), in building order; see docs/quest-editor-web.md
 assets/builder/no-icon.svg  the one placeholder the builders (and js/game-icons.js) draw for a monster or item without a picture
-assets/icons/ui/<name>.svg  the site's own small one-colour icons (platform logos, Discord, download, menu groups); sources and licences in its LICENSE.md (see "Site icons")
+assets/icons/ui/<name>.svg  the site's own small one-colour icons (platform logos, Discord, download, menus, tabs, changelog topics); sources and licences in its LICENSE.md (see "Site icons")
+dev/shell/nav-icons.json  the icon before each menu link (see "Site icons")
 assets/icons/1x/<key>.png, assets/icons/2x/<key>.png  the game's item and equipment icons in their colours, 32 and 64 px (see "Game icons")
 js/road-vote.js       Hunting Road vote page
 js/road-history.js    Hunting Road past winners
@@ -426,7 +427,8 @@ Small one-colour icons beside labels, to find things at a glance (owner, 9 Dec 2
 - An icon sits beside its text, never instead of it, and is decorative: `<span class="ic ic-windows"
   aria-hidden="true"></span>Windows`. Names: `ic-windows`, `ic-linux`, `ic-steamdeck`, `ic-android`, `ic-discord`,
   `ic-github`, `ic-download`, `ic-transfer`, `ic-help`, and the menu groups `ic-guides`, `ic-database`, `ic-tools`,
-  `ic-road`, `ic-community`, `ic-server`, `ic-explore`, `ic-about`.
+  `ic-road`, `ic-community`, `ic-server`, `ic-explore`, `ic-about`; round 2 added more by meaning (`ic-bug`,
+  `ic-calendar`, `ic-trophy`, `ic-home`, ...: the list in `css/styles.css`).
 - Platform logos: the Play page's path tiles and checklist headings, the home page's pitch line and its Windows and
   Linux / Steam Deck tiles (`.route-ics`, a framed box where the other tiles have a picture), the FAQ's systems answer.
 - Menus and footer (`dev/shell/`): one icon per menu button and footer column. The full bar (1161px and wider) needs
@@ -436,6 +438,27 @@ Small one-colour icons beside labels, to find things at a glance (owner, 9 Dec 2
   links, the Play page's installer and full download buttons and the Google Drive client button, the GitHub logo on
   GitHub page buttons, a person on the bar's account button, and a small "leaves the site" mark after outside links in
   the menus and footer.
+- Menu links (round 2, 9 Dec 2026): an icon before every link in the menus, from `dev/shell/nav-icons.json` (link
+  href to a site icon name or a picture path); `dev/site-shell.py` writes them in (`with_link_icons`), so
+  `dev/shell/nav.html` stays plain text, and an entry whose link is gone stops the generator. The game's own pictures
+  where the game has one (a monster for Monsters, the Potion for Items, a ticket for Quests, a coin, a jewel, meat, the
+  weapon and armour icons, the book for the Frontier guide), 20px and `loading="lazy"`, so a page fetches them only
+  when a menu opens; site icons for the rest. Run `python3 dev/site-shell.py` and `python3 dev/make-db-pages.py`
+  after changing it.
+- Changelog topics: an icon before each topic heading and its link in the day's topic line, CSS only, picked by the
+  topic's id (`-client-patch`, `-website`, `-game-server`, `-launcher`, `-quests`, `-sky-corridor`, ...: the list in
+  `css/styles.css`), so the changelog's markup, which the Discord bot's changelog feed reads, does not change. A new
+  topic has no icon until it is added there.
+- Account tabs (Home, Characters, Quests, Game setup, Diagnostics, Account), the Discord card's heading, the report
+  page's chips and headings (bug, lightbulb), the Events (calendar) and Tournaments (trophy; Speedrun Cup timer, VS
+  Bracket swords) headings: `.ic` spans in the page.
+- From the element alone: a copy mark on copy buttons (`.nav-copy`, `button[data-copy]`, `button[data-copy-sha]`,
+  `.share-copy`, `.copy-btn`; it stays when the label turns to "Copied"), a gold, silver or bronze medal before ranks
+  1-3 on the leaderboards (`td.rank.medal-N`, ties share it), a status dot on each port row of the bar's panel (green
+  answering, red not) and on each world card of the Worlds page (`.world-dot`, the bar's colour).
+- Database search: each result starts with a picture (`js/database.js`): the monster's and the item's own icon
+  (`js/game-icons.js`), the weapon type's; one picture per kind for the rest (the quest ticket, a coin, a jewel, meat,
+  a shop mark for sources).
 
 ## Badge art
 

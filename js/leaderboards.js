@@ -255,7 +255,8 @@
     var rowRanks = ranks(rows, board.score);
     rows.forEach(function (entry, i) {
       var row = el("tr");
-      row.appendChild(el("td", "rank", String(rowRanks[i])));
+      // a medal for the top three (css/styles.css "Leaderboards"); ties share it
+      row.appendChild(el("td", rowRanks[i] <= 3 ? "rank medal-" + rowRanks[i] : "rank", String(rowRanks[i])));
       board.columns.forEach(function (column) {
         var cell = el("td", column[2] || null);
         var value = column[1](entry);

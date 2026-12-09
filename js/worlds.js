@@ -37,7 +37,12 @@
       lands[land].forEach(function (world) {
         var card = el("article", "world-card");
         var head = el("div", "world-head");
-        head.appendChild(el("h3", null, world.name || "World"));
+        var title = el("h3", null, world.name || "World");
+        // the bar's status dot, in the bar's colour (css/styles.css "Server status"); decorative
+        var dot = el("span", "world-dot");
+        dot.setAttribute("aria-hidden", "true");
+        title.insertBefore(dot, title.firstChild);
+        head.appendChild(title);
         card.appendChild(head);
 
         card.appendChild(el("p", "world-count", String(world.players)));

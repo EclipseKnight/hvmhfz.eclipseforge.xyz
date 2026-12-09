@@ -2786,6 +2786,48 @@ main.sheet table.fields code{overflow-wrap:anywhere;white-space:normal}
 .ic-explore{--ic:url("/assets/icons/ui/compass.svg")}
 .ic-about{--ic:url("/assets/icons/ui/info.svg")}
 .ic-help{--ic:url("/assets/icons/ui/circle-help.svg")}
+/* round 2 (menu links, account tabs, report, copy buttons, events, changelog topics) */
+.ic-play{--ic:url("/assets/icons/ui/gamepad-2.svg")}
+.ic-search{--ic:url("/assets/icons/ui/search.svg")}
+.ic-store{--ic:url("/assets/icons/ui/store.svg")}
+.ic-balance{--ic:url("/assets/icons/ui/scale.svg")}
+.ic-build{--ic:url("/assets/icons/ui/pencil-ruler.svg")}
+.ic-calculator{--ic:url("/assets/icons/ui/calculator.svg")}
+.ic-vote{--ic:url("/assets/icons/ui/vote.svg")}
+.ic-hammer{--ic:url("/assets/icons/ui/hammer.svg")}
+.ic-crown{--ic:url("/assets/icons/ui/crown.svg")}
+.ic-chart{--ic:url("/assets/icons/ui/chart-column.svg")}
+.ic-map{--ic:url("/assets/icons/ui/map.svg")}
+.ic-tower{--ic:url("/assets/icons/ui/castle.svg")}
+.ic-hunter{--ic:url("/assets/icons/ui/user.svg")}
+.ic-guild{--ic:url("/assets/icons/ui/shield.svg")}
+.ic-medal{--ic:url("/assets/icons/ui/medal.svg")}
+.ic-award{--ic:url("/assets/icons/ui/award.svg")}
+.ic-worlds{--ic:url("/assets/icons/ui/globe.svg")}
+.ic-calendar{--ic:url("/assets/icons/ui/calendar.svg")}
+.ic-trophy{--ic:url("/assets/icons/ui/trophy.svg")}
+.ic-changelog{--ic:url("/assets/icons/ui/history.svg")}
+.ic-bug{--ic:url("/assets/icons/ui/bug.svg")}
+.ic-activity{--ic:url("/assets/icons/ui/activity.svg")}
+.ic-home{--ic:url("/assets/icons/ui/house.svg")}
+.ic-character{--ic:url("/assets/icons/ui/user-round.svg")}
+.ic-quests{--ic:url("/assets/icons/ui/scroll-text.svg")}
+.ic-settings{--ic:url("/assets/icons/ui/settings.svg")}
+.ic-account{--ic:url("/assets/icons/ui/circle-user.svg")}
+.ic-idea{--ic:url("/assets/icons/ui/lightbulb.svg")}
+.ic-copy{--ic:url("/assets/icons/ui/copy.svg")}
+.ic-timer{--ic:url("/assets/icons/ui/timer.svg")}
+.ic-swords{--ic:url("/assets/icons/ui/swords.svg")}
+.ic-patch{--ic:url("/assets/icons/ui/package.svg")}
+.ic-website{--ic:url("/assets/icons/ui/monitor.svg")}
+.ic-launcher{--ic:url("/assets/icons/ui/rocket.svg")}
+.ic-bot{--ic:url("/assets/icons/ui/bot.svg")}
+.ic-bounty{--ic:url("/assets/icons/ui/target.svg")}
+.ic-gacha{--ic:url("/assets/icons/ui/dices.svg")}
+.ic-gift{--ic:url("/assets/icons/ui/gift.svg")}
+.ic-language{--ic:url("/assets/icons/ui/languages.svg")}
+.ic-festival{--ic:url("/assets/icons/ui/party-popper.svg")}
+.ic-security{--ic:url("/assets/icons/ui/shield-check.svg")}
 
 /* The automatic ones. A Discord invite anywhere (not the home page's picture tile), a file download, a GitHub page
    button, the bar's account button; then a small "leaves the site" mark after outside links in the menus and footer. */
@@ -2833,7 +2875,109 @@ a.btn[href^="https://github.com/"]:not([href*="/download/"])::before{--ic:url("/
 @media (max-width:720px){.route-ics{width:44px;min-width:0;height:44px;padding:0;gap:3px}.route-ics .ic{width:28px;height:28px}
   .route-ics .ic + .ic,.route-ics .ic:has(+ .ic){width:18px;height:18px}}
 
+/* Menu links (round 2): one icon before each link, from dev/shell/nav-icons.json (dev/site-shell.py writes it in): a site
+   icon, or the game's own picture where the game has one (a monster, the Potion for Items, a weapon, armour...). Both
+   sit in the same 20px box so the labels line up; the pictures load only when their menu opens (loading="lazy"). */
+.nav-menu .navlink{display:flex;align-items:center;gap:9px}
+.nav-menu .navlink > .ic{width:20px;height:20px;margin:0;-webkit-mask-size:17px;mask-size:17px;opacity:.85}
+.nav-gi{flex:none;width:20px;height:20px;object-fit:contain}
+.nav-menu a[href^="https://discord.gg/"]::before{width:20px;height:20px;margin:0;-webkit-mask-size:17px;mask-size:17px}
+.nav-menu a[href^="http"]::after{margin-left:-3px}
+/* folded menu on phones: two columns of links, so a tighter box and letter spacing keep about as many labels on one
+   line as before the icons (measured at 360px: 11 of 34 on two lines before them, 13 with them; the menu is no taller) */
+@media (max-width:1160px){.site-nav.collapsible .nav-menu .navlink{gap:8px;padding-left:9px;padding-right:7px}}
+@media (max-width:480px){.site-nav.collapsible .nav-menu .navlink{letter-spacing:.05em;font-size:.74rem}
+  .site-nav.collapsible .nav-menu .navlink > .ic,.site-nav.collapsible .nav-gi,
+  .site-nav.collapsible .nav-menu a[href^="https://discord.gg/"]::before{width:18px;height:18px}}
+
+/* Changelog topics (round 2): an icon before each topic's heading and its link in the day's topic line, by the topic's
+   id, so the page's markup (which the Discord bot's changelog feed reads) stays as it is. A topic not listed here
+   simply has none. */
+main.sheet :is(.cl-topic:is([id$="-client-patch"],[id$="-website"],[id$="-game-server"],[id$="-launcher"],[id$="-quests"],
+  [id$="-sky-corridor"],[id$="-hunting-road"],[id$="-events"],[id$="-discord"],[id$="-discord-bot"],[id$="-bounties"],
+  [id$="-road-shop"],[id$="-gacha"],[id$="-gifts"],[id$="-reports"],[id$="-japanese"],[id$="-hunter-festival"],
+  [id$="-frontier-guide"],[id$="-account"],[id$="-account-and-security"],[id$="-worlds-page"],
+  [id$="-quest-logs-and-the-worlds-page"]) > .cl-topic-title .cl-anchor,
+  .cl-topics a:is([href$="-client-patch"],[href$="-website"],[href$="-game-server"],[href$="-launcher"],[href$="-quests"],
+  [href$="-sky-corridor"],[href$="-hunting-road"],[href$="-events"],[href$="-discord"],[href$="-discord-bot"],[href$="-bounties"],
+  [href$="-road-shop"],[href$="-gacha"],[href$="-gifts"],[href$="-reports"],[href$="-japanese"],[href$="-hunter-festival"],
+  [href$="-frontier-guide"],[href$="-account"],[href$="-account-and-security"],[href$="-worlds-page"],
+  [href$="-quest-logs-and-the-worlds-page"]))::before{
+  content:"";display:inline-block;width:1.05em;height:1.05em;margin-inline-end:.35em;vertical-align:-.17em;opacity:.8;
+  background-color:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+main.sheet .cl-topics a::before{width:.95em;height:.95em;margin-inline-end:.25em;vertical-align:-.14em}
+:is(.cl-topic[id$="-client-patch"],.cl-topics a[href$="-client-patch"]){--ic:url("/assets/icons/ui/package.svg")}
+:is(.cl-topic[id$="-website"],.cl-topics a[href$="-website"]){--ic:url("/assets/icons/ui/monitor.svg")}
+:is(.cl-topic[id$="-game-server"],.cl-topics a[href$="-game-server"]){--ic:url("/assets/icons/ui/server.svg")}
+:is(.cl-topic[id$="-launcher"],.cl-topics a[href$="-launcher"]){--ic:url("/assets/icons/ui/rocket.svg")}
+:is(.cl-topic:is([id$="-quests"],[id$="-quest-logs-and-the-worlds-page"]),
+  .cl-topics a:is([href$="-quests"],[href$="-quest-logs-and-the-worlds-page"])){--ic:url("/assets/icons/ui/scroll-text.svg")}
+:is(.cl-topic[id$="-sky-corridor"],.cl-topics a[href$="-sky-corridor"]){--ic:url("/assets/icons/ui/castle.svg")}
+:is(.cl-topic[id$="-hunting-road"],.cl-topics a[href$="-hunting-road"]){--ic:url("/assets/icons/ui/route.svg")}
+:is(.cl-topic[id$="-events"],.cl-topics a[href$="-events"]){--ic:url("/assets/icons/ui/calendar.svg")}
+:is(.cl-topic[id$="-discord"],.cl-topics a[href$="-discord"]){--ic:url("/assets/icons/ui/discord.svg")}
+:is(.cl-topic[id$="-discord-bot"],.cl-topics a[href$="-discord-bot"]){--ic:url("/assets/icons/ui/bot.svg")}
+:is(.cl-topic[id$="-bounties"],.cl-topics a[href$="-bounties"]){--ic:url("/assets/icons/ui/target.svg")}
+:is(.cl-topic[id$="-road-shop"],.cl-topics a[href$="-road-shop"]){--ic:url("/assets/icons/ui/store.svg")}
+:is(.cl-topic[id$="-gacha"],.cl-topics a[href$="-gacha"]){--ic:url("/assets/icons/ui/dices.svg")}
+:is(.cl-topic[id$="-gifts"],.cl-topics a[href$="-gifts"]){--ic:url("/assets/icons/ui/gift.svg")}
+:is(.cl-topic[id$="-reports"],.cl-topics a[href$="-reports"]){--ic:url("/assets/icons/ui/bug.svg")}
+:is(.cl-topic[id$="-japanese"],.cl-topics a[href$="-japanese"]){--ic:url("/assets/icons/ui/languages.svg")}
+:is(.cl-topic[id$="-hunter-festival"],.cl-topics a[href$="-hunter-festival"]){--ic:url("/assets/icons/ui/party-popper.svg")}
+:is(.cl-topic[id$="-frontier-guide"],.cl-topics a[href$="-frontier-guide"]){--ic:url("/assets/icons/ui/book-open.svg")}
+:is(.cl-topic[id$="-account"],.cl-topics a[href$="-account"]){--ic:url("/assets/icons/ui/circle-user.svg")}
+:is(.cl-topic[id$="-account-and-security"],.cl-topics a[href$="-account-and-security"]){--ic:url("/assets/icons/ui/shield-check.svg")}
+:is(.cl-topic[id$="-worlds-page"],.cl-topics a[href$="-worlds-page"]){--ic:url("/assets/icons/ui/globe.svg")}
+
+/* Account tabs and other tab rows with an icon (round 2) */
+/* the negative block margins keep a tab as tall as before the icon */
+.tab > .ic{width:1.3em;height:1.3em;margin:-.25em .4em -.25em 0;vertical-align:-.35em;opacity:.85}
+/* (phones: the account tabs put their icon above the label, css/account.css) */
+/* Chips and page headings with an icon */
+.chip > .ic{width:1.35em;height:1.35em;margin-inline-end:.45em;vertical-align:-.38em}
+.page-head h1 > .ic{width:.85em;height:.85em;margin-inline-end:.3em;vertical-align:-.06em;color:var(--gold)}
+
+/* Copy buttons (round 2): a copy mark before the label, from the button alone, so it stays when the label turns to
+   "Copied" (the scripts set textContent). */
+.nav-copy::before,button[data-copy]::before,button[data-copy-sha]::before,.share-copy::before,.copy-btn::before{
+  content:"";display:inline-block;flex:none;width:1.15em;height:1.15em;margin-inline-end:.4em;vertical-align:-.2em;
+  background-color:currentColor;-webkit-mask:url("/assets/icons/ui/copy.svg") center/contain no-repeat;
+  mask:url("/assets/icons/ui/copy.svg") center/contain no-repeat}
+.ghost-btn:is([data-copy],[data-copy-sha],.share-copy,.copy-btn)::before{margin-inline-end:0}
+/* the status panel's small Copy buttons: a smaller mark, and the host address kept on one line beside them */
+.nav-copy::before{width:1em;height:1em;margin-inline-end:.3em;vertical-align:-.15em}
+.nav-status-connect code{white-space:nowrap}
+
+/* Server status (round 2): a dot on each port row of the bar's panel and on each world card, the bar's own dot: green
+   when answering, red when not; a world takes the bar's state (the worlds and the status come from the same server). */
+.nav-status-ports li > span:first-child::before{content:"";display:inline-block;width:8px;height:8px;margin-right:9px;
+  border-radius:50%;vertical-align:1px;background:#58c48f;box-shadow:0 0 0 3px color-mix(in srgb,#58c48f 22%,transparent)}
+.nav-status-ports li.is-closed > span:first-child::before{background:#e0604e;box-shadow:0 0 0 3px color-mix(in srgb,#e0604e 22%,transparent)}
+.world-card{--st:#9a8a6d}
+html:has(.nav-status[data-state="online"]) .world-card{--st:#58c48f}
+html:has(.nav-status[data-state="degraded"]) .world-card{--st:#e3a842}
+html:has(.nav-status[data-state="offline"]) .world-card{--st:#e0604e}
+.world-dot{display:inline-block;width:9px;height:9px;margin-right:9px;border-radius:50%;vertical-align:2px;
+  background:var(--st);box-shadow:0 0 0 3px color-mix(in srgb,var(--st) 22%,transparent)}
+
+/* Leaderboards (round 2): a medal before the rank of the top three, gold, silver and bronze (ties share it). */
+td.rank:is(.medal-1,.medal-2,.medal-3){white-space:nowrap;font-weight:700;color:var(--ink)}
+td.rank:is(.medal-1,.medal-2,.medal-3)::before{content:"";display:inline-block;width:1.15em;height:1.15em;margin-right:.25em;
+  vertical-align:-.22em;-webkit-mask:url("/assets/icons/ui/medal.svg") center/contain no-repeat;
+  mask:url("/assets/icons/ui/medal.svg") center/contain no-repeat}
+td.rank.medal-1::before{background-color:#b8860b}
+td.rank.medal-2::before{background-color:#7d8790}
+td.rank.medal-3::before{background-color:#a0582a}
+
+/* Database search (round 2): each result starts with its kind's picture: the monster's own icon, the weapon type's,
+   the game's Potion for items and so on (js/database.js). */
+.db-hit-title{display:flex;align-items:center;gap:9px}
+.db-hit-icon,.db-hit-title > .gi{flex:none;width:24px;height:24px;object-fit:contain}
+.db-hit-title > .ic{width:24px;height:24px;margin:0;-webkit-mask-size:20px;mask-size:20px;color:var(--gold-ink,#7a5418)}
+
 /* Windows high contrast: the mask's colour is forced to the text colour, so the icons stay visible. */
 @media (forced-colors:active){
   .ic,a[href^="https://discord.gg/"]::before,a[href*="/download/"]::before,a[download]::before,a.btn::before,
-  .site-nav .nav-account::before,.nav-menu a::after,.foot-links a::after{forced-color-adjust:none;background-color:CanvasText}}
+  .site-nav .nav-account::before,.nav-menu a::after,.foot-links a::after,main.sheet .cl-anchor::before,.cl-topics a::before,
+  .nav-copy::before,button[data-copy]::before,button[data-copy-sha]::before,.share-copy::before,.copy-btn::before,
+  td.rank::before{forced-color-adjust:none;background-color:CanvasText}}

@@ -1795,6 +1795,7 @@
       else prompt("Copy this link", url);
     });
     copy.id = "sb-copy";
+    copy.classList.add("copy-btn"); // the copy mark (css/styles.css "Copy buttons")
     var reset = UI.button("Start over", function () {
       if (reset.classList.contains("is-armed")) {
         state.set = Calc.empty();

@@ -3,6 +3,7 @@
 
 The sources, in dev/shell/:
   - nav.html     the skip link and header nav, with no page marked as current;
+  - nav-icons.json  the icon before each menu link (a site icon or a game picture), written in by with_link_icons;
   - footer.html  the footer;
   - pages.json   one entry per *.html page in the site root:
                  page (file name), group (the menu it sits under, or null), label (its short name),
@@ -60,11 +61,41 @@ class ShellError(Exception):
     pass
 
 
+def icon_markup(icon):
+    """The markup of one menu link's icon (dev/shell/nav-icons.json): a site icon (ic-<name>, a CSS mask in the
+    text's colour) or a game picture already on the site, 20px, loaded only once its menu opens (lazy: a closed
+    menu is display:none). Both are decorative: the link's text names it."""
+    if icon.startswith("ic-"):
+        return f'<span class="ic {html.escape(icon)}" aria-hidden="true"></span>'
+    if not icon.startswith("/assets/"):
+        raise ShellError(f"dev/shell/nav-icons.json: {icon!r} is neither ic-<name> nor an /assets/ picture")
+    src = html.escape(icon)
+    twin = ""
+    if icon.startswith("/assets/icons/1x/"):  # the game's item and equipment icons come in 32 and 64px
+        twin = f' srcset="{html.escape(icon.replace("/1x/", "/2x/", 1))} 2x"'
+    return f'<img class="nav-gi" src="{src}"{twin} alt="" width="20" height="20" loading="lazy" decoding="async" />'
+
+
+def with_link_icons(nav, icons):
+    """nav.html with each menu link's icon from nav-icons.json written in front of its text. Every entry must
+    match exactly one menu link, so a renamed or removed link is caught here rather than silently losing its icon."""
+    for href, icon in icons.items():
+        if href.startswith("_"):  # "_about": the file's own note
+            continue
+        link = f'<a class="navlink" href="{href}">'
+        if nav.count(link) != 1:
+            raise ShellError(f"dev/shell/nav-icons.json: {href} is {nav.count(link)} menu links in nav.html, not 1")
+        nav = nav.replace(link, link + icon_markup(icon), 1)
+    return nav
+
+
 def load(root=ROOT):
     shell = root / "dev" / "shell"
     pages = json.loads((shell / "pages.json").read_text(encoding="utf-8"))
+    icons_file = shell / "nav-icons.json"
+    icons = json.loads(icons_file.read_text(encoding="utf-8")) if icons_file.exists() else {}
     return {
-        "nav": (shell / "nav.html").read_text(encoding="utf-8"),
+        "nav": with_link_icons((shell / "nav.html").read_text(encoding="utf-8"), icons),
         "footer": (shell / "footer.html").read_text(encoding="utf-8"),
         "pages": {entry["page"]: entry for entry in pages},
         "order": [entry["page"] for entry in pages],

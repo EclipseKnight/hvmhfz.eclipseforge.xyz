@@ -33,6 +33,11 @@
   }
 
   function loadAll() {
+    if (!monsterIconsAsked) {
+      monsterIconsAsked = true;
+      // redraw with the monsters' own icons, unless the visitor is already moving through the results
+      loadMonsterIcons().then(function () { if (!results.contains(document.activeElement)) render(); });
+    }
     S.ORDER.forEach(function (kind) {
       if (loaded[kind]) return;
       S.load(kind).then(function (ok) {
@@ -47,10 +52,56 @@
     });
   }
 
-  function hitLink(row) {
+  /* Each result starts with a picture, the game's own where it has one: the monster's icon (from the monster index,
+     the file js/search.js reads too), the item's own icon (js/game-icons.js, data/item-icons.json fetched once when
+     the first item shows), the weapon type's icon; for the other kinds one picture of the kind: the Quest Complete
+     Ticket for quests, a coin, a decoration jewel, meat, a shop mark for sources. Decorative (alt ""). */
+  var KIND_ICONS = {
+    monsters: "/assets/monsters/icons/rathalos.png", quests: "item-37-0", items: "item-24-2",
+    currencies: "item-34-4", skills: "item-1-10", food: "item-3-1"
+  };
+  // the weapon type slugs of the weapons pages whose icon file is named differently
+  var WEAPON_ICON = { "dual-swords": "dual-blades", "switch-axe-f": "switch-axe" };
+  var monsterIcons = {}, monsterIconsAsked = false; // monster slug -> its icon file
+
+  function loadMonsterIcons() {
+    return fetch("/data/monsters/index.json").then(function (r) { return r.ok ? r.json() : []; }).then(function (list) {
+      (list || []).forEach(function (m) { if (m.slug && m.icon) monsterIcons[m.slug] = "/assets/monsters/icons/" + m.icon; });
+    }).catch(function () { /* the generic monster icon stays */ });
+  }
+
+  function hitIcon(kind, row) {
+    if (kind === "sources") {
+      var mark = el("span", "ic ic-store");
+      mark.setAttribute("aria-hidden", "true");
+      return mark;
+    }
+    if (kind === "items" && window.HvGameIcons && row.id) return window.HvGameIcons.itemIcon({ id: row.id }, "db-hit-gi");
+    var key = KIND_ICONS[kind], params = new URLSearchParams(row.href.split("?")[1] || "");
+    if (kind === "monsters") key = monsterIcons[params.get("m")] || key;
+    if (kind === "weapons") key = (WEAPON_ICON[params.get("type")] || params.get("type") || "unknown") + "-0";
+    if (!key) return null;
+    var img = el("img", "db-hit-icon");
+    if (key.charAt(0) === "/") img.src = key;
+    else {
+      img.src = "/assets/icons/1x/" + key + ".png";
+      img.srcset = "/assets/icons/2x/" + key + ".png 2x";
+    }
+    img.alt = "";
+    img.width = 24;
+    img.height = 24;
+    img.decoding = "async";
+    img.addEventListener("error", function () { img.src = "/assets/builder/no-icon.svg"; img.removeAttribute("srcset"); }, { once: true });
+    return img;
+  }
+
+  function hitLink(row, kind) {
     var a = el("a", "db-hit");
     a.href = row.href;
-    a.appendChild(el("span", "db-hit-title", row.title));
+    var title = a.appendChild(el("span", "db-hit-title"));
+    var icon = hitIcon(kind, row);
+    if (icon) title.appendChild(icon);
+    title.appendChild(document.createTextNode(row.title));
     if (row.sub) a.appendChild(el("span", "db-hit-sub", row.sub));
     return a;
   }
@@ -78,7 +129,7 @@
     if (!found.total) return { node: null, total: 0, ready: true };
     head.appendChild(el("span", "db-group-n", num(found.total)));
     var list = el("ul", "db-list");
-    found.rows.forEach(function (row) { list.appendChild(el("li")).appendChild(hitLink(row)); });
+    found.rows.forEach(function (row) { list.appendChild(el("li")).appendChild(hitLink(row, kind)); });
     node.appendChild(list);
     var foot = el("p", "db-group-foot");
     if (!one && found.total > found.rows.length) {

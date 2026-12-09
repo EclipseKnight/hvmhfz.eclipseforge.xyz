@@ -303,7 +303,7 @@
     text.rows = 6;
     text.value = asText(body);
     text.setAttribute("aria-label", "Your report as text");
-    var copy = el("button", "ghost-btn small", "Copy report");
+    var copy = el("button", "ghost-btn small copy-btn", "Copy report");
     copy.type = "button";
     copy.addEventListener("click", function () {
       text.select();

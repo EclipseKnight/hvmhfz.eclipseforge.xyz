@@ -90,6 +90,11 @@ details.sub-fold > summary:focus-visible{outline:2px solid var(--focus);outline-
   .account-page .subtabs-bar .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
   .account-page .subtabs-bar .tab{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 4px;
     letter-spacing:.06em;font-size:.7rem;text-align:center;white-space:normal}
+  /* the icon above the label, so every label stays on one line in its third of the row from 320px */
+  .account-page .subtabs-bar .tab:has(> .ic){display:grid;grid-template-columns:auto auto;justify-content:center;
+    align-content:center;gap:4px 0;padding-block:7px 6px}
+  .account-page .subtabs-bar .tab > .ic{grid-column:1 / -1;justify-self:center;margin:0;width:1.5em;height:1.5em}
+  .account-page .subtabs-bar .tab-count:not(:empty){margin-left:.35em}
   .account-page .subtabs-bar .tabs{-webkit-mask-image:none;mask-image:none}
   .chips.inner-tabs{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none;margin-top:-14px}
   .account-page .panel{margin-bottom:18px}

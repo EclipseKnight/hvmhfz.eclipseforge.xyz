@@ -5,7 +5,8 @@ A page without markers gets them, its menu link and menu marked, the search scri
 (group, trail, item stand-in; none on a page with crumbs false) in place of its "Hunsterverse · X" kicker or
 its old breadcrumbs; a second run changes nothing; a hand-edited nav, a page missing from pages.json and a
 wrong group are reported; an indexable page gets a self-canonical link, a detail page none, and a noindex page
-keeps its own.
+keeps its own; menu link icons from nav-icons.json (site icon, game picture with its 2x twin, none, a stale entry
+is an error) leave nav.html and the current-link marking as they were.
 
 Usage: python3 dev/check-site-shell.py   (exit code 0 = all good)
 """
@@ -149,6 +150,29 @@ with tempfile.TemporaryDirectory() as tmp:
 
     (root / "dev/shell/pages.json").write_text(json.dumps([dict(PAGES[0], group=None)] + PAGES[1:]))
     expect("wrong group is reported", any("one.html: group" in p for p in shell.problems(root)))
+    (root / "dev/shell/pages.json").write_text(json.dumps(PAGES))
+
+    # Menu link icons come from nav-icons.json; nav.html stays plain text (other checks read it).
+    (root / "dev/shell/nav-icons.json").write_text(json.dumps(
+        {"_about": "note", "/one.html": "ic-one", "/a.html": "/assets/icons/1x/item-1-2.png"}))
+    expect("icons: the pages are out of date until written", len(shell.problems(root)) == len(PAGES))
+    expect("icons: written without errors", shell.problems(root, write=True) == [])
+    sub = (root / "sub.html").read_text()
+    expect("icons: a site icon after the current link's marking, menu still marked",
+           'href="/one.html" aria-current="page"><span class="ic ic-one" aria-hidden="true"></span>One</a>' in sub
+           and "nav-group-toggle is-current" in sub)
+    expect("icons: a game picture with its 2x twin, lazy and decorative",
+           '<a class="navlink" href="/a.html"><img class="nav-gi" src="/assets/icons/1x/item-1-2.png" '
+           'srcset="/assets/icons/2x/item-1-2.png 2x" alt="" width="20" height="20" loading="lazy" '
+           'decoding="async" />All of A</a>' in sub)
+    expect("icons: a link without an entry stays plain", '<a class="navlink" href="/two.html">Two</a>' in sub)
+    expect("icons: nav.html itself is untouched", (root / "dev/shell/nav.html").read_text() == NAV)
+    (root / "dev/shell/nav-icons.json").write_text(json.dumps({"/gone.html": "ic-x"}))
+    try:
+        shell.problems(root)
+        expect("icons: an entry for a link that is not in the menu is an error", False)
+    except shell.ShellError as error:
+        expect("icons: the error names the link", "/gone.html" in str(error))
 
 for line in failures:
     print("FAIL", line)

@@ -767,7 +767,7 @@
     view.appendChild(head);
 
     var actions = el("div", "badge-row hunter-actions");
-    var copy = el("button", "ghost-btn small", "Copy profile link");
+    var copy = el("button", "ghost-btn small copy-btn", "Copy profile link");
     copy.type = "button";
     copy.addEventListener("click", function () {
       // the API's share link: its preview names this hunter (js/share.js), then it opens this profile
