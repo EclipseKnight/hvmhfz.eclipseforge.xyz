@@ -1883,6 +1883,10 @@ main.sheet > .breadcrumbs [aria-current]{color:var(--ink)}
 
 /* ---------- play page: four checklists (play.html, js/play.js) ---------- */
 .play-paths{margin:0 0 30px;grid-template-columns:repeat(4,minmax(0,1fr))}
+/* Play: three short answers under the path tiles (text boxes, not links: no hover lift) */
+.play-tips{margin:-10px 0 30px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.play-tips .tile:hover{border-color:var(--line);transform:none;box-shadow:0 1px 0 rgba(255,255,255,.6) inset}
+.play-tips h3{font-size:1rem}
 .play-card{scroll-margin-top:84px}
 .play-steps{list-style:none;counter-reset:play-step;margin:0;padding:0}
 .play-steps > li{counter-increment:play-step;position:relative;margin:0;padding:14px 0 14px 46px;border-top:1px solid rgba(189,166,122,.45)}

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* Checks play.html and js/play.js in headless Chromium (no API needed): four cards with a numbered checklist
    each; ticks are kept in localStorage (hvmhfz.play) and come back after a reload; the progress count and
-   the "clear the ticks" button; the copy buttons put the server settings on the clipboard; the installer and
+   the "clear the ticks" button; the three short boxes under the path tiles (game didn't open, a client from another
+   server, account first) and their links; the copy buttons put the server settings on the clipboard; the installer and
    full download slots are hidden until their flag and URL are set (the test serves js/play.js with them
    switched on); the home page's main button and the "New here" tiles go to /play.html (cards by anchor); the "More help"
    sections (troubleshooting, patch, Linux per distribution, Android settings and start file, language, Discord commands)
@@ -64,6 +65,34 @@ async function main() {
   cards.forEach((c) => check(c.id + " has steps with a checkbox each", c.steps >= 5 && c.steps === c.boxes, JSON.stringify(c)));
   const ids = await page.locator("[data-step]").evaluateAll((els) => els.map((el) => el.getAttribute("data-step")));
   check("step ids are unique", new Set(ids).size === ids.length);
+
+  // three short boxes under the path tiles: game didn't open, a client from another server, account first
+  const tips = await page.locator("#first-tips > article.tile").evaluateAll((els) => els.map((el) => ({
+    id: el.id, title: el.querySelector("h3").textContent, text: el.textContent,
+    links: Array.from(el.querySelectorAll("a")).map((a) => a.getAttribute("href")) })));
+  check("three tip boxes", tips.map((t) => t.id).join() === "game-did-not-open,other-server-client,account-first", JSON.stringify(tips.map((t) => t.id)));
+  const tip = (id) => tips.find((t) => t.id === id) || { title: "", text: "", links: [] };
+  check("tip: game didn't open", tip("game-did-not-open").title === "Game didn't open?"
+    && tip("game-did-not-open").links.includes("/report.html") && tip("game-did-not-open").links.includes("https://discord.gg/NQrvRdRwU8")
+    && /#help-desk/.test(tip("game-did-not-open").text) && /Problem report/.test(tip("game-did-not-open").text));
+  check("tip: other server", /another server/.test(tip("other-server-client").title) && /client patch/.test(tip("other-server-client").text)
+    && tip("other-server-client").links.join() === "#windows,#windows-launcher");
+  check("tip: account first", tip("account-first").title === "Make your account first" && tip("account-first").links.includes("/#signup")
+    && /REGISTER in the launcher/.test(tip("account-first").text) && /does not make an account/.test(tip("account-first").text));
+  for (const t of tips) for (const href of t.links.filter((h) => h.startsWith("#"))) {
+    check("tip link target " + href, (await page.locator(href).count()) === 1);
+  }
+  if (shots) {
+    fs.mkdirSync(shots, { recursive: true });
+    const phone = await browser.newPage({ viewport: { width: 360, height: 740 } });
+    await phone.addInitScript(() => localStorage.setItem("hvmhfz.consent", JSON.stringify({ choice: "declined", at: new Date().toISOString() })));
+    await phone.goto(base + "/play.html");
+    const over = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check("tips: no sideways scrolling on a phone", over <= 0, over + "px");
+    await phone.locator("#first-tips").screenshot({ path: path.join(shots, "play-tips-phone.png") });
+    await page.locator("#first-tips").screenshot({ path: path.join(shots, "play-tips-desktop.png") });
+    await phone.close();
+  }
 
   // the Steam Deck goes through the one-click installer (Flatpak runtime, Proton)
   check("Steam Deck note", /Steam Deck:/.test(await page.locator("#linux .note-text").first().innerText()));

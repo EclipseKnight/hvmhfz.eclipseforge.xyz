@@ -2,8 +2,9 @@
 
    /#signup shows the sign-up form instead of the sign-in form; #login-form (or any other address) shows the sign-in
    form again. The form sends POST /api/auth/signup with the Turnstile token; the API makes the game account, signs
-   the player in and answers like sign-in, so the page saves the token and goes on as after a sign-in (?next= or the
-   account page, which shows the Discord link code). A refusal from the API is one sentence: it is shown as it is.
+   the player in and answers like sign-in, so the page saves the token. With a ?next= it goes on to that page as after a
+   sign-in; without one the box shows the result, with "Download the installer" (Play page) as the main button and the
+   account page (the Discord link code) after it. A refusal from the API is one sentence: it is shown as it is.
 
    problems() holds the same rules as the API's SignupRules, so most mistakes are caught before sending. It also
    runs under node (dev/check-signup.js). */
@@ -129,11 +130,58 @@
         return;
       }
       try { localStorage.setItem(TOKEN_KEY, body.accessToken); } catch (error) { /* private mode */ }
-      window.location.replace(window.HvNext.target(window.location.search));
+      if (window.HvNext.note(window.location.search)) {
+        // came from a page that needs the sign-in (?next=, e.g. the transfer wizard): go back to it
+        window.location.replace(window.HvNext.target(window.location.search));
+      } else {
+        done(body.username || username);
+      }
     } finally {
       button.disabled = false;
       if (widget) widget.reset();
     }
+  }
+
+  /* The sign-up result in place of the form: the next step is installing the game (most site sign-ups that never
+     played never got a working client, docs onboarding audit 9 Dec 2026), then the account page for Discord. */
+  function done(name) {
+    Array.prototype.forEach.call(box.children, function (child) { child.hidden = true; });
+    if (title) title.textContent = "Account made";
+    var result = document.createElement("div");
+    result.id = "signup-done";
+    var text = document.createElement("p");
+    text.className = "login-sub";
+    text.setAttribute("role", "status");
+    text.appendChild(document.createTextNode("Your account "));
+    var who = document.createElement("strong");
+    who.textContent = name;
+    text.appendChild(who);
+    text.appendChild(document.createTextNode(" is ready. Next, install the game: the installer sets up the game, our " +
+      "patch and the launcher. In the launcher, press LOG IN (not REGISTER) with this username, typed exactly like this."));
+    var install = document.createElement("a");
+    install.className = "btn btn-primary btn-block";
+    install.id = "signup-install";
+    install.href = "/play.html#windows";
+    install.textContent = "Download the installer";
+    var more = document.createElement("p");
+    more.className = "login-switch";
+    more.appendChild(document.createTextNode("Linux, Steam Deck or Android: "));
+    var play = document.createElement("a");
+    play.href = "/play.html";
+    play.textContent = "the Play page";
+    more.appendChild(play);
+    more.appendChild(document.createTextNode(". Then link Discord on "));
+    var account = document.createElement("a");
+    account.href = "/account.html";
+    account.id = "signup-account";
+    account.textContent = "your account page";
+    more.appendChild(account);
+    more.appendChild(document.createTextNode("."));
+    result.appendChild(text);
+    result.appendChild(install);
+    result.appendChild(more);
+    box.appendChild(result);
+    install.focus();
   }
 
   button.addEventListener("click", send);

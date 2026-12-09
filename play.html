@@ -20,7 +20,7 @@
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
-    <link rel="stylesheet" href="/css/styles.css?v=33" />
+    <link rel="stylesheet" href="/css/styles.css?v=34" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=2" defer></script>
     <script src="/js/background.js" defer></script>
@@ -144,6 +144,23 @@
         <a class="tile route-tile" href="#android"><span><strong>Android</strong><span class="tile-meta">With Winlator. Not tested by us yet.</span></span></a>
         <a class="tile route-tile" href="#transfer"><span><strong>Bringing a character</strong><span class="tile-meta">From another server: get your file, then import it.</span></span></a>
       </nav>
+
+      <!-- Three short answers for where new players get stuck (docs/onboarding-audit.md, 9 Dec 2026). Keep them true on
+           our server: the account rule is Erupe's AutoCreateAccount (off), the patch rule the live patch gate. -->
+      <div class="tile-grid play-tips" id="first-tips">
+        <article class="tile" id="game-did-not-open">
+          <h3>Game didn't open?</h3>
+          <p class="tile-meta">In the launcher, open Settings, Advanced, Problem report and press <b>Save report</b>. Post that file in #help-desk on the <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>, or tell us on <a href="/report.html">Report a problem</a>.</p>
+        </article>
+        <article class="tile" id="other-server-client">
+          <h3>Already have Frontier from another server?</h3>
+          <p class="tile-meta">It won't work here as it is. Our server needs our client patch: a game without it is disconnected soon after you log in. Use our <a href="#windows">installer</a>, or our <a href="#windows-launcher">launcher</a>, which adds the patch when you log in.</p>
+        </article>
+        <article class="tile" id="account-first">
+          <h3>Make your account first</h3>
+          <p class="tile-meta"><a href="/#signup">On this site</a> or with REGISTER in the launcher. Unlike some other servers, typing a new name at the game's LOG IN does not make an account: the server refuses it.</p>
+        </article>
+      </div>
 
       <section class="panel play-card" id="windows" data-card="windows" aria-labelledby="windows-title">
         <div class="panel-head">

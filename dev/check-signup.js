@@ -8,11 +8,13 @@
    - mistakes caught in the page are listed and nothing is sent;
    - the API's refusals are shown as they are (409 for a name that differs only by case, 400, 403, 429), a refusal
      without a message and an unreachable API get a plain sentence, and the widget is reset after each try;
-   - a success sends {username, password, token} to POST /api/auth/signup, saves the sign-in and goes on like
-     sign-in (the account page, or ?next=);
+   - a success sends {username, password, token} to POST /api/auth/signup and saves the sign-in; with ?next= it goes
+     on to that page like sign-in, without one the box shows "Account made" with "Download the installer" (to the
+     Play page's Windows card) as the main button and the account page after it;
    - the Play page's account steps link to the form; no page errors; no sideways scrolling on a 360px phone.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-signup.js
+     SHOTS=dir NODE_PATH=... node dev/check-signup.js   (also saves the result box on a phone)
 
    Exit code 0 = every case as expected, 1 = a difference (listed one per line). */
 "use strict";
@@ -174,20 +176,46 @@ async function main() {
     await r.page.close();
   }
 
-  // success: signed in, then the account page or ?next=
-  for (const [label, query, wantPath] of [["success", "", "/account.html"], ["success with next", "?next=%2Froad-vote.html", "/road-vote.html"]]) {
-    r = await open(browser, { status: 200, body: { accessToken: jwt, username: "New_Hunter", roles: ["ROLE_USER"], discordActivationToken: "abc" } });
-    await r.page.goto(base + "/" + query + "#signup");
-    await fill(r.page, "New_Hunter", "hunt3r pass!");
-    await submit(r.page);
-    await r.page.waitForURL((u) => u.pathname === wantPath, { timeout: 5000 }).catch(() => {});
-    check(label + ": goes on", new URL(r.page.url()).pathname === wantPath, r.page.url());
-    let sent = {};
-    try { sent = JSON.parse(r.posts[0] || "{}"); } catch (e) { /* listed below */ }
-    check(label + ": body", sent.username === "New_Hunter" && sent.password === "hunt3r pass!" && sent.token === "ts-ok", r.posts[0]);
-    check(label + ": sign-in saved", (await r.page.evaluate(() => localStorage.getItem("hvmhfz.token"))) === jwt);
-    await r.page.close();
+  // success with ?next=: signed in, then that page (as after a sign-in)
+  const okBody = { accessToken: jwt, username: "New_Hunter", roles: ["ROLE_USER"], discordActivationToken: "abc" };
+  r = await open(browser, { status: 200, body: okBody });
+  await r.page.goto(base + "/?next=%2Froad-vote.html#signup");
+  await fill(r.page, "New_Hunter", "hunt3r pass!");
+  await submit(r.page);
+  await r.page.waitForURL((u) => u.pathname === "/road-vote.html", { timeout: 5000 }).catch(() => {});
+  check("success with next: goes on", new URL(r.page.url()).pathname === "/road-vote.html", r.page.url());
+  check("success with next: sign-in saved", (await r.page.evaluate(() => localStorage.getItem("hvmhfz.token"))) === jwt);
+  await r.page.close();
+
+  // success without ?next= (a phone): signed in, and the box says the next step is the installer
+  r = await open(browser, { status: 200, body: okBody }, { width: 360, height: 740 });
+  await r.page.goto(base + "/#signup");
+  await fill(r.page, "New_Hunter", "hunt3r pass!");
+  await submit(r.page);
+  await r.page.waitForSelector("#signup-install", { state: "visible", timeout: 5000 }).catch(() => {});
+  let sent = {};
+  try { sent = JSON.parse(r.posts[0] || "{}"); } catch (e) { /* listed below */ }
+  check("success: body", sent.username === "New_Hunter" && sent.password === "hunt3r pass!" && sent.token === "ts-ok", r.posts[0]);
+  check("success: sign-in saved", (await r.page.evaluate(() => localStorage.getItem("hvmhfz.token"))) === jwt);
+  check("success: stays on the home page", new URL(r.page.url()).pathname === "/", r.page.url());
+  check("success: heading", (await r.page.textContent("#signin-title", { timeout: 2000 }).catch(() => "")) === "Account made");
+  check("success: main button is the installer", (await r.page.textContent("#signup-install").catch(() => "")) === "Download the installer"
+    && (await r.page.getAttribute("#signup-install", "href").catch(() => "")) === "/play.html#windows"
+    && /btn-primary/.test(await r.page.getAttribute("#signup-install", "class").catch(() => "")));
+  check("success: focus on the installer", (await r.page.evaluate(() => document.activeElement && document.activeElement.id)) === "signup-install");
+  const doneText = await r.page.textContent("#signup-done").catch(() => "");
+  check("success: names the account", /Your account New_Hunter is ready/.test(doneText), doneText);
+  check("success: LOG IN, not REGISTER", /LOG IN \(not REGISTER\)/.test(doneText), doneText);
+  check("success: account page after it", (await r.page.getAttribute("#signup-account", "href").catch(() => "")) === "/account.html");
+  check("success: form gone", !(await r.page.isVisible("#signup-username")) && !(await r.page.isVisible("#signup-submit")));
+  const doneOverflow = await r.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check("success: no sideways scrolling on a phone", doneOverflow <= 0, doneOverflow + "px");
+  check("success: errors", r.errors.length === 0, r.errors.join("; "));
+  if (process.env.SHOTS) {
+    fs.mkdirSync(process.env.SHOTS, { recursive: true });
+    await r.page.locator(".login-box").screenshot({ path: path.join(process.env.SHOTS, "signup-done-phone.png") });
   }
+  await r.page.close();
 
   // Play page links straight to the form
   r = await open(browser, { status: 200, body: {} });
