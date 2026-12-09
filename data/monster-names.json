@@ -1,0 +1,416 @@
+{
+ "_about": "Monster names: Current / Official (js/names.js). Written by dev/make-monster-names.py from hvmhfz_re data/monster_names_official.tsv and data/monster_names_keep.tsv; do not edit.",
+ "source": "hvmhfz_re 8f48708",
+ "names": [
+  {
+   "key": "barlagual",
+   "kind": "monster",
+   "ids": [
+    121
+   ],
+   "current": [
+    "Baruragaru"
+   ],
+   "site": [],
+   "official": "Barlagual",
+   "currentShort": [
+    "Baru"
+   ],
+   "officialShort": "Barla"
+  },
+  {
+   "key": "boggerbadorme",
+   "kind": "monster",
+   "ids": [
+    170,
+    172
+   ],
+   "current": [
+    "Bogabadorumu"
+   ],
+   "site": [],
+   "official": "Boggerbadorme",
+   "currentShort": [
+    "Boga",
+    "Bogabado"
+   ],
+   "officialShort": "Bogga"
+  },
+  {
+   "key": "duragaur",
+   "kind": "monster",
+   "ids": [
+    94
+   ],
+   "current": [
+    "Dyuragaua"
+   ],
+   "site": [],
+   "official": "Duragaur",
+   "currentShort": [
+    "Dyura"
+   ],
+   "officialShort": "Dura"
+  },
+  {
+   "key": "lavasioth",
+   "kind": "monster",
+   "ids": [
+    75,
+    171
+   ],
+   "current": [
+    "Volganos"
+   ],
+   "site": [],
+   "official": "Lavasioth",
+   "currentShort": [
+    "Volga"
+   ],
+   "officialShort": "Lavas"
+  },
+  {
+   "key": "red-lavasioth",
+   "kind": "variant",
+   "ids": [
+    79
+   ],
+   "current": [
+    "Red Volganos"
+   ],
+   "site": [],
+   "official": "Red Lavasioth",
+   "currentShort": [
+    "R. Volga"
+   ],
+   "officialShort": "R. Lavas"
+  },
+  {
+   "key": "vorsphyroa",
+   "kind": "monster",
+   "ids": [
+    107
+   ],
+   "current": [
+    "Disufiroa"
+   ],
+   "site": [],
+   "official": "Vorsphyroa",
+   "currentShort": [
+    "Disu"
+   ],
+   "officialShort": "Vors"
+  },
+  {
+   "key": "laviente",
+   "kind": "monster",
+   "ids": [
+    93
+   ],
+   "current": [
+    "Raviente"
+   ],
+   "site": [],
+   "official": "Laviente",
+   "currentShort": [
+    "Ravi"
+   ],
+   "officialShort": "Lavi"
+  },
+  {
+   "key": "berserk-laviente",
+   "kind": "variant",
+   "ids": [
+    149
+   ],
+   "current": [
+    "Berserk Raviente"
+   ],
+   "site": [],
+   "official": "Berserk Laviente",
+   "currentShort": [
+    "Berserk Ravi"
+   ],
+   "officialShort": "Berserk Lavi"
+  },
+  {
+   "key": "xiang-tien",
+   "kind": "monster",
+   "ids": [
+    116
+   ],
+   "current": [
+    "Shantien"
+   ],
+   "site": [],
+   "official": "Xiang-Tien",
+   "currentShort": [
+    "Shan"
+   ],
+   "officialShort": "Xiang"
+  },
+  {
+   "key": "diorex",
+   "kind": "monster",
+   "ids": [
+    127
+   ],
+   "current": [
+    "Diorekkusu"
+   ],
+   "site": [],
+   "official": "Diorex",
+   "currentShort": [],
+   "officialShort": "Diore"
+  },
+  {
+   "key": "zerulos",
+   "kind": "monster",
+   "ids": [
+    122,
+    174
+   ],
+   "current": [
+    "Zerureusu"
+   ],
+   "site": [],
+   "official": "Zerulos",
+   "currentShort": [],
+   "officialShort": "Zeru"
+  },
+  {
+   "key": "varsablos",
+   "kind": "monster",
+   "ids": [
+    130
+   ],
+   "current": [
+    "Varusaburosu"
+   ],
+   "site": [],
+   "official": "Varsablos",
+   "currentShort": [
+    "Varusa"
+   ],
+   "officialShort": "Varsa"
+  },
+  {
+   "key": "melaginas",
+   "kind": "monster",
+   "ids": [
+    126
+   ],
+   "current": [
+    "Meraginasu"
+   ],
+   "site": [],
+   "official": "Melaginas",
+   "currentShort": [
+    "Mera"
+   ],
+   "officialShort": "Mela"
+  },
+  {
+   "key": "toastra",
+   "kind": "monster",
+   "ids": [
+    150
+   ],
+   "current": [
+    "Toa Tesukatora"
+   ],
+   "site": [],
+   "official": "Toastra",
+   "currentShort": [],
+   "officialShort": "Toa"
+  },
+  {
+   "key": "argasioth",
+   "kind": "monster",
+   "ids": [
+    120
+   ],
+   "current": [
+    "Aruganosu"
+   ],
+   "site": [],
+   "official": "Argasioth",
+   "currentShort": [
+    "Aruganos"
+   ],
+   "officialShort": "Argas"
+  },
+  {
+   "key": "aurisioth",
+   "kind": "monster",
+   "ids": [
+    119
+   ],
+   "current": [
+    "Goruganosu"
+   ],
+   "site": [],
+   "official": "Aurisioth",
+   "currentShort": [
+    "Goruganos"
+   ],
+   "officialShort": "Auris"
+  },
+  {
+   "key": "flaming-espinas",
+   "kind": "variant",
+   "ids": [
+    81
+   ],
+   "current": [
+    "Brown Espinas"
+   ],
+   "site": [
+    "Orange Espinas",
+    "Burning Espinas"
+   ],
+   "official": "Flaming Espinas",
+   "currentShort": [
+    "Brown"
+   ],
+   "officialShort": "Flaming"
+  },
+  {
+   "key": "falnocatrice",
+   "kind": "monster",
+   "ids": [
+    114
+   ],
+   "current": [
+    "Farunokku"
+   ],
+   "site": [],
+   "official": "Falnocatrice",
+   "currentShort": [
+    "Farunokku"
+   ],
+   "officialShort": "Falno"
+  },
+  {
+   "key": "hypnocatrice",
+   "kind": "monster",
+   "ids": [
+    74
+   ],
+   "current": [
+    "Hypnoc"
+   ],
+   "site": [],
+   "official": "Hypnocatrice",
+   "currentShort": [],
+   "officialShort": "Hypno"
+  },
+  {
+   "key": "bright-hypnocatrice",
+   "kind": "variant",
+   "ids": [
+    78
+   ],
+   "current": [
+    "Bright Hypnoc"
+   ],
+   "site": [
+    "Breeding Season Hypnocatrice"
+   ],
+   "official": "Bright Hypnocatrice",
+   "currentShort": [],
+   "officialShort": "Hypno"
+  },
+  {
+   "key": "silver-hypnocatrice",
+   "kind": "variant",
+   "ids": [
+    82
+   ],
+   "current": [
+    "Silver Hypnoc"
+   ],
+   "site": [
+    "White Hypnoc"
+   ],
+   "official": "Silver Hypnocatrice",
+   "currentShort": [],
+   "officialShort": "Hypno"
+  },
+  {
+   "key": "poogie",
+   "kind": "term",
+   "ids": [],
+   "current": [
+    "Pugi"
+   ],
+   "site": [],
+   "official": "Poogie",
+   "currentShort": [],
+   "officialShort": ""
+  },
+  {
+   "key": "goocoo",
+   "kind": "term",
+   "ids": [],
+   "current": [
+    "Guuku",
+    "Gook",
+    "Gu-ku"
+   ],
+   "site": [],
+   "official": "Goocoo",
+   "currentShort": [],
+   "officialShort": ""
+  },
+  {
+   "key": "fanged-beast",
+   "kind": "term",
+   "ids": [],
+   "current": [
+    "Pelagus"
+   ],
+   "site": [],
+   "official": "Fanged Beast",
+   "currentShort": [],
+   "officialShort": ""
+  }
+ ],
+ "keep": [
+  {
+   "file": "*",
+   "pattern": "Lao-Shan",
+   "reason": "Lao-Shan Lung, another monster: \"Shan\" is Shantien's short form only on its own"
+  },
+  {
+   "file": "mhfdat",
+   "pattern": "\\bBrown\\b(?! Espinas)",
+   "reason": "the Brown gear series and the colour: \"Flaming\", Brown Espinas' official short form, is already a gear word (Flaming Axe, Boga Flaming Fog Gem); owner 9 Dec 2026: keep the current word where a swap clashes"
+  },
+  {
+   "file": "mhfdat",
+   "pattern": "\\bDisu(?= D Tkt| Kit\\b)",
+   "reason": "item tickets and kits name the gear series (Disu D, Disu): gear series stay (owner answer 4)"
+  },
+  {
+   "file": "mhfdat",
+   "pattern": "\\bShantien(?= Kit\\b)",
+   "reason": "Shantien kits name the gear series: gear series stay (owner answer 4)"
+  },
+  {
+   "file": "mhfdat",
+   "pattern": "\\bVolga(?= Tkt\\b)",
+   "reason": "Volga Tkt names the gear series: gear series stay (owner answer 4)"
+  },
+  {
+   "file": "mhfdat",
+   "pattern": "(?<=\\(Was: )Pelagus\\b",
+   "reason": "an item's former name as players knew it (\"Was: Pelagus Tail I\", part 116): it stays what it was"
+  },
+  {
+   "file": "mhfdat",
+   "pattern": "\\bGu-ku(?=(?: [A-Za-z]+)? Tkt\\b)",
+   "reason": "the Gu-ku gear tickets (items 15793-15817: Gold Gu-ku Tkt D, Gu-ku Crane Tkt...) name the Gu-ku gear series (Patapata Gu-ku, the Guuku weapons): gear series stay (owner answer 4, part 359)"
+  }
+ ]
+}

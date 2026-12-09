@@ -88,12 +88,15 @@
     return line;
   }
 
+  // Monster names: Current / Official (js/names.js): a bounty's title ("Hunt 3 Volganos") follows the switch.
+  function shown(text) { return window.HvNames && text ? window.HvNames.show(text) : text; }
+
   function bountyCard(b, rerollsLeft) {
     var card = el("li", "bounty" + (b.cadence === "daily" ? " is-daily" : "") + (b.state === "done" ? " is-done" : "")
       + (b.state === "expired" ? " is-expired" : ""));
     card.setAttribute("data-bounty", String(b.id));
     var top = el("div", "bounty-top");
-    top.appendChild(el("p", "bounty-title", b.title || "Bounty"));
+    top.appendChild(el("p", "bounty-title", shown(b.title) || "Bounty"));
     top.appendChild(el("span", "bounty-size", b.cadence === "daily" ? "Daily" : B.sizeName(b.size)));
     card.appendChild(top);
     card.appendChild(bar(b.progress, b.goal, b.title));
@@ -222,7 +225,7 @@
     var picked = o.state === "picked" || (s.pick && s.pick.offerId === o.offerId);
     var li = el("li", "offer" + (picked ? " is-picked" : "") + (o.state === "dropped" ? " is-dropped" : ""));
     li.setAttribute("data-offer", String(o.offerId));
-    li.appendChild(el("p", "offer-title", o.title || "Bounty"));
+    li.appendChild(el("p", "offer-title", shown(o.title) || "Bounty"));
     // a pick carries the real progress; an offer's own is the shadow count since the period began
     var p = picked && s.pick ? s.pick.progress : o.progress;
     var goal = picked && s.pick ? s.pick.goal : o.goal;
@@ -352,7 +355,7 @@
       var ml = el("ul", "bounty-milestones");
       near.forEach(function (m) {
         var li = el("li");
-        li.appendChild(el("span", "bounty-ms-title", m.title || ""));
+        li.appendChild(el("span", "bounty-ms-title", shown(m.title) || ""));
         li.appendChild(el("span", "bounty-ms-count", B.progress(m.progress, m.goal).text));
         li.appendChild(bar(m.progress, m.goal, m.title));
         ml.appendChild(li);

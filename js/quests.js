@@ -56,9 +56,13 @@
     return text || "Other";
   }
 
+  // Monster names: Current / Official (js/names.js): printed text follows the switch, the data (and the
+  // ?monster= values) keep the current names, and the search finds both.
+  var N = window.HvNames || { show: function (t) { return t; }, toOfficial: function (t) { return t; } };
+
   function fill(select, values, label) {
     values.forEach(function (v) {
-      var opt = el("option", null, v);
+      var opt = el("option", null, N.show(v));
       opt.value = v;
       select.appendChild(opt);
     });
@@ -107,7 +111,7 @@
   var SORTS = {
     name: function (a, b) { // names the game left as "？？？？？" last
       var ua = !/[A-Za-z0-9]/.test(a.name), ub = !/[A-Za-z0-9]/.test(b.name);
-      return (ua - ub) || a.name.localeCompare(b.name) || a.id - b.id;
+      return (ua - ub) || N.show(a.name).localeCompare(N.show(b.name)) || a.id - b.id;
     },
     id: function (a, b) { return a.id - b.id; },
     area: function (a, b) {
@@ -139,8 +143,9 @@
       if (state.monster && quest.monsters.indexOf(state.monster) === -1) return false;
       if (state.gate && !(quest.gate && (state.gate === "all" || quest.gate.bandLabel === state.gate))) return false;
       if (!q) return true;
-      return (quest.name + " " + quest.nameJp + " " + quest.category + " " + (quest.objective || "") +
-        " " + quest.monsters.join(" ") + " " + quest.id + (quest.gate ? " " + gateText(quest.gate).replace(" · ", " ") : ""))
+      var text = quest.name + " " + (quest.objective || "") + " " + quest.monsters.join(" ");
+      return (text + " " + N.toOfficial(text) + " " + quest.nameJp + " " + quest.category + " " + quest.id +
+        (quest.gate ? " " + gateText(quest.gate).replace(" · ", " ") : ""))
         .toLowerCase().indexOf(q) >= 0;
     });
     if (SORTS[state.sort]) state.shown.sort(SORTS[state.sort]);
@@ -179,7 +184,7 @@
       var tr = el("tr");
 
       var nameCell = el("td", "cell-name");
-      var nameLink = el("a", null, quest.name);
+      var nameLink = el("a", null, N.show(quest.name));
       nameLink.href = "/quest.html?id=" + quest.id;
       nameCell.appendChild(nameLink);
       if (quest.gate) {
@@ -195,7 +200,7 @@
       if (quest.rank) catCell.appendChild(el("div", "cell-sub muted quest-rank", rankText(quest)));
       tr.appendChild(catCell);
       tr.appendChild(el("td", null, quest.area || "-"));
-      tr.appendChild(el("td", "quest-objective", quest.objective || quest.objectiveJp || "-"));
+      tr.appendChild(el("td", "quest-objective", N.show(quest.objective) || quest.objectiveJp || "-"));
 
       var monCell = el("td", "monster-icons");
       if (!quest.monsters.length) monCell.appendChild(el("span", "muted", "-"));
@@ -204,15 +209,16 @@
         var hit = state.links.find(name);
         var link = el(hit ? "a" : "span", "monster-chip");
         if (hit) link.href = state.links.href(hit);
-        link.title = hit ? name : name + " (no field guide page yet)";
+        var shown = N.show(name);
+        link.title = hit ? shown : shown + " (no field guide page yet)";
         if (hit && hit.icon) {
           var img = el("img");
           img.src = "/assets/monsters/icons/" + hit.icon;
-          img.alt = name;
+          img.alt = shown;
           img.loading = "lazy";
           link.appendChild(img);
         } else {
-          link.appendChild(el("span", null, name));
+          link.appendChild(el("span", null, shown));
         }
         monCell.appendChild(link);
       });

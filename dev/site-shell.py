@@ -23,7 +23,7 @@ its <footer class="site-foot">. The breadcrumbs (Home › group › trail › pa
 replacing, on a page without those markers, its <nav class="breadcrumbs"> line, else written as the
 first thing in its <main id="content">; the old "Hunsterverse · X" kicker line is removed. In the header, the page's `current` link gets aria-current="page"
 and the button of the menu holding it the class is-current. A page that does not load
-/js/search.js gets it before </body>. An indexable page gets <link rel="canonical"> with its own
+/js/search.js gets it before </body>. The header block starts with /js/names.js (the monster names switch). An indexable page gets <link rel="canonical"> with its own
 address after its meta description (not noindex pages, forwarding notices or detail pages, see
 canonical_for). Everything else on the page (head, main, scripts) is kept.
 
@@ -40,7 +40,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHELL = ROOT / "dev" / "shell"
 SITE = "https://frontier.hunsterverse.net"
 INDENT = "    "  # the shell sits directly in <body>
-SEARCH = '<script src="/js/search.js?v=9" defer></script>'  # bump ?v= on every page when js/search.js changes
+SEARCH = '<script src="/js/search.js?v=10" defer></script>'  # bump ?v= on every page when js/search.js changes
+# Monster names: Current / Official (js/names.js): first in the header block, not deferred, so HvNames is there
+# before any page script prints a name; bump ?v= here when js/names.js changes
+NAMES = '<script src="/js/names.js?v=1"></script>'
 MARKERS = {
     "header": ("<!-- site-shell:header: edit dev/shell/nav.html, then run python3 dev/site-shell.py -->",
                "<!-- /site-shell:header -->"),
@@ -129,6 +132,10 @@ def nav_groups(nav):
 
 
 def header_for(nav, entry):
+    return NAMES + "\n" + marked_nav(nav, entry)
+
+
+def marked_nav(nav, entry):
     current = entry.get("current")
     if current is None:
         return nav

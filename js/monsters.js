@@ -44,6 +44,10 @@
     return value === null || value === undefined ? "-" : Number(value).toLocaleString();
   }
 
+  // Monster names: Current / Official (js/names.js): the name a card shows; both names always find a monster.
+  var N = window.HvNames;
+  function shown(monster) { return N ? N.show(monster.name) : monster.name; }
+
   function iconFor(monster) {
     if (monster.icon) {
       var img = el("img");
@@ -54,7 +58,7 @@
       img.height = 96;
       return img;
     }
-    var fallback = el("span", "monster-initial", (monster.name || "?").charAt(0).toUpperCase());
+    var fallback = el("span", "monster-initial", (shown(monster) || "?").charAt(0).toUpperCase());
     return fallback;
   }
 
@@ -69,7 +73,7 @@
     link.appendChild(art);
 
     var body = el("div", "monster-body");
-    body.appendChild(el("h2", "monster-name", monster.name));
+    body.appendChild(el("h2", "monster-name", shown(monster)));
     body.appendChild(el("p", "tile-meta", isSmall(monster) ? "Small monster" : monster.category));
     if (monster.variants && monster.variants.length) {
       var chips = el("div", "chip-list");
@@ -103,7 +107,7 @@
       if (state.size === "large" && isSmall(m)) return false;
       if (state.size === "small" && !isSmall(m)) return false;
       if (!q) return true;
-      return (m.name + " " + m.category + " " + (m.serverNames || []).join(" ")).toLowerCase().indexOf(q) !== -1;
+      return (m.name + " " + (N ? N.toOfficial(m.name) : "") + " " + m.category + " " + (m.serverNames || []).join(" ")).toLowerCase().indexOf(q) !== -1;
     });
     rows.sort(function (a, b) {
       if (state.sort === "kills" || (state.sort === "mine" && mine)) {
@@ -112,7 +116,7 @@
         var kb = isSmall(b) ? -1 : count(counts, b);
         if (ka !== kb) return kb - ka;
       }
-      return a.name.localeCompare(b.name);
+      return shown(a).localeCompare(shown(b));
     });
     rows.forEach(function (m) { box.appendChild(card(m)); });
     document.getElementById("monster-results").textContent = rows.length + (rows.length === 1 ? " monster" : " monsters");

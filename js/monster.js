@@ -146,7 +146,7 @@
         var list = el("div", "drop-list");
         row.items.forEach(function (item) {
           var line = el("div", "drop-row");
-          var name = el("a", "drop-name", item.item);
+          var name = el("a", "drop-name", N.item(item.item));
           // Every drop row carries the item's id as 4 hex digits: link its item page, not a name search
           // (the server's item list names many items differently, so a search by this name can miss).
           name.href = item.hex ? "/item.html?id=" + parseInt(item.hex, 16) : "/items.html?q=" + encodeURIComponent(item.item);
@@ -203,10 +203,22 @@
     panel.appendChild(el("p", "panel-note", "From the game's data (" + sum.rank + ", normal state). The tabs below have every rank."));
   }
 
+  // Monster names: Current / Official (js/names.js): names are swapped as they are printed, links keep the data's.
+  var N = window.HvNames || { show: function (t) { return t; }, item: function (t) { return t; }, other: function () { return null; }, official: false };
+
+  /* The other name, small under the title: "Volganos, officially Lavasioth" (Current) or "Lavasioth, current
+     name Volganos" (Official); nothing for a monster whose name is the same in both. */
+  function otherName(name) {
+    var o = N.other(name) || (N.toOfficial && N.toOfficial(name) !== name ? { current: name, official: N.toOfficial(name) } : null);
+    if (!o) return null;
+    return el("p", "monster-othername", N.official ? o.official + ", current name " + o.current : o.current + ", officially " + o.official);
+  }
+
   function render(detail, game) {
-    document.title = detail.name + " · Hunsterverse";
+    var name = N.show(detail.name);
+    document.title = name + " · Hunsterverse";
     document.getElementById("monster-head").hidden = true; // the monster's own heading follows
-    if (window.HvCrumbs) window.HvCrumbs.item(detail.name);
+    if (window.HvCrumbs) window.HvCrumbs.item(name);
     clear(root);
 
     var hero = el("header", "monster-hero");
@@ -214,12 +226,12 @@
     if (detail.icon) {
       var img = el("img");
       img.src = "/assets/monsters/icons/" + detail.icon;
-      img.alt = detail.name;
+      img.alt = name;
       img.width = 140;
       img.height = 140;
       art.appendChild(img);
     } else {
-      art.appendChild(el("span", "monster-initial large", detail.name.charAt(0).toUpperCase()));
+      art.appendChild(el("span", "monster-initial large", name.charAt(0).toUpperCase()));
     }
     hero.appendChild(art);
 
@@ -237,20 +249,22 @@
       var render = document.createElement("img");
       render.className = "monster-render-mini";
       render.src = "/assets/monsters/icons/" + detail.render;
-      render.alt = detail.name + " render";
+      render.alt = name + " render";
       title.appendChild(render);
     }
-    title.appendChild(document.createTextNode(detail.name));
+    title.appendChild(document.createTextNode(name));
     info.appendChild(title);
+    var other = otherName(detail.name);
+    if (other) info.appendChild(other);
     // The quest catalog lists monsters by the guide's names (dev/make-quest-monsters.py).
     // An entry may set its own link and label (a Musou version: the quests list the normal monster's name).
-    var quests = el("a", "ghost-btn small", detail.questsLabel || ("Quests with " + detail.name));
+    var quests = el("a", "ghost-btn small", N.show(detail.questsLabel) || ("Quests with " + name));
     quests.href = detail.questsHref || ("/quests.html?monster=" + encodeURIComponent(detail.name));
     // The quests link and the Form picker share one row, bottoms aligned, at the same height.
     var actions = el("div", "monster-hero-actions");
     actions.appendChild(quests);
     // A short note for an entry made from our own data, not the field guide's tables (e.g. Shagaru Magala).
-    if (detail.about) info.appendChild(el("p", "panel-note monster-about", detail.about));
+    if (detail.about) info.appendChild(el("p", "panel-note monster-about", N.show(detail.about)));
     var forms = [];
     if (detail.variantStats) detail.variantStats.forEach(function (v) { forms.push(v); });
     if (forms.length) {
@@ -296,7 +310,7 @@
       zoneLink.rel = "noopener";
       var zone = el("img", "monster-zone");
       zone.src = "/assets/monsters/zones/" + detail.zone;
-      zone.alt = detail.name + " map";
+      zone.alt = name + " map";
       zone.loading = "lazy";
       zoneLink.appendChild(zone);
       zonePanel.appendChild(zoneLink);

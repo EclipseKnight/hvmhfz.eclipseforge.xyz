@@ -174,8 +174,11 @@
 
   function fmt(n) { return Number(n).toLocaleString("en-GB"); }
 
+  // an item name follows Monster names: Current / Official (js/names.js); weapon names are gear names and stay
+  function itemName(id) { var n = data.items[id] || "Item " + id; return window.HvNames ? HvNames.item(n) : n; }
+
   function itemLink(id, qty) {
-    var a = el("a", null, (data.items[id] || "Item " + id) + (qty ? " x" + fmt(qty) : ""));
+    var a = el("a", null, itemName(id) + (qty ? " x" + fmt(qty) : ""));
     a.href = "/item.html?id=" + id;
     return a;
   }
@@ -480,7 +483,7 @@
         m.appendChild(qty[id]);
         m.appendChild(document.createTextNode(" × "));
         var a = itemLink(id);
-        a.title = data.items[id] || "";
+        a.title = data.items[id] ? itemName(id) : "";
         m.appendChild(a);
         mbox.appendChild(m);
       });

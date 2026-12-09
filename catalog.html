@@ -23,7 +23,7 @@
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
-    <link rel="stylesheet" href="/css/styles.css?v=37" />
+    <link rel="stylesheet" href="/css/styles.css?v=38" />
     <!-- Old links (with their ?slot=&q=&page= and #anchor) go on to the Items page. A blocking script, before the
          meta refresh, so it runs first; the meta refresh is the fallback for a browser without JavaScript. -->
     <script src="/js/page-moved.js"></script>
@@ -36,6 +36,7 @@
 
   <body class="public-page">
     <!-- site-shell:header: edit dev/shell/nav.html, then run python3 dev/site-shell.py -->
+    <script src="/js/names.js?v=1"></script>
     <a class="skip-link" href="#content">Skip to content</a>
     <header class="site-nav">
       <div class="wrap">
@@ -85,6 +86,10 @@
               <a class="navlink" href="/food.html"><img class="nav-gi" src="/assets/icons/1x/item-3-1.png" srcset="/assets/icons/2x/item-3-1.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Food and Bentos</a>
               <a class="navlink" href="/weapons.html"><img class="nav-gi" src="/assets/icons/1x/great-sword-0.png" srcset="/assets/icons/2x/great-sword-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Weapons</a>
               <a class="navlink" href="/balance.html"><span class="ic ic-balance" aria-hidden="true"></span>Balance changes</a>
+              <div class="nav-names" role="group" aria-label="Monster names">
+                <span class="nav-names-label">Monster names</span>
+                <span class="nav-names-choice"><button type="button" data-names="current" aria-pressed="true">Current</button><button type="button" data-names="official" aria-pressed="false">Official</button></span>
+              </div>
             </div>
           </div>
           <div class="nav-group">
@@ -188,6 +193,6 @@
       </div>
     </footer>
     <!-- /site-shell:footer -->
-      <script src="/js/search.js?v=9" defer></script>
+      <script src="/js/search.js?v=10" defer></script>
   </body>
 </html>

@@ -5,6 +5,7 @@
      HvSearch.find(kind, q, limit)  -> {total, rows: [{title, sub, href}], more: list page href or null}
    kinds in HvSearch.KINDS: monsters, quests, items, weapons, sources, currencies, skills, food. A query matches a row when every word of it is in
    the row's name (or other name, monsters, category, Key/Urgent Quest role); rows whose name starts with the query come first.
+   Monster names follow the switch (js/names.js) and both names always find (withNames).
    Indexes: data/monsters/index.json, data/items/index.json, data/search/quests.json and data/search/weapons.json
    (dev/make-search-index.py), data/sources/index.json (dev/make-source-data.py), data/currencies.json (by hand), data/skills/index.json (dev/make-skill-data.py),
    data/food-recipes.json (dev/copy-food-data.py). */
@@ -155,13 +156,33 @@
   var cache = {};
   var monsterIds = {}; // the server's monster id -> its page, from the monster index
 
+  /* Monster names: Current / Official (js/names.js). The indexes hold the current names; a row shows the names
+     the switch asks for, and both the current and the official name find it, whatever the switch says
+     ("Lavasioth" finds Volganos). Items also take the short forms (Barla Blood). */
+  var NAMED = { monsters: "show", quests: "show", items: "item", sources: "show" };
+  function withNames(kind, row) {
+    var N = window.HvNames, how = NAMED[kind];
+    if (!N || !how) return row;
+    var item = how === "item", official = N.toOfficial(row.name, item);
+    if (official !== row.name) {
+      row.alias = norm(N.official ? row.name : official);
+      if (row.title === row.name) row.title = N.official ? official : row.name;
+      row.name = N.official ? official : row.name;
+    }
+    var extra = N.toOfficial(row.extra || "", item);
+    if (extra !== (row.extra || "")) row.extra = (row.extra || "") + " " + extra;
+    if (row.sub) row.sub = item ? N.item(row.sub) : N.show(row.sub);
+    return row;
+  }
+
   function load(kind) {
     var k = KINDS[kind];
     if (!cache[kind]) {
       cache[kind] = getJson(k.url).then(function (data) {
         k.list = k.rows(data).map(function (row) {
+          row = withNames(kind, row);
           row.n = norm(row.name);
-          row.hay = row.n + " " + norm(row.extra);
+          row.hay = row.n + " " + (row.alias || "") + " " + norm(row.extra);
           return row;
         });
         return true;
@@ -180,15 +201,19 @@
     if (!k.list || needle.length < k.min) return out;
     var asId = /^\d+$/.test(needle) ? Number(needle) : null;
     var hits = [];
+    function nameRank(n) {
+      if (n.indexOf(needle) === 0) return 1;
+      if ((" " + n).indexOf(" " + needle) !== -1) return 2;
+      if (n.indexOf(needle) !== -1) return 3;
+      if (words.every(function (w) { return n.indexOf(w) !== -1; })) return 4;
+      return 9;
+    }
     k.list.forEach(function (row, at) {
-      var rank;
+      // the row's name, or its other name (the official one, or the current one when the page shows official)
+      var rank = Math.min(nameRank(row.n), row.alias ? nameRank(row.alias) : 9);
       if (asId !== null && row.id === asId) rank = 0;
-      else if (row.n.indexOf(needle) === 0) rank = 1;
-      else if ((" " + row.n).indexOf(" " + needle) !== -1) rank = 2;
-      else if (row.n.indexOf(needle) !== -1) rank = 3;
-      else if (words.every(function (w) { return row.n.indexOf(w) !== -1; })) rank = 4;
-      else if (words.every(function (w) { return row.hay.indexOf(w) !== -1; })) rank = 5;
-      else return;
+      else if (rank === 9 && words.every(function (w) { return row.hay.indexOf(w) !== -1; })) rank = 5;
+      else if (rank === 9) return;
       hits.push([rank, row.n.length, at, row]);
     });
     hits.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
@@ -303,7 +328,7 @@
       }));
       addGroup("Monster hunt counts", (data.monsters || []).map(function (m) {
         // The server's monster id is in the guide's index ("ids"); a monster without a page opens the guide's search.
-        return { title: m.name, sub: Number(m.kills).toLocaleString() + " hunts",
+        return { title: window.HvNames ? HvNames.show(m.name) : m.name, sub: Number(m.kills).toLocaleString() + " hunts",
                  href: monsterIds[m.id] || "/monsters.html?q=" + encodeURIComponent(m.name) };
       }));
     }

@@ -390,6 +390,52 @@ attributes' size): a picture that grows under the scroll makes the browser's scr
 heading. A plain tab row can stick too: wrap it in
 `div.subtabs-bar.page-tabs` (weapons.html).
 
+## Monster names
+
+A player can show the official localised monster names (Lavasioth, Laviente, Barla Blood) instead of the names
+the game shows today (Volganos, Raviente, Baru Blood). Design: hvmhfz_re `docs/monster-names-toggle.md`, section
+4.4; the game's own switch (the mod menu's "Monster names", `mhf.ini` `LANGUAGE=3`) is section 10 there.
+
+- **Switch:** "Monster names: Current / Official" at the end of the Database menu (`dev/shell/nav.html`,
+  `.nav-names`). The choice is per browser (`localStorage` `hv.names`), Current by default; `?names=official|current`
+  in the address wins over it. Links the site makes for someone else carry it: "Copy link" (`js/share.js`) and
+  the set builder's link add `names=` when the page shows official names or was opened with `names=`, and the share
+  pages (`s/`) pass it on to the real page. Following the game's choice when signed in is for later.
+- **Data:** `data/monster-names.json`, written by `dev/make-monster-names.py` from hvmhfz_re's
+  `data/monster_names_official.tsv` (the 24 agreed names; translation fixes such as Secret Scroll Missions are
+  not in it) and `data/monster_names_keep.tsv`, plus the site's own names for the same monsters
+  (`data/monsters/index.json`: Orange Espinas, Breeding Season Hypnocatrice, the server's White Hypnoc). The script
+  writes the same table into `js/names.js` (between the `names-data` markers) so pages swap names with no extra
+  request. After the TSVs change in hvmhfz_re:
+
+  ```
+  python3 dev/make-monster-names.py            # from /root/mhfz/hvmhfz_re at HEAD (--re PATH, --rev REV)
+  python3 dev/make-db-pages.py                 # the static monster pages name the official name
+  ```
+- **Display:** `js/names.js` (loaded first in the site shell's header block, so `window.HvNames` is there before any
+  page script) swaps names as pages print them; the data files keep the current names. Same rules as the game
+  (hvmhfz_re `tools/translate/names_apply.py`): whole words, case as written, a variant follows its monster, a
+  plural "s" is kept, "a"/"an" follows the new first letter, a bare possessive becomes "'s" (Volganos' ->
+  Lavasioth's), nothing changes inside the keep list's spans (Lao-Shan, the Brown series, Volga Tkt, Disu Kit, the
+  Gu-ku gear tickets). Item names also take the short forms (`HvNames.item`); the game shortens a few to fit its
+  22-byte item box (Barla Exq. Tentacle), the site prints the plain swap. **Gear names (weapons, armour) never
+  change**, as in the game (owner's answer 4): pages print them as they are, and a part of a page swapped as a
+  whole (`HvNames.apply`/`watch`) marks them `data-names-keep`. Players' own text (hunter, guild names, custom
+  quests) is shown as written.
+- **Pages:** monster (title, tab title, drops, "Volganos, officially Lavasioth" or "Lavasioth, current name
+  Volganos" under the title), monster list, quest and quest list, item and Items, source, search palette and
+  Database, set builder and equipment materials (`js/equipment-materials.js`), tower weapons, Road builder,
+  events, bounties, achievements, Worlds' quest log, and every monster link of `js/monster-links.js`
+  (leaderboards, hunter profiles and card, account). Static text in the HTML (guides, FAQ) keeps the current names.
+- **Search:** both names always find, whatever the switch says: the search palette and the Database page
+  (`js/search.js`, `withNames`), the monster list, the quest list and Items.
+- **Static monster pages** (`db/monster/`): their indexed text keeps the current names and adds the official one
+  (meta description "Volganos (officially Lavasioth) in ...", and the line under the title), so a search engine
+  finds either.
+- **Check:** `NODE_PATH=/root/work/pw-tools/node_modules node dev/check-names.js` (the game's swap cases without a
+  browser, then the switch, a monster page both ways, the static page, a quest page and list, an item page, search
+  both ways, the share and builder links with `?names=`, and 360px); `--no-browser` runs only the first part.
+
 ## Game icons
 
 Every item and equipment icon on the site (account page, catalog, item pages, Festa prizes, the builders'

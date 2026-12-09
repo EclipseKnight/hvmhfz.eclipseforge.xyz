@@ -46,7 +46,7 @@
       var a = document.createElement("a");
       a.href = href(monster);
       a.textContent = text !== undefined ? text
-        : typeof monster === "string" ? monster : (monster && (monster.name || monster.monster)) || "Unknown";
+        : shown(typeof monster === "string" ? monster : (monster && (monster.name || monster.monster)) || "Unknown");
       return a;
     }
 
@@ -69,11 +69,14 @@
   function anchor(monster, text) {
     var a = document.createElement("a");
     var name = typeof monster === "string" ? monster : (monster && (monster.name || monster.monster)) || "Unknown";
-    a.textContent = text !== undefined ? text : name;
+    a.textContent = text !== undefined ? text : shown(name);
     a.href = "/monsters.html?q=" + encodeURIComponent(name);
     load().then(function (links) { a.href = links.href(monster); });
     return a;
   }
+
+  // the name as the page prints it: Monster names Current / Official (js/names.js); lookups keep the data's names
+  function shown(name) { return root.HvNames ? root.HvNames.show(name) : name; }
 
   var api = { build: build, load: load, anchor: anchor, norm: norm };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

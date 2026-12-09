@@ -16,6 +16,8 @@ functions), and the tables:
     the drops of every rank (items link /item.html?id=);
   - without it: the community tables (data/monsters/<slug>.json): hitzones, status, HP by level, stagger and
     drops.
+The indexed text keeps the monster's current name and names its official one too (data/monster-names.json,
+README "Monster names"): "Volganos (officially Lavasioth)" in the description, a line under the title.
 A button opens the interactive page (every rank's status, attacks, stats, the map, the forms). sitemap.xml
 lists these pages (dev/make-sitemap.py), and monster.html names its monster's page as canonical. The head's
 asset lines (stylesheet, scripts and their ?v=) are copied from monster.html, so a bump there reaches them on
@@ -32,6 +34,7 @@ sys.dont_write_bytecode = True  # no __pycache__ from importing make-og.py and s
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 make_og = import_module("make-og")
 site_shell = import_module("site-shell")
+NAMES = json.loads((pathlib.Path(__file__).resolve().parent.parent / "data" / "monster-names.json").read_text(encoding="utf-8"))
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "db"
@@ -300,7 +303,11 @@ def monster_page(entry, shell, assets):
     rel = f"db/monster/{slug}.html"
     url = f"{BASE}/{rel}"
     title = f"{name} hitzones, HP and drops · MHF-Z"
-    desc = clip(f"{name} in Monster Hunter Frontier Z: {subtitle[0].lower() + subtitle[1:]}"
+    # the indexed text keeps the current name; the official one (js/names.js, data/monster-names.json) is named too,
+    # so a search for either finds the page
+    official = official_name(name)
+    also = f" (officially {official})" if official else ""
+    desc = clip(f"{name}{also} in Monster Hunter Frontier Z: {subtitle[0].lower() + subtitle[1:]}"
                            + (f". {extra}" if extra else "") + ". "
                            + ("Hitzones of every rank, status, drops and HP from the game's data."
                               if game else "Hitzones, status, HP by level, stagger limits and drops."))
@@ -353,6 +360,7 @@ def monster_page(entry, shell, assets):
         <div class="monster-hero-info">
           <p class="kicker">{e(entry.get("category") or detail.get("category") or "Monster")}</p>
           <h1 class="monster-title">{e(name)} <span class="monster-title-sub">hitzones, HP and drops</span></h1>
+          {f'<p class="monster-othername">{e(name)}, officially {e(official)}</p>' if official else ""}
           <p class="page-sub">{lead}</p>
           {about}
           <div class="monster-hero-actions">
@@ -370,6 +378,20 @@ def monster_page(entry, shell, assets):
   </body>
 </html>
 """
+
+
+def official_name(name):
+    """The monster's official name (data/monster-names.json, dev/make-monster-names.py) when it differs, else None:
+    its own entry, or the whole-word swap of the names in it (Musou Bogabadorumu -> Musou Boggerbadorme)."""
+    table = {}
+    for entry in NAMES["names"]:
+        for current in entry["current"] + entry["site"]:
+            table[current] = entry["official"]
+    if name in table:
+        return table[name]
+    words = "|".join(re.escape(w) for w in sorted(table, key=len, reverse=True))
+    swapped = re.sub(r"(?<![A-Za-z])(" + words + r")(?![A-Za-z])", lambda m: table[m.group(1)], name)
+    return swapped if swapped != name else None
 
 
 def clip(text, limit=200):

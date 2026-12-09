@@ -62,7 +62,8 @@
       img.loading = "lazy";
       a.appendChild(img);
     }
-    a.appendChild(el("span", null, row[0] + " x" + num(qty)));
+    // an item name takes the monster names the page shows (js/names.js); piece names are gear names and stay
+    a.appendChild(el("span", null, (window.HvNames ? HvNames.item(row[0]) : row[0]) + " x" + num(qty)));
     return a;
   }
 

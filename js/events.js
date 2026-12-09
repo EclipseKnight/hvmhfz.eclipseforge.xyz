@@ -306,6 +306,7 @@
       when.appendChild(now);
     }
     infoSection(box, "tips", "Tips", info.tips);
+    if (typeof window !== "undefined" && window.HvNames) window.HvNames.apply(box);
     if ((info.links || []).length) {
       var sec = el("div", "event-sec");
       sec.setAttribute("data-sec", "links");
@@ -332,6 +333,10 @@
 
   // A card. Its name is a button (Enter and Space work; the tap area is the whole card) that opens the
   // card's "how it works" part below its live text; Escape inside it closes it again.
+  // Monster names: Current / Official (js/names.js): the cards' names and texts (Raviente, a cup's quest) follow the
+  // switch; a winner's name is a player's own and stays as written.
+  function shown(text) { return typeof window !== "undefined" && window.HvNames ? window.HvNames.show(text) : text; }
+
   function eventCard(event) {
     var card = el("article", "tile event-tile");
     card.appendChild(el("p", "kicker", "Server event"));
@@ -340,18 +345,18 @@
     var button = null;
     if (info) {
       var id = "event-more-" + event.key;
-      button = el("button", "event-toggle", event.name);
+      button = el("button", "event-toggle", shown(event.name));
       button.type = "button";
       button.setAttribute("aria-expanded", "false");
       button.setAttribute("aria-controls", id);
       button.addEventListener("click", function () { setOpen(card, button, button.getAttribute("aria-expanded") !== "true"); });
       head.appendChild(button);
     } else {
-      head.textContent = event.name;
+      head.textContent = shown(event.name);
     }
     card.appendChild(head);
-    card.appendChild(el("p", "tile-meta", event.text));
-    (event.details || []).forEach(function (line) { card.appendChild(el("p", "tile-meta", line)); });
+    card.appendChild(el("p", "tile-meta", shown(event.text)));
+    (event.details || []).forEach(function (line) { card.appendChild(el("p", "tile-meta", /^Winner: /.test(line) ? line : shown(line))); });
     if (event.note) card.appendChild(el("p", "tile-meta muted", event.note));
     if (event.href) {
       var link = el("a", null, event.linkText);

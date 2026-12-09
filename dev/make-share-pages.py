@@ -9,7 +9,8 @@ Why: Discord, X and other link previews read a page's HTML without running its J
 link such as /monster.html?m=akantor shows monster.html's generic card. /s/monster/akantor.html shows
 Akantor's name, kind, weak elements, HP and its own card (assets/og/monster/, dev/make-og.py), then opens
 /monster.html?m=akantor (a script for browsers, a meta refresh without JavaScript, a visible link last).
-The pages' "Copy link" button (js/share.js) copies these addresses.
+The pages' "Copy link" button (js/share.js) copies these addresses, with ?names=official|current when the sharer
+chose the monster names (js/names.js); every share page passes ?names= on to the real page.
 
     s/monster/<slug>.html     every monster of data/monsters/index.json (its own card)
     s/quest/<id>.html         every quest of data/quests.json (the card of its first monster, else quest.png)
@@ -59,14 +60,16 @@ def page(path, title, description, target, image, large=True, keep_query=None, l
     url = f"{BASE}/s/{path}"
     full_title = f"{title} · Hunsterverse"
     desc = clip(description)
+    # the script passes on a #anchor (a changelog topic; it replaces the target's own), ?<keep_query>=digits (a
+    # weapon id) and ?names=official|current (the monster names the sharer saw, js/names.js); nothing else
+    keep = ""
     if keep_query:
-        # the address may carry ?<keep_query>=digits (a weapon id): add it to the target, nothing else
-        go = ("var t=" + json.dumps(target) + ",v=new URLSearchParams(location.search).get(" + json.dumps(keep_query)
-              + ");if(v&&/^\\d+$/.test(v))t+=(t.indexOf('?')<0?'?':'&')+" + json.dumps(keep_query + "=") + "+v;"
-              "location.replace(t.split('#')[0]+(location.hash||(t.indexOf('#')<0?'':'#'+t.split('#')[1])));")
-    else:
-        # a #anchor on the share address (a changelog topic) replaces the target's own
-        go = ("var t=" + json.dumps(target) + ";location.replace(location.hash?t.split('#')[0]+location.hash:t);")
+        keep = ("v=q.get(" + json.dumps(keep_query) + ");if(v&&/^\\d+$/.test(v))t+=(t.indexOf('?')<0?'?':'&')+"
+                + json.dumps(keep_query + "=") + "+v;")
+    go = ("var t=" + json.dumps(target) + ",q=new URLSearchParams(location.search),v,"
+          "h=t.indexOf('#')<0?'':t.slice(t.indexOf('#'));t=t.split('#')[0];" + keep +
+          "v=q.get('names');if(v==='official'||v==='current')t+=(t.indexOf('?')<0?'?':'&')+'names='+v;"
+          "location.replace(t+(location.hash||h));")
     go = go.replace("</", "<\\/")
     card = "summary_large_image" if large else "summary"
     size = ('\n<meta property="og:image:width" content="1200" />\n<meta property="og:image:height" content="630" />'

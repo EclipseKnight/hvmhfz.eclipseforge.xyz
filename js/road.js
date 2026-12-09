@@ -113,10 +113,12 @@
 
   // The field guide's names for the 176 known ids (js/road-rules.js displayName: Erupe's, or the guide's where they
   // differ), so the builder names a monster as the monster pages and the game do.
+  // Monster names: Current / Official (js/names.js) as the page prints them.
   function monsterName(id) {
-    if (id >= 1 && id <= Rules.KNOWN_MONSTERS) return Rules.displayName(id);
+    var show = window.HvNames ? window.HvNames.show : function (t) { return t; };
+    if (id >= 1 && id <= Rules.KNOWN_MONSTERS) return show(Rules.displayName(id));
     var found = pool.monsters.filter(function (m) { return m.id === id; })[0];
-    return found ? found.name : "Unknown monster " + id;
+    return found ? show(found.name) : "Unknown monster " + id;
   }
 
   /* ---------- the edits ---------- */

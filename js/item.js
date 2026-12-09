@@ -14,6 +14,10 @@
   "use strict";
 
   var view = document.getElementById("item-view");
+  // Monster names: Current / Official (js/names.js): the view is swapped as it fills (item names, .names-item and
+  // .src-mat, with the item rule); gear rows are marked data-names-keep. Filters find both names.
+  var N = window.HvNames || { item: function (t) { return t; }, toOfficial: function (t) { return t; }, watch: function (n) { return n; } };
+  N.watch(view, ".names-item, .src-mat");
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -228,7 +232,7 @@
       });
       (r.pieces || []).forEach(function (p, i) {
         if (i || (r.mats && r.mats.length)) from.appendChild(document.createTextNode(", "));
-        from.appendChild(el("span", "where-piece", (p[2] || "piece " + p[1]) + " (" + p[0] + ")"));
+        from.appendChild(el("span", "where-piece", (p[2] || "piece " + p[1]) + " (" + p[0] + ")")).setAttribute("data-names-keep", "");
       });
       li.appendChild(from);
     }
@@ -472,7 +476,9 @@
       });
       li.appendChild(w);
     }
-    return { li: li, text: text.toLowerCase() };
+    // gear names (and a tower upgrade's weapon) are series names: they never change (js/names.js)
+    if (Array.isArray(r) || r.s === "tower-up") li.setAttribute("data-names-keep", "");
+    return { li: li, text: (text + " " + N.toOfficial(text, true)).toLowerCase() };
   }
 
   function useGroup(title, rows, ctx) {
@@ -739,8 +745,8 @@
 
   function render(row, detail, monsterIcons, sources, itemRows, monsterPages, uses, facts, currency) {
     var id = row[0], name = row[1], icon = row[2], aka = row[3];
-    document.title = name + " · Hunsterverse";
-    if (window.HvCrumbs) window.HvCrumbs.item(name);
+    document.title = N.item(name) + " · Hunsterverse";
+    if (window.HvCrumbs) window.HvCrumbs.item(N.item(name));
     var placeholder = document.getElementById("item-head");
     if (placeholder) placeholder.hidden = true;
     view.textContent = "";
@@ -758,7 +764,7 @@
     head.appendChild(art);
     var info = el("div", "item-hero-info");
     info.appendChild(el("p", "kicker", "Item"));
-    info.appendChild(el("h1", null, name));
+    info.appendChild(el("h1", "names-item", name));
     var sub = el("p", "page-sub");
     sub.appendChild(document.createTextNode("Item id " + id + " (hex " + id.toString(16).toUpperCase().padStart(4, "0") + ")"));
     if (aka) sub.appendChild(document.createTextNode(" · the server's item list calls it " + aka));

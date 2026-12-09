@@ -7,6 +7,9 @@
   "use strict";
 
   var view = document.getElementById("source-view");
+  // Monster names: Current / Official (js/names.js): the view is swapped as it fills, item names (.src-mat) with
+  // the item rule; gear pieces are marked data-names-keep (gear names never change).
+  if (window.HvNames) window.HvNames.watch(view, ".src-mat");
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -137,7 +140,7 @@
           });
           (r.pieces || []).forEach(function (p, i) {
             if (i || (r.mats && r.mats.length)) td.appendChild(document.createTextNode(", "));
-            td.appendChild(document.createTextNode((p[2] || "piece " + p[1]) + " (" + p[0] + ")"));
+            td.appendChild(el("span", null, (p[2] || "piece " + p[1]) + " (" + p[0] + ")")).setAttribute("data-names-keep", "");
           });
         } else if (k === "badges" && r.badges && r.badges.length) {
           // a bounty milestone's badges, each linked to its place on the achievement board

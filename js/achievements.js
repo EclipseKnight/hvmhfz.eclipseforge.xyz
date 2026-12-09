@@ -69,12 +69,14 @@
     li.setAttribute("data-tier", String(B.tier(b.tier)));
     li.appendChild(B.node(b, "lg"));
     var h = el("h2");
-    var a = el("a", null, b.name || "???");
+    // Monster names: Current / Official (js/names.js): a badge's name and how-to follow the switch
+    var show = window.HvNames ? window.HvNames.show : function (t) { return t; };
+    var a = el("a", null, show(b.name) || "???");
     a.href = "#" + encodeURIComponent(b.code);
     h.appendChild(a);
     li.appendChild(h);
     li.appendChild(el("span", "ach-tier", B.tierName(b) + " · " + B.categoryName(b.category)));
-    li.appendChild(el("p", "ach-how", b.howTo || (b.secret ? "A secret badge: the first hunter to earn it reveals how." : "")));
+    li.appendChild(el("p", "ach-how", show(b.howTo) || (b.secret ? "A secret badge: the first hunter to earn it reveals how." : "")));
     if (earned) li.appendChild(el("p", "ach-mine", "Earned" + (earned.earnedAt ? " " + day(earned.earnedAt) : "")));
     var holders = Number(b.holders) || 0;
     var stats = holders === 0 ? "No hunter has it yet. Be the first!"

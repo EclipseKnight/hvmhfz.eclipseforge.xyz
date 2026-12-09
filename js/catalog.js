@@ -113,6 +113,10 @@
       "&page=" + state.page + "&size=" + state.size;
   }
 
+  // Monster names: Current / Official (js/names.js): item names take the item rule (Barla Blood); equipment
+  // (the other sections) are gear names, which never change. The item search finds both names.
+  var N = window.HvNames || { item: function (t) { return t; }, toOfficial: function (t) { return t; } };
+
   function render(data) {
     var body = document.getElementById("catalog-body");
     clear(body);
@@ -142,7 +146,7 @@
       row.appendChild(el("td", "mono", entry.id));
       var nameCell = el("td");
       if (entry.href) {
-        nameCell.appendChild(el("a", null, entry.name)).href = entry.href;
+        nameCell.appendChild(el("a", null, state.slot === "items" ? N.item(entry.name) : entry.name)).href = entry.href;
         (entry.flags || []).forEach(function (f) { nameCell.appendChild(el("span", "catalog-flag " + f[0], f[1])); });
         // The space keeps the two names apart even before the stylesheet puts the other name on its own line.
         if (entry.aka) {
@@ -217,7 +221,7 @@
     var starts = [], contains = [];
     rows.forEach(function (r) {
       if (asId !== null && r[0] === asId) { starts.unshift(r); return; }
-      var name = r[1].toLowerCase(), aka = (r[3] || "").toLowerCase();
+      var name = r[1].toLowerCase(), aka = ((r[3] || "") + "\n" + N.toOfficial(r[1], true)).toLowerCase();
       if (name === q || aka === q) starts.unshift(r);
       else if (name.indexOf(q) === 0 || aka.indexOf(q) === 0) starts.push(r);
       else if (name.indexOf(q) !== -1 || aka.indexOf(q) !== -1) contains.push(r);

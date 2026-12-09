@@ -4,6 +4,9 @@
 
   var API = "https://api.hvmhfz.eclipseforge.xyz";
 
+  // Monster names: Current / Official (js/names.js): quest names follow the switch.
+  function shown(text) { return window.HvNames && text ? window.HvNames.show(text) : text; }
+
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -64,7 +67,7 @@
     while (list.firstChild) list.removeChild(list.firstChild);
     (stats.topQuests || []).forEach(function (q) {
       var item = el("li", "quest-top-item");
-      var name = el("a", "quest-top-name", q.quest || ("#" + q.questId));
+      var name = el("a", "quest-top-name", shown(q.quest) || ("#" + q.questId));
       name.href = "/quest.html?id=" + q.questId;
       item.appendChild(name);
       item.appendChild(el("span", "quest-top-count", q.clears + " clear" + (q.clears === 1 ? "" : "s") +
@@ -98,11 +101,11 @@
       tr.appendChild(hunter);
       var nameCell = el("td");
       if (row.questId) {
-        var qlink = el("a", null, row.quest || ("#" + row.questId));
+        var qlink = el("a", null, shown(row.quest) || ("#" + row.questId));
         qlink.href = "/quest.html?id=" + row.questId;
         nameCell.appendChild(qlink);
       } else {
-        nameCell.textContent = row.quest || "-";
+        nameCell.textContent = shown(row.quest) || "-";
       }
       tr.appendChild(nameCell);
       var result = el("td");

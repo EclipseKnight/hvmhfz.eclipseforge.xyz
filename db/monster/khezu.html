@@ -19,7 +19,7 @@
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
-    <link rel="stylesheet" href="/css/styles.css?v=37" />
+    <link rel="stylesheet" href="/css/styles.css?v=38" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=3" defer></script>
     <script src="/js/background.js" defer></script>
@@ -27,6 +27,7 @@
   </head>
 
   <body class="public-page monster-page monster-static">
+    <script src="/js/names.js?v=1"></script>
     <a class="skip-link" href="#content">Skip to content</a>
     <header class="site-nav">
       <div class="wrap">
@@ -76,6 +77,10 @@
               <a class="navlink" href="/food.html"><img class="nav-gi" src="/assets/icons/1x/item-3-1.png" srcset="/assets/icons/2x/item-3-1.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Food and Bentos</a>
               <a class="navlink" href="/weapons.html"><img class="nav-gi" src="/assets/icons/1x/great-sword-0.png" srcset="/assets/icons/2x/great-sword-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Weapons</a>
               <a class="navlink" href="/balance.html"><span class="ic ic-balance" aria-hidden="true"></span>Balance changes</a>
+              <div class="nav-names" role="group" aria-label="Monster names">
+                <span class="nav-names-label">Monster names</span>
+                <span class="nav-names-choice"><button type="button" data-names="current" aria-pressed="true">Current</button><button type="button" data-names="official" aria-pressed="false">Official</button></span>
+              </div>
             </div>
           </div>
           <div class="nav-group">
@@ -133,6 +138,7 @@
         <div class="monster-hero-info">
           <p class="kicker">Flying Wyvern</p>
           <h1 class="monster-title">Khezu <span class="monster-title-sub">hitzones, HP and drops</span></h1>
+          
           <p class="page-sub">Flying Wyvern · weak to Fire. Base HP 4,000 · best cut Belly 40 · forms: Henshu, GR, Zenith.</p>
           
           <div class="monster-hero-actions">
@@ -867,6 +873,6 @@
       </div>
     </footer>
 
-    <script src="/js/search.js?v=9" defer></script>
+    <script src="/js/search.js?v=10" defer></script>
   </body>
 </html>

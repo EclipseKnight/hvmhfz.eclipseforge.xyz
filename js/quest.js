@@ -150,12 +150,16 @@
     return { panel: panel, badge: (urgent ? "Urgent Quest" : "Key Quest") + " · " + band.label, role: gate.role };
   }
 
+  // Monster names: Current / Official (js/names.js). Everything this page prints is the game's text, so the
+  // finished view is swapped as a whole (N.apply), item names (.drop-name) with the item rule.
+  var N = window.HvNames || { show: function (t) { return t; }, apply: function (n) { return n; } };
+
   function render(quest, details, links, gates) {
     main.textContent = "";
-    document.title = quest.name + " · Hunsterverse";
+    document.title = N.show(quest.name) + " · Hunsterverse";
     var placeholder = document.getElementById("quest-head");
     if (placeholder) placeholder.hidden = true; // the quest's own heading follows
-    if (window.HvCrumbs) window.HvCrumbs.item(quest.name);
+    if (window.HvCrumbs) window.HvCrumbs.item(N.show(quest.name));
 
     var head = el("header", "page-head");
     head.appendChild(el("h1", null, quest.name));
@@ -274,7 +278,7 @@
       var need = row("Requirement", "");
       var needCell = need.lastChild;
       needCell.textContent = "";
-      needCell.appendChild(el("a", null, details.requirementItemName || ("Item " + details.requirementItemId))).href =
+      needCell.appendChild(el("a", "names-item", details.requirementItemName || ("Item " + details.requirementItemId))).href =
         "/item.html?id=" + details.requirementItemId;
       needCell.appendChild(document.createTextNode(" x" + details.requirementCount));
       body.appendChild(need);
@@ -416,6 +420,8 @@
         hpPanel.appendChild(el("p", "note-text", (q.rank ? q.rank + ", " : "") + "monster level " + q.level +
           ": base HP times that level's multiplier. Some monsters spawn up to 2 levels higher, which this does not add."));
       }
+      N.apply(rewards, ".drop-name");
+      N.apply(hpPanel);
     }
 
     var back = el("p", "note-text");
@@ -431,6 +437,7 @@
     var crumb = document.querySelector('nav.breadcrumbs a[href="/quests.html"]');
     if (crumb) crumb.href = list;
     main.appendChild(back);
+    N.apply(main, ".drop-name, .names-item");
   }
 
   // What the reward screen pays a group for (hvmhfz_re docs/monsters-data.md section 4).

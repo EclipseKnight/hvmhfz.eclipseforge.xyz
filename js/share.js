@@ -78,13 +78,17 @@
   }
 
   // The share page's full address if it exists on the site, else this page's own address.
+  // A link to a page of this site carries the monster names this page shows (?names=, js/names.js), so the
+  // person it is sent to sees the same names; the share pages pass it on (dev/make-share-pages.py).
+  function named(url) { return window.HvNames ? window.HvNames.link(url) : url; }
+
   function shareUrl() {
-    var own = location.href;
+    var own = named(location.href);
     return target().then(function (t) {
       if (!t) return own;
       if (t.url) return t.url; // the API answers every id, a 404 page included, so no check is needed
       return fetch(t.file, { method: "HEAD" }).then(function (r) {
-        return r.ok ? location.origin + t.file + t.query : own;
+        return r.ok ? named(location.origin + t.file + t.query) : own;
       });
     }).catch(function () { return own; });
   }

@@ -1789,7 +1789,8 @@
     var share = UI.section("Share and more");
     var actions = el("div", "bui-actions");
     var copy = UI.button("Copy link", function () {
-      var url = location.href;
+      // the link keeps the monster names this page shows (?names=, js/names.js)
+      var url = window.HvNames ? HvNames.link(location.href) : location.href;
       var done = function () { copy.textContent = "Link copied"; setTimeout(function () { copy.textContent = "Copy link"; }, 2000); };
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt("Copy this link", url); });
       else prompt("Copy this link", url);

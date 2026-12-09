@@ -441,9 +441,10 @@
     monsters.forEach(function (m, i) {
       var y = my + 74 + i * 47;
       ctx.fillStyle = f.text;
-      var ms = fitText(ctx, m.name, mw - 120, 19, sans, "600");
+      var mname = window.HvNames ? HvNames.show(m.name) : m.name; // Monster names: Current / Official (js/names.js)
+      var ms = fitText(ctx, mname, mw - 120, 19, sans, "600");
       ctx.font = "600 " + ms + "px " + sans;
-      ctx.fillText(m.name, mx + 22, y);
+      ctx.fillText(mname, mx + 22, y);
       ctx.textAlign = "right";
       ctx.fillStyle = f.value;
       ctx.font = "700 18px " + sans;
