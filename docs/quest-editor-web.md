@@ -185,14 +185,17 @@ monster level (54/55, 61/62). Existing drafts are untouched (none holds 10 or 11
 `dev/check-quest-zenith.js`, `python3 dev/make-quest-forms.py check`.
 
 **Forms on monsters 1 and 2 only (bug triage 6 Dec 2026).** "Freezing Maiden" (submission 18) had Zenith on all three
-monsters; Anorupatisu and Giaorugu were Zenith in game, the third, Blangonga (+0xb6 = 16), was not: the client's form
-test (`0x1087cb30`) looks the monster up in the quest's large-monster list, which held only the first two (medium).
+monsters; Anorupatisu and Giaorugu were Zenith in game, the third, Blangonga (+0xb6 = 16), was not. Cause (high, 8 Dec,
+client code): the form test (`0x1087cb30`) and the Zenith HP/attack code read only slots 0 and 1 of the large-monster
+list (which did hold 109, 112, 51), and all five only in an Interception quest (u32 body +0x98 bit 0x2000). All 89
+stock files with a form on monster 3 to 5 are Interception quests, e.g. 58084 (Zenith 80, 11, 51); a builder quest
+cannot be one (the API refuses the bit and Erupe clears it in the event list).
 So `FORM_SLOTS` = 2: the Form column of the 3rd monster and later lists G form and Zenith greyed out ("monsters 1 and 2
 only"), so does that row's monster picker for its "Zenith <name>" choices, and `keepForms` sets the 3rd to 5th slot
 back to 0. A draft that opens with a form there (`dropLateForms`) shows it Normal with a note naming what was dropped,
 and the next save stores 0. The API refuses a non-zero form on the 3rd to 5th monster on save, download and submit
 (`QuestCodec.FORM_SLOTS`; API README "Forms on monsters 1 and 2 only"). Stored data is unchanged: drafts 10, 19 and 20
-and submission 18 v3 held such a form (live, read only, 6 Dec). Raise both once a third slot works in game.
+and submission 18 v3 held such a form (live, read only, 6 Dec). The limit stays: see the cause above.
 
 **Save versus submit (same triage).** An author saved the G form fix (draft revision 7) but never submitted it, so the
 game kept playing v2 and "the G form did not work". Above Save, Download and Submit, a draft whose latest submission

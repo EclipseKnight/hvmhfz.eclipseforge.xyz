@@ -394,10 +394,11 @@
     91, 92, 94, 95, 96, 99, 101, 102, 104, 105, 106, 111, 112, 121, 122, 125, 126, 127, 128, 129, 131, 139, 140, 141,
     142, 144, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 158, 159, 160, 161, 162, 163, 164, 165, 166, 169, 172,
     174];
-  /* Forms hold on the first two monsters of the first large-monster list only (bug triage 6 Dec 2026, submission
-     18 "Freezing Maiden": a Zenith Blangonga as the 3rd monster stayed normal while the first two were Zenith; the
-     client's form test, 0x1087cb30, looks the monster up in the quest's large-monster list, which held only the
-     first two). The API refuses a form on a 3rd to 5th monster (QuestCodec.FORM_SLOTS); keep the two equal. */
+  /* Forms hold on the first two monsters of the first large-monster list only (submission 18 "Freezing Maiden": a
+     Zenith Blangonga as the 3rd monster stayed normal while the first two were Zenith). The client's form test,
+     0x1087cb30, reads list slots 0 and 1 only, and all five only in an Interception quest (body +0x99 bit 5), which
+     a builder quest cannot be (API README "Forms on monsters 1 and 2 only"). The API refuses a form on a 3rd to 5th
+     monster (QuestCodec.FORM_SLOTS); keep the two equal. */
   var FORM_SLOTS = 2;
   var FORM_SLOTS_WHY = "monsters 1 and 2 only";
 
