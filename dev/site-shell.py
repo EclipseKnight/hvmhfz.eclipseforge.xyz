@@ -86,9 +86,10 @@ def nav_groups(nav):
             group, depth = "", 0
         if group is not None:
             depth += line.count("<div") - line.count("</div>")
-            m = re.search(r'class="[^"]*\bnav-group-toggle\b[^"]*"[^>]*>([^<]+)</button>', line)
+            # the button's text, after its icon (<span class="ic ..." aria-hidden="true"></span>) if it has one
+            m = re.search(r'class="[^"]*\bnav-group-toggle\b[^"]*"[^>]*>(.*?)</button>', line)
             if m:
-                group = m.group(1).strip()
+                group = re.sub(r"<[^>]*>", "", m.group(1)).strip()
         for href in re.findall(r'<a class="navlink[^"]*" href="([^"]+)"', line):
             groups[href] = group or None
         if group is not None and depth <= 0:

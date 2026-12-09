@@ -22,7 +22,7 @@
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
-    <link rel="stylesheet" href="/css/styles.css?v=35" />
+    <link rel="stylesheet" href="/css/styles.css?v=36" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=3" defer></script>
     <script src="/js/background.js" defer></script>
@@ -100,7 +100,7 @@
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-menu" hidden>Menu</button>
         <nav id="site-menu" aria-label="Main">
           <div class="nav-group">
-            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-guides">Guides</button>
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-guides"><span class="ic ic-guides" aria-hidden="true"></span>Guides</button>
             <div class="nav-menu" id="nav-guides">
               <a class="navlink" href="/play.html">Play</a>
               <a class="navlink" href="/guide-frontier.html">Frontier guide</a>
@@ -108,7 +108,7 @@
             </div>
           </div>
           <div class="nav-group">
-            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-database">Database</button>
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-database"><span class="ic ic-database" aria-hidden="true"></span>Database</button>
             <div class="nav-menu" id="nav-database">
               <a class="navlink" href="/database.html">Search everything</a>
               <a class="navlink" href="/monsters.html">Monsters</a>
@@ -123,7 +123,7 @@
             </div>
           </div>
           <div class="nav-group">
-            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-tools">Tools</button>
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-tools"><span class="ic ic-tools" aria-hidden="true"></span>Tools</button>
             <div class="nav-menu" id="nav-tools">
               <a class="navlink" href="/set-builder.html">Set builder</a>
               <a class="navlink" href="/community-sets.html">Community sets</a>
@@ -132,7 +132,7 @@
             </div>
           </div>
           <div class="nav-group">
-            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-road">Hunting Road</button>
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-road"><span class="ic ic-road" aria-hidden="true"></span>Hunting Road</button>
             <div class="nav-menu" id="nav-road">
               <a class="navlink" href="/road-vote.html">Rotation and vote</a>
               <a class="navlink" href="/road.html">Road builder</a>
@@ -144,7 +144,7 @@
             </div>
           </div>
           <div class="nav-group">
-            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-community">Community</button>
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-community"><span class="ic ic-community" aria-hidden="true"></span>Community</button>
             <div class="nav-menu" id="nav-community">
               <a class="navlink" href="/hunters.html">Hunters</a>
               <a class="navlink" href="/guilds.html">Guilds</a>
@@ -154,7 +154,7 @@
             </div>
           </div>
           <div class="nav-group">
-            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-server">Server</button>
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-server"><span class="ic ic-server" aria-hidden="true"></span>Server</button>
             <div class="nav-menu" id="nav-server">
               <a class="navlink" href="/worlds.html">Worlds</a>
               <a class="navlink" href="/events.html">Events</a>
@@ -178,14 +178,14 @@
           <p class="hero-lead">Hunsterverse runs Frontier Z, the last version of Monster Hunter Frontier, with an English client patch and events you can join every week.</p>
           <div class="hero-actions">
             <a class="btn btn-primary btn-play" href="/play.html">Play</a>
-            <a class="btn btn-secondary" href="/faq.html">Questions? Read the FAQ</a>
+            <a class="btn btn-secondary" href="/faq.html"><span class="ic ic-help" aria-hidden="true"></span>Questions? Read the FAQ</a>
           </div>
           <!-- js/nav.js fills this from the same status check as the bar's (no hunter count here). -->
           <p class="hero-status" data-hero-status data-state="loading" hidden><span class="nav-status-dot" aria-hidden="true"></span><span class="hero-status-label">Checking the server</span> · <a href="/worlds.html">Worlds</a></p>
           <ul class="hero-pitch">
             <li><a href="/sky-corridor.html"><strong>Sky Corridor</strong></a> with an endless climb and weekly floors, and <strong>Diva Defense</strong> in English, both live.</li>
             <li>A weekly <a href="/tournaments.html"><strong>Speedrun Cup and VS Bracket</strong></a>, festivals, and a <a href="/road-vote.html">Hunting Road</a> that players vote on.</li>
-            <li><strong>A one-click installer and our own launcher</strong> for Windows and Linux, with a connection check.</li>
+            <li><strong>A one-click installer and our own launcher</strong> for <span class="ic ic-windows" aria-hidden="true"></span>Windows and <span class="ic ic-linux" aria-hidden="true"></span>Linux, with a connection check.</li>
             <li><strong>Our client patch:</strong> English text (Japanese mode if you want it), a mod menu, a damage meter, and in-game bounty and guide windows.</li>
             <li><strong>A full website:</strong> <a href="/monsters.html">monster hitzones and drops</a>, a set builder, a quest builder, leaderboards and a public <a href="/changelog.html">changelog</a> for every update.</li>
             <li><strong>Bring your character</strong> from another server: <a href="/play.html#transfer">import it</a> on the site or in Discord.</li>
@@ -199,8 +199,8 @@
             <div class="route-head"><h3 id="new-here-title">New here</h3><p>Make an account, install the game and learn the basics.</p></div>
             <div class="route-tiles">
               <a class="tile route-tile route-tile-icon" href="/play.html"><img src="/assets/monsters/icons/felyne.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Start playing</strong><span class="tile-meta">A checklist for Windows, Linux and Steam Deck or Android, or for bringing a character from another server. Make your account on the sign-in box here or with REGISTER in the launcher.</span></span></a>
-              <a class="tile route-tile" href="/play.html#windows"><img src="/assets/guide/menus/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>New on Windows</strong><span class="tile-meta">Client, patch, launcher and the server entry, step by step.</span></span></a>
-              <a class="tile route-tile" href="/play.html#linux"><img src="/assets/guide/tools/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Linux / Steam Deck</strong><span class="tile-meta">The same setup with Wine. Steam Deck is not tested yet.</span></span></a>
+              <a class="tile route-tile" href="/play.html#windows"><span class="route-ics" aria-hidden="true"><span class="ic ic-windows"></span></span><span><strong>New on Windows</strong><span class="tile-meta">Client, patch, launcher and the server entry, step by step.</span></span></a>
+              <a class="tile route-tile" href="/play.html#linux"><span class="route-ics" aria-hidden="true"><span class="ic ic-linux"></span><span class="ic ic-steamdeck"></span></span><span><strong>Linux / Steam Deck</strong><span class="tile-meta">The same setup with Wine. Steam Deck is not tested yet.</span></span></a>
               <a class="tile route-tile" href="/play.html#transfer"><img src="/assets/guide/item-box/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Bringing a character</strong><span class="tile-meta">From another server: get your file, then import it.</span></span></a>
               <a class="tile route-tile" href="/guide-frontier.html"><img src="/assets/guide/basics/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Frontier guide</strong><span class="tile-meta">A picture guide to the game, from your first hunt to Zenith.</span></span></a>
             </div>
@@ -313,14 +313,14 @@
       <div class="wrap">
         <nav class="foot-links" aria-label="Footer">
           <div class="foot-col">
-            <h2 class="foot-head">Guides</h2>
+            <h2 class="foot-head"><span class="ic ic-guides" aria-hidden="true"></span>Guides</h2>
             <a href="/play.html">Play</a>
             <a href="/guide-frontier.html">Frontier guide</a>
             <a href="/faq.html">FAQ</a>
             <a href="/guide-roads.html">Roads in game</a>
           </div>
           <div class="foot-col">
-            <h2 class="foot-head">Explore</h2>
+            <h2 class="foot-head"><span class="ic ic-explore" aria-hidden="true"></span>Explore</h2>
             <a href="/database.html">Database</a>
             <a href="/monsters.html">Monsters</a>
             <a href="/quests.html">Quests</a>
@@ -329,14 +329,14 @@
             <a href="/road-vote.html">Hunting Road</a>
           </div>
           <div class="foot-col">
-            <h2 class="foot-head">Server</h2>
+            <h2 class="foot-head"><span class="ic ic-server" aria-hidden="true"></span>Server</h2>
             <a href="/changelog.html">Changelog</a>
             <a href="/worlds.html">Worlds</a>
             <a href="/report.html">Report a problem</a>
             <a href="/api.html">API</a>
           </div>
           <div class="foot-col">
-            <h2 class="foot-head">About</h2>
+            <h2 class="foot-head"><span class="ic ic-about" aria-hidden="true"></span>About</h2>
             <a href="/privacy.html">Privacy</a>
             <a href="/diagnostics-data.html">Live diagnostics data</a>
                 <a href="/bot-terms.html">Bot terms</a>

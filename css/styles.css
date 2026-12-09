@@ -2761,3 +2761,79 @@ main.sheet table.fields code{overflow-wrap:anywhere;white-space:normal}
 .hz-3{background:hsl(36,64%,81%)}.hz-4{background:hsl(32,67%,77%)}.hz-5{background:hsl(28,70%,73%)}
 .hz-6{background:hsl(24,73%,69%)}.hz-7{background:hsl(20,76%,65%)}.hz-8{background:hsl(16,79%,61%)}
 .hz-9{background:hsl(12,82%,57%)}.hz-10{background:hsl(8,85%,53%)}.hz-n{background:hsl(205,45%,86%)}
+
+/* ---------- site icons (assets/icons/ui/; sources and licences in its LICENSE.md) ----------
+   A small one-colour icon beside a label, never instead of it: <span class="ic ic-windows" aria-hidden="true"></span>
+   Windows. Each file is a CSS mask, so the icon takes the colour of the text around it (gold on the dark bar, ink on
+   parchment). Discord links, download buttons, GitHub buttons, external links in the menus and footer and the
+   account button get theirs from the rules further down, so links that scripts build have them too. */
+.ic{display:inline-block;flex:none;width:1.15em;height:1.15em;margin-inline-end:.4em;vertical-align:-.2em;
+  background-color:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.ic-windows{--ic:url("/assets/icons/ui/windows.svg")}
+.ic-linux{--ic:url("/assets/icons/ui/linux.svg")}
+.ic-steamdeck{--ic:url("/assets/icons/ui/steamdeck.svg")}
+.ic-android{--ic:url("/assets/icons/ui/android.svg")}
+.ic-discord{--ic:url("/assets/icons/ui/discord.svg")}
+.ic-github{--ic:url("/assets/icons/ui/github.svg")}
+.ic-download{--ic:url("/assets/icons/ui/download.svg")}
+.ic-transfer{--ic:url("/assets/icons/ui/arrow-right-left.svg")}
+.ic-guides{--ic:url("/assets/icons/ui/book-open.svg")}
+.ic-database{--ic:url("/assets/icons/ui/database.svg")}
+.ic-tools{--ic:url("/assets/icons/ui/wrench.svg")}
+.ic-road{--ic:url("/assets/icons/ui/route.svg")}
+.ic-community{--ic:url("/assets/icons/ui/users.svg")}
+.ic-server{--ic:url("/assets/icons/ui/server.svg")}
+.ic-explore{--ic:url("/assets/icons/ui/compass.svg")}
+.ic-about{--ic:url("/assets/icons/ui/info.svg")}
+.ic-help{--ic:url("/assets/icons/ui/circle-help.svg")}
+
+/* The automatic ones. A Discord invite anywhere (not the home page's picture tile), a file download, a GitHub page
+   button, the bar's account button; then a small "leaves the site" mark after outside links in the menus and footer. */
+a[href^="https://discord.gg/"]:not(.tile)::before,
+a[href*="/releases/download/"]::before,a[href*="/releases/latest/download/"]::before,a[download]::before,
+.play-slot a.btn::before,a.btn[href^="https://drive.google.com/"]::before,
+a.btn[href^="https://github.com/"]:not([href*="/download/"])::before,
+.site-nav .nav-account::before,
+.nav-menu a[href^="http"]::after,.foot-links a[href^="http"]::after{
+  content:"";display:inline-block;flex:none;width:1.1em;height:1.1em;margin-inline-end:.35em;vertical-align:-.18em;
+  background-color:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+a[href^="https://discord.gg/"]::before{--ic:url("/assets/icons/ui/discord.svg")}
+a[href*="/releases/download/"]::before,a[href*="/releases/latest/download/"]::before,a[download]::before,
+.play-slot a.btn::before,a.btn[href^="https://drive.google.com/"]::before{--ic:url("/assets/icons/ui/download.svg")}
+a.btn[href^="https://github.com/"]:not([href*="/download/"])::before{--ic:url("/assets/icons/ui/github.svg")}
+.site-nav .nav-account::before{--ic:url("/assets/icons/ui/circle-user.svg")}
+.nav-menu a[href^="http"]::after,.foot-links a[href^="http"]::after{--ic:url("/assets/icons/ui/external-link.svg");
+  width:.8em;height:.8em;margin:0 0 0 .35em;vertical-align:-.05em;opacity:.6}
+/* buttons and the folded menu's links are flex boxes with their own gap */
+.btn::before,.ghost-btn::before,.nav-group-toggle .ic{margin-inline-end:0}
+.btn::before{width:1.25em;height:1.25em}
+
+/* Nav menus and footer columns: one icon per group. The full bar (1161px and wider) must stay on one line, and with
+   the icons it needs about 1600px (measured signed in, "My account"), so narrower full bars leave out the menu and
+   account icons; the folded Menu (1160px and narrower) shows them. */
+.nav-group-toggle .ic{width:1.2em;height:1.2em;opacity:.85}
+@media (min-width:1161px) and (max-width:1599px){.nav-group-toggle .ic,.site-nav .nav-account::before{display:none}}
+/* folded: the heads are small capitals in half the menu's width; a tighter icon, and on phones tighter letters, keep
+   "Hunting Road" on one line from 360px, as it was before the icons */
+@media (max-width:1160px){.site-nav .nav-group-toggle{gap:5px}.nav-group-toggle .ic{width:1.05em;height:1.05em}}
+@media (max-width:420px){.site-nav.collapsible .nav-group-toggle{letter-spacing:.12em}}
+.nav-group-toggle,.foot-head{display:inline-flex;align-items:center}
+.foot-head .ic{width:1.25em;height:1.25em;margin-inline-end:.45em}
+
+/* A section heading with its own icon (a Play checklist) drops the diamond the panel heads carry. */
+.panel-head h2:has(> .ic)::before{display:none}
+.panel-head h2 > .ic{width:1.05em;height:1.05em;color:var(--gold)}
+
+/* Tiles with a platform logo in place of a picture (home and Play): a frame like the pictures' (.route-tile img),
+   gold logos on it, one or two side by side. */
+.route-ics{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;box-sizing:border-box;
+  min-width:48px;height:48px;padding:0 7px;border:1px solid var(--line);border-radius:2px;background:#2a1c10;color:var(--gold-bright)}
+.route-ics .ic{width:30px;height:30px;margin:0;vertical-align:0}
+/* phones: the tiles are rows, so every box is 44px square and a pair of logos is drawn smaller, keeping the text in line */
+@media (max-width:720px){.route-ics{width:44px;min-width:0;height:44px;padding:0;gap:3px}.route-ics .ic{width:28px;height:28px}
+  .route-ics .ic + .ic,.route-ics .ic:has(+ .ic){width:18px;height:18px}}
+
+/* Windows high contrast: the mask's colour is forced to the text colour, so the icons stay visible. */
+@media (forced-colors:active){
+  .ic,a[href^="https://discord.gg/"]::before,a[href*="/download/"]::before,a[download]::before,a.btn::before,
+  .site-nav .nav-account::before,.nav-menu a::after,.foot-links a::after{forced-color-adjust:none;background-color:CanvasText}}
