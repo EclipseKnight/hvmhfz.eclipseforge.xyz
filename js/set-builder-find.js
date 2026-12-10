@@ -24,11 +24,13 @@
    How many skills (hvmhfz_re part 361, js/armor-rules.js room): normal skills and Zenith skills are counted apart.
    A set holds 19 normal skills at best (10, +2 for 5 G-rank or Zenith pieces, +7 Skill Slots Up), 20 when one is a
    Weapon Tech skill a Hiden cuff gives (its slot is the cuff's); 13 or more need Skill Slots Up, which takes Zenith
-   levels. Zenith skills are outside the limit but come one level per source (weapon, five pieces, one cuff): 7
-   levels at most, 6 while no weapon with a Zenith skill is kept (the search picks no weapon). A kept weapon's Zenith
-   skill is listed with the wanted ones ("from the weapon") and counted, as the game lists the weapon's Zenith skill
-   with the pieces' (player report 10 Dec). A pick past either is refused with the reason; the search finds out
-   whether a set reaches the rest, and each card shows its limit.
+   levels. Zenith skills are outside the limit but come one level per source (weapon, five pieces, one cuff), and
+   levels of the same skill add up (weapon Skill Slots Up+1 + five pieces' = Skill Slots Up+6): 7 levels at most, 6
+   while no weapon is kept (the search picks no weapon; the head says "6 of 6 (+1 from a Zenith weapon)"). A kept
+   weapon's or piece's Zenith skill is counted once, as the game adds it in: a wanted level of the same skill is its
+   total ("Skill Slots Up+6, 1 from the weapon", one chip), another skill gets a chip of its own ("from the weapon")
+   (player reports 10 Dec). A pick past either is refused with the reason; the search finds out whether a set
+   reaches the rest, and each card shows its limit. Keep on a piece or the weapon searches again when sets are shown.
 
    Every result is recalculated here with js/armor-calc.js for what the cards show, so the cards always follow the
    game's rules as the builder does. js/set-builder.js creates this with a host object (see create()). */
@@ -161,38 +163,88 @@
       return x ? x.zenith || 0 : 0;
     }
 
-    /** The kept weapon's Zenith skill as the game lists it (hvmhfz_re docs/armor-builder.md: the weapon is the first
-        of the 7 Zenith sources and its skill is in the same Zenith list as the pieces'): {id, group, points, name},
-        or null. */
-    function weaponZenith() {
-      var id = keptWeaponZenith(), z = id ? R.raw.zenith.skills[id] : null;
-      return z ? { id: id, group: z.group || 0, points: z.points || 1, name: R.zenithName(id) } : null;
+    /** The Zenith skills the kept gear gives in every set, as the game adds them up (hvmhfz_re docs/armor-builder.md
+        "Zenith skills": 7 sources, the weapon, the five pieces and the first cuff with one; each gives one Zenith
+        skill, levels of the same skill add up, a skill stops at +7). {list: [{from, id, group, points}] per kept
+        source that has one, armour: kept pieces (with a Zenith skill or not), weapon: a weapon is kept}. */
+    function keptZenith() {
+      var out = { list: [], armour: 0, weapon: !!keptWeapon() };
+      function add(from, id) {
+        var z = id ? R.raw.zenith.skills[id] : null;
+        if (z) out.list.push({ from: from, id: id, group: z.group || "id" + id, points: z.points || 1 });
+      }
+      if (out.weapon) add("weapon", keptWeaponZenith());
+      SLOTS.forEach(function (slot) {
+        if (!f.fixed[slot]) return;
+        out.armour++;
+        var p = host.piece(slot, f.fixed[slot]);
+        add(SLOT_NAMES[slot].toLowerCase(), p ? p.zenith : 0);
+      });
+      return out;
+    }
+
+    /** The Zenith skill of a group at a level (1-7), as a Zenith skill id. */
+    function zenithAt(g, level) {
+      var row = R.raw.zenith.groups[g];
+      return row ? row[Math.min(level, row.length) - 1] : 0;
     }
 
     /** What a list of wanted skills takes: normal skills against the most a set holds, the Skill Slots Up they need,
-        and the Zenith levels (that Skill Slots Up and a kept weapon's Zenith skill included, per group the higher of
-        what is wanted and what the weapon gives) against the 7 sources (6 while no Zenith weapon is kept). */
+        and the Zenith levels against their sources. Zenith levels count once per skill: a wanted level is the
+        skill's total, the kept gear's levels of it included (as the engine reads it: js/armor-search.js armourFor),
+        so per skill the highest of what is wanted, what the normal skills need of Skill Slots Up and what the kept
+        weapon and pieces give. The sources: a kept weapon or piece gives its own Zenith level (none without one),
+        every other piece and the cuff one level each; the search picks no weapon, so 6 while none is kept. */
     function roomOf(list) {
       var normal = list.filter(function (w) { return !isZenith(w); });
       var tech = normal.some(function (w) { return R.isTechTree(w.tree); });
       var slotsUp = ROOM.slotsUp(normal.length, tech);
+      var kz = keptZenith(), kept = {}, keptAll = 0, wanted = {};
+      kz.list.forEach(function (s) { kept[s.group] = Math.min(ROOM.slotsUpMax, (kept[s.group] || 0) + s.points); });
+      Object.keys(kept).forEach(function (g) { keptAll += kept[g]; });
       var need = {}, ssu = 0;
       var want = function (g, p) { need[g] = Math.max(need[g] || 0, p); };
       list.forEach(function (w) {
         if (!isZenith(w)) return;
         var g = Number(w.tree.slice(1));
         if (g === ROOM.slotsUpGroup) ssu = w.points;
+        wanted[g] = w.points;
         want(g, w.points);
       });
       if (slotsUp) want(ROOM.slotsUpGroup, slotsUp);
-      var wz = weaponZenith(), zen = 0;
-      if (wz && wz.group) want(wz.group, wz.points);
+      Object.keys(kept).forEach(function (g) { want(g, kept[g]); });
+      var zen = 0;
       Object.keys(need).forEach(function (g) { zen += need[g]; });
-      if (wz && !wz.group) zen += wz.points;
+      var free = ROOM.sources - 1 - kz.armour;   // the pieces not kept and the cuff (the weapon is never searched)
       return { skills: normal.length, cap: ROOM.maxSkills + (tech ? 1 : 0), tech: tech, slotsUp: slotsUp,
-               slotsUpWanted: ssu, zenith: zen, weapon: wz,
-               zenithCap: wz ? ROOM.sources - 1 + wz.points : ROOM.sources - 1 };
+               slotsUpWanted: ssu, zenith: zen, need: need, wanted: wanted, kept: kept, keptAll: keptAll,
+               sources: kz.list, weaponKept: kz.weapon, armourKept: kz.armour,
+               // Skill Slots Up the normal skills need past what is wanted and kept of it (the meter marks it)
+               zenithUp: Math.max(0, slotsUp - Math.max(ssu, kept[ROOM.slotsUpGroup] || 0)),
+               zenithCap: free + kz.list.reduce(function (n, s) { return n + s.points; }, 0) };
     }
+
+    /** "the kept weapon's Skill Slots Up+1 and head's Vampirism Up+1", or "" when nothing kept has one. */
+    function keptText(r) {
+      var parts = r.sources.map(function (s) { return s.from + "'s " + R.zenithName(s.id); });
+      if (!parts.length) return "";
+      return "the kept " + (parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts[0]);
+    }
+
+    /** Where a Zenith skill's kept levels come from: {text: "1 from the weapon" | "from the weapon" (all of it) |
+        "1 from the weapon, 1 from the kept head", weapon: the weapon is one}. */
+    function keptFrom(r, g) {
+      var mine = r.sources.filter(function (s) { return String(s.group) === String(g); });
+      var all = r.kept[g] >= r.need[g];
+      return {
+        weapon: mine.some(function (s) { return s.from === "weapon"; }),
+        text: mine.map(function (s) {
+          return (all && mine.length === 1 ? "" : s.points + " ") + "from the " + (s.from === "weapon" ? "weapon" : "kept " + s.from);
+        }).join(", ")
+      };
+    }
+
+    function ordinal(n) { return n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"); }
 
     /** Why a list of wanted skills cannot be searched as it is ("" = it can). */
     function refusal(r) {
@@ -201,14 +253,15 @@
           ROOM.slotsUpMax + " Skill Slots Up)" + (r.tech ? ", " + r.cap + " with the Weapon Tech skill from a Hiden cuff" : "");
       }
       var by = r.slotsUp > r.slotsUpWanted ? " (" + r.skills + " skills take Skill Slots Up+" + r.slotsUp + " of them)" : "";
-      if (r.zenith > Math.max(ROOM.sources, r.zenithCap)) {
-        return "Zenith skills come " + ROOM.sources + " levels at most, one per source: the weapon, five pieces and one cuff" +
-          (r.weapon ? " (the kept weapon's " + r.weapon.name + " is one of them)" : "") + by;
+      if (r.zenith <= r.zenithCap) return "";
+      // one level short and no weapon kept: the weapon is the source the search leaves out
+      if (!r.weaponKept && r.zenith === r.zenithCap + 1) {
+        return "the " + ordinal(r.zenith) + " Zenith level is the weapon's: put a weapon with a Zenith skill in Your set and keep it here" + by;
       }
-      if (r.zenith > r.zenithCap) {
-        return "the " + ROOM.sources + "th Zenith level is the weapon's: put a weapon with a Zenith skill in Your set and keep it here" + by;
-      }
-      return "";
+      var kt = keptText(r);
+      return "Zenith skills come " + ROOM.sources + " levels at most, one per source: the weapon, five pieces and one cuff" +
+        (kt ? " (" + kt + " " + (r.sources.length > 1 ? "are" : "is") + " among them)" : "") +
+        (r.zenithCap < ROOM.sources ? "; " + r.zenithCap + (r.armourKept || r.weaponKept ? " with what is kept" : " without a kept Zenith weapon") : "") + by;
     }
 
     /** The wanted list with one level of a tree picked (or that tree's pick changed). */
@@ -453,7 +506,11 @@
       li.setAttribute("data-tree", t.tree);
       var top = el("div", "sb-skill-pick-top");
       top.appendChild(el("span", "sb-skill-pick-name", t.name));
+      // a Zenith skill the kept gear gives: its level shows on the tile; a wanted level is the total with it
+      var keptLv = 0;
+      if (t.zenith) keptZenith().list.forEach(function (s) { if ("z" + s.group === t.tree) keptLv += s.points; });
       if (w) top.appendChild(el("span", "sb-skill-pick-now", nameOf(w.skill)));
+      else if (keptLv) top.appendChild(el("span", "sb-skill-pick-now", R.zenithName(zenithAt(Number(t.tree.slice(1)), keptLv)) + " kept"));
       if (t.zenith) li.title = "Zenith skill: from Zenith pieces (GR " + window.ArmorRank.ZENITH_GR + ") and Zenith weapons" +
         (t.needs ? "; lit only while a " + t.needs + " skill is active (the search aims for it too)" : "");
       li.appendChild(top);
@@ -489,8 +546,10 @@
     function searchPanel() {
       var n = f.wanted.length;
       var r = roomOf(f.wanted);
-      var box = UI.section("Skills you want", n || r.weapon ? r.skills + " of " + r.cap + " skills · Zenith " + r.zenith + " of " +
-        Math.max(ROOM.sources, r.zenithCap) : "");
+      // Zenith: every level once, against the sources there are (no 7th box while no weapon is kept: the search
+      // picks no weapon, so it could never fill; say what one would add instead)
+      var box = UI.section("Skills you want", n || r.sources.length ? r.skills + " of " + r.cap + " skills · Zenith " + r.zenith + " of " +
+        r.zenithCap + (r.weaponKept ? "" : " (+1 from a Zenith weapon)") : "");
       box.id = "sb-find-search";
       box.classList.add("sb-find-search");
       var top = el("div", "sb-find-top");
@@ -500,8 +559,17 @@
       f.wanted.forEach(function (w) {
         var c = el("span", "sb-want");
         c.setAttribute("data-skill", w.skill);
-        c.appendChild(el("span", "sb-want-name", nameOf(w.skill)));
-        c.appendChild(el("span", "sb-want-pts", w.name + " " + w.points));
+        // a Zenith skill the kept gear also gives: one chip with the skill's total and where its kept part comes from
+        var g = isZenith(w) ? Number(w.tree.slice(1)) : null;
+        var from = g !== null && r.kept[g] ? keptFrom(r, g) : null;
+        if (from) {
+          c.classList.add("is-kept-zenith");
+          if (from.weapon) c.id = "sb-find-weapon-zenith";
+          c.setAttribute("data-total", String(r.need[g]));
+          c.title = "The total level with your kept gear's: " + from.text + ", the rest from the pieces and the cuff the search picks.";
+        }
+        c.appendChild(el("span", "sb-want-name", from ? R.zenithName(zenithAt(g, r.need[g])) : nameOf(w.skill)));
+        c.appendChild(el("span", "sb-want-pts", from ? from.text : w.name + " " + w.points));
         var x = el("button", "sb-want-x", "×");
         x.type = "button";
         x.setAttribute("aria-label", "Remove " + nameOf(w.skill));
@@ -510,17 +578,20 @@
         c.appendChild(x);
         chips.appendChild(c);
       });
-      // the kept weapon's Zenith skill: in game it is one of the Zenith list's 7 sources, so it is listed and counted
-      if (r.weapon) {
+      // a kept weapon's or piece's Zenith skill nobody asked for: in game it is in the same Zenith list and takes its
+      // source, so it is listed and counted too (no ×: stop keeping the piece to free it)
+      Object.keys(r.kept).forEach(function (g) {
+        if (r.wanted[g]) return;
+        var from = keptFrom(r, g);
         var wc = el("span", "sb-want is-weapon");
-        wc.id = "sb-find-weapon-zenith";
-        wc.setAttribute("data-skill", "z" + r.weapon.id);
-        wc.title = "Your kept weapon's Zenith skill: it counts as one of the " + ROOM.sources + " Zenith levels, as in game. " +
-          "Stop keeping the weapon to free it.";
-        wc.appendChild(el("span", "sb-want-name", r.weapon.name));
-        wc.appendChild(el("span", "sb-want-pts", "from the weapon"));
+        if (from.weapon) wc.id = "sb-find-weapon-zenith";
+        wc.setAttribute("data-skill", "z" + zenithAt(g, r.kept[g]));
+        wc.setAttribute("data-total", String(r.kept[g]));
+        wc.title = "Kept gear's Zenith skill: it counts in the Zenith levels, as in game. Stop keeping it to free its source.";
+        wc.appendChild(el("span", "sb-want-name", R.zenithName(zenithAt(g, r.kept[g]))));
+        wc.appendChild(el("span", "sb-want-pts", from.text));
         chips.appendChild(wc);
-      }
+      });
       top.appendChild(chips);
       top.appendChild(roomMeter(r));
       var actions = el("div", "bui-actions sb-find-actions");
@@ -602,10 +673,11 @@
       zline.appendChild(el("span", "sb-room-label", "Zenith"));
       var zm = el("div", "sb-meter sb-meter-zenith");
       zm.setAttribute("aria-hidden", "true");
-      var slotsUpBoxes = Math.max(r.slotsUp - r.slotsUpWanted, 0);
-      for (var z = 0; z < Math.max(ROOM.sources, r.zenithCap); z++) {
-        var cls = "sb-meter-box" + (z < r.zenith - slotsUpBoxes ? " is-used" : z < r.zenith ? " is-used is-up" : "") +
-          (z >= r.zenithCap ? " is-weapon" : "");
+      // a box per source level there is: the kept gear's levels first, then the wanted ones, then the Skill Slots Up
+      // the normal skills need; boxes past the sources (a refused list) show as over
+      for (var z = 0; z < Math.max(r.zenith, r.zenithCap); z++) {
+        var cls = "sb-meter-box" + (z < r.keptAll ? " is-used is-kept" : z < r.zenith - r.zenithUp ? " is-used" : z < r.zenith ? " is-used is-up" : "") +
+          (z >= r.zenithCap ? " is-over" : "");
         zm.appendChild(el("span", cls));
       }
       zline.appendChild(zm);
@@ -623,9 +695,12 @@
       else if (n > ROOM.base) need = r.skills + " skills need " + pieces(n - ROOM.base) + " (or Skill Slots Up)";
       if (need && r.tech) need += "; the Weapon Tech skill from a Hiden cuff takes no slot";
       if (need) box.appendChild(el("span", "sb-room-need", need + "."));
-      // why the 7th Zenith box is dim, or where the weapon's level went (the game lists the weapon's with the others)
-      var zNote = r.weapon ? "Zenith: " + r.weapon.name + " comes from the kept weapon and counts as one of the " + ROOM.sources + " levels."
-        : r.zenith >= r.zenithCap ? "Zenith: the " + ROOM.sources + "th level is the weapon's; keep a weapon with a Zenith skill to use it." : "";
+      // where the Zenith levels come from: the kept gear's are counted once, in the wanted skill's total
+      var kt = keptText(r);
+      var zNote = kt ? "Zenith: " + kt + " count" + (r.sources.length > 1 ? "" : "s") + " in the " + r.zenithCap +
+          " levels; a wanted level of the same skill is its total with " + (r.sources.length > 1 ? "them" : "it") + "."
+        : r.zenith >= r.zenithCap && !r.weaponKept ? "Zenith: five pieces and the cuff give " + r.zenithCap + " levels; keep a weapon with a Zenith skill for one more."
+        : r.weaponKept && !r.sources.some(function (s) { return s.from === "weapon"; }) && r.zenith >= r.zenithCap ? "Zenith: the kept weapon has no Zenith skill." : "";
       if (zNote) {
         var zn = el("span", "sb-room-need", zNote);
         zn.id = "sb-find-zenith-note";
@@ -634,7 +709,8 @@
       box.title = "Normal skills: " + ROOM.base + " fit any set; 3 or 5 G-rank or Zenith pieces add 1 or 2 (GX, Hiden and some other G-rank " +
         "series do not count); Skill Slots Up+1 to +" + ROOM.slotsUpMax + " adds as many, so " + ROOM.maxSkills + " at most, " +
         (ROOM.maxSkills + ROOM.hiden) + " with a Weapon Tech skill from a Hiden cuff. Zenith skills are outside that limit: one level per source " +
-        "(weapon, five pieces, one cuff), " + ROOM.sources + " at most; the search uses a weapon's only when you keep the builder's weapon.";
+        "(weapon, five pieces, one cuff), " + ROOM.sources + " at most, levels of one skill adding up; the search uses a weapon's only when you keep " +
+        "the builder's weapon, and a kept piece gives its own.";
       return box;
     }
 
@@ -783,9 +859,9 @@
       }
       if (set.weapon[0] >= 0 && set.weapon[1] && set.weapon[0] === cls) {
         var wname = weaponName(set.weapon[0], set.weapon[1]);
-        if (f.fixed.weapon) pinned("Keep: " + wname, "find|keep|weapon", "Stop keeping " + wname, function () { delete f.fixed.weapon; render(); }, "is-keep");
+        if (f.fixed.weapon) pinned("Keep: " + wname, "find|keep|weapon", "Stop keeping " + wname, function () { delete f.fixed.weapon; keepChanged(); }, "is-keep");
         else {
-          var kw = chip("+ Keep " + wname, false, "find|keep|weapon", function () { f.fixed.weapon = true; render(); });
+          var kw = chip("+ Keep " + wname, false, "find|keep|weapon", function () { f.fixed.weapon = true; keepChanged(); });
           kw.title = "Search with the builder's weapon and its slots";
           row.appendChild(kw);
           any = true;
@@ -796,9 +872,13 @@
         if (f.fixed[slot]) {
           var nm = pieceName(slot, f.fixed[slot]);
           pinned("Keep " + SLOT_NAMES[slot] + ": " + nm, "find|keep|" + slot, "Stop keeping " + nm,
-                 function () { delete f.fixed[slot]; render(); }, "is-keep");
+                 function () { delete f.fixed[slot]; keepChanged(); }, "is-keep");
         } else if (a[1]) {
-          var b = chip("+ Keep " + pieceName(slot, a[1]), false, "find|keep|" + slot, function () { f.fixed[slot] = a[1]; render(); });
+          var b = chip("+ Keep " + pieceName(slot, a[1]), false, "find|keep|" + slot, function () {
+            f.fixed[slot] = a[1];
+            f.exclude = f.exclude.filter(function (x) { return x.key !== slot + ":" + a[1]; });
+            keepChanged();
+          });
           b.title = "Keep the builder's " + SLOT_NAMES[slot].toLowerCase() + " piece in every set";
           row.appendChild(b);
           any = true;
@@ -809,6 +889,15 @@
                function () { f.exclude = f.exclude.filter(function (o) { return o !== x; }); render(); }, "is-out");
       });
       return any ? group("Pieces", row, "sb-find-pieces-group") : null;
+    }
+
+    /** A Keep chip was turned on or off: the counts follow at once, and sets already found (or being searched)
+        are searched again with it, as Keep on a result's piece does (player report 10 Dec: "toggling it on didn't
+        do anything", the cards still showed other pieces). */
+    function keepChanged() {
+      f.notice = "";
+      if (f.wanted.length && (f.result || f.running || f.stopped)) search();
+      else render();
     }
 
     function keepPiece(slot, id) {

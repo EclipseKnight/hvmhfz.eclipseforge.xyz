@@ -192,24 +192,37 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
   weapon class (defaults to the builder's), gender, hunter type (set by the class when there is one), "What I can
   get" and the rank (the list filters', shared: see "Rank needed to craft"), only what I own
   (with a character), Zenith pieces, Tower decorations; then the pieces: "+ Keep <piece>" for the builder's weapon and
-  pieces, and a chip for each piece kept or left out (× undoes it).
+  pieces, and a chip for each piece kept or left out (× undoes it). Turning one of these on or off counts it at once
+  and, when sets are shown, searches again with it (player report 10 Dec 2026: Keep on a builder piece "didn't do
+  anything", the cards still showed other pieces until Find sets was pressed again). Cuffs have no Keep: the search
+  picks the cuffs itself (the engine's `fixed` holds the weapon and the five pieces only).
 - **How many skills** (`hvmhfz_re` part 361; player report 9 Dec: "still a limit of 10 and no limit on Zenith Skills",
   ten Zenith skills of 23 levels taken as "10 of 10"): normal and Zenith skills are counted apart, from
-  `ArmorRules` `room` (rules.json). The head says "4 of 19 skills · Zenith 3 of 7". Normal skills: 19 at most (10, +2
+  `ArmorRules` `room` (rules.json). The head says "4 of 19 skills · Zenith 3 of 6 (+1 from a Zenith weapon)" (7 with a weapon kept). Normal skills: 19 at most (10, +2
   for 5 G-rank or Zenith pieces, +7 Skill Slots Up), 20 when one is a Weapon Tech skill (all 14 Tech trees have
   Hiden cuffs; the cuff's slot is its own, as the Your set tab lists it apart). The meter shows the four parts (10,
   2, 7, the Tech skill's box) and a line says what the skills need: "15 skills need 5 G-rank or Zenith pieces and
   Skill Slots Up+2". Picks of 11-19 are not refused: the search finds out whether a set reaches them, and each card
   shows its own limit ("Skills 15/15 · Zenith 3 from 5/7 sources", the Your set tab's numbers). Zenith skills: outside
   the limit, one level per source (weapon, five pieces, the first cuff with one; the 20 two-level ZP pieces are not
-  obtainable), so 7 levels at most, counting the Skill Slots Up the normal skills need (in teal on the meter). The
-  search picks no weapon, so the 7th level needs the builder's weapon kept with a Zenith skill (its box is dim until
-  then, and a note says so once 6 levels are taken). A kept weapon's Zenith skill is listed with the wanted skills
-  ("from the weapon", no ×; un-keep the weapon to drop it) and counted in "Zenith N of 7" (per group the higher of
-  what is wanted and what the weapon gives), with a note: the game lists the weapon's Zenith skill in the same
-  Zenith block as the pieces' (`0x1033ff50`, the weapon first of the 7 sources; player report 10 Dec 2026). A chip past either cap is greyed (`aria-disabled`, "Not possible: ..." title) and a tap says why under the
-  counter ("Skill Slots Up+7 not added: the 7th Zenith level is the weapon's: ..."; "... Zenith skills come 7 levels at
-  most, one per source ..."), on phones too.
+  obtainable), so 7 levels at most, counting the Skill Slots Up the normal skills need (in teal on the meter).
+  Levels of the same Zenith skill add up over the sources (`0x1033f1f0`: points per group, a group stops at 7), so
+  the weapon's Skill Slots Up+1 and five pieces' make Skill Slots Up+6. Each level counts once (player report 10
+  Dec 2026, round 3: the weapon's Skill Slots Up+1 next to a wanted Skill Slots Up+6 read as 8 levels):
+  - A wanted Zenith level is the skill's **total**, the kept gear's levels included, as the engine reads it
+    (`armourFor`: the armour's part is the wanted level minus the weapon's). When the kept weapon or a kept piece
+    gives the same skill, the wanted list shows **one chip** with the total and where the kept part comes from
+    ("Skill Slots Up+6", "1 from the weapon"; "1 from the weapon, 1 from the kept head"). A kept Zenith skill nobody
+    wants gets its own chip (dashed, no ×: "Skill Slots Up+1", "from the weapon"); the grid's tile says "... kept".
+  - The sources: the search picks no weapon, so with no weapon kept there are 6 (five pieces and the cuff) and the
+    head says "Zenith 6 of 6 (+1 from a Zenith weapon)", with 6 boxes (no 7th box that could never fill) and, once
+    full, a note that a kept Zenith weapon gives one more. A kept weapon or piece gives its own level (none without
+    a Zenith skill), every other piece and the cuff one each. The meter's boxes: the kept gear's levels first
+    (dashed), then the wanted ones, then the Skill Slots Up the normal skills need. A note names the kept gear's
+    Zenith skills.
+  - A chip past either cap is greyed (`aria-disabled`, "Not possible: ..." title) and a tap says why under the
+    counter ("Skill Slots Up+7 not added: the 7th Zenith level is the weapon's: ..."; "... Zenith skills come 7
+    levels at most, one per source ... (the kept weapon's Skill Slots Up+1 is among them)"), on phones too.
 - **Left (1200 px and up; below it under the top)**: every skill tree as a tile in a category grid (Attack, Defence,
   Resistance, Gunner, Weapon Tech, Other; chosen by tree name since the game has no categories (ours: checked against
   what each skill does and the community Armor Skill List's sections, 10 Dec 2026: Adrenaline, Adaptation, Survivor,

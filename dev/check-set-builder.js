@@ -54,11 +54,17 @@
    without" it finds full sets again; an HR100-299 search sends the band and no card has a G-rank, GX, Zenith or
    rarity 8+ piece, a G-rank or Zenith decoration or a G cuff; the Zenith category has a tile per Zenith group and
    Skill Slots Up+2 gives cards where the calculator lights it. The skill limit (hvmhfz_re part 361): the head counts
-   normal skills ("N of 19", 20 with a Weapon Tech skill) and Zenith levels ("Zenith N of 7") apart; the player's
-   reported Zenith list is refused pick by pick with the reason (7 levels, the 7th the weapon's); a kept Zenith weapon
-   (Stormedge) puts its Zenith skill in the wanted list, "from the weapon", counted in "Zenith N of 7" with a note; 15 skills with a
-   Tech skill say what they need (5 G-rank or Zenith pieces, Skill Slots Up+2) and give cards the calculator
-   confirms, each showing its own limit. No sideways scrolling and no script errors. SHOTS=<dir> saves screenshots
+   normal skills ("N of 19", 20 with a Weapon Tech skill) and Zenith levels ("Zenith N of 6 (+1 from a Zenith
+   weapon)", 7 with one kept) apart; the player's reported Zenith list is refused pick by pick with the reason (7
+   levels, the 7th the weapon's); a kept Zenith weapon (Stormedge) puts its Zenith skill in the wanted list, "from the
+   weapon", counted in "Zenith N of 7" with a note; 15 skills with a Tech skill say what they need (5 G-rank or Zenith
+   pieces, Skill Slots Up+2) and give cards the calculator confirms, each showing its own limit. The player's Zenith
+   report of 10 Dec: no weapon kept, Skill Slots Up+6 fills 6 of 6 boxes and Vampirism Up+1 is refused; Apophis
+   Tonfa "Glory" (Skill Slots Up+1) kept, the same skill wanted is one chip ("Skill Slots Up+6", "1 from the weapon"),
+   Vampirism Up+1 makes 7 of 7, Skill Slots Up+7 is refused, the chips' levels add up to the head and the cards light
+   Skill Slots Up+6; Keep on the builder's Zenith head searches again (every card wears it) and counts it ("1 from
+   the weapon, 1 from the kept head"); another skill wanted with the weapon gives the weapon's its own chip and the
+   counts follow Keep on the head and the weapon. No sideways scrolling and no script errors. SHOTS=<dir> saves screenshots
    (the Find sets ones with the real engine's results).
 
    One data version: the API's crafting data (HVMHFZ_API, default /root/mhfz/hvmhfz_rest_api) names the page's
@@ -1253,7 +1259,7 @@ async function realSearch(browser, base, view, shots) {
   await weaponClass(7);
   for (const w of WANT_LS) await want(w);
   check((await pg.textContent("#sb-find-room")).indexOf("Room for 16 more skills") !== -1, V + " the room counter counts the wanted skills (19 at most)");
-  check(/^3 of 19 skills · Zenith 0 of 7$/.test(await pg.textContent("#sb-find-search .panel-note")), V + " the head counts skills and Zenith levels apart: " +
+  check(/^3 of 19 skills · Zenith 0 of 6 \(\+1 from a Zenith weapon\)$/.test(await pg.textContent("#sb-find-search .panel-note")), V + " the head counts skills and Zenith levels apart: " +
         await pg.textContent("#sb-find-search .panel-note"));
   await searched();
   let q = await lastQuery();
@@ -1404,7 +1410,7 @@ async function realSearch(browser, base, view, shots) {
         V + " Skill Slots Up+7 without a kept weapon is refused with the reason: " + notices["Skill Slots Up+7"]);
   check(Object.keys(notices).some(function (n) { return /not added: Zenith skills come 7 levels at most, one per source/.test(notices[n]); }),
         V + " a pick past 7 Zenith levels is refused with the reason " + JSON.stringify(notices));
-  check(/Zenith 6 of 7$/.test(await pg.textContent("#sb-find-search .panel-note")), V + " the head says Zenith 6 of 7");
+  check(/Zenith 6 of 6 \(\+1 from a Zenith weapon\)$/.test(await pg.textContent("#sb-find-search .panel-note")), V + " the head says Zenith 6 of 6 (+1 from a Zenith weapon)");
   check(await pg.$eval('[data-focus="find|want|' + zPick("Encourage Up+2").tree + "|" + zPick("Encourage Up+2").skill + '"]',
         function (b) { return b.classList.contains("is-blocked") && b.getAttribute("aria-disabled") === "true" && /Not possible/.test(b.title); }),
         V + " a Zenith chip past the levels is greyed with the reason");
@@ -1425,19 +1431,19 @@ async function realSearch(browser, base, view, shots) {
   check(/Dissolver Up/.test(wzText) && /from the weapon/.test(wzText), V + " the kept weapon's Zenith skill is in the wanted list: " + wzText);
   check(new RegExp("Zenith " + (levels + 1) + " of 7$").test(await pg.textContent("#sb-find-search .panel-note")),
         V + " and counts in the Zenith levels (" + levels + " picked + the weapon's): " + await pg.textContent("#sb-find-search .panel-note"));
-  check(/Dissolver Up comes from the kept weapon and counts as one of the 7 levels/.test(await pg.textContent("#sb-find-zenith-note")),
+  check(/the kept weapon's Dissolver Up(\+1)? counts in the 7 levels/.test(await pg.textContent("#sb-find-zenith-note")),
         V + " a note says why: " + await pg.textContent("#sb-find-zenith-note"));
   await shot("find-zenith-weapon");
   await pg.click('[data-focus="find|keep|weapon"]');   // stop keeping it
   await pg.waitForFunction(function () { return !document.getElementById("sb-find-weapon-zenith"); });
-  check(/Zenith 6 of 7$/.test(await pg.textContent("#sb-find-search .panel-note")), V + " without the kept weapon: Zenith 6 of 7 again");
+  check(/Zenith 6 of 6 \(\+1 from a Zenith weapon\)$/.test(await pg.textContent("#sb-find-search .panel-note")), V + " without the kept weapon: Zenith 6 of 6 again");
 
   // 15 normal skills (a Long Sword Tech skill from a Hiden cuff among them): Skill Slots Up+2, sets that reach them
   await pg.click('[data-focus="find|clear"]');
   const FIFTEEN = ["Combination+30%", "Strong Attack+3", "Trap Master", "Autotracker", "Focus+1", "LS Tech (Expert)", "Critical Eye +1",
                    "Unaffected+1", "Sword God+1", "Vampirism+1", "Saving Master", "Issen+1", "Speed Eating", "Marathon Runner", "Earplugs"].map(byName);
   for (const w of FIFTEEN) await want(w);
-  check(/^15 of 20 skills · Zenith 2 of 7$/.test(await pg.textContent("#sb-find-search .panel-note")),
+  check(/^15 of 20 skills · Zenith 2 of 6 \(\+1 from a Zenith weapon\)$/.test(await pg.textContent("#sb-find-search .panel-note")),
         V + " 15 skills with a Tech skill: 15 of 20, Skill Slots Up+2 in the Zenith count: " + await pg.textContent("#sb-find-search .panel-note"));
   check(/15 skills need 5 G-rank or Zenith pieces and Skill Slots Up\+2/.test(await pg.textContent("#sb-find-room")), V + " the room says what 15 skills need");
   await searched();
@@ -1449,6 +1455,124 @@ async function realSearch(browser, base, view, shots) {
   check(limits.length > 0 && limits.every(function (t) { const m = /^Skills (\d+)\/(\d+)/.exec(t); return m && Number(m[2]) >= 14 && Number(m[1]) <= Number(m[2]); }),
         V + " each card shows its own skill limit (14+ here, the Tech skill apart) " + JSON.stringify(limits.slice(0, 3)));
   await shot("find-15");
+
+  // Zenith levels with a kept weapon and kept armour (player report 10 Dec, round 3: "6 Zenith skills at first but
+  // once i add a weapon i can have 8", the weapon's Skill Slots Up+1 listed twice, "a piece of armor toggled on
+  // didn't do anything"). In game levels of one Zenith skill add up over the 7 sources (hvmhfz_re
+  // docs/armor-builder.md "Zenith skills"), so a wanted level is the skill's total and each level counts once.
+  const APOPHIS = 16547;     // Apophis Tonfa "Glory", Skill Slots Up+1 (the player's weapon)
+  const SSU_HEAD = 1450;     // Savage Hair Guard ZP, Skill Slots Up+1
+  const zHead = async function () { return pg.textContent("#sb-find-search .panel-note"); };
+  const zBoxes = function () {
+    return pg.$$eval("#sb-find-room .sb-meter-zenith .sb-meter-box", function (l) {
+      return { all: l.length, used: l.filter(function (x) { return x.classList.contains("is-used"); }).length,
+               kept: l.filter(function (x) { return x.classList.contains("is-kept"); }).length };
+    });
+  };
+  // the Zenith chips as the player reads them: one per skill, and their levels add up to the head's count
+  const zChips = function () {
+    return pg.$$eval('#sb-find-wanted .sb-want[data-skill^="z"]', function (l) {
+      return l.map(function (c) {
+        return { name: c.querySelector(".sb-want-name").textContent, from: c.querySelector(".sb-want-pts").textContent };
+      });
+    });
+  };
+  const addsUp = async function (what) {
+    const chips = await zChips(), h = await zHead();
+    const sum = chips.reduce(function (n, c) { const m = /\+(\d)$/.exec(c.name); return n + (m ? Number(m[1]) : 1); }, 0);
+    const names = chips.map(function (c) { return c.name.replace(/\+\d$/, ""); });
+    check(new RegExp("Zenith " + sum + " of ").test(h) && names.every(function (n, i) { return names.indexOf(n) === i; }),
+          V + " " + what + ": one chip per Zenith skill and their levels add up to the head (" + JSON.stringify(chips) + " | " + h + ")");
+  };
+  await pg.evaluate(function (ids) {
+    location.hash = "#s=" + window.ArmorCalc.encode({ v: 1, data: "v1.29", weapon: [11, ids[0], [], []],
+      armour: [["head", ids[1], 1, []], ["chest", 0, 1, []], ["arms", 0, 1, []], ["waist", 0, 1, []], ["legs", 0, 1, []]], cuffs: [] });
+  }, [APOPHIS, SSU_HEAD]);
+  await pg.waitForFunction(function () { return /Apophis Tonfa/.test(document.body.textContent); });
+  if (!(await pg.isVisible("#sb-find-q"))) await pg.click("#sb-tab-find");
+  await pg.click('[data-focus="find|clear"]');
+  await weaponClass(11);
+  // no weapon kept: Skill Slots Up+6 fills the 6 levels there are, and says what a Zenith weapon would add
+  await want(zPick("Skill Slots Up+6"));
+  check(/Zenith 6 of 6 \(\+1 from a Zenith weapon\)$/.test(await zHead()), V + " no weapon kept: Zenith 6 of 6 (+1 from a Zenith weapon): " + await zHead());
+  let zb = await zBoxes();
+  check(zb.all === 6 && zb.used === 6, V + " no weapon kept: 6 Zenith boxes, no 7th that can never fill " + JSON.stringify(zb));
+  await tryWant(zPick("Vampirism Up+1"));
+  check(/^Vampirism Up\+1 not added: the 7th Zenith level is the weapon's/.test(await notice()) &&
+        !(await pg.$('#sb-find-wanted [data-skill="' + zPick("Vampirism Up+1").skill + '"]')),
+        V + " no weapon kept: Vampirism Up+1 after Skill Slots Up+6 is refused: " + await notice());
+  await shot("find-zenith-no-weapon");
+  // the weapon kept: its Skill Slots Up+1 is part of the wanted +6 (one chip), Vampirism Up+1 takes the 7th level
+  await pg.click('[data-focus="find|keep|weapon"]');
+  await pg.waitForSelector("#sb-find-weapon-zenith");
+  await tryWant(zPick("Vampirism Up+1"));
+  let chips = await zChips();
+  check(chips.length === 2 && chips[0].name === "Skill Slots Up+6" && chips[0].from === "1 from the weapon" &&
+        chips[1].name === "Vampirism Up+1" && (await pg.getAttribute("#sb-find-weapon-zenith", "data-skill")) === zPick("Skill Slots Up+6").skill,
+        V + " weapon kept + the same Zenith skill wanted: one chip, Skill Slots Up+6, 1 from the weapon " + JSON.stringify(chips));
+  check(/Zenith 7 of 7$/.test(await zHead()), V + " weapon kept: Zenith 7 of 7 (6 + 1, the weapon's level inside the 6): " + await zHead());
+  zb = await zBoxes();
+  check(zb.all === 7 && zb.used === 7 && zb.kept === 1, V + " weapon kept: 7 boxes, the weapon's marked " + JSON.stringify(zb));
+  await addsUp("weapon kept");
+  await tryWant(zPick("Skill Slots Up+7"));
+  check(/^Skill Slots Up\+7 not added: Zenith skills come 7 levels at most.*the kept weapon's Skill Slots Up\+1 is among them/.test(await notice()),
+        V + " weapon kept: Skill Slots Up+7 with Vampirism Up+1 is refused (8 levels): " + await notice());
+  await shot("find-zenith-weapon-same");
+  // the search agrees: the wanted +6 is the total, the weapon's level included, and the cards light it
+  await searched();
+  q = await lastQuery();
+  check(q.weaponId === APOPHIS && q.wanted.some(function (w) { return w.zenith === zPick("Skill Slots Up+6").skill.slice(1) * 1 && w.level === 6; }),
+        V + " the query wants Skill Slots Up+6 with the weapon kept " + JSON.stringify(q.wanted));
+  const ssuLit = function (list, level) {
+    let bad = null;
+    const row = rulesJson.zenith.groups[1];
+    list.forEach(function (c, i) {
+      const r = Calc.compute(Calc.decode(c.set), ctxWith(""));
+      const ok = r.zenith.some(function (z) { return z.lit && row.indexOf(z.id) >= level - 1; });
+      if (!ok || c.unmet || r.problems.length) bad = bad || "#" + (i + 1) + " " + JSON.stringify(r.zenith);
+    });
+    return bad;
+  };
+  list = await cards();
+  let bad = ssuLit(list, 6);
+  check(list.length > 0 && !bad, V + " weapon kept, Skill Slots Up+6 + Vampirism Up+1: " + list.length + " cards, each with Skill Slots Up+6 in the calculator " + (bad || ""));
+  // Keep on the builder's head (Skill Slots Up+1 too): counted at once, and the shown sets are searched again with it
+  const before = await pg.evaluate(function () { return window.__sbSent.filter(function (m) { return m.type === "search"; }).length; });
+  await pg.click('[data-focus="find|keep|head"]');
+  await pg.waitForFunction(function (n) { return window.__sbSent.filter(function (m) { return m.type === "search"; }).length > n; }, before);
+  await pg.waitForSelector("#sb-find-results .sb-find-count", { timeout: 30000 });
+  q = await lastQuery();
+  list = await cards();
+  check(q.fixed.head === SSU_HEAD && list.length > 0 && list.every(function (c) { return Calc.decode(c.set).armour[0][1] === SSU_HEAD; }),
+        V + " Keep on the builder's head searches again and every set wears it (" + list.length + " cards)");
+  bad = ssuLit(list, 6);
+  check(!bad, V + " with the kept head every card still has Skill Slots Up+6 " + (bad || ""));
+  chips = await zChips();
+  check(chips[0].name === "Skill Slots Up+6" && chips[0].from === "1 from the weapon, 1 from the kept head" && /Zenith 7 of 7$/.test(await zHead()) &&
+        (await zBoxes()).kept === 2, V + " the kept head's level is counted in the same chip " + JSON.stringify(chips) + " " + await zHead());
+  await shot("find-zenith-kept-head");
+  // a different Zenith skill wanted with the weapon: the weapon's gets its own chip and both count; the kept head
+  // adds its level to the weapon's skill, and stopping keeping the weapon drops its level and the 7th source
+  await pg.click('[data-focus="find|clear"]');
+  await pg.click('[data-focus="find|keep|head"]');
+  await want(zPick("Vampirism Up+1"));
+  chips = await zChips();
+  check(chips.length === 2 && chips[1].name === "Skill Slots Up+1" && chips[1].from === "from the weapon" && /Zenith 2 of 7$/.test(await zHead()),
+        V + " weapon kept + another Zenith skill: two chips, Zenith 2 of 7 " + JSON.stringify(chips) + " " + await zHead());
+  await addsUp("weapon kept, another skill wanted");
+  await pg.click('[data-focus="find|keep|head"]');
+  await pg.waitForSelector('#sb-find-pieces .sb-pin [data-focus="find|keep|head"]');
+  chips = await zChips();
+  check(chips[1].name === "Skill Slots Up+2" && chips[1].from === "1 from the weapon, 1 from the kept head" && /Zenith 3 of 7$/.test(await zHead()),
+        V + " Keep on a Zenith head changes the counts: " + JSON.stringify(chips) + " " + await zHead());
+  await pg.click('[data-focus="find|keep|weapon"]');
+  await pg.waitForFunction(function () { return !document.getElementById("sb-find-weapon-zenith"); });
+  chips = await zChips();
+  check(chips[1].name === "Skill Slots Up+1" && chips[1].from === "from the kept head" && /Zenith 2 of 6 \(\+1 from a Zenith weapon\)$/.test(await zHead()),
+        V + " the weapon no longer kept: the head's level alone, 6 sources " + JSON.stringify(chips) + " " + await zHead());
+  await addsUp("head kept, no weapon");
+  await pg.click('[data-focus="find|keep|head"]');
+  await pg.click('[data-focus="find|clear"]');
 
   const over = await pg.evaluate(function () {
     const m = document.querySelector("main") || document.body;
