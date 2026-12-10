@@ -40,7 +40,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SHELL = ROOT / "dev" / "shell"
 SITE = "https://frontier.hunsterverse.net"
 INDENT = "    "  # the shell sits directly in <body>
-SEARCH = '<script src="/js/search.js?v=10" defer></script>'  # bump ?v= on every page when js/search.js changes
+SEARCH = '<script src="/js/search.js?v=11" defer></script>'  # bump ?v= on every page when js/search.js changes
 # Monster names: Current / Official (js/names.js): first in the header block, not deferred, so HvNames is there
 # before any page script prints a name; bump ?v= here when js/names.js changes
 NAMES = '<script src="/js/names.js?v=1"></script>'

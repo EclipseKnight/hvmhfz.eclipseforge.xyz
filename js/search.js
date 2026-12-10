@@ -3,10 +3,10 @@
    counts. The same engine is window.HvSearch, which the Database page's search box (js/database.js) uses:
      HvSearch.load(kind)            -> Promise of true (loaded) or false (could not be loaded)
      HvSearch.find(kind, q, limit)  -> {total, rows: [{title, sub, href}], more: list page href or null}
-   kinds in HvSearch.KINDS: monsters, quests, items, weapons, sources, currencies, skills, food. A query matches a row when every word of it is in
+   kinds in HvSearch.KINDS: pages (header search only, shown first; not in HvSearch.ORDER), monsters, quests, items, weapons, sources, currencies, skills, food. A query matches a row when every word of it is in
    the row's name (or other name, monsters, category, Key/Urgent Quest role); rows whose name starts with the query come first.
    Monster names follow the switch (js/names.js) and both names always find (withNames).
-   Indexes: data/monsters/index.json, data/items/index.json, data/search/quests.json and data/search/weapons.json
+   Indexes: data/search/pages.json (dev/make-search-index.py), data/monsters/index.json, data/items/index.json, data/search/quests.json and data/search/weapons.json
    (dev/make-search-index.py), data/sources/index.json (dev/make-source-data.py), data/currencies.json (by hand), data/skills/index.json (dev/make-skill-data.py),
    data/food-recipes.json (dev/copy-food-data.py). */
 (function () {
@@ -29,6 +29,25 @@
 
   /* Each kind: where its index is, how to turn it into rows {name, extra, id, title, sub, href} and its list page. */
   var KINDS = {
+    pages: {
+      // The site's own pages (guides, FAQ, Play, Rules, tools...) and their sections (h2/h3 with an id; the id's words find too: #transfer), from
+      // data/search/pages.json. A section is "<heading> - <page title>" and opens page#id. Header search only: the
+      // Database page's ORDER leaves it out (it searches game data).
+      label: "Guides and pages", url: "/data/search/pages.json", min: 2,
+      rows: function (data) {
+        var pages = data.pages || [];
+        var out = pages.map(function (p) {
+          return { name: p[1], extra: p[2], title: p[1], sub: "Page", bias: 0, href: p[0] === "index.html" ? "/" : "/" + p[0] };
+        });
+        (data.sections || []).forEach(function (s) {
+          var p = pages[s[0]];
+          if (p) out.push({ name: s[2] + " - " + p[1], extra: s[1].replace(/-/g, " "), title: s[2], sub: p[1], bias: 3,
+                            href: "/" + p[0] + "#" + s[1] });
+        });
+        return out;
+      },
+      more: null
+    },
     monsters: {
       label: "Monsters", url: "/data/monsters/index.json", min: 1,
       rows: function (data) {
@@ -214,7 +233,7 @@
       if (asId !== null && row.id === asId) rank = 0;
       else if (rank === 9 && words.every(function (w) { return row.hay.indexOf(w) !== -1; })) rank = 5;
       else if (rank === 9) return;
-      hits.push([rank, row.n.length, at, row]);
+      hits.push([rank + (row.bias || 0), row.n.length, at, row]); // pages: a page's title before its sections
     });
     hits.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
     out.total = hits.length;
@@ -223,6 +242,7 @@
     return out;
   }
 
+  var PALETTE = ["pages"].concat(ORDER); // the header search lists the pages first
   window.HvSearch = { KINDS: KINDS, ORDER: ORDER, load: load, find: find, norm: norm };
 
   /* ---- The palette ---- */
@@ -253,7 +273,7 @@
     var panel = el("div", "cmdk-panel");
     input = el("input", "cmdk-input");
     input.type = "search";
-    input.placeholder = "Search monsters, quests, items, weapons, hunters...";
+    input.placeholder = "Search guides, monsters, quests, items, hunters...";
     input.setAttribute("autocomplete", "off");
     input.setAttribute("aria-label", "Search");
 
@@ -310,8 +330,8 @@
     items = [];
     active = 0;
 
-    ORDER.forEach(function (kind) {
-      addGroup(KINDS[kind].label, find(kind, q, 5).rows);
+    PALETTE.forEach(function (kind) {
+      addGroup(KINDS[kind].label, find(kind, q, kind === "pages" ? 6 : 5).rows);
     });
     if (data) {
       addGroup("Guilds", (data.guilds || []).map(function (g) {
@@ -366,7 +386,7 @@
       });
     }
     // A spinner in the box until the API's results are in (js/loading.js; a newer search takes it over).
-    var searching = Promise.all(ORDER.map(load)).then(function () {
+    var searching = Promise.all(PALETTE.map(load)).then(function () {
       if (mine !== seq) return;
       renderResults(null, query); // the site's own results at once; the API's follow
       if (controller) controller.abort();

@@ -11,14 +11,23 @@ file (1.4 MB):
   data/weapons/<slug>.json (the order of data/weapons/index.json); type is a position in "types". Opens
   /weapons.html?type=<slug>&w=<id>.
 
+- data/search/pages.json:   {"pages": [[file, title, description]], "sections": [[page, id, heading]]} from the public
+  top-level pages (the pages dev/make-sitemap.py lists, so no noindex, admin, 404, forwarding or detail pages, and not
+  the db/ static pages, which the monster kind covers): the <title> without " · Hunsterverse", the meta description,
+  and every h2/h3 with an id (or in a section with one) (page is a position in "pages"). Pages open /<file>, a section /<file>#<id>.
+  Sections are searched as "<heading> - <page title>" (js/search.js, kind "pages").
+
 Run it after data/quests.json, data/quest-gates.json or the weapon data change (make-quest-monsters.py, make-weapons-data.py):
   python3 dev/make-search-index.py
   python3 dev/make-search-index.py --check   # change nothing; exit 1 when data/search/ is out of date
                                              # (run by dev/check-db-search.js)
 """
 import collections
+import html.parser
+import importlib.util
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -73,8 +82,74 @@ def weapons():
         "types": types, "weapons": rows})
 
 
+class Outline(html.parser.HTMLParser):
+    """The <title>, the meta description and the h2/h3 headings (outside the header, nav and footer) that can be linked:
+    the heading's own id, else the id of the <section> it sits in (the FAQ: <section id="japanese"><h2>)."""
+    SKIP = {"header", "nav", "footer", "script", "style", "template"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.title, self.description, self.headings = "", "", []
+        self.skip, self.in_title, self.open, self.sections = 0, False, None, []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in self.SKIP:
+            self.skip += 1
+        if tag == "title":
+            self.in_title = True
+        elif tag == "meta" and a.get("name") == "description":
+            self.description = a.get("content") or ""
+        elif tag == "section":
+            self.sections.append(a.get("id"))
+        elif tag in ("h2", "h3") and not self.skip and (a.get("id") or (self.sections and self.sections[-1])):
+            self.open = [a.get("id") or self.sections[-1], ""]
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIP:
+            self.skip = max(0, self.skip - 1)
+        if tag == "title":
+            self.in_title = False
+        elif tag == "section" and self.sections:
+            self.sections.pop()
+        elif tag in ("h2", "h3") and self.open:
+            self.headings.append((self.open[0], clean(self.open[1])))
+            self.open = None
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.title += data
+        if self.open:
+            self.open[1] += data
+
+
+def clean(text):
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def pages():
+    spec = importlib.util.spec_from_file_location("make_sitemap", ROOT / "dev" / "make-sitemap.py")
+    sitemap = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sitemap)
+    files, rows, sections = [f for f in sitemap.pages() if "/" not in f], [], []
+    for file in files:
+        o = Outline()
+        o.feed((ROOT / file).read_text(encoding="utf-8"))
+        title = re.sub(r"\s*·\s*Hunsterverse$", "", clean(o.title))
+        seen = set()
+        for hid, text in o.headings:
+            if text and hid not in seen:
+                seen.add(hid)
+                sections.append([len(rows), hid, text])
+        rows.append([file, title, clean(o.description)])
+    return dump({
+        "_about": "Pages for the site search, written by dev/make-search-index.py from the public top-level pages: "
+                  "[file, title, description], and sections [page, id, heading] (h2/h3 with an id), page as a position in pages.",
+        "pages": rows, "sections": sections})
+
+
 def main(args):
-    want = {"quests.json": quests(), "weapons.json": weapons()}
+    want = {"quests.json": quests(), "weapons.json": weapons(), "pages.json": pages()}
     stale = [name for name, text in want.items()
              if not (OUT / name).exists() or (OUT / name).read_text(encoding="utf-8") != text]
     if "--check" in args:

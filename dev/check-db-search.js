@@ -13,7 +13,11 @@
      no sideways scrolling, no script errors;
    - another page's breadcrumb links "Database" to /database.html, and the header search (Ctrl+K) lists quests and
      weapons too, from the site's own indexes with the API not answering.
-   SHOTS=<folder> also saves the page (empty and with results) and the open menu at each width.
+   - data/search/pages.json (the pages and sections, kind "pages"): every file and #id exists, no noindex or forwarding
+     page, small; the header search (Ctrl+K) lists "Guides and pages" first for zenith, hunter rank, japanese,
+     install linux, linux, rules, appeal, set builder, road, transfer and raviente, with a page's own row before its
+     sections and every link resolving; the Database page does not show the group;
+   SHOTS=<folder> also saves the header search for "zenith" and "linux" and the page (empty and with results) and the open menu at each width.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-db-search.js
 
@@ -40,6 +44,8 @@ const server = http.createServer((req, res) => {
   });
 });
 
+const PAGES = "Guides and pages";
+const ids = {}; // page file -> its ids
 const problems = [];
 const check = (ok, text) => { if (!ok) problems.push(text); };
 const json = (rel) => JSON.parse(fs.readFileSync(path.join(root, rel), "utf8"));
@@ -56,6 +62,25 @@ function staticChecks() {
       return n + (fs.existsSync(file) ? json("data/weapons/" + t.slug + ".json").weapons.length : 0);
     }, 0)
   };
+  // data/search/pages.json: every page exists (and is not noindex/forwarding), every section's id is in its page,
+  // no full body text (descriptions stay short), and it is small
+  const pagesIndex = json("data/search/pages.json");
+  
+  pagesIndex.pages.forEach(([file, title, desc]) => {
+    const text = fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), "utf8") : null;
+    check(text !== null, "pages.json: " + file + " does not exist");
+    if (text === null) return;
+    check(title && desc, "pages.json: " + file + " has no title or description");
+    check(desc.length <= 400, "pages.json: " + file + " description is " + desc.length + " characters");
+    check(!/noindex|http-equiv="refresh"/.test(text), "pages.json: " + file + " is noindex or a forwarding page");
+    ids[file] = new Set(Array.from(text.matchAll(/\bid="([^"]+)"/g), (m) => m[1]));
+  });
+  check(!pagesIndex.pages.some((r) => /^(s|db)\//.test(r[0]) || /^(404|admin|account)\.html$/.test(r[0])), "pages.json: lists a page it should skip");
+  pagesIndex.sections.forEach(([at, id, text]) => {
+    const file = (pagesIndex.pages[at] || [])[0];
+    check(file && ids[file] && ids[file].has(id) && text, "pages.json: section #" + id + " is not in " + file);
+  });
+  check(fs.statSync(path.join(root, "data/search/pages.json")).size < 80000, "data/search/pages.json is over 80 kB");
   const page = fs.readFileSync(path.join(root, "database.html"), "utf8");
   for (const [kind, n] of Object.entries(counts)) {
     const m = new RegExp('data-db-count="' + kind + '">([\\d,]+)<').exec(page);
@@ -191,12 +216,50 @@ async function main() {
     await page.fill(".cmdk-input", "rathalos");
     await page.waitForFunction(() => Array.from(document.querySelectorAll(".cmdk-group")).some((g) => g.textContent === "Quests"));
     const cmdk = await page.$$eval(".cmdk-group", (gs) => gs.map((g) => g.textContent));
-    check(cmdk.slice(0, 3).join() === "Monsters,Quests,Items", tag + ": header search groups for rathalos: " + cmdk.join());
+    check(cmdk.filter((g) => g !== PAGES).slice(0, 3).join() === "Monsters,Quests,Items", tag + ": header search groups for rathalos: " + cmdk.join());
     check(await page.$eval(".cmdk-item", (a) => a.getAttribute("href")) === "/monster.html?m=rathalos", tag + ": header search: Rathalos first");
     await page.fill(".cmdk-input", "iron sword");
     await page.waitForFunction(() => Array.from(document.querySelectorAll(".cmdk-group")).some((g) => g.textContent === "Weapons"));
     check(await page.$$eval(".cmdk-item", (as) => as.some((a) => /^\/weapons\.html\?type=/.test(a.getAttribute("href")))), tag + ": header search lists weapons");
     await page.keyboard.press("Escape");
+
+    // pages and their sections: the "Guides and pages" group is first, and these queries find these links
+    const wants = { "zenith": ["/guide-frontier-zenith.html", "/guide-frontier-zenith.html#zenith-skills"],
+      "hunter rank": ["/guide-frontier-hunter-rank.html"], "japanese": ["/faq.html#japanese"],
+      "install linux": ["/play.html", "/"], "linux": ["/play.html#linux-title"], "rules": ["/rules.html"],
+      "appeal": ["/rules.html#appeals"], "set builder": ["/set-builder.html"], "road": ["/guide-roads.html"],
+      "transfer": ["/faq.html#transfer"], "raviente": ["/guide-frontier-events.html#raviente-armour"] };
+    for (const [q, hrefs] of Object.entries(wants)) {
+      await page.keyboard.press("Control+k");
+      await page.fill(".cmdk-input", q);
+      await page.waitForFunction(() => document.querySelector(".cmdk-group") && !document.querySelector(".cmdk-empty"));
+      const first = await page.$$eval(".cmdk-group, .cmdk-item", (ns) => {
+        const out = []; let group = null;
+        ns.forEach((n) => { if (n.classList.contains("cmdk-group")) { group = { label: n.textContent, hrefs: [] }; out.push(group); } else group.hrefs.push(n.getAttribute("href")); });
+        return out[0];
+      });
+      check(first && first.label === PAGES, tag + ": header search '" + q + "': first group is " + (first && first.label));
+      const got = (first && first.hrefs) || [];
+      check(hrefs.some((h) => got.includes(h)), tag + ": header search '" + q + "' lists none of " + hrefs.join(" ") + ": " + got.join(" "));
+      for (const h of got) {
+        const [file, id] = h.split("#");
+        const f = file === "/" ? "index.html" : file.slice(1);
+        check(fs.existsSync(path.join(root, f)) && (!id || (ids[f] && ids[f].has(id))), tag + ": '" + q + "' links " + h + ", which does not exist");
+      }
+      if (q === "zenith") {
+        check(got[0] === "/guide-frontier-zenith.html", tag + ": 'zenith': the page's own row is first, got " + got[0]);
+        check(got.some((h) => h.includes("#")), tag + ": 'zenith' lists no section");
+      }
+      if (shots && (q === "zenith" || q === "linux")) {
+        await page.waitForTimeout(200);
+        await page.screenshot({ path: path.join(shots, "search-" + q + "-" + width + ".png") });
+      }
+      await page.keyboard.press("Escape");
+    }
+    // the Database page keeps to the game data: no pages group, no pages chip
+    await page.goto(base + "/database.html?q=zenith", { waitUntil: "load" });
+    await page.waitForSelector("#db-results .db-group");
+    check(!(await groups()).some((g) => g.label === PAGES), tag + ": the Database page lists the pages group");
     check(big.length === 0, tag + ": header search loaded big files: " + big.join(" "));
 
     // the open menu, for the screenshots
