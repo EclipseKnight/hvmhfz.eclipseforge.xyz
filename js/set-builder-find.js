@@ -25,8 +25,10 @@
    A set holds 19 normal skills at best (10, +2 for 5 G-rank or Zenith pieces, +7 Skill Slots Up), 20 when one is a
    Weapon Tech skill a Hiden cuff gives (its slot is the cuff's); 13 or more need Skill Slots Up, which takes Zenith
    levels. Zenith skills are outside the limit but come one level per source (weapon, five pieces, one cuff): 7
-   levels at most, 6 while no weapon with a Zenith skill is kept (the search picks no weapon). A pick past either
-   is refused with the reason; the search finds out whether a set reaches the rest, and each card shows its limit.
+   levels at most, 6 while no weapon with a Zenith skill is kept (the search picks no weapon). A kept weapon's Zenith
+   skill is listed with the wanted ones ("from the weapon") and counted, as the game lists the weapon's Zenith skill
+   with the pieces' (player report 10 Dec). A pick past either is refused with the reason; the search finds out
+   whether a set reaches the rest, and each card shows its limit.
 
    Every result is recalculated here with js/armor-calc.js for what the cards show, so the cards always follow the
    game's rules as the builder does. js/set-builder.js creates this with a host object (see create()). */
@@ -48,11 +50,17 @@
                     ["tech", "Weapon Tech"], ["other", "Other"], ["zenith", "Zenith"]];
   var SORTS = [["best", "Best match"], ["def", "Defence"], ["free", "Free slots"], ["extra", "Extra skills"]];
   // Categories by tree name (the game has none): the first pattern that matches wins; Tech trees by their class.
+  // First the trees whose names would land them in the wrong group (player report 10 Dec, checked against the
+  // community Armor Skill List's sections and the effects in data/skills): Adrenaline, Adaptation, Survivor,
+  // Vigorous, Fasting, Charge Attack Up, Drug Knowledge, Abnormality and the crystal Sword skills (Poison and
+  // Sleep Sword matched Resistance) raise damage; Three Worlds (Unaffected) is earplugs, quake and wind.
   var CATEGORY_RULES = [
+    ["attack", /Sword|Adrenaline|Adaptation|Survivor|Vigorous|Fasting|Charge Atk|Drug Knowledge|Abnormality/],
+    ["res", /Three Worlds/],
     ["gunner", /S\.Up|S\.Add|C\.Add|Reload|Recoil|Bullet|Rapid Fire|Sniper|Loading|Precision|Gunnery|Ammo|Gentle Shot|Spacing|Critical Shot|Steady Hand/],
     ["res", /Res\b|Res Up|Paralysis|Sleep|Stun|Poison|Deoderant|Hearing|Wind Pressure|Anti-Theft|Sobriety/],
-    ["defence", /Defense|Guard|Protection|Health|Recover|Absolute|Fortification|Def Lock|Vitality|Guts|Evasion|Evade|Survivor|Adaptation|Relief|Mindfulness|Reinforcement|Light Tread|Stamina|Everlasting|Adrenaline|Passive/],
-    ["attack", /Attack|Sharpness|Artisan|Expert|Edgemaster|Sword|Issen|Furious|Determination|Crit|Breaking|Drawing|Combo|Rush|Thunder Clad|Dissolver|Tenderizer|Element|Assault|Lavish|Bomb Boost|Fencing|Power|Rage|Ceaseless|Sharpening|Handling|Trained|Skilled|Compensation|Three Worlds|Reflect|Grace|Vampirism|Dark Pulse|Lone Wolf|Shiriagari|Focus|Iron Arm|Encourage|Status|Combat|Obscurity/]
+    ["defence", /Defense|Guard|Protection|Health|Recover|Absolute|Fortification|Def Lock|Vitality|Guts|Evasion|Evade|Relief|Mindfulness|Reinforcement|Light Tread|Stamina|Everlasting|Passive/],
+    ["attack", /Attack|Sharpness|Artisan|Expert|Edgemaster|Sword|Issen|Furious|Determination|Crit|Breaking|Drawing|Combo|Rush|Thunder Clad|Dissolver|Tenderizer|Element|Assault|Lavish|Bomb Boost|Fencing|Power|Rage|Ceaseless|Sharpening|Handling|Trained|Skilled|Compensation|Reflect|Grace|Vampirism|Dark Pulse|Lone Wolf|Shiriagari|Focus|Iron Arm|Encourage|Status|Combat|Obscurity/]
   ];
   // Thresholds this high are the game's special Zenith markers (Reflect+3, Encourage+2), never reached by points.
   var MAX_POINTS = 1000;
@@ -153,20 +161,37 @@
       return x ? x.zenith || 0 : 0;
     }
 
+    /** The kept weapon's Zenith skill as the game lists it (hvmhfz_re docs/armor-builder.md: the weapon is the first
+        of the 7 Zenith sources and its skill is in the same Zenith list as the pieces'): {id, group, points, name},
+        or null. */
+    function weaponZenith() {
+      var id = keptWeaponZenith(), z = id ? R.raw.zenith.skills[id] : null;
+      return z ? { id: id, group: z.group || 0, points: z.points || 1, name: R.zenithName(id) } : null;
+    }
+
     /** What a list of wanted skills takes: normal skills against the most a set holds, the Skill Slots Up they need,
-        and the Zenith levels (that Skill Slots Up included) against the sources the search can use. */
+        and the Zenith levels (that Skill Slots Up and a kept weapon's Zenith skill included, per group the higher of
+        what is wanted and what the weapon gives) against the 7 sources (6 while no Zenith weapon is kept). */
     function roomOf(list) {
       var normal = list.filter(function (w) { return !isZenith(w); });
       var tech = normal.some(function (w) { return R.isTechTree(w.tree); });
       var slotsUp = ROOM.slotsUp(normal.length, tech);
-      var zen = 0, ssu = 0;
+      var need = {}, ssu = 0;
+      var want = function (g, p) { need[g] = Math.max(need[g] || 0, p); };
       list.forEach(function (w) {
         if (!isZenith(w)) return;
-        if (Number(w.tree.slice(1)) === ROOM.slotsUpGroup) ssu = w.points;
-        else zen += w.points;
+        var g = Number(w.tree.slice(1));
+        if (g === ROOM.slotsUpGroup) ssu = w.points;
+        want(g, w.points);
       });
+      if (slotsUp) want(ROOM.slotsUpGroup, slotsUp);
+      var wz = weaponZenith(), zen = 0;
+      if (wz && wz.group) want(wz.group, wz.points);
+      Object.keys(need).forEach(function (g) { zen += need[g]; });
+      if (wz && !wz.group) zen += wz.points;
       return { skills: normal.length, cap: ROOM.maxSkills + (tech ? 1 : 0), tech: tech, slotsUp: slotsUp,
-               slotsUpWanted: ssu, zenith: zen + Math.max(ssu, slotsUp), zenithCap: ROOM.sources - (keptWeaponZenith() ? 0 : 1) };
+               slotsUpWanted: ssu, zenith: zen, weapon: wz,
+               zenithCap: wz ? ROOM.sources - 1 + wz.points : ROOM.sources - 1 };
     }
 
     /** Why a list of wanted skills cannot be searched as it is ("" = it can). */
@@ -176,8 +201,9 @@
           ROOM.slotsUpMax + " Skill Slots Up)" + (r.tech ? ", " + r.cap + " with the Weapon Tech skill from a Hiden cuff" : "");
       }
       var by = r.slotsUp > r.slotsUpWanted ? " (" + r.skills + " skills take Skill Slots Up+" + r.slotsUp + " of them)" : "";
-      if (r.zenith > ROOM.sources) {
-        return "Zenith skills come " + ROOM.sources + " levels at most, one per source: the weapon, five pieces and one cuff" + by;
+      if (r.zenith > Math.max(ROOM.sources, r.zenithCap)) {
+        return "Zenith skills come " + ROOM.sources + " levels at most, one per source: the weapon, five pieces and one cuff" +
+          (r.weapon ? " (the kept weapon's " + r.weapon.name + " is one of them)" : "") + by;
       }
       if (r.zenith > r.zenithCap) {
         return "the " + ROOM.sources + "th Zenith level is the weapon's: put a weapon with a Zenith skill in Your set and keep it here" + by;
@@ -463,7 +489,8 @@
     function searchPanel() {
       var n = f.wanted.length;
       var r = roomOf(f.wanted);
-      var box = UI.section("Skills you want", n ? r.skills + " of " + r.cap + " skills · Zenith " + r.zenith + " of " + ROOM.sources : "");
+      var box = UI.section("Skills you want", n || r.weapon ? r.skills + " of " + r.cap + " skills · Zenith " + r.zenith + " of " +
+        Math.max(ROOM.sources, r.zenithCap) : "");
       box.id = "sb-find-search";
       box.classList.add("sb-find-search");
       var top = el("div", "sb-find-top");
@@ -483,6 +510,17 @@
         c.appendChild(x);
         chips.appendChild(c);
       });
+      // the kept weapon's Zenith skill: in game it is one of the Zenith list's 7 sources, so it is listed and counted
+      if (r.weapon) {
+        var wc = el("span", "sb-want is-weapon");
+        wc.id = "sb-find-weapon-zenith";
+        wc.setAttribute("data-skill", "z" + r.weapon.id);
+        wc.title = "Your kept weapon's Zenith skill: it counts as one of the " + ROOM.sources + " Zenith levels, as in game. " +
+          "Stop keeping the weapon to free it.";
+        wc.appendChild(el("span", "sb-want-name", r.weapon.name));
+        wc.appendChild(el("span", "sb-want-pts", "from the weapon"));
+        chips.appendChild(wc);
+      }
       top.appendChild(chips);
       top.appendChild(roomMeter(r));
       var actions = el("div", "bui-actions sb-find-actions");
@@ -565,7 +603,7 @@
       var zm = el("div", "sb-meter sb-meter-zenith");
       zm.setAttribute("aria-hidden", "true");
       var slotsUpBoxes = Math.max(r.slotsUp - r.slotsUpWanted, 0);
-      for (var z = 0; z < ROOM.sources; z++) {
+      for (var z = 0; z < Math.max(ROOM.sources, r.zenithCap); z++) {
         var cls = "sb-meter-box" + (z < r.zenith - slotsUpBoxes ? " is-used" : z < r.zenith ? " is-used is-up" : "") +
           (z >= r.zenithCap ? " is-weapon" : "");
         zm.appendChild(el("span", cls));
@@ -585,6 +623,14 @@
       else if (n > ROOM.base) need = r.skills + " skills need " + pieces(n - ROOM.base) + " (or Skill Slots Up)";
       if (need && r.tech) need += "; the Weapon Tech skill from a Hiden cuff takes no slot";
       if (need) box.appendChild(el("span", "sb-room-need", need + "."));
+      // why the 7th Zenith box is dim, or where the weapon's level went (the game lists the weapon's with the others)
+      var zNote = r.weapon ? "Zenith: " + r.weapon.name + " comes from the kept weapon and counts as one of the " + ROOM.sources + " levels."
+        : r.zenith >= r.zenithCap ? "Zenith: the " + ROOM.sources + "th level is the weapon's; keep a weapon with a Zenith skill to use it." : "";
+      if (zNote) {
+        var zn = el("span", "sb-room-need", zNote);
+        zn.id = "sb-find-zenith-note";
+        box.appendChild(zn);
+      }
       box.title = "Normal skills: " + ROOM.base + " fit any set; 3 or 5 G-rank or Zenith pieces add 1 or 2 (GX, Hiden and some other G-rank " +
         "series do not count); Skill Slots Up+1 to +" + ROOM.slotsUpMax + " adds as many, so " + ROOM.maxSkills + " at most, " +
         (ROOM.maxSkills + ROOM.hiden) + " with a Weapon Tech skill from a Hiden cuff. Zenith skills are outside that limit: one level per source " +

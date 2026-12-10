@@ -56,6 +56,7 @@ import sys
 import tempfile
 import zipfile
 
+import skill_name_fixes     # dev/skill_name_fixes.py: the site's names for badly shortened skills
 import armor_upgrade_rank   # dev/armor_upgrade_rank.py: the rank of upgraded pieces from their materials
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -261,6 +262,7 @@ def main(argv):
         return json.loads((re_root / "data" / name).read_text(encoding="utf-8"))
 
     rules, builder, db = load("armor_rules.json"), load("armor_builder.json"), load("skills_db.json")
+    skill_name_fixes.apply(rules)
     craft_doc = load("armor_craft_rank.json")
     dat = decode_dat(re_root, args.zip)
     sha = hashlib.sha256(dat).hexdigest()

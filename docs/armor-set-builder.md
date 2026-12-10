@@ -204,11 +204,17 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
   the limit, one level per source (weapon, five pieces, the first cuff with one; the 20 two-level ZP pieces are not
   obtainable), so 7 levels at most, counting the Skill Slots Up the normal skills need (in teal on the meter). The
   search picks no weapon, so the 7th level needs the builder's weapon kept with a Zenith skill (its box is dim until
-  then). A chip past either cap is greyed (`aria-disabled`, "Not possible: ..." title) and a tap says why under the
+  then, and a note says so once 6 levels are taken). A kept weapon's Zenith skill is listed with the wanted skills
+  ("from the weapon", no ×; un-keep the weapon to drop it) and counted in "Zenith N of 7" (per group the higher of
+  what is wanted and what the weapon gives), with a note: the game lists the weapon's Zenith skill in the same
+  Zenith block as the pieces' (`0x1033ff50`, the weapon first of the 7 sources; player report 10 Dec 2026). A chip past either cap is greyed (`aria-disabled`, "Not possible: ..." title) and a tap says why under the
   counter ("Skill Slots Up+7 not added: the 7th Zenith level is the weapon's: ..."; "... Zenith skills come 7 levels at
   most, one per source ..."), on phones too.
 - **Left (1200 px and up; below it under the top)**: every skill tree as a tile in a category grid (Attack, Defence,
-  Resistance, Gunner, Weapon Tech, Other; chosen by tree name since the game has no categories; and Zenith: one tile
+  Resistance, Gunner, Weapon Tech, Other; chosen by tree name since the game has no categories (ours: checked against
+  what each skill does and the community Armor Skill List's sections, 10 Dec 2026: Adrenaline, Adaptation, Survivor,
+  Vigorous, Fasting, Charge Atk Up, Drug Knowledge, Abnormality, Poison and Sleep Sword in Attack, Three Worlds in
+  Resistance); and Zenith: one tile
   per Zenith group of `rules.json` `zenith`, a chip per Zenith skill at the fewest Zenith points that give it), one chip per
   level labelled by what its name adds ("Large 25" for Attack Up Large; the whole name and points in its label), a
   name search over trees and level names (it looks in every category), its own scroll. One level per tree; Tech trees
@@ -256,7 +262,7 @@ builder and the compare table.
 Checks: `dev/check-set-builder.js` runs Find sets against the stand-in (the query, cards, compare in its modal, load,
 cancel, no engine) and then against the real worker at 1600 and 390 px: Attack Up Large + Razor Sharp +1 + Evasion+2 for a Long
 Sword and Attack Up Large for a Bow, each card confirmed by the calculator; sort, Show more, Keep and × on a card;
-PwrSwd+3 added blocks the search, every card misses it, "Search without" it finds full sets; HR100-299 (no G-rank,
+Power Sword+3 added blocks the search, every card misses it, "Search without" it finds full sets; HR100-299 (no G-rank,
 GX, Zenith or rarity 8+ piece, no G-rank decoration, no cuff); the Zenith category and Skill Slots Up+2, lit in every
 card; the counts apart ("3 of 19 skills · Zenith 0 of 7"), the reported Zenith list refused pick by pick with the
 reason, and 15 skills with a Tech skill (Skill Slots Up+2) giving confirmed cards with their own limit. The list part checks skill names as the search, G-rank rows per rank and "What I can get";

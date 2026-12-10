@@ -37,6 +37,8 @@ import pathlib
 import shutil
 import sys
 
+import skill_name_fixes   # dev/skill_name_fixes.py: "Power Sword" for the client's "Power" / "PwrSwd+1"
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 RE_DIR = pathlib.Path("/root/mhfz/hvmhfz_re")
@@ -189,7 +191,7 @@ def write(index, per_tree, pieces, item_lines, out=DATA):
 
 
 def load_inputs(re_dir, out=DATA):
-    db = json.loads((re_dir / "data" / "skills_db.json").read_text(encoding="utf-8"))
+    db = skill_name_fixes.apply(json.loads((re_dir / "data" / "skills_db.json").read_text(encoding="utf-8")))
     categories = read_categories(re_dir / "data" / "skill_categories.tsv")
     effects = read_effects(re_dir / "data" / "skill_effects.tsv")
     item_index = json.loads((out / "items" / "index.json").read_text(encoding="utf-8"))["items"]

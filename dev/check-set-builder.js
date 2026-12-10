@@ -50,12 +50,13 @@
    Attack Up Large + Razor Sharp +1 + Evasion+2 for a Long Sword and Attack Up Large for a Bow (gunner) give sets
    whose cards the calculator confirms (defence, every wanted skill, no problem, gunner pieces); sorting by
    defence, "Show more", keeping a result's piece and leaving one out search again with it fixed or excluded;
-   adding PwrSwd+3 (no Long Sword set reaches it) says it blocks the search and each card misses it, and "Search
+   adding Power Sword+3 (no Long Sword set reaches it) says it blocks the search and each card misses it, and "Search
    without" it finds full sets again; an HR100-299 search sends the band and no card has a G-rank, GX, Zenith or
    rarity 8+ piece, a G-rank or Zenith decoration or a G cuff; the Zenith category has a tile per Zenith group and
    Skill Slots Up+2 gives cards where the calculator lights it. The skill limit (hvmhfz_re part 361): the head counts
    normal skills ("N of 19", 20 with a Weapon Tech skill) and Zenith levels ("Zenith N of 7") apart; the player's
-   reported Zenith list is refused pick by pick with the reason (7 levels, the 7th the weapon's); 15 skills with a
+   reported Zenith list is refused pick by pick with the reason (7 levels, the 7th the weapon's); a kept Zenith weapon
+   (Stormedge) puts its Zenith skill in the wanted list, "from the weapon", counted in "Zenith N of 7" with a note; 15 skills with a
    Tech skill say what they need (5 G-rank or Zenith pieces, Skill Slots Up+2) and give cards the calculator
    confirms, each showing its own limit. No sideways scrolling and no script errors. SHOTS=<dir> saves screenshots
    (the Find sets ones with the real engine's results).
@@ -189,9 +190,16 @@ if (!reFiles.every(fs.existsSync)) {
   // the site's rows = hvmhfz_re's
   const site = Object.assign({}, rulesJson);
   ["_about", "version", "source"].forEach(function (k) { delete site[k]; });
-  const reCopy = Object.assign({}, reRules);
+  const reCopy = JSON.parse(JSON.stringify(reRules));
   delete reCopy._about;
-  check(sorted(site) === sorted(reCopy), "data/armor/rules.json = hvmhfz_re data/armor_rules.json");
+  // with the site's names for badly shortened skills (dev/skill-name-fixes.json, as dev/make-armor-data.py applies them)
+  const nameFixes = JSON.parse(fs.readFileSync(path.join(ROOT, "dev", "skill-name-fixes.json"), "utf8"));
+  reCopy.trees.forEach(function (t) { if (nameFixes.trees[String(t.id)]) t.name = nameFixes.trees[String(t.id)]; });
+  Object.keys(nameFixes.skills).forEach(function (k) { if (reCopy.skills[k]) reCopy.skills[k].name = nameFixes.skills[k]; });
+  check(sorted(site) === sorted(reCopy), "data/armor/rules.json = hvmhfz_re data/armor_rules.json (+ dev/skill-name-fixes.json)");
+  check(rulesJson.trees.some(function (t) { return t.id === 119 && t.name === "Power Sword"; }) &&
+        rulesJson.skills["257"].name === "Power Sword+1" && index.skillNames["259"] === "Power Sword+3",
+        "tree 119 (強撃剣) is Power Sword, its skills Power Sword+1 to +3, not the client's \"Power\" / \"PwrSwd\"");
   let rowBad = 0, rowFirst = "";
   function merged(pairs) {
     const m = {};
@@ -1159,7 +1167,7 @@ function level(treeName, points) {
   return { tree: t.id, skill: l[1], points: points, name: treeName };
 }
 const WANT_LS = [level("Attack", 25), level("Sharpness", 10), level("Evasion", 20)];
-const BLOCKER = level("Power", 20);   // PwrSwd+3: no Long Sword set reaches it (dev/check-armor-search.js data)
+const BLOCKER = level("Power Sword", 20);   // Power Sword+3: no Long Sword set reaches it (dev/check-armor-search.js data)
 
 /** What the calculator says about a card's set (its data-set): defence, wanted skills met, problems, pieces. */
 function judge(code, wanted) {
@@ -1401,6 +1409,28 @@ async function realSearch(browser, base, view, shots) {
         function (b) { return b.classList.contains("is-blocked") && b.getAttribute("aria-disabled") === "true" && /Not possible/.test(b.title); }),
         V + " a Zenith chip past the levels is greyed with the reason");
   await shot("find-zenith-limit");
+
+  // a kept Zenith weapon (player report 10 Dec): its Zenith skill is listed with the wanted ones and counted, as the
+  // game lists the weapon's Zenith skill with the pieces' (the first of the 7 sources)
+  const STORMEDGE = 15147;   // Long Sword with Dissolver Up (index.json weapons.melee)
+  await pg.evaluate(function (id) {
+    location.hash = "#s=" + window.ArmorCalc.encode({ v: 1, data: "v1.29", weapon: [7, id, [], []],
+      armour: [["head", 0, 1, []], ["chest", 0, 1, []], ["arms", 0, 1, []], ["waist", 0, 1, []], ["legs", 0, 1, []]], cuffs: [] });
+  }, STORMEDGE);
+  await pg.waitForFunction(function () { return /Stormedge/.test(document.body.textContent); });
+  if (!(await pg.isVisible("#sb-find-q"))) await pg.click("#sb-tab-find");
+  await pg.click('[data-focus="find|keep|weapon"]');
+  await pg.waitForSelector("#sb-find-weapon-zenith");
+  const wzText = await pg.textContent("#sb-find-weapon-zenith");
+  check(/Dissolver Up/.test(wzText) && /from the weapon/.test(wzText), V + " the kept weapon's Zenith skill is in the wanted list: " + wzText);
+  check(new RegExp("Zenith " + (levels + 1) + " of 7$").test(await pg.textContent("#sb-find-search .panel-note")),
+        V + " and counts in the Zenith levels (" + levels + " picked + the weapon's): " + await pg.textContent("#sb-find-search .panel-note"));
+  check(/Dissolver Up comes from the kept weapon and counts as one of the 7 levels/.test(await pg.textContent("#sb-find-zenith-note")),
+        V + " a note says why: " + await pg.textContent("#sb-find-zenith-note"));
+  await shot("find-zenith-weapon");
+  await pg.click('[data-focus="find|keep|weapon"]');   // stop keeping it
+  await pg.waitForFunction(function () { return !document.getElementById("sb-find-weapon-zenith"); });
+  check(/Zenith 6 of 7$/.test(await pg.textContent("#sb-find-search .panel-note")), V + " without the kept weapon: Zenith 6 of 7 again");
 
   // 15 normal skills (a Long Sword Tech skill from a Hiden cuff among them): Skill Slots Up+2, sets that reach them
   await pg.click('[data-focus="find|clear"]');

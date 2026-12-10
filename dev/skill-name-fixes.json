@@ -1,0 +1,5 @@
+{
+  "_about": "Skill names the site writes instead of the client's English (dev/make-skill-data.py, dev/make-armor-data.py; checked by dev/check-skills.py and dev/check-set-builder.js). Tree 119 is 強撃剣, the Power Crystal's Sword skill (hvmhfz_re data/translations/shipped/mhfpac.tsv 0x8e401, skills 0x8f097-0x8f0a9; effect in data/skill_effects.tsv 257-259): the client's English cuts it to \"Power\" and \"PwrSwd+1\" for the field's length, beside Bomb Sword, Poison Sword, ... (player report 10 Dec 2026).",
+  "trees": {"119": "Power Sword"},
+  "skills": {"257": "Power Sword+1", "258": "Power Sword+2", "259": "Power Sword+3"}
+}
