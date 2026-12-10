@@ -235,15 +235,6 @@ function showSignedIn(username) {
     document.getElementById("signed-in-name").textContent = username;
     box.classList.add("is-signed-in");
     panel.hidden = false;
-    const hero = document.getElementById("hero-signin");
-    if (hero) {
-        hero.textContent = "";
-        hero.appendChild(document.createTextNode("Signed in as " + username + ": "));
-        const link = document.createElement("a");
-        link.href = "/account.html";
-        link.textContent = "open your account";
-        hero.appendChild(link);
-    }
 }
 
 const signOutButton = document.getElementById("signed-in-out");

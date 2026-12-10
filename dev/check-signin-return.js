@@ -148,7 +148,7 @@ async function returns(browser, base) {
     const url = new URL(r.page.url());
     check(`stays ${query || "(none)"}`, url.origin === base && url.pathname === "/" && off === null, r.page.url());
     check(`stays ${query || "(none)"}: signed in as`, (await r.page.textContent("#signed-in")).includes("Signed in as Aldra")
-      && (await r.page.textContent("#hero-signin")) === "Signed in as Aldra: open your account", "");
+      && (await r.page.locator("#hero-signin").count()) === 0 && (await r.page.locator(".hero .login-box #signed-in").count()) === 1, "");
     check(`stays ${query || "(none)"}: form hidden`, !(await r.page.isVisible("#login-form")) && !(await r.page.isVisible("#signup"))
       && !(await r.page.isVisible("#signup-open")), "");
     check(`stays ${query || "(none)"}: nothing else of the account`, !(await r.page.textContent("body")).includes("secret-1"), "");

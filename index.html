@@ -22,7 +22,7 @@
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
-    <link rel="stylesheet" href="/css/styles.css?v=40" />
+    <link rel="stylesheet" href="/css/styles.css?v=41" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=5" defer></script>
     <script src="/js/background.js" defer></script>
@@ -188,6 +188,65 @@
           </div>
           <!-- js/nav.js fills this from the same status check as the bar's (no hunter count here). -->
           <p class="hero-status" data-hero-status data-state="loading" hidden><span class="nav-status-dot" aria-hidden="true"></span><span class="hero-status-label">Checking the server</span> · <a href="/worlds.html">Worlds</a></p>
+          <!-- The sign-in box (js/main.js, js/signup.js): top right of the hero on desktop, right after the buttons on phones. -->
+          <section class="login-box" id="home-signin" aria-labelledby="signin-title">
+            <h2 id="signin-title">Sign in</h2>
+            <p class="login-sub" id="login-sub">Use your game username and password. No account? <a href="#signup" id="signup-open">Create one</a></p>
+
+            <!-- Signed in (js/main.js): shown instead of the form and the sign-up, which CSS hides under .is-signed-in. -->
+            <div id="signed-in" hidden>
+              <p class="login-sub">Signed in as <strong id="signed-in-name"></strong></p>
+              <a class="btn btn-primary btn-block" href="/account.html">Open your account</a>
+              <p class="login-switch"><button type="button" class="link-btn" id="signed-in-out">Sign out</button></p>
+            </div>
+
+            <div id="login-form">
+              <p class="note-text" id="login-next" hidden></p>
+              <p class="form-alert" id="login-warning" role="alert" hidden>Incorrect Username/Password.</p>
+              <div class="field">
+                <label for="username">Username</label>
+                <input type="text" id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+              </div>
+              <div class="field">
+                <label for="password">Password</label>
+                <input type="password" id="password" autocomplete="current-password" required />
+              </div>
+
+              <div id="turnstile-slot" class="turnstile-slot"></div>
+
+              <button type="button" id="submit" class="btn btn-primary btn-block">Sign in</button>
+              <details class="login-why">
+                <summary>What is this for?</summary>
+                <p>It links Discord, backs up your characters and shows your item box. New here? <a href="/play.html">Start at Play</a>. If your Discord is not linked yet, the next page gives you a <code>/link</code> command to run in any channel of our <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>.</p>
+              </details>
+            </div>
+
+            <!-- Sign-up (js/signup.js): shown instead of the sign-in form for /#signup. POST /api/auth/signup makes the
+                 game account and signs the player in. The rules match the API's SignupRules. -->
+            <div id="signup" hidden>
+              <p class="login-sub">Make your game account here, or with REGISTER in the launcher. You use it to log in to the game and to this site.</p>
+              <p class="form-alert" id="signup-warning" role="alert" hidden></p>
+              <div class="field">
+                <label for="signup-username">Username</label>
+                <input type="text" id="signup-username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" aria-describedby="signup-username-help" required />
+                <p class="field-help" id="signup-username-help">3 to 20 characters: letters A-Z, digits and <code>_ . -</code>. <strong>Case-sensitive:</strong> type it exactly like this, capitals included, every time you log in. <code>Hunter</code> and <code>hunter</code> are not the same name.</p>
+              </div>
+              <div class="field">
+                <label for="signup-password">Password</label>
+                <input type="password" id="signup-password" autocomplete="new-password" maxlength="72" aria-describedby="signup-password-help" required />
+                <p class="field-help" id="signup-password-help">6 to 72 characters, letters, digits and the symbols on an English keyboard.</p>
+              </div>
+              <div class="field">
+                <label for="signup-password2">Password again</label>
+                <input type="password" id="signup-password2" autocomplete="new-password" maxlength="72" required />
+              </div>
+
+              <div id="signup-turnstile-slot" class="turnstile-slot"></div>
+
+              <button type="button" id="signup-submit" class="btn btn-primary btn-block">Create account</button>
+              <p class="login-switch">Already have an account? <a href="#login-form" id="signup-close">Sign in</a></p>
+            </div>
+          </section>
           <!-- js/nav.js fills the numbers (README "Discord counts"). Their places are kept while they load, so nothing moves. -->
           <div class="hero-discord" data-discord-card data-state="loading">
             <div class="hero-discord-text">
@@ -204,7 +263,6 @@
             <li><strong>A full website:</strong> <a href="/monsters.html">monster hitzones and drops</a>, a set builder, a quest builder, leaderboards and a public <a href="/changelog.html">changelog</a> for every update.</li>
             <li><strong>Bring your character</strong> from another server: <a href="/play.html#transfer">import it</a> on the site or in Discord.</li>
           </ul>
-          <p class="hero-signin" id="hero-signin">Already playing? <a href="#login-form">Sign in</a> to link Discord, back up characters and see your item box.</p>
         </section>
 
         <section class="routes" aria-labelledby="routes-title">
@@ -248,69 +306,11 @@
               <a class="tile route-tile route-tile-icon" href="/road.html"><img src="/assets/monsters/icons/odibatorasu.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Road builder</strong><span class="tile-meta">Build a Hunting Road and enter it in the rotation. Sign in first.</span></span></a>
             </div>
           </section>
-          <section class="route-row" id="your-account" aria-labelledby="your-account-title">
-            <div class="route-head"><h3 id="your-account-title">Account</h3><p>Sign in with your game account to link Discord, back up characters and see your item box.</p></div>
-            <div class="route-account">
-              <section class="login-box" aria-labelledby="signin-title">
-                <p class="kicker">Account</p>
-                <h4 id="signin-title">Sign in</h4>
-                <p class="login-sub" id="login-sub">Use the username and password from the game. No account yet? <a href="#signup">Create an account</a>, then <a href="/play.html">start at Play</a>. If your Discord is not linked yet, the next page gives you a <code>/link</code> command to run in any channel of our <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>.</p>
-
-                <!-- Signed in (js/main.js): shown instead of the form and the sign-up, which CSS hides under .is-signed-in. -->
-                <div id="signed-in" hidden>
-                  <p class="login-sub">Signed in as <strong id="signed-in-name"></strong></p>
-                  <a class="btn btn-primary btn-block" href="/account.html">Open your account</a>
-                  <p class="login-switch"><button type="button" class="link-btn" id="signed-in-out">Sign out</button></p>
-                </div>
-
-                <div id="login-form">
-                  <p class="note-text" id="login-next" hidden></p>
-                  <p class="form-alert" id="login-warning" role="alert" hidden>Incorrect Username/Password.</p>
-                  <div class="field">
-                    <label for="username">Username</label>
-                    <input type="text" id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required />
-                  </div>
-                  <div class="field">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" autocomplete="current-password" required />
-                  </div>
-
-                  <div id="turnstile-slot" class="turnstile-slot"></div>
-
-                  <button type="button" id="submit" class="btn btn-primary btn-block">Sign in</button>
-                  <p class="login-switch">No account yet? <a href="#signup" id="signup-open">Create an account</a></p>
-                </div>
-
-                <!-- Sign-up (js/signup.js): shown instead of the sign-in form for /#signup. POST /api/auth/signup makes the
-                     game account and signs the player in. The rules match the API's SignupRules. -->
-                <div id="signup" hidden>
-                  <p class="login-sub">Make your game account here, or with REGISTER in the launcher. You use it to log in to the game and to this site.</p>
-                  <p class="form-alert" id="signup-warning" role="alert" hidden></p>
-                  <div class="field">
-                    <label for="signup-username">Username</label>
-                    <input type="text" id="signup-username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" aria-describedby="signup-username-help" required />
-                    <p class="field-help" id="signup-username-help">3 to 20 characters: letters A-Z, digits and <code>_ . -</code>. <strong>Case-sensitive:</strong> type it exactly like this, capitals included, every time you log in. <code>Hunter</code> and <code>hunter</code> are not the same name.</p>
-                  </div>
-                  <div class="field">
-                    <label for="signup-password">Password</label>
-                    <input type="password" id="signup-password" autocomplete="new-password" maxlength="72" aria-describedby="signup-password-help" required />
-                    <p class="field-help" id="signup-password-help">6 to 72 characters, letters, digits and the symbols on an English keyboard.</p>
-                  </div>
-                  <div class="field">
-                    <label for="signup-password2">Password again</label>
-                    <input type="password" id="signup-password2" autocomplete="new-password" maxlength="72" required />
-                  </div>
-
-                  <div id="signup-turnstile-slot" class="turnstile-slot"></div>
-
-                  <button type="button" id="signup-submit" class="btn btn-primary btn-block">Create account</button>
-                  <p class="login-switch">Already have an account? <a href="#login-form" id="signup-close">Sign in</a></p>
-                </div>
-              </section>
-              <div class="route-tiles route-tiles-side">
-                <a class="tile route-tile" href="/report.html"><img src="/assets/guide/weapons/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Report a problem</strong><span class="tile-meta">Tell us about a bug or ask for a feature.</span></span></a>
-                <a class="tile route-tile" href="/faq.html"><img src="/assets/guide/menus/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>FAQ</strong><span class="tile-meta">Cost, systems, the client patch, backups and Japanese mode.</span></span></a>
-              </div>
+          <section class="route-row" id="help" aria-labelledby="help-title">
+            <div class="route-head"><h3 id="help-title">Help</h3><p>Something wrong, or a question? The sign-in box is at the top of this page.</p></div>
+            <div class="route-tiles">
+              <a class="tile route-tile" href="/report.html"><img src="/assets/guide/weapons/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Report a problem</strong><span class="tile-meta">Tell us about a bug or ask for a feature.</span></span></a>
+              <a class="tile route-tile" href="/faq.html"><img src="/assets/guide/menus/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>FAQ</strong><span class="tile-meta">Cost, systems, the client patch, backups and Japanese mode.</span></span></a>
             </div>
           </section>
         </section>
@@ -373,7 +373,7 @@
 
     <script src="/js/turnstile.js"></script>
     <script src="/js/signin-next.js"></script>
-    <script src="/js/main.js?v=2"></script>
+    <script src="/js/main.js?v=3"></script>
     <script src="/js/signup.js?v=2"></script>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
     <script src="/js/whatsnew.js" defer></script>

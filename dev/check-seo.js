@@ -96,7 +96,7 @@ async function main() {
       return copy.textContent;
     });
     check(tag + "no Steam Deck, Android or population claims in the pitch", !/steam deck|android|\d[\d,]* *(players|hunters|members|online)/i.test(hero));
-    check(tag + "sign-in form in the Account row", (await page.locator("#your-account #login-form #username").count()) === 1);
+    check(tag + "sign-in form in the hero, no second one", (await page.locator(".hero #login-form #username").count()) === 1 && (await page.locator("#username").count()) === 1);
     const status = (await page.textContent("[data-hero-status] .hero-status-label")).trim();
     check(tag + "status line says online, without a count", status === "Server online" && !/\d/.test(await page.textContent("[data-hero-status]")), status);
     check(tag + "no sideways scrolling", await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));

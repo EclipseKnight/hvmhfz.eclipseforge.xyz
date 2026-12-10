@@ -445,8 +445,8 @@ input.is-searching{padding-right:34px}
   border:1px solid var(--gold);background:rgba(232,200,119,.08);color:var(--gold-bright);font:700 .85rem var(--font-ui)}
 .steps strong{color:var(--parchment)}
 /* Home page (index.html): the pitch above the fold (what the server is, why play here, the Play button and the
-   server's state), then one row of tiles per audience; the sign-in box sits in the last row, Account, beside its
-   tiles (under them on phones). */
+   server's state) with the sign-in box in its right column (after the buttons on phones), then one row of tiles per
+   audience. */
 .home{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "routes";gap:40px}
 .home .hero{grid-area:hero}
 .home .routes{grid-area:routes}
@@ -464,9 +464,24 @@ input.is-searching{padding-right:34px}
 .hero-status[data-state="online"]{--st:#58c48f}
 .hero-status[data-state="degraded"]{--st:#e3a842}
 .hero-status[data-state="offline"]{--st:#e0604e}
-.hero-signin{margin:18px 0 0;font-size:.92rem;color:var(--text-dim)}
-.route-account{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px;align-items:start}
-.route-tiles.route-tiles-side{grid-template-columns:minmax(0,1fr);max-width:340px}
+/* The sign-in box is in the hero: right column on desktop beside the title, pitch and Play buttons (it spans the
+   rows down to the Discord card), right after the buttons on phones (the DOM order). */
+.home .hero{display:grid;grid-template-columns:minmax(0,1fr) 400px;column-gap:48px;align-items:start;
+  grid-template-rows:repeat(5,auto) 1fr auto}
+.home .hero > *{grid-column:1}
+.home .hero > .login-box{grid-column:2;grid-row:1 / 7;align-self:start;margin-top:4px}
+.home .hero > .hero-pitch{grid-column:1 / -1;grid-row:7}
+.home .hero > .kicker{grid-row:1}.home .hero > h1{grid-row:2}.home .hero > .hero-lead{grid-row:3}
+.home .hero > .hero-actions{grid-row:4}.home .hero > .hero-status{grid-row:5}.home .hero > .hero-discord{grid-row:6}
+.hero .login-box{padding:30px 28px 26px}
+.hero .login-box h2{font-size:1.6rem}
+.hero .login-box .login-sub{margin:12px 0 18px;font-size:.92rem}
+.hero .login-box .login-switch{margin-top:10px}
+.login-why{position:relative;z-index:1;margin:14px 0 0;font-size:.86rem;color:#4a3a26}
+.login-why summary{cursor:pointer;text-align:center;color:var(--link)}
+.login-why p{margin:8px 0 0;line-height:1.45}
+/* /#login-form and /#signup land with the box's title in view below the sticky bar */
+#login-form,#signup{scroll-margin-top:90px}
 .routes h2{margin:0 0 6px;font:700 .74rem var(--font-ui);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
 .route-row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:12px 24px;align-items:start;
   padding:16px 0;border-top:1px solid rgba(201,162,39,.22)}
@@ -722,6 +737,8 @@ main.sheet footer::before{content:"MHFZ";display:inline-grid;place-items:center;
   .collapsible .navlink{text-align:left;padding:13px 14px;font-size:.78rem;border-color:rgba(109,79,43,.5)}
   .home{grid-template-columns:1fr;gap:40px;padding-top:36px}
   .login-box{max-width:480px}
+  .home .hero{display:block}
+  .home .hero > .login-box{max-width:520px;margin:0 0 20px}
 }
 @media (max-width:860px){
   .mbox-side{order:-1}
@@ -739,6 +756,7 @@ main.sheet footer::before{content:"MHFZ";display:inline-grid;place-items:center;
   .detail-list{grid-template-columns:1fr;gap:2px}
   .detail-list dd{margin-bottom:10px}
   .login-box{padding:30px 22px 24px}
+  .home .hero > .login-box{max-width:none}
   .hero-actions .btn{flex:1 1 auto}
   .guide-switch{margin-top:18px}
   main.sheet{margin:16px 0 0;padding:30px 18px 48px;border-radius:0;box-shadow:none;border-left:0;border-right:0}
@@ -1035,8 +1053,6 @@ h2.panel-head::before{content:"\25C6";color:var(--gold);font-size:.7em}
 /* Small phones: the Cloudflare check in the sign-in box is a fixed 300px, so below 380px the page and
    the box give up some side padding to keep it inside the screen. */
 @media (max-width:1160px){
-  .route-account{grid-template-columns:minmax(0,1fr)}
-  .route-tiles.route-tiles-side{max-width:none}
   .route-tiles{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 }
 @media (max-width:720px){
