@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Write the static database pages that search engines can index: one page per monster, with the numbers
-the interactive page (monster.html?m=<slug>) draws with JavaScript, in plain HTML.
+the interactive page (monster.html?m=<slug>) draws with JavaScript, in plain HTML; and one per item players can get,
+quest a counter offers and skill tree (dev/db-pages-kinds.py: which records, and what each page shows).
 
-    python3 dev/make-db-pages.py           rewrites db/ (run after the monster data, the site shell or the
-                                           head of monster.html change)
+    python3 dev/make-db-pages.py           rewrites db/ (run after the monster, item, source, use, quest, skill or
+                                           Hunsterverse Z data, the site shell or the head of monster.html,
+                                           item.html, quest.html or skill.html change; then dev/make-sitemap.py)
     python3 dev/make-db-pages.py --check   exit 1 if db/ is out of date, changes nothing
 
 Why: monster.html builds everything with JavaScript under one title ("Monster · Hunsterverse"), and the share
@@ -39,7 +41,11 @@ NAMES = json.loads((pathlib.Path(__file__).resolve().parent.parent / "data" / "m
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "db"
 BASE = "https://frontier.hunsterverse.net"
-KINDS = ("monster",)
+KINDS = ("monster", "item", "quest", "skill")
+kinds_mod = import_module("db-pages-kinds")
+# The scripts a static page loads: the site's own (nav, background, consent, the loading bar). Not the interactive
+# page's own script, which would draw the page again.
+BASE_SCRIPTS = ("/js/loading.js", "/js/nav.js", "/js/background.js", "/js/consent.js")
 
 COLS = ["cut", "impact", "shot", "fire", "water", "thunder", "dragon", "ice", "stun"]
 HEAD = ["Cut", "Impact", "Shot", "Fire", "Water", "Thndr", "Dragon", "Ice", "Stun"]
@@ -287,12 +293,16 @@ def community_sections(detail):
     return parts
 
 
-def head_assets():
-    """The icon, stylesheet and script lines of monster.html's head, with their ?v=."""
-    text = (ROOT / "monster.html").read_text(encoding="utf-8")
+def head_assets(page="monster.html", scripts=None):
+    """The icon, stylesheet and script lines of an interactive page's head, with their ?v= (scripts: only these)."""
+    text = (ROOT / page).read_text(encoding="utf-8")
     head = text[:text.index("</head>")]
-    return [line.strip() for line in head.splitlines()
-            if re.match(r'\s*<(link rel="(icon|apple-touch-icon|stylesheet)"|script src=)', line)]
+    lines = [line.strip() for line in head.splitlines()
+             if re.match(r'\s*<(link rel="(icon|apple-touch-icon|stylesheet)"|script src=)', line)]
+    if scripts is not None:
+        lines = [ln for ln in lines if not ln.startswith("<script") or
+                 re.match(r'<script src="([^"?]+)', ln).group(1) in scripts]
+    return lines
 
 
 def monster_page(entry, shell, assets):
@@ -401,11 +411,76 @@ def clip(text, limit=200):
     return text[:limit - 1].rsplit(" ", 1)[0].rstrip(",;:·.") + "…"
 
 
+def static_page(kind, key, made, shell, assets):
+    """One item, quest or skill page: made = (title, description, hero html, [section html]) from db-pages-kinds.py."""
+    title, desc, hero, sections = made
+    list_page, list_label, image = LISTS[kind]
+    rel = f"db/{kind}/{key}.html"
+    url = f"{BASE}/{rel}"
+    name = re.sub(r" – .*", "", title)
+    pages_entry = {"page": rel, "group": "Database", "label": name, "current": list_page, "trail": [[list_label, list_page]]}
+    # the shell without its indentation: about 2 KB less on each of some 7,400 pages, rendered the same
+    flat = lambda html_: re.sub(r"\n[ \t]+", "\n", html_)
+    header = flat(site_shell.header_for(shell["nav"], pages_entry))
+    crumbs = site_shell.crumbs_for(pages_entry, shell["hubs"])
+    footer = flat(shell["footer"])
+    asset_lines = "\n".join("    " + a for a in assets)
+    body = "\n".join(sections)
+    return f"""<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- dev/make-db-pages.py writes this page: edit the generator (dev/db-pages-kinds.py), then run python3 dev/make-db-pages.py -->
+    <title>{e(title)} · Hunsterverse</title>
+    <meta name="description" content="{e(desc)}" />
+    <link rel="canonical" href="{e(url)}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Hunsterverse" />
+    <meta property="og:title" content="{e(title)}" />
+    <meta property="og:description" content="{e(desc)}" />
+    <meta property="og:url" content="{e(url)}" />
+    <meta property="og:image" content="{e(BASE + image)}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#150e09" />
+{asset_lines}
+  </head>
+
+  <body class="public-page db-static db-{kind}">
+{header}
+    <main id="content" class="wrap page wide">
+      {crumbs}
+      {hero}
+{body}
+    </main>
+
+{footer}
+    {site_shell.SEARCH}
+  </body>
+</html>
+"""
+
+
+# kind -> (its list page, the crumb's label, the preview card)
+LISTS = {"item": ("/items.html", "Items", "/assets/og/item.png"),
+         "quest": ("/quests.html", "Quests", "/assets/og/quest.png"),
+         "skill": ("/skills.html", "Skills", "/assets/og/item.png")}
+
+
 def build():
     shell = site_shell.load(ROOT)
     assets = head_assets()
     index = json.loads((ROOT / "data" / "monsters" / "index.json").read_text())
-    return {f"monster/{m['slug']}.html": monster_page(m, shell, assets) for m in index}
+    files = {f"monster/{m['slug']}.html": monster_page(m, shell, assets) for m in index}
+    kinds = kinds_mod.Kinds(ROOT, e, table, clip)
+    for kind, keys, page in (("item", kinds.item_pages, "item.html"), ("quest", kinds.quest_pages, "quest.html"),
+                             ("skill", kinds.skill_pages, "skill.html")):
+        kind_assets = head_assets(page, BASE_SCRIPTS)
+        for key in keys:
+            files[f"{kind}/{key}.html"] = static_page(kind, key, getattr(kinds, kind)(key), shell, kind_assets)
+    return files
 
 
 def main():
@@ -426,7 +501,8 @@ def main():
         (OUT / rel).write_text(files[rel], encoding="utf-8")
     for p in stale:
         p.unlink()
-    print(f"database pages: {len(files)} monsters; {len(changed)} written, {len(stale)} removed")
+    counts = ", ".join(f"{sum(1 for rel in files if rel.startswith(kind + '/'))} {kind}s" for kind in KINDS)
+    print(f"database pages: {counts}; {len(changed)} written, {len(stale)} removed")
 
 
 if __name__ == "__main__":

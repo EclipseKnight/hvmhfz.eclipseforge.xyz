@@ -20,6 +20,7 @@ fallback for an API answer without the id); and every "/assets/", "/data/", "/js
 Usage: python3 dev/check-links.py [page.html ...]   (no pages = the whole site, its scripts and the sitemap)
 Exit code 0 = no broken links, 1 = problems, listed one per line.
 """
+import html
 import json
 import pathlib
 import re
@@ -75,12 +76,55 @@ def hash_routed(page):
     return False
 
 
+# The generated database pages (db/<kind>/, dev/make-db-pages.py, some 7,600 of them) are read with these
+# patterns instead of the HTML parser: their markup is the generator's own, one attribute style (name="value"),
+# and the parser made the whole check ten times slower. Same result: refs with line numbers, ids, scripts.
+FAST_ATTR = re.compile(r'<(\w+)\b[^>]*?\s(?:href|src|srcset|id|name)="[^>]*>')  # only tags with an attribute read here
+FAST_PAIR = re.compile(r'\s([\w:-]+)="([^"]*)"')
+
+
+def parse_fast(text):
+    page = Page()
+    line, last = 1, 0
+    for tag in FAST_ATTR.finditer(text):
+        line += text.count("\n", last, tag.start())
+        last = tag.start()
+        attrs = {k: html.unescape(v) for k, v in FAST_PAIR.findall(tag.group(0))}
+        name = tag.group(1).lower()
+        if attrs.get("id"):
+            page.ids.add(attrs["id"])
+        if name == "a" and attrs.get("name"):
+            page.ids.add(attrs["name"])
+        if name == "script" and attrs.get("src"):
+            page.scripts.append(attrs["src"])
+        for key in ("href", "src"):
+            if attrs.get(key):
+                page.refs.append((line, key, attrs[key].strip()))
+        for part in (attrs.get("srcset") or "").split(","):
+            if part.strip():
+                page.refs.append((line, "srcset", part.split()[0]))
+    return page
+
+
 def parse(path):
     if path not in _pages:
-        page = Page()
-        page.feed(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        if path.parent.parent == ROOT / "db":
+            page = parse_fast(text)
+        else:
+            page = Page()
+            page.feed(text)
         _pages[path] = page
     return _pages[path]
+
+
+_is_file = {}
+
+
+def is_file(target):
+    if target not in _is_file:
+        _is_file[target] = target.is_file()
+    return _is_file[target]
 
 
 def resolve(base, value):
@@ -95,7 +139,7 @@ def resolve(base, value):
         target = ROOT / path.lstrip("/")
     else:
         target = base.parent / path
-    if target.is_dir():
+    if not target.suffix and target.is_dir():
         target = target / "index.html"
     return target, unquote(parts.fragment)
 
@@ -205,25 +249,43 @@ def check_sitemap():
     return problems
 
 
+# A root-relative link ("/items.html", the nav's ~80 links on every page) gives the same answer on every page:
+# its problems are kept once, with the page and line filled in later. Root-relative only: "#x" and "x.html"
+# depend on the page they are on.
+_same_everywhere = {}
+
+
 def check_page(path, skipped):
     problems = []
     page = parse(path)
     name = path.relative_to(ROOT)
     for line, key, value in page.refs:
-        hit = resolve(path, value)
-        if hit is None:
+        if value.startswith("/") and not value.startswith("//"):
+            if (key, value) not in _same_everywhere:
+                skip = []
+                _same_everywhere[(key, value)] = (check_ref(ROOT / "index.html", "\0", key, value, skip), skip)
+            found, skip = _same_everywhere[(key, value)]
+            problems += [p.replace("\0", f"{name}:{line}") for p in found]
+            skipped += skip
             continue
-        target, fragment = hit
-        if not target.is_file():
-            problems.append(f"{name}:{line}: {key} {value} -> missing file")
-            continue
-        if key == "href":
-            problems += check_query(f"{name}:{line}", value, target, urlsplit(value).query)
-        if fragment and target.suffix == ".html" and fragment not in parse(target).ids:
-            if hash_routed(parse(target)):
-                skipped.append(value)
-                continue
-            problems.append(f"{name}:{line}: {key} {value} -> no id {fragment!r} on {target.relative_to(ROOT)}")
+        problems += check_ref(path, f"{name}:{line}", key, value, skipped)
+    return problems
+
+
+def check_ref(path, where, key, value, skipped):
+    """Problems of one href/src on the page at path; where is "page:line" for the messages."""
+    hit = resolve(path, value)
+    if hit is None:
+        return []
+    target, fragment = hit
+    if not is_file(target):
+        return [f"{where}: {key} {value} -> missing file"]
+    problems = check_query(where, value, target, urlsplit(value).query) if key == "href" else []
+    if fragment and target.suffix == ".html" and fragment not in parse(target).ids:
+        if hash_routed(parse(target)):
+            skipped.append(value)
+        else:
+            problems.append(f"{where}: {key} {value} -> no id {fragment!r} on {target.relative_to(ROOT)}")
     return problems
 
 

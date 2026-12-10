@@ -743,9 +743,21 @@
     box.appendChild(list);
   }
 
+  /* The item's static page (db/item/<id>.html), the address search engines should keep: a named item players can
+     get on our server, not a decoration or an unused slot of the game's list. The same rule as item_wanted() in
+     dev/db-pages-kinds.py, which writes the pages; dev/check-db-pages.js checks that the two agree. */
+  function staticPage(id, detail, facts) {
+    var d = detail || {}, f = facts || {}, name = d.name || "";
+    var gettable = ["where", "offered", "gather", "fish", "supply"].some(function (k) { return d[k] && d[k].length; });
+    if (!gettable || f.status || f.kind === "decoration" || !/[A-Za-z]/.test(name) || /^(none|item)$/i.test(name)) return null;
+    return "/db/item/" + id + ".html";
+  }
+
   function render(row, detail, monsterIcons, sources, itemRows, monsterPages, uses, facts, currency) {
     var id = row[0], name = row[1], icon = row[2], aka = row[3];
     document.title = N.item(name) + " · Hunsterverse";
+    var page = staticPage(id, detail, facts);
+    if (page && window.HvCrumbs) window.HvCrumbs.canonical(page);
     if (window.HvCrumbs) window.HvCrumbs.item(N.item(name));
     var placeholder = document.getElementById("item-head");
     if (placeholder) placeholder.hidden = true;

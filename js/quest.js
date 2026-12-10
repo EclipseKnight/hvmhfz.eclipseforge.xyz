@@ -159,6 +159,9 @@
     document.title = N.show(quest.name) + " · Hunsterverse";
     var placeholder = document.getElementById("quest-head");
     if (placeholder) placeholder.hidden = true; // the quest's own heading follows
+    // a quest a counter offers on our server has a static page (db/quest/<id>.html, dev/make-db-pages.py): the
+    // address search engines should keep
+    if (quest.where && quest.where.status === "offered" && window.HvCrumbs) window.HvCrumbs.canonical("/db/quest/" + quest.id + ".html");
     if (window.HvCrumbs) window.HvCrumbs.item(N.show(quest.name));
 
     var head = el("header", "page-head");

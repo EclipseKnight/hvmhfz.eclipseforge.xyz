@@ -248,6 +248,11 @@
   }
 
   function renderTree(t) {
+    // a tree that gear players can get gives has a static page (db/skill/<id>.html, skill_wanted() in
+    // dev/db-pages-kinds.py): the address search engines should keep
+    var gettable = t.armour.some(function (r) { return r[5]; }) || t.decorations.some(function (r) { return r[5]; }) ||
+      t.automatic.some(function (r) { return r[4]; });
+    if (gettable && window.HvCrumbs) window.HvCrumbs.canonical("/db/skill/" + t.id + ".html");
     var decos = t.decorations.filter(function (r) { return r[2] === "d"; });
     var gems = t.decorations.filter(function (r) { return r[2] === "g"; });
     hero(t.category, t.name, "Skill tree " + t.id + " · from the game's data · " + num(t.armour.length) +

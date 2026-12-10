@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to play Monster Hunter Frontier Z (free, in English) · Hunsterverse</title>
+<meta name="description" content="How to play Monster Hunter Frontier Z for free on Hunsterverse, a fan-run private server: what you need, the steps from download to your first character, and your first hour." />
+<link rel="canonical" href="https://frontier.hunsterverse.net/how-to-play-monster-hunter-frontier.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Hunsterverse" />
+<meta property="og:title" content="How to play Monster Hunter Frontier Z (free, in English) · Hunsterverse" />
+<meta property="og:description" content="How to play Monster Hunter Frontier Z for free on Hunsterverse, a fan-run private server: what you need, the steps from download to your first character, and your first hour." />
+<meta property="og:url" content="https://frontier.hunsterverse.net/how-to-play-monster-hunter-frontier.html" />
+<meta property="og:image" content="https://frontier.hunsterverse.net/assets/og/how-to-play-monster-hunter-frontier.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="How to play Monster Hunter Frontier Z (free, in English) · Hunsterverse" />
+<meta name="twitter:description" content="How to play Monster Hunter Frontier Z for free on Hunsterverse, a fan-run private server: what you need, the steps from download to your first character, and your first hour." />
+<meta name="twitter:image" content="https://frontier.hunsterverse.net/assets/og/how-to-play-monster-hunter-frontier.png" />
+<meta name="theme-color" content="#150e09" />
+<link rel="icon" href="/assets/favicon.png?v=2" />
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
+<link rel="stylesheet" href="/css/styles.css?v=40" />
+<script src="/js/loading.js?v=1"></script>
+<script src="/js/nav.js?v=5" defer></script>
+<script src="/js/background.js" defer></script>
+<script src="/js/consent.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to play Monster Hunter Frontier Z on Hunsterverse",
+  "description": "Install the game, make a free account, log in and create a character on the Hunsterverse private server.",
+  "step": [
+    {
+      "@type": "HowToStep",
+      "position": 1,
+      "name": "Pick your path on the Play page",
+      "text": "Open the Play page and choose Windows or Linux. Each path is a checklist with one download per step."
+    },
+    {
+      "@type": "HowToStep",
+      "position": 2,
+      "name": "Install the game",
+      "text": "On Windows, use the one-click installer (beta), or follow the manual steps. It sets up the game client, our client patch and the Mezeporta launcher with Hunsterverse already added. On Linux, an install script does the same with Wine."
+    },
+    {
+      "@type": "HowToStep",
+      "position": 3,
+      "name": "Make your account",
+      "text": "Make it on this website, or press REGISTER in the launcher. Names are 3 to 20 letters, digits or _ . - and passwords are at least 6 characters."
+    },
+    {
+      "@type": "HowToStep",
+      "position": 4,
+      "name": "Log in",
+      "text": "Start the launcher, pick the Hunsterverse server and log in. The username is case-sensitive, so type it the same way every time."
+    },
+    {
+      "@type": "HowToStep",
+      "position": 5,
+      "name": "Create a character",
+      "text": "Create your character at the first log in, then enter the town."
+    },
+    {
+      "@type": "HowToStep",
+      "position": 6,
+      "name": "Start hunting",
+      "text": "Talk to the General Quest Counter, choose Hunter Quests, then the 1-star quests, and finish the key quests."
+    }
+  ]
+}
+</script>
+</head>
+<body class="guide">
+    <!-- site-shell:header: edit dev/shell/nav.html, then run python3 dev/site-shell.py -->
+    <script src="/js/names.js?v=1"></script>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-nav">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="Hunsterverse Z home"><img class="brand-logo" src="/assets/brand/hunsterverse.gif" alt="Hunsterverse Z" /></a>
+        <div class="nav-status" data-state="loading">
+          <button type="button" class="nav-status-toggle" aria-expanded="false" aria-controls="nav-status-panel">
+            <span class="nav-status-dot" aria-hidden="true"></span><span class="nav-status-label">Server</span>
+          </button>
+          <div class="nav-status-panel" id="nav-status-panel" role="region" aria-label="Server status and how to connect" hidden>
+            <p class="nav-status-head"><span class="nav-status-dot" aria-hidden="true"></span><strong class="nav-status-title">Checking the server</strong></p>
+            <p class="nav-status-sub">Hunters online and which ports answer, checked every minute.</p>
+            <ul class="nav-status-ports"></ul>
+            <h3 class="nav-status-h">Connect in the launcher</h3>
+            <table class="nav-status-connect">
+              <tbody>
+                <tr><th scope="row">Host</th><td><code data-connect="host">129.213.54.221</code></td><td><button type="button" class="nav-copy" data-nav-copy="host">Copy</button></td></tr>
+                <tr><th scope="row">Launcher port</th><td><code data-connect="launcherPort">8080</code></td><td><button type="button" class="nav-copy" data-nav-copy="launcherPort">Copy</button></td></tr>
+                <tr><th scope="row">Game port</th><td><code data-connect="gamePort">53310</code></td><td><button type="button" class="nav-copy" data-nav-copy="gamePort">Copy</button></td></tr>
+                <tr><th scope="row">Server mode</th><td><code data-connect="mode">API</code></td><td></td></tr>
+                <tr><th scope="row">Version</th><td><code data-connect="version">ZZ</code></td><td></td></tr>
+              </tbody>
+            </table>
+            <p class="nav-status-note">API mode will not log in? Use launcher port <code data-connect="signPort">53312</code> with mode <code data-connect="fallbackMode">SignV1</code>.</p>
+            <p class="nav-status-links"><a href="/play.html">Setup guide</a><a href="/worlds.html">Worlds</a><a href="https://discord.gg/NQrvRdRwU8">Discord</a></p>
+          </div>
+        </div>
+        <a class="nav-discord" href="https://discord.gg/NQrvRdRwU8" rel="noopener" data-state="loading"><span class="nav-discord-name">Discord</span><span class="nav-discord-count"><span class="nav-discord-dot" aria-hidden="true">·</span> <span class="nav-discord-n">000</span><span class="nav-discord-unit"> members</span></span></a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-menu" hidden>Menu</button>
+        <nav id="site-menu" aria-label="Main">
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-guides"><span class="ic ic-guides" aria-hidden="true"></span>Guides</button>
+            <div class="nav-menu" id="nav-guides">
+              <a class="navlink" href="/play.html"><span class="ic ic-play" aria-hidden="true"></span>Play</a>
+              <a class="navlink" href="/guide-frontier.html"><img class="nav-gi" src="/assets/icons/1x/item-36-10.png" srcset="/assets/icons/2x/item-36-10.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Frontier guide</a>
+              <a class="navlink" href="/faq.html"><span class="ic ic-help" aria-hidden="true"></span>FAQ</a>
+            </div>
+          </div>
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-database"><span class="ic ic-database" aria-hidden="true"></span>Database</button>
+            <div class="nav-menu" id="nav-database">
+              <a class="navlink" href="/database.html"><span class="ic ic-search" aria-hidden="true"></span>Search everything</a>
+              <a class="navlink" href="/monsters.html"><img class="nav-gi" src="/assets/monsters/icons/rathalos.png" alt="" width="20" height="20" loading="lazy" decoding="async" />Monsters</a>
+              <a class="navlink" href="/quests.html"><img class="nav-gi" src="/assets/icons/1x/item-37-0.png" srcset="/assets/icons/2x/item-37-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Quests</a>
+              <a class="navlink" href="/items.html"><img class="nav-gi" src="/assets/icons/1x/item-24-2.png" srcset="/assets/icons/2x/item-24-2.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Items</a>
+              <a class="navlink" href="/sources.html"><span class="ic ic-store" aria-hidden="true"></span>Sources</a>
+              <a class="navlink" href="/currencies.html"><img class="nav-gi" src="/assets/icons/1x/item-34-4.png" srcset="/assets/icons/2x/item-34-4.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Currencies</a>
+              <a class="navlink" href="/skills.html"><img class="nav-gi" src="/assets/icons/1x/item-1-10.png" srcset="/assets/icons/2x/item-1-10.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Skills</a>
+              <a class="navlink" href="/food.html"><img class="nav-gi" src="/assets/icons/1x/item-3-1.png" srcset="/assets/icons/2x/item-3-1.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Food and Bentos</a>
+              <a class="navlink" href="/weapons.html"><img class="nav-gi" src="/assets/icons/1x/great-sword-0.png" srcset="/assets/icons/2x/great-sword-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Weapons</a>
+              <a class="navlink" href="/balance.html"><span class="ic ic-balance" aria-hidden="true"></span>Balance changes</a>
+              <div class="nav-names" role="group" aria-label="Monster names">
+                <span class="nav-names-label">Monster names</span>
+                <span class="nav-names-choice"><button type="button" data-names="current" aria-pressed="true">Current</button><button type="button" data-names="official" aria-pressed="false">Official</button></span>
+              </div>
+            </div>
+          </div>
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-tools"><span class="ic ic-tools" aria-hidden="true"></span>Tools</button>
+            <div class="nav-menu" id="nav-tools">
+              <a class="navlink" href="/set-builder.html"><img class="nav-gi" src="/assets/icons/1x/head-0.png" srcset="/assets/icons/2x/head-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Set builder</a>
+              <a class="navlink" href="/community-sets.html"><img class="nav-gi" src="/assets/icons/1x/chest-0.png" srcset="/assets/icons/2x/chest-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Community sets</a>
+              <a class="navlink" href="/quest-editor.html"><span class="ic ic-build" aria-hidden="true"></span>Quest builder</a>
+              <a class="navlink" href="/weapons.html#calc"><span class="ic ic-calculator" aria-hidden="true"></span>Damage calculator</a>
+            </div>
+          </div>
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-road"><span class="ic ic-road" aria-hidden="true"></span>Hunting Road</button>
+            <div class="nav-menu" id="nav-road">
+              <a class="navlink" href="/road-vote.html"><span class="ic ic-vote" aria-hidden="true"></span>Rotation and vote</a>
+              <a class="navlink" href="/road.html"><span class="ic ic-hammer" aria-hidden="true"></span>Road builder</a>
+              <a class="navlink" href="/road-history.html"><span class="ic ic-crown" aria-hidden="true"></span>Past winners</a>
+              <a class="navlink" href="/road-data.html"><span class="ic ic-chart" aria-hidden="true"></span>Road data</a>
+              <a class="navlink" href="/guide-roads.html"><span class="ic ic-map" aria-hidden="true"></span>Roads in game</a>
+              <a class="navlink" href="/sky-corridor.html"><span class="ic ic-tower" aria-hidden="true"></span>Sky Corridor</a>
+              <a class="navlink" href="/tower-weapons.html"><img class="nav-gi" src="/assets/icons/1x/long-sword-0.png" srcset="/assets/icons/2x/long-sword-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Tower weapons</a>
+            </div>
+          </div>
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-community"><span class="ic ic-community" aria-hidden="true"></span>Community</button>
+            <div class="nav-menu" id="nav-community">
+              <a class="navlink" href="/hunters.html"><span class="ic ic-hunter" aria-hidden="true"></span>Hunters</a>
+              <a class="navlink" href="/guilds.html"><span class="ic ic-guild" aria-hidden="true"></span>Guilds</a>
+              <a class="navlink" href="/leaderboards.html"><span class="ic ic-medal" aria-hidden="true"></span>Leaderboards</a>
+              <a class="navlink" href="/achievements.html"><span class="ic ic-award" aria-hidden="true"></span>Achievements</a>
+              <a class="navlink" href="https://discord.gg/NQrvRdRwU8">Discord</a>
+            </div>
+          </div>
+          <div class="nav-group">
+            <button type="button" class="navlink nav-group-toggle" aria-expanded="false" aria-controls="nav-server"><span class="ic ic-server" aria-hidden="true"></span>Server</button>
+            <div class="nav-menu" id="nav-server">
+              <a class="navlink" href="/worlds.html"><span class="ic ic-worlds" aria-hidden="true"></span>Worlds</a>
+              <a class="navlink" href="/events.html"><span class="ic ic-calendar" aria-hidden="true"></span>Events</a>
+              <a class="navlink" href="/tournaments.html"><span class="ic ic-trophy" aria-hidden="true"></span>Tournaments</a>
+              <a class="navlink" href="/changelog.html"><span class="ic ic-changelog" aria-hidden="true"></span>Changelog</a>
+              <a class="navlink" href="/report.html"><span class="ic ic-bug" aria-hidden="true"></span>Report a problem</a>
+              <a class="navlink" href="/diagnostics-data.html"><span class="ic ic-activity" aria-hidden="true"></span>Live diagnostics data</a>
+            </div>
+          </div>
+          <a class="navlink nav-cta nav-account" href="/account.html">Sign in</a>
+        </nav>
+      </div>
+    </header>
+    <!-- /site-shell:header -->
+
+<main id="content" class="sheet">
+<!-- site-shell:crumbs: from dev/shell/pages.json, run python3 dev/site-shell.py -->
+<nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li>Guides</li><li aria-current="page">How to play</li></ol></nav>
+<!-- /site-shell:crumbs -->
+<h1>How to play Monster Hunter Frontier Z</h1>
+<p class="lead">Capcom's official Frontier servers closed in 2019. Hunsterverse is a fan-run private server where you can play Monster Hunter Frontier Z today, for free, with the game in English.</p>
+<p class="meta">Short version: download, make an account, log in. The full checklists are on the <a href="/play.html">Play</a> page.</p>
+
+<h2 id="what">What it is</h2>
+<p>Monster Hunter Frontier Z (MHF-Z) is the last version of Capcom's online Monster Hunter game, made for Japan. Hunsterverse is a fan-run private server for it, not affiliated with Capcom. The game is Japanese; our client patch puts the menus, the Diva storyline and a town's dialogue in English (see <a href="/monster-hunter-frontier-english.html">how much is in English</a>).</p>
+
+<h2 id="free">Does it cost anything?</h2>
+<p>No. There are no payments on Hunsterverse and nothing to buy or subscribe to. Every account has the courses the official servers sold (Hunter Life, Extra and Premium) for free, and extra characters are free too. More in the <a href="/faq.html#cost">FAQ</a> and in <a href="/guide-frontier-hunsterverse.html">Hunsterverse vs the old servers</a>.</p>
+
+<h2 id="needs">What you need</h2>
+<ul>
+<li><strong>Windows:</strong> Windows 10 or 11, 64-bit, with about 8 GB free.</li>
+<li><strong>Linux:</strong> Wine. We test on Arch based systems (CachyOS), and the Play page has the commands for Debian, Ubuntu, Fedora, openSUSE and others.</li>
+<li><strong>Steam Deck and Android:</strong> the Steam Deck has an installer path that has not been tried on many Decks yet, and Android (Winlator) is not tested by us. See the <a href="/faq.html#systems">FAQ</a>.</li>
+</ul>
+
+<h2 id="steps">The steps</h2>
+<ol>
+<li id="step-1"><strong>Pick your path on the Play page.</strong> Open the Play page and choose Windows or Linux. Each path is a checklist with one download per step.</li>
+<li id="step-2"><strong>Install the game.</strong> On Windows, use the one-click installer (beta), or follow the manual steps. It sets up the game client, our client patch and the Mezeporta launcher with Hunsterverse already added. On Linux, an install script does the same with Wine.</li>
+<li id="step-3"><strong>Make your account.</strong> Make it on this website, or press REGISTER in the launcher. Names are 3 to 20 letters, digits or _ . - and passwords are at least 6 characters.</li>
+<li id="step-4"><strong>Log in.</strong> Start the launcher, pick the Hunsterverse server and log in. The username is case-sensitive, so type it the same way every time.</li>
+<li id="step-5"><strong>Create a character.</strong> Create your character at the first log in, then enter the town.</li>
+<li id="step-6"><strong>Start hunting.</strong> Talk to the General Quest Counter, choose Hunter Quests, then the 1-star quests, and finish the key quests.</li>
+</ol>
+<p>Details for each path: <a href="/play.html#windows">Windows</a>, <a href="/play.html#linux">Linux and Steam Deck</a>, <a href="/play.html#android">Android</a>. If something goes wrong, open Troubleshooting on the Play page, or ask in our <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>.</p>
+<p>Already have the game from another server? It will not work here as it is: our server needs our client patch, and a game without it is disconnected soon after you log in. The installer or our launcher adds the patch. Characters from another server can be brought over; see <a href="/play.html#transfer">Bringing a character</a>.</p>
+
+<h2 id="first-hour">Your first hour</h2>
+<ul>
+<li>You start with the basic weapons. Hunter Rank 1 to 4 are easy and work as a tutorial; the game picks up at Hunter Rank 5.</li>
+<li>Go to the General Quest Counter, the receptionist in black at the middle counters of the town square. Choose Hunter Quests, then 1 star.</li>
+<li>Finish the six key quests, which sort to the top of the list. Then the Urgent Quest, a fight with an Abiorugu, takes you to Hunter Rank 2.</li>
+<li>Every new hunter can take the New &amp; Returning Hunter Pack once and the Weekly Supply Drop every Monday, on the Event Campaigns screen in town.</li>
+</ul>
+<p>The <a href="/guide-frontier-basics.html">Basics</a> chapter of the <a href="/guide-frontier.html">Frontier guide</a> goes through the character screen, settings, the tutorial quest and Hunter Ranks 1 to 5. <a href="/guide-frontier-progression.html">Progression</a> shows the road to the end game.</p>
+
+<h2 id="more">More help</h2>
+<p>The <a href="/faq.html">FAQ</a> has the short answers, <a href="/worlds.html">Worlds</a> lists the worlds, and the <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a> is where you find hunting parties and help. To see what is running now, open <a href="/events.html">Events</a>.</p>
+</main>
+
+    <!-- site-shell:footer: edit dev/shell/footer.html, then run python3 dev/site-shell.py -->
+    <footer class="site-foot">
+      <div class="wrap">
+        <nav class="foot-links" aria-label="Footer">
+          <div class="foot-col">
+            <h2 class="foot-head"><span class="ic ic-guides" aria-hidden="true"></span>Guides</h2>
+            <a href="/play.html">Play</a>
+            <a href="/how-to-play-monster-hunter-frontier.html">How to play</a>
+            <a href="/guide-frontier.html">Frontier guide</a>
+            <a href="/faq.html">FAQ</a>
+            <a href="/monster-hunter-frontier-english.html">In English</a>
+            <a href="/diva-defense-guide.html">Diva Defense</a>
+            <a href="/guide-roads.html">Roads in game</a>
+          </div>
+          <div class="foot-col">
+            <h2 class="foot-head"><span class="ic ic-explore" aria-hidden="true"></span>Explore</h2>
+            <a href="/database.html">Database</a>
+            <a href="/monsters.html">Monsters</a>
+            <a href="/quests.html">Quests</a>
+            <a href="/items.html">Items</a>
+            <a href="/leaderboards.html">Leaderboards</a>
+            <a href="/road-vote.html">Hunting Road</a>
+          </div>
+          <div class="foot-col">
+            <h2 class="foot-head"><span class="ic ic-server" aria-hidden="true"></span>Server</h2>
+            <a href="/changelog.html">Changelog</a>
+            <a href="/worlds.html">Worlds</a>
+            <a href="/report.html">Report a problem</a>
+            <a href="/api.html">API</a>
+          </div>
+          <div class="foot-col">
+            <h2 class="foot-head"><span class="ic ic-about" aria-hidden="true"></span>About</h2>
+            <a href="/about.html">About Hunsterverse</a>
+            <a href="/rules.html">Rules</a>
+            <a href="/privacy.html">Privacy</a>
+            <a href="/diagnostics-data.html">Live diagnostics data</a>
+                <a href="/bot-terms.html">Bot terms</a>
+            <a href="https://discord.gg/NQrvRdRwU8">Discord</a>
+            <a href="https://hunstermonter.net">hunstermonter.net</a>
+          </div>
+        </nav>
+        <p>Hunsterverse, a Monster Hunter Frontier Z private server. Not affiliated with Capcom.</p>
+      </div>
+    </footer>
+    <!-- /site-shell:footer -->
+  <script src="/js/page-nav.js?v=2" defer></script>
+      <script src="/js/search.js?v=11" defer></script>
+  </body>
+</html>

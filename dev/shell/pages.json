@@ -72,5 +72,9 @@
   {"page": "sky-corridor.html", "group": "Hunting Road", "label": "Sky Corridor", "title": "Sky Corridor · Hunsterverse", "current": "/sky-corridor.html"},
   {"page": "tower-weapons.html", "group": "Hunting Road", "label": "Tower weapons", "title": "Tower weapons · Hunsterverse", "current": "/tower-weapons.html"},
   {"page": "tournaments.html", "group": "Server", "label": "Tournaments", "title": "Tournaments · Hunsterverse", "current": "/tournaments.html"},
-  {"page": "worlds.html", "group": "Server", "label": "Worlds", "title": "Worlds · Hunsterverse", "current": "/worlds.html"}
+  {"page": "worlds.html", "group": "Server", "label": "Worlds", "title": "Worlds · Hunsterverse", "current": "/worlds.html"},
+  {"page": "how-to-play-monster-hunter-frontier.html", "group": "Guides", "label": "How to play", "title": "How to play Monster Hunter Frontier Z (free, in English) · Hunsterverse", "current": null},
+  {"page": "monster-hunter-frontier-english.html", "group": "Guides", "label": "In English", "title": "Monster Hunter Frontier Z in English: what is translated · Hunsterverse", "current": null},
+  {"page": "diva-defense-guide.html", "group": "Guides", "label": "Diva Defense guide", "title": "Diva Defense guide · MHF-Z · Hunsterverse", "current": null},
+  {"page": "about.html", "group": null, "label": "About", "title": "About Hunsterverse · Hunsterverse", "current": null}
 ]

@@ -45,6 +45,10 @@ SANS = font_file("DejaVuSansCondensed.ttf")
 PAGES = {
     "index": ("Hunsterverse", "Monster Hunter Frontier Z private server in English"),
     "faq": ("Questions and answers", "Cost, systems, the client patch, backups, Japanese mode"),
+    "how-to-play-monster-hunter-frontier": ("How to play", "Monster Hunter Frontier Z, free and in English"),
+    "monster-hunter-frontier-english": ("Frontier Z in English", "What is translated, and what is still Japanese"),
+    "diva-defense-guide": ("Diva Defense", "How the event works on Hunsterverse"),
+    "about": ("About Hunsterverse", "Who runs it, backups, privacy and rules"),
     "hunters": ("Hunters", "Profiles, playtime, weapons and Road placings"),
     "leaderboards": ("Leaderboards", "Monster slays, Road clears and weapon usage"),
     "achievements": ("Achievement board", "Every badge, how to earn it and who holds it"),
