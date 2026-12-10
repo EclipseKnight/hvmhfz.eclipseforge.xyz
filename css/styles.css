@@ -504,6 +504,8 @@ input.is-searching{padding-right:34px}
 .login-box .field{position:relative;z-index:1}
 .login-box #submit,.login-box #signup-submit{margin-top:6px;position:relative;z-index:1}
 .login-switch{position:relative;z-index:1;margin:14px 0 0;text-align:center;font-size:.92rem;color:#4a3a26}
+.login-box.is-signed-in #login-form,.login-box.is-signed-in #signup,.login-box.is-signed-in #login-sub,.login-box.is-signed-in #signin-title{display:none}
+#signed-in{position:relative;z-index:1}#signed-in .login-sub{margin:10px 0 18px}#signed-in strong{overflow-wrap:anywhere}
 .field-help{margin:6px 0 0;color:#4a3a26;font-size:.84rem;line-height:1.45}
 .turnstile-slot{display:flex;justify-content:center;margin:2px 0 16px;min-height:65px}
 .turnstile-slot iframe{max-width:100%}

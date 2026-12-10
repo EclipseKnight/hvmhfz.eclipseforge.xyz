@@ -5,7 +5,7 @@
    keeps its label inside its box, and the page does not scroll sideways; a tap on a link and the
    Escape key close the menu (Escape puts the focus back on the Menu button). The menu holds every
    page of dev/shell/nav.html's groups (Guides, Database, Tools, Hunting Road, Community, Server) and the
-   account button, which reads "Sign in" without a saved sign-in and "My account" with one. At 1280
+   account button, which reads "Sign in" without a saved sign-in and "Account" with one. At 1280
    the bar is not folded. At 320, 360, 375 and 414px, signed in and out, with the status pill reading
    "Status unknown", "Partial outage" or "12,345 online", the logo, the pill and the Menu button fit the
    screen. Needs Playwright with Chromium, which the site itself does not use:
@@ -146,7 +146,7 @@ async function main() {
     }
     await context.close();
   }
-  // with a saved sign-in the account button reads "My account" and goes to the account page
+  // with a saved sign-in the account button reads "Account" and goes to the account page
   const context = await browser.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true });
   await context.addInitScript((token) => localStorage.setItem("hvmhfz.token", token), fakeToken);
   await context.route("**/*", (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
@@ -156,7 +156,7 @@ async function main() {
     const a = document.querySelector(".site-nav .nav-account");
     return { text: a.textContent, href: a.getAttribute("href") };
   });
-  check(account.text === "My account" && account.href === "/account.html",
+  check(account.text === "Account" && account.href === "/account.html",
     `signed in: the account button reads "${account.text}" and goes to ${account.href}`);
   await context.close();
 

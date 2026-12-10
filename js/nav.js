@@ -86,10 +86,10 @@
   });
 })();
 
-/* The account button at the end of the bar (dev/shell/nav.html): "Sign in" by default, which goes to
-   /account.html (that page sends a visitor who is not signed in to the sign-in form). With a saved
-   sign-in that has not expired (the same test as js/main.js) it reads "My account"; without one it
-   goes straight to the sign-in form on the home page. */
+/* The account button at the end of the bar (dev/shell/nav.html): "Sign in" to /account.html in the HTML (the
+   account page sends a visitor who is not signed in to the sign-in form), which this script points at the home
+   page's sign-in form (/#login-form). With a saved sign-in that has not expired (the same test as js/main.js, no
+   API call) it reads "Account" and goes to /account.html. */
 (function () {
   "use strict";
 
@@ -105,7 +105,7 @@
   } catch (error) {
     signedIn = false;
   }
-  if (signedIn) link.textContent = "My account";
+  if (signedIn) link.textContent = "Account";
   else if (link.getAttribute("aria-current") !== "page") link.href = "/#login-form";
 })();
 

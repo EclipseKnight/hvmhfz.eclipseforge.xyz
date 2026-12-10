@@ -113,7 +113,7 @@ js/guide-frontier.js  Frontier guide: opens the side lists on wide screens, mark
 js/whatsnew.js        home page "What's new": the newest day of changelog.html
 js/time.js            times in the viewer's own time zone (HvTime): "12 Nov 2026, 15:12 CET", <time datetime> with the UTC time as its title, relative times, fixed-zone resets said both ways ("Sun 16:00 your time (Mon 00:00 JST)"), and the footer's "Times: my timezone / UTC" setting (localStorage hv-times); every page that shows a time loads it before its own scripts, and page scripts fall back to their old text without it (and under node)
 js/changelog-times.js changelog: rewrites each UTC release time in the visitor's time zone (js/time.js), the UTC text stays without JavaScript
-js/main.js            login, saved session; after sign-in goes to ?next= (js/signin-next.js) or the account page
+js/main.js            login, saved session; after sign-in goes to ?next= (js/signin-next.js) or the account page; a visitor already signed in is sent on only with a valid ?next=, else the home page shows "Signed in as <name>", Open your account and Sign out instead of the form
 js/signin-next.js     sign-in return: which ?next= paths are followed, the form's note, and the sign-in address the Road builder, Quest builder and account page send signed-out visitors to; also runs under node
 js/turnstile.js       Cloudflare Turnstile widget, shared by main.js and report.js
 js/signup.js          home page sign-up form (/#signup): the API's name and password rules, POST /api/auth/signup, its refusals shown as they are, then on like sign-in; the rules also run under node
@@ -566,7 +566,7 @@ load it. It keeps everything else on the page (head, main, scripts).
   - **Server:** Worlds, Events, Changelog, Report a problem.
   - Beside the status pill, outside the menus so it shows at once on phones too: the Discord button (`a.nav-discord`, our invite) with our server's member count (see Discord counts).
   - Then the account button (`a.nav-account`): "Sign in" to `/account.html` in the HTML; `js/nav.js` makes it
-    "My account" with a saved sign-in that has not expired, and points it at the home page's sign-in form
+    "Account" with a saved sign-in that has not expired, and points it at the home page's sign-in form
     (`/#login-form`) without one. `js/search.js` adds the Search button in front. The API page is in the footer.
 - Footer, four columns: Guides (Play, Frontier guide, FAQ, Roads in game), Explore (Database, Monsters, Quests, Items, Leaderboards, Hunting Road), Server
   (Changelog, Worlds, Report a problem, API) and About (Rules, Privacy, Live diagnostics data, Bot terms, Discord, hunstermonter.net).

@@ -22,9 +22,9 @@
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
-    <link rel="stylesheet" href="/css/styles.css?v=39" />
+    <link rel="stylesheet" href="/css/styles.css?v=40" />
     <script src="/js/loading.js?v=1"></script>
-    <script src="/js/nav.js?v=4" defer></script>
+    <script src="/js/nav.js?v=5" defer></script>
     <script src="/js/background.js" defer></script>
     <script src="/js/consent.js" defer></script>
     <!-- Structured data for search engines (dev/check-structured-data.py checks it): the site, who runs it and the
@@ -204,7 +204,7 @@
             <li><strong>A full website:</strong> <a href="/monsters.html">monster hitzones and drops</a>, a set builder, a quest builder, leaderboards and a public <a href="/changelog.html">changelog</a> for every update.</li>
             <li><strong>Bring your character</strong> from another server: <a href="/play.html#transfer">import it</a> on the site or in Discord.</li>
           </ul>
-          <p class="hero-signin">Already playing? <a href="#login-form">Sign in</a> to link Discord, back up characters and see your item box.</p>
+          <p class="hero-signin" id="hero-signin">Already playing? <a href="#login-form">Sign in</a> to link Discord, back up characters and see your item box.</p>
         </section>
 
         <section class="routes" aria-labelledby="routes-title">
@@ -255,6 +255,13 @@
                 <p class="kicker">Account</p>
                 <h4 id="signin-title">Sign in</h4>
                 <p class="login-sub" id="login-sub">Use the username and password from the game. No account yet? <a href="#signup">Create an account</a>, then <a href="/play.html">start at Play</a>. If your Discord is not linked yet, the next page gives you a <code>/link</code> command to run in any channel of our <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>.</p>
+
+                <!-- Signed in (js/main.js): shown instead of the form and the sign-up, which CSS hides under .is-signed-in. -->
+                <div id="signed-in" hidden>
+                  <p class="login-sub">Signed in as <strong id="signed-in-name"></strong></p>
+                  <a class="btn btn-primary btn-block" href="/account.html">Open your account</a>
+                  <p class="login-switch"><button type="button" class="link-btn" id="signed-in-out">Sign out</button></p>
+                </div>
 
                 <div id="login-form">
                   <p class="note-text" id="login-next" hidden></p>
@@ -366,7 +373,7 @@
 
     <script src="/js/turnstile.js"></script>
     <script src="/js/signin-next.js"></script>
-    <script src="/js/main.js"></script>
+    <script src="/js/main.js?v=2"></script>
     <script src="/js/signup.js?v=2"></script>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
     <script src="/js/whatsnew.js" defer></script>

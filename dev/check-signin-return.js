@@ -64,7 +64,7 @@ async function open(browser, token, opts) {
   const errors = [];
   const calls = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  if (token) await page.addInitScript((t) => localStorage.setItem("hvmhfz.token", t), token);
+  if (token) await page.addInitScript((t) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("hvmhfz.token", t); } }, token);
   await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
   await page.route("https://api.hvmhfz.eclipseforge.xyz/**", (route) => {
     const req = route.request();
@@ -82,7 +82,7 @@ async function open(browser, token, opts) {
     } else if (p === "/api/public/road/versions") body = JSON.stringify(o.versions || VERSIONS);
     else if (p.startsWith("/api/public/")) body = "[]";
     else if (!signed) { status = 401; body = "{}"; }
-    else if (p === "/api/account") body = "{}";
+    else if (p === "/api/account") body = '{"username":"Aldra","discordId":"secret-1"}';
     else if (p === "/api/road/cycle") body = JSON.stringify(CYCLE);
     else if (p === "/api/road/entries") body = JSON.stringify([{ id: 1, name: "Tall Road", characterName: "Bexo", votes: null }]);
     return route.fulfill({ status, contentType: "application/json", headers: CORS, body });
@@ -120,30 +120,45 @@ async function signinPages(browser, base) {
   }
 }
 
-/* With a saved sign-in, the home page goes on to next (js/main.js, after GET /api/account). */
+/* With a saved sign-in, the home page goes on to a valid next (js/main.js, after GET /api/account); without one
+   (or with one that is not a path on this site) it stays and shows "Signed in as <name>", the account button and
+   Sign out instead of the form. */
 async function returns(browser, base) {
   const cases = [
     ["?next=%2Fquest-editor.html%3Fdraft%3D3", "/quest-editor.html?draft=3"],
     ["?next=%2Froad-vote.html", "/road-vote.html"],
-    ["", "/account.html"],
-    ["?next=https%3A%2F%2Fevil.example%2F", "/account.html"],
-    ["?next=%2F%2Fevil.example", "/account.html"],
-    ["?next=%2F%5Cevil.example", "/account.html"],
-    ["?next=%2F%09%2Fevil.example", "/account.html"],
-    ["?next=javascript%3Aalert(document.domain)", "/account.html"],
-    ["?next=%2F", "/account.html"]
+    ["?next=%2Faccount.html", "/account.html"]
   ];
   for (const [query, want] of cases) {
+    const r = await open(browser, TOKEN);
+    await r.page.goto(base + "/" + query);
+    await r.page.waitForURL((u) => u.pathname !== "/", { timeout: 5000 }).catch(() => {});
+    const url = new URL(r.page.url());
+    check(`return ${query}`, url.origin === base && url.pathname + url.search === want, r.page.url());
+    await r.page.close();
+  }
+  const stays = ["", "?next=https%3A%2F%2Fevil.example%2F", "?next=%2F%2Fevil.example", "?next=%2F%5Cevil.example",
+    "?next=%2F%09%2Fevil.example", "?next=javascript%3Aalert(document.domain)", "?next=%2F"];
+  for (const query of stays) {
     const r = await open(browser, TOKEN);
     let off = null;
     r.page.on("request", (req) => { if (req.isNavigationRequest() && !req.url().startsWith(base)) off = req.url(); });
     await r.page.goto(base + "/" + query);
-    await r.page.waitForURL((u) => u.pathname !== "/", { timeout: 5000 }).catch(() => {});
+    await r.page.waitForSelector("#signed-in:not([hidden])", { timeout: 5000 }).catch(() => {});
     const url = new URL(r.page.url());
-    check(`return ${query || "(none)"}`, url.origin === base && url.pathname + url.search === want && off === null,
-      r.page.url() + (off ? " (left for " + off + ")" : ""));
-    if (query.includes("evil") && url.pathname === "/") {
-      check(`return ${query}: no note`, await r.page.isHidden("#login-next").catch(() => true), "");
+    check(`stays ${query || "(none)"}`, url.origin === base && url.pathname === "/" && off === null, r.page.url());
+    check(`stays ${query || "(none)"}: signed in as`, (await r.page.textContent("#signed-in")).includes("Signed in as Aldra")
+      && (await r.page.textContent("#hero-signin")) === "Signed in as Aldra: open your account", "");
+    check(`stays ${query || "(none)"}: form hidden`, !(await r.page.isVisible("#login-form")) && !(await r.page.isVisible("#signup"))
+      && !(await r.page.isVisible("#signup-open")), "");
+    check(`stays ${query || "(none)"}: nothing else of the account`, !(await r.page.textContent("body")).includes("secret-1"), "");
+    check(`stays ${query || "(none)"}: account button`, (await r.page.getAttribute("#signed-in a.btn", "href")) === "/account.html", "");
+    check(`stays ${query || "(none)"}: errors`, r.errors.length === 0, r.errors.join("; "));
+    if (query === "") {
+      await r.page.click("#signed-in-out");
+      await r.page.waitForSelector("#login-form", { state: "visible", timeout: 5000 }).catch(() => {});
+      check("sign out: form back, token cleared", (await r.page.isVisible("#login-form")) && (await r.page.isHidden("#signed-in"))
+        && (await r.page.evaluate(() => localStorage.getItem("hvmhfz.token"))) === null, "");
     }
     await r.page.close();
   }

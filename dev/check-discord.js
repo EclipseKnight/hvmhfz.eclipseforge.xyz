@@ -131,7 +131,7 @@ async function main() {
   const widths = [[320, 700], [360, 740], [390, 844], [414, 896], [768, 1024], [1161, 800], [1280, 800], [1366, 800], [1599, 900], [1600, 900], [1700, 900], [1759, 900], [1760, 900], [1920, 1000]];
   const cases = [];
   for (const mode of ["api", "down", "nothing"]) for (const [w, h] of widths) cases.push([mode, w, h, false]);
-  // signed in, the account button reads "My account": the full bar's tightest case
+  // signed in, the account button reads "Account": the full bar's tightest case
   for (const [w, h] of widths) if (w > 1160) cases.push(["api", w, h, true]);
   {
     for (const [mode, w, h, signedIn] of cases) {

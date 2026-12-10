@@ -217,15 +217,59 @@ function storedSessionValid() {
     }
 }
 
+/* Already signed in (a saved token that has not expired, checked with GET /api/account). With a valid ?next= the
+   visitor goes straight on to it (a page that needs the sign-in sent them here); without one the home page stays
+   and the box says who is signed in, with the account and Sign out buttons instead of the form. */
+function clearSession() {
+    try {
+        localStorage.removeItem(TOKEN_KEY);
+    } catch (error) {
+        /* private mode: nothing was saved */
+    }
+}
+
+function showSignedIn(username) {
+    const box = document.querySelector(".login-box");
+    const panel = document.getElementById("signed-in");
+    if (!box || !panel) return;
+    document.getElementById("signed-in-name").textContent = username;
+    box.classList.add("is-signed-in");
+    panel.hidden = false;
+    const hero = document.getElementById("hero-signin");
+    if (hero) {
+        hero.textContent = "";
+        hero.appendChild(document.createTextNode("Signed in as " + username + ": "));
+        const link = document.createElement("a");
+        link.href = "/account.html";
+        link.textContent = "open your account";
+        hero.appendChild(link);
+    }
+}
+
+const signOutButton = document.getElementById("signed-in-out");
+if (signOutButton) {
+    signOutButton.addEventListener("click", function () {
+        clearSession();   // as the account page's sign out
+        window.location.replace("/");
+    });
+}
+
 if (storedSessionValid()) {
     fetch("https://api.hvmhfz.eclipseforge.xyz/api/account", {
         headers: { Authorization: "Bearer " + localStorage.getItem(TOKEN_KEY) }
     }).then(function (response) {
         if (response.ok) {
-            window.location.replace(window.HvNext.target(window.location.search));
+            if (window.HvNext.note(window.location.search)) {
+                window.location.replace(window.HvNext.target(window.location.search));
+                return null;
+            }
+            return response.json().then(function (account) {
+                showSignedIn(account && account.username ? String(account.username) : "your account");
+            });
         } else if (response.status === 401) {
-            localStorage.removeItem(TOKEN_KEY);
+            clearSession();
         }
+        return null;
     }).catch(function () {
         /* API unreachable: stay on the login form */
     });
