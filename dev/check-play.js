@@ -53,7 +53,7 @@ async function main() {
   page.on("pageerror", (e) => errors.push(e.message));
 
   await page.goto(base + "/play.html");
-  check("title", (await page.title()) === "Play on Hunsterverse · Hunsterverse");
+  check("title", (await page.title()) === "How to play Monster Hunter Frontier Z · Hunsterverse");
   check("one h1", (await page.locator("h1").count()) === 1);
 
   // four cards, each a numbered list of steps with a checkbox

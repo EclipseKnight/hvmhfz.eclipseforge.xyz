@@ -15,9 +15,9 @@
         quest players can start; Potion (7) says what it does from the item pouch; quest 21454 names
         Rathian and its rewards; skill tree 10 (Thunder Res) lists its levels and decorations; a decoration has no
         page; an item with a Hunsterverse Z change shows the red box first.
-      - the landing pages (how-to-play-monster-hunter-frontier, monster-hunter-frontier-english, diva-defense-guide,
-        about): title, description, self-canonical, their own preview card, in the sitemap, linked from the footer;
-        HowTo JSON-LD only on the how-to page, with the visible steps.
+      - the landing pages (monster-hunter-frontier-english, diva-defense-guide, about): title, description,
+        self-canonical, their own preview card, in the sitemap, linked from the footer; no HowTo JSON-LD (how to play
+        is the Play page).
    2. Pages (when Playwright is found), 1280 and 390 px: one item, quest and skill page and every landing page
       show their h1, have no sideways scrolling and no script errors; item.html?id=392, quest.html?id=21454 and
       skill.html?id=10 name their static pages as canonical. SHOTS=<dir> saves a screenshot of each.
@@ -144,7 +144,7 @@ if (hvId !== undefined) {
 }
 
 // The landing pages.
-const LANDING = ["how-to-play-monster-hunter-frontier", "monster-hunter-frontier-english", "diva-defense-guide", "about"];
+const LANDING = ["monster-hunter-frontier-english", "diva-defense-guide", "about"];
 const footer = read("dev/shell/footer.html");
 for (const name of LANDING) {
   const rel = name + ".html", page = exists(rel) ? read(rel) : "";
@@ -156,14 +156,7 @@ for (const name of LANDING) {
   if (!inSitemap.has(SITE + "/" + rel)) bad.push("sitemap");
   if (footer.indexOf('href="/' + rel + '"') === -1) bad.push("footer link");
   if (/discord\.gg\/(?!NQrvRdRwU8)/.test(page) || /#mhfrontier/i.test(page)) bad.push("a Discord link other than our server's");
-  const howto = /"@type": "HowTo"/.test(page);
-  if (howto !== (name === "how-to-play-monster-hunter-frontier")) bad.push("HowTo JSON-LD only on the how-to page");
-  if (howto) {
-    const ld = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-    const visible = (page.match(/<li id="step-\d+"><strong>([^<]+)<\/strong>/g) || []).map((s) => s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\.$/, ""));
-    const steps = (ld.step || []).map((s) => s.name);
-    if (JSON.stringify(steps) !== JSON.stringify(visible)) bad.push("HowTo steps differ from the visible steps: " + JSON.stringify(steps) + " vs " + JSON.stringify(visible));
-  }
+  if (/"@type": "HowTo"/.test(page)) bad.push("HowTo JSON-LD (how to play is the Play page now)");
   check(rel, !bad.length, bad.join(", "));
 }
 

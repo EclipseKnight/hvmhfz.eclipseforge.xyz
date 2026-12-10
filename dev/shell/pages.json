@@ -54,7 +54,7 @@
   {"page": "achievements.html", "group": "Community", "label": "Achievement board", "title": "Achievement board · Hunsterverse", "current": "/achievements.html"},
   {"page": "monster.html", "group": "Database", "label": "Monster", "title": "Monster · Hunsterverse", "current": "/monsters.html", "trail": [["Monsters", "/monsters.html"]], "item": true},
   {"page": "monsters.html", "group": "Database", "label": "Monsters", "title": "Monsters · Hunsterverse", "current": "/monsters.html"},
-  {"page": "play.html", "group": "Guides", "label": "Play", "title": "Play on Hunsterverse · Hunsterverse", "current": "/play.html"},
+  {"page": "play.html", "group": "Guides", "label": "Play", "title": "How to play Monster Hunter Frontier Z · Hunsterverse", "current": "/play.html"},
   {"page": "privacy.html", "group": null, "label": "Privacy", "title": "Privacy · Hunsterverse", "current": null},
   {"page": "rules.html", "group": null, "label": "Rules", "title": "Rules · Hunsterverse", "current": null},
   {"page": "quest-editor.html", "group": "Tools", "label": "Quest builder", "title": "Quest builder · Hunsterverse", "current": "/quest-editor.html"},
@@ -73,7 +73,7 @@
   {"page": "tower-weapons.html", "group": "Hunting Road", "label": "Tower weapons", "title": "Tower weapons · Hunsterverse", "current": "/tower-weapons.html"},
   {"page": "tournaments.html", "group": "Server", "label": "Tournaments", "title": "Tournaments · Hunsterverse", "current": "/tournaments.html"},
   {"page": "worlds.html", "group": "Server", "label": "Worlds", "title": "Worlds · Hunsterverse", "current": "/worlds.html"},
-  {"page": "how-to-play-monster-hunter-frontier.html", "group": "Guides", "label": "How to play", "title": "How to play Monster Hunter Frontier Z (free, in English) · Hunsterverse", "current": null},
+  {"page": "how-to-play-monster-hunter-frontier.html", "group": "Guides", "label": "How to play (moved)", "title": "How to play moved · Hunsterverse", "current": "/play.html", "trail": [["Play", "/play.html"]]},
   {"page": "monster-hunter-frontier-english.html", "group": "Guides", "label": "In English", "title": "Monster Hunter Frontier Z in English: what is translated · Hunsterverse", "current": null},
   {"page": "diva-defense-guide.html", "group": "Guides", "label": "Diva Defense guide", "title": "Diva Defense guide · MHF-Z · Hunsterverse", "current": null},
   {"page": "about.html", "group": null, "label": "About", "title": "About Hunsterverse · Hunsterverse", "current": null}
