@@ -194,8 +194,17 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
   (with a character), Zenith pieces, Tower decorations; then the pieces: "+ Keep <piece>" for the builder's weapon and
   pieces, and a chip for each piece kept or left out (× undoes it). Turning one of these on or off counts it at once
   and, when sets are shown, searches again with it (player report 10 Dec 2026: Keep on a builder piece "didn't do
-  anything", the cards still showed other pieces until Find sets was pressed again). Cuffs have no Keep: the search
-  picks the cuffs itself (the engine's `fixed` holds the weapon and the five pieces only).
+  anything", the cards still showed other pieces until Find sets was pressed again). **Cuffs** (player report 10 Dec
+  2026, round 4: the builder's cuffs were missing from the row): "+ Keep <cuff>" for each of the builder's cuffs, one
+  chip per cuff since each takes its own cuff place, so a Zenith cuff can be kept while the search picks the other
+  one. A cuff that does not fit beside the kept ones (over the 2 cuff slots, a second Hiden cuff: `hvmhfz_re` part
+  360) is not offered. A kept cuff is in every result, first (the engine's `fixedCuffs`); the search fills only the
+  cuff places and size points left, its skills count, the first kept cuff with a Zenith skill is the 7th Zenith
+  source ("Skill Slots Up+4", "1 from the weapon, 1 from the kept chest, 1 from the kept waist, 1 from the kept
+  cuff": with the weapon, five pieces and a Zenith cuff kept the head reads "Zenith 7 of 7"), and a kept cuff with no
+  Zenith skill that leaves no room for one (an SZ / PZ cuff takes 2) takes that source away (said under the meter).
+  A kept Hiden cuff: a wanted Tech skill of its tree takes the slot it adds ("1 of 20 skills"), a Tech skill of
+  another tree gets none (one Hiden cuff at most), as in Your set.
 - **How many skills** (`hvmhfz_re` part 361; player report 9 Dec: "still a limit of 10 and no limit on Zenith Skills",
   ten Zenith skills of 23 levels taken as "10 of 10"): normal and Zenith skills are counted apart, from
   `ArmorRules` `room` (rules.json). The head says "4 of 19 skills · Zenith 3 of 6 (+1 from a Zenith weapon)" (7 with a weapon kept). Normal skills: 19 at most (10, +2
@@ -216,8 +225,9 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
     wants gets its own chip (dashed, no ×: "Skill Slots Up+1", "from the weapon"); the grid's tile says "... kept".
   - The sources: the search picks no weapon, so with no weapon kept there are 6 (five pieces and the cuff) and the
     head says "Zenith 6 of 6 (+1 from a Zenith weapon)", with 6 boxes (no 7th box that could never fill) and, once
-    full, a note that a kept Zenith weapon gives one more. A kept weapon or piece gives its own level (none without
-    a Zenith skill), every other piece and the cuff one each. The meter's boxes: the kept gear's levels first
+    full, a note that a kept Zenith weapon gives one more. A kept weapon, piece or Zenith cuff gives its own level
+    (a kept piece none without a Zenith skill), every other piece one each and the cuff one while a Zenith cuff
+    still fits beside the kept cuffs. The meter's boxes: the kept gear's levels first
     (dashed), then the wanted ones, then the Skill Slots Up the normal skills need. A note names the kept gear's
     Zenith skills.
   - A chip past either cap is greyed (`aria-disabled`, "Not possible: ..." title) and a tap says why under the
@@ -267,7 +277,9 @@ always 10 or more so the engine reads it as points, tree = its tree; a Zenith sk
 Zenith points; on the page its keys are `"z" + id` and `"z" + group`), `weaponClass` (null = any), `weaponId` (0 unless
 the builder's weapon is kept), `gender` (`""`, `male`, `female`), `hunterType` (`blade`, `gunner`, `any`), `rankMax`
 (`{band, gr, gsr}` or null), `ownedOnly`, `owned` (the character's `/builder` import when one is loaded, else null),
-`allowZenith`, `allowTowerDecos`, `fixed` (`{slot: id}` of the pieces kept), `exclude` (`"slot:id"` of pieces and
+`allowZenith`, `allowTowerDecos`, `fixed` (`{slot: id}` of the pieces kept), `fixedCuffs` (item ids of the cuffs kept,
+in every result before the ones the search adds; one that does not fit beside the earlier ones is left out with a
+note), `exclude` (`"slot:id"` of pieces and
 `"item:id"` of decorations left out), `maxResults` 50, `timeLimitMs` 10000. The cards take each result's `set` and
 `missing` and show what the calculator gives for the set (defence, free slots, skills), so they agree with the
 builder and the compare table.
@@ -278,7 +290,12 @@ Sword and Attack Up Large for a Bow, each card confirmed by the calculator; sort
 Power Sword+3 added blocks the search, every card misses it, "Search without" it finds full sets; HR100-299 (no G-rank,
 GX, Zenith or rarity 8+ piece, no G-rank decoration, no cuff); the Zenith category and Skill Slots Up+2, lit in every
 card; the counts apart ("3 of 19 skills · Zenith 0 of 7"), the reported Zenith list refused pick by pick with the
-reason, and 15 skills with a Tech skill (Skill Slots Up+2) giving confirmed cards with their own limit. The list part checks skill names as the search, G-rank rows per rank and "What I can get";
+reason, and 15 skills with a Tech skill (Skill Slots Up+2) giving confirmed cards with their own limit; the player's kept set
+(Divine Caduceus, five ZX pieces) with Keep on Skill Slots Up PZ1 ("Skill Slots Up+4 ... 1 from the kept cuff",
+"Zenith 7 of 7") and Tonfa・S. Attack (Tonfa Tech "1 of 20 skills", a Long Sword Tech skill "of 19"), every card
+wearing both, and un-keep giving the cuffs back to the search. `dev/check-armor-search.js` "kept cuffs" checks the
+engine: kept cuffs first in every result, their Zenith source and the room they leave, a Hiden cuff's slot, cuffs that
+cannot be kept together left out with a note. The list part checks skill names as the search, G-rank rows per rank and "What I can get";
 `dev/check-set-builder-mine.js` checks that a character ticks it and fills the rank.
 
 ## Rank needed to craft
@@ -414,6 +431,7 @@ Query (every field but `wanted` optional):
 | `allowZenith` | false = no Zenith pieces, decorations or cuffs (default true) |
 | `allowTowerDecos` | false = no Road gems on a Tower weapon (default true) |
 | `fixed: {slot: id}` | That piece in that slot whatever the filters (id 0 = leave the slot empty) |
+| `fixedCuffs: [id]` | Skill cuffs in every result whatever the filters, first and in this order; the search adds cuffs only in the places and size points they leave (part 360: 2 places, 2 size points, one Hiden cuff). Their points count from the start, the first one with a Zenith skill is the cuff Zenith source (a free SZ / PZ cuff then gives none), and a kept Hiden cuff is the only one whose Tech skill takes no slot. A cuff that does not fit beside the earlier ones, or is not a cuff, is left out with a note in `stats.notes` ("Kept cuff Skill Slots Up SZ needs 2 cuff slots, 0 left and was left out") |
 | `exclude: [...]` | A number = that piece id in every slot; `"head:123"` = one slot's piece; `"item:5803"` = a decoration or cuff |
 | `maxResults` | Default 50, at most 200 |
 | `timeLimitMs` | Default 8000; a search that hits it returns what it has with `truncated: true` |

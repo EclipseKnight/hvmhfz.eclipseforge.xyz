@@ -64,7 +64,12 @@
    Vampirism Up+1 makes 7 of 7, Skill Slots Up+7 is refused, the chips' levels add up to the head and the cards light
    Skill Slots Up+6; Keep on the builder's Zenith head searches again (every card wears it) and counts it ("1 from
    the weapon, 1 from the kept head"); another skill wanted with the weapon gives the weapon's its own chip and the
-   counts follow Keep on the head and the weapon. No sideways scrolling and no script errors. SHOTS=<dir> saves screenshots
+   counts follow Keep on the head and the weapon. Cuffs (player report 10 Dec, round 4): the player's set (Divine
+   Caduceus and five ZX pieces kept) offers "+ Keep" for each of its two cuffs; Keep on Skill Slots Up PZ1 makes
+   "Skill Slots Up+4 ... 1 from the kept cuff" and "Zenith 7 of 7"; Keep on the Hiden cuff Tonfa・S. Attack gives a
+   wanted Tonfa Tech skill its slot ("1 of 20"), not a Long Sword one ("of 19"); every card wears both kept cuffs with
+   Skill Slots Up+4 lit and the Hiden slot on; un-keep brings the chips back and the search picks its own cuffs.
+   No sideways scrolling and no script errors. SHOTS=<dir> saves screenshots
    (the Find sets ones with the real engine's results).
 
    One data version: the API's crafting data (HVMHFZ_API, default /root/mhfz/hvmhfz_rest_api) names the page's
@@ -1573,6 +1578,87 @@ async function realSearch(browser, base, view, shots) {
   await addsUp("head kept, no weapon");
   await pg.click('[data-focus="find|keep|head"]');
   await pg.click('[data-focus="find|clear"]');
+
+  // Keep on the builder's cuffs (player report 10 Dec, round 4: "cuffs ... don't appear in the pieces part"). The
+  // player's set: Divine Caduceus (Skill Slots Up+1) and five ZX pieces (Skill Slots Up+1 on the chest and waist;
+  // Rush Up, S. Assault Up+1, Obscurity Up on the others) kept, the cuffs Skill Slots Up PZ1 (size 2, Skill Slots
+  // Up+1: the first cuff with a Zenith skill is the 7th source) and Tonfa・S. Attack (Hiden, size 0, Tonfa Tech 12).
+  const CADUCEUS = 17147, ZX = [13631, 12372, 10522, 12050, 12386], PZ1 = 15567, HIDEN = 16252;
+  await pg.evaluate(function (ids) {
+    location.hash = "#s=" + window.ArmorCalc.encode({ v: 1, data: "v1.29", weapon: [11, ids[0], [], []],
+      armour: ["head", "chest", "arms", "waist", "legs"].map(function (s, i) { return [s, ids[1][i], 1, []]; }), cuffs: [ids[2], ids[3]] });
+  }, [CADUCEUS, ZX, PZ1, HIDEN]);
+  await pg.waitForFunction(function () { return /Divine Caduceus/.test(document.body.textContent); });
+  if (!(await pg.isVisible("#sb-find-q"))) await pg.click("#sb-tab-find");
+  await weaponClass(11);
+  for (const k of ["weapon", "head", "chest", "arms", "waist", "legs"]) {
+    await pg.click('[data-focus="find|keep|' + k + '"]');
+    await pg.waitForSelector('#sb-find-pieces .sb-pin [data-focus="find|keep|' + k + '"]');
+  }
+  const cuffChip = function (id) { return '#sb-find-pieces [data-focus="find|keep|cuff|' + id + '"]'; };
+  check((await pg.textContent(cuffChip(PZ1))) === "+ Keep Skill Slots Up PZ1" && (await pg.textContent(cuffChip(HIDEN))) === "+ Keep Tonfa・S. Attack",
+        V + " the builder's two cuffs are in the Pieces row with a Keep chip each");
+  check(/Zenith 6 of 7$/.test(await zHead()) && (await zChips()).some(function (c) { return c.name === "Skill Slots Up+3"; }),
+        V + " the player's case before: weapon + 5 pieces kept, Zenith 6 of 7, Skill Slots Up+3 " + await zHead());
+  // the Zenith cuff kept: its Skill Slots Up+1 joins the same chip, the 7th level
+  await pg.click(cuffChip(PZ1));
+  await pg.waitForSelector('#sb-find-pieces .sb-pin [data-focus="find|keep|cuff|' + PZ1 + '"]');
+  chips = await zChips();
+  const ssuChip = chips.find(function (c) { return /^Skill Slots Up/.test(c.name); });
+  check(ssuChip && ssuChip.name === "Skill Slots Up+4" && ssuChip.from === "1 from the weapon, 1 from the kept chest, 1 from the kept waist, 1 from the kept cuff" &&
+        /Zenith 7 of 7$/.test(await zHead()), V + " Keep on the Zenith cuff: Skill Slots Up+4 with the cuff as a source, Zenith 7 of 7 " + JSON.stringify(chips) + " " + await zHead());
+  zb = await zBoxes();
+  check(zb.all === 7 && zb.used === 7 && zb.kept === 7, V + " Zenith cuff kept: 7 boxes, all kept gear's " + JSON.stringify(zb));
+  await addsUp("weapon, five pieces and the Zenith cuff kept");
+  check(/Keep Cuff: Skill Slots Up PZ1/.test(await pg.textContent("#sb-find-pieces")) && !!(await pg.$(cuffChip(HIDEN))),
+        V + " the kept cuff has its chip; the Hiden cuff (size 0) still fits beside it and is offered");
+  // the Hiden cuff kept too: a wanted Tonfa Tech skill takes the slot the cuff adds (1 of 20 skills)
+  await pg.click(cuffChip(HIDEN));
+  await pg.waitForSelector('#sb-find-pieces .sb-pin [data-focus="find|keep|cuff|' + HIDEN + '"]');
+  const TONFA_TECH = byName("Tonfa Tech (Expert)");
+  await want(TONFA_TECH);
+  check(/^1 of 20 skills · Zenith 7 of 7$/.test(await zHead()), V + " a kept Tonfa Hiden cuff: the Tonfa Tech skill takes its own slot (of 20) " + await zHead());
+  await want(zPick("Skill Slots Up+4"));
+  chips = await zChips();
+  check(chips.filter(function (c) { return /^Skill Slots Up/.test(c.name); }).length === 1 && /Zenith 7 of 7$/.test(await zHead()),
+        V + " wanting Skill Slots Up+4 (the kept total) keeps one chip and 7 of 7 " + JSON.stringify(chips));
+  await searched();
+  q = await lastQuery();
+  list = await cards();
+  check(JSON.stringify(q.fixedCuffs) === JSON.stringify([PZ1, HIDEN]) && q.weaponId === CADUCEUS && q.fixed.legs === ZX[4],
+        V + " the query keeps both cuffs, the weapon and the pieces " + JSON.stringify(q.fixedCuffs));
+  let cuffBad = null;
+  list.forEach(function (c, i) {
+    const s = Calc.decode(c.set), r = Calc.compute(s, ctxWith(""));
+    const row = rulesJson.zenith.groups[1];
+    if (JSON.stringify(s.cuffs) !== JSON.stringify([PZ1, HIDEN])) cuffBad = cuffBad || "#" + (i + 1) + " cuffs " + JSON.stringify(s.cuffs);
+    else if (!r.zenith.some(function (z) { return z.lit && row.indexOf(z.id) >= 3; })) cuffBad = cuffBad || "#" + (i + 1) + " no Skill Slots Up+4 " + JSON.stringify(r.zenith);
+    else if (!r.limit.hidenTech || c.unmet || r.problems.length) cuffBad = cuffBad || "#" + (i + 1) + " Hiden slot " + JSON.stringify(r.limit) + " " + r.problems.join("; ");
+  });
+  check(list.length > 0 && !cuffBad, V + " both cuffs kept: " + list.length + " cards, each wears both, Skill Slots Up+4 lit and the Hiden cuff's slot on " + (cuffBad || ""));
+  await shot("find-cuffs-kept");
+  // a Hiden cuff of another weapon's Tech tree: no slot for a Long Sword Tech skill (one Hiden cuff at most)
+  await pg.click('[data-focus="find|clear"]');
+  await weaponClass(7);
+  await want(byName("LS Tech (Expert)"));
+  check(/^1 of 19 skills/.test(await zHead()), V + " the kept Tonfa Hiden cuff gives no slot to a Long Sword Tech skill (of 19) " + await zHead());
+  await pg.click('[data-focus="find|clear"]');
+  await weaponClass(11);
+  // stop keeping both: the chips come back, the counts drop to 6 of 7, the search picks cuffs again
+  await pg.click('#sb-find-pieces .sb-pin [data-focus="find|keep|cuff|' + HIDEN + '"]');
+  await pg.waitForSelector('#sb-find-pieces button.sb-chip[data-focus="find|keep|cuff|' + HIDEN + '"]');
+  await pg.click('#sb-find-pieces .sb-pin [data-focus="find|keep|cuff|' + PZ1 + '"]');
+  await pg.waitForSelector('#sb-find-pieces button.sb-chip[data-focus="find|keep|cuff|' + PZ1 + '"]');
+  check(/Zenith 6 of 7$/.test(await zHead()) && !(await pg.$("#sb-find-pieces .sb-pin [data-focus^=\"find|keep|cuff|\"]")),
+        V + " cuffs no longer kept: Keep chips back, Zenith 6 of 7 " + await zHead());
+  await want(zPick("Skill Slots Up+4"));
+  await searched();
+  q = await lastQuery();
+  list = await cards();
+  check(q.fixedCuffs.length === 0 && list.length > 0 && list.every(function (c) { return !c.unmet; }) && !ssuLit(list, 4),
+        V + " un-keep: the search picks its own cuffs again and still reaches Skill Slots Up+4 (" + list.length + " cards)");
+  await pg.click('[data-focus="find|clear"]');
+  for (const k of ["weapon", "head", "chest", "arms", "waist", "legs"]) await pg.click('#sb-find-pieces .sb-pin [data-focus="find|keep|' + k + '"]');
 
   const over = await pg.evaluate(function () {
     const m = document.querySelector("main") || document.body;

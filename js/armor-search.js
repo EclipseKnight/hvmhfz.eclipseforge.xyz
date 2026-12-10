@@ -23,7 +23,10 @@
    lit. The skill limit (hvmhfz_re part 361): more than 12 normal skills need Skill Slots Up (an implicit Zenith
    want: 13 skills +1 ... 19 skills +7; a wanted Tech skill a Hiden cuff gives takes no slot); Zenith skills are
    outside the limit but come one level per source (weapon, five pieces, one cuff), so wanted Zenith levels past
-   what the allowed sources give are refused up front (stats.impossible). */
+   what the allowed sources give are refused up front (stats.impossible).
+   Kept cuffs (query fixedCuffs, item ids): in every set before the cuffs the search adds, their points counted from
+   the start; the search fills only the cuff places and size points they leave (cuffRoom), and the first kept cuff
+   with a Zenith skill is the set's cuff Zenith source. */
 (function (root) {
   "use strict";
 
@@ -254,6 +257,18 @@
       if (id > 0 && D.byId[slot][id]) Q.fixed[slot] = id;
       else Q.notes.push("Fixed " + slot + " piece " + q.fixed[slot] + " is unknown and was left free");
     });
+    // kept cuffs (q.fixedCuffs, item ids in place order): in every result, before the cuffs the search adds, which
+    // only fill the room they leave (hvmhfz_re part 360: 2 places sharing 2 size points, one Hiden cuff at most)
+    Q.cuffs = [];
+    (q.fixedCuffs || []).forEach(function (x) {
+      var it = D.items[int(x, 0)], room = cuffRoom(Q.cuffs);
+      var why = !it || it.kind !== "c" ? "is not a skill cuff" : Q.cuffs.indexOf(it) !== -1 ? "is kept twice"
+        : !room.count ? "has no cuff place left" : it.slots > room.points ? "needs " + it.slots + " cuff slots, " + room.points + " left"
+        : !it.slots && !room.hiden ? "is a second Hiden cuff" : "";
+      if (why) Q.notes.push("Kept cuff " + (it ? it.name : x) + " " + why + " and was left out");
+      else Q.cuffs.push(it);
+    });
+    Q.cuffRoom = cuffRoom(Q.cuffs);
     (q.exclude || []).forEach(function (x) {
       if (typeof x === "number") { SLOTS.forEach(function (s) { Q.exPiece[s + ":" + x] = true; }); return; }
       var m = /^(head|chest|arms|waist|legs|item):(\d+)$/.exec(String(x));
@@ -300,12 +315,28 @@
     return Q;
   }
 
-  /** Whether a Hiden cuff (size 0) the query may use gives points in a tree. */
+  /** The cuff room kept cuffs leave: {count: places, points: size points, hiden: Hiden cuffs, zenith: the Zenith
+      skill id of the first kept cuff with one (it is the set's cuff Zenith source: kept cuffs come first)}. */
+  function cuffRoom(kept) {
+    var R = D.R, points = 0, hiden = 0, zenith = 0;
+    kept.forEach(function (it) { points += it.slots; if (!it.slots) hiden++; if (!zenith && it.zenith) zenith = it.zenith; });
+    return { count: R.cuffSlots - kept.length, points: R.cuffPoints - points, hiden: R.maxHidenCuffs - hiden, zenith: zenith };
+  }
+
+  /** Whether the search may add this cuff beside the kept ones (not one of them, and it fits their room). */
+  function freeCuffFits(Q, it) {
+    var room = Q.cuffRoom;
+    return it.kind === "c" && room.count > 0 && it.slots <= room.points && (it.slots > 0 || room.hiden > 0) &&
+      Q.cuffs.indexOf(it) === -1 && itemCount(Q, it) > 0;
+  }
+
+  /** Whether a Hiden cuff (size 0) the query may use gives points in a tree: the kept Hiden cuff when there is
+      one (one at most), else one the search may add. */
   function hidenCuffFor(Q, tree) {
-    return D.decos.some(function (it) {
-      return it.kind === "c" && it.slots === 0 && it.skills.some(function (pr) { return pr[0] === tree && pr[1] > 0; }) &&
-        itemCount(Q, it) > 0;
-    });
+    var gives = function (it) { return it.skills.some(function (pr) { return pr[0] === tree && pr[1] > 0; }); };
+    var kept = Q.cuffs.filter(function (it) { return it.slots === 0; })[0];
+    if (kept) return gives(kept);
+    return D.decos.some(function (it) { return it.kind === "c" && it.slots === 0 && gives(it) && freeCuffFits(Q, it); });
   }
 
   /** How many of an item the query may use: Infinity, or what the character has for "only what I own". */
@@ -415,19 +446,20 @@
   /** The decorations and cuffs worth trying: per wanted tree and size (cuffs take no armour slot: size 0, and their
       own cuff size csize 0-2) the best few, plus any that help two or more wanted trees; one that another beats (no
       bigger, the same cuff size, at least its points in every wanted tree) is left out unless the character's
-      counts matter. */
-  function decoCandidates(Q, wanted, cuffMax, tight) {
+      counts matter. Cuffs: only those that fit beside the kept ones (freeCuffFits). */
+  function decoCandidates(Q, wanted, tight) {
     var W = wanted.length, useful = [];
     var wantedTree = {};
     wanted.forEach(function (w) { if (w.tree) wantedTree[w.tree] = true; });
     D.decos.forEach(function (it) {
       if (it.kind === "g" || it.kind === "a") return;
-      if (it.kind === "c" ? !cuffMax : it.slots < 1 || it.slots > 3) return;
+      if (it.kind === "c" ? !freeCuffFits(Q, it) : it.slots < 1 || it.slots > 3) return;
       var count = itemCount(Q, it);
       if (!count) return;
       var wp = wantedPoints(it.skills, wanted);
-      // a Zenith cuff (SZ, PZ: size 2, so one per set, the first cuff with a Zenith skill) gives its Zenith point
-      if (it.kind === "c" && it.zenith) for (var z = 0; z < W; z++) if (wanted[z].zgroup) wp.pts[z] += zenithPoints(it.zenith, wanted[z].zgroup);
+      // a Zenith cuff (SZ, PZ: size 2, so one per set, the first cuff with a Zenith skill) gives its Zenith point,
+      // unless a kept cuff has one already (kept cuffs come first)
+      if (it.kind === "c" && it.zenith && !Q.cuffRoom.zenith) for (var z = 0; z < W; z++) if (wanted[z].zgroup) wp.pts[z] += zenithPoints(it.zenith, wanted[z].zgroup);
       var helps = 0;
       for (var i = 0; i < W; i++) if (wp.pts[i] > 0) helps++;
       if (!helps) return;
@@ -474,11 +506,11 @@
   /**
    * The cheapest decorations and cuffs that reach every wanted total: fill(missing points per wanted tree, bins
    * of 3, 2 and 1 slots) -> {cost, slotsUsed, picks: [candidate]} or null. Cheapest = fewest slots, then fewest
-   * cuffs. At most cuffMax cuffs, their sizes within the cuff points, one Hiden cuff (hvmhfz_re part 360). Answers
-   * are cached by the arguments.
+   * cuffs. Cuffs within the room the kept ones leave (room: cuffRoom): its places, size points and Hiden cuff
+   * (hvmhfz_re part 360). Answers are cached by the arguments.
    */
-  function makeFiller(cands, W, cuffMax, limited) {
-    var CUFF_POINTS = D.R.cuffPoints, MAX_HIDEN = D.R.maxHidenCuffs;
+  function makeFiller(cands, W, room, limited) {
+    var cuffMax = room.count, CUFF_POINTS = room.points, MAX_HIDEN = room.hiden;
     var byTree = [], rate = [], cuffBest = [];
     for (var t = 0; t < W; t++) {
       byTree.push(cands.filter(function (c) { return c.pts[t] > 0; })
@@ -674,7 +706,6 @@
    */
   function makePass(Q, allowed, armourWanted, gems, keep) {
     var W = armourWanted.length;
-    var cuffMax = D.R.cuffSlots;   // an HR hunter gets the cuffs that need no G Rank (itemCount: Rank.itemFits)
     // the skill limit (part 361): the wanted normal skills must fit 10, +1/+2 for 3/5 G-rank or Zenith pieces, +
     // Skill Slots Up (pieces, a kept weapon, one Zenith cuff); a wanted Tech skill from a Hiden cuff takes no slot
     var room = D.R.room, ssuG = room.slotsUpGroup;
@@ -685,8 +716,10 @@
     // near the limit, unwanted skills of the pieces push wanted ones out (the game keeps the first skills in table
     // order): the pieces' other trees count in the dominance, and a set is checked before its decorations
     var tight = needSlots > room.base;
-    var cands = decoCandidates(Q, armourWanted, cuffMax, tight);
-    var filler = makeFiller(cands, W, cuffMax, Q.ownedOnly);
+    // cuffs: the kept ones' points are in every set (pts[0] below); the filler adds cuffs in the room they leave
+    // (an HR hunter gets the cuffs that need no G Rank: itemCount, Rank.itemFits)
+    var cands = decoCandidates(Q, armourWanted, tight);
+    var filler = makeFiller(cands, W, Q.cuffRoom, Q.ownedOnly);
     var need = armourWanted.map(function (w) { return w.need; });
     var lists = SLOTS.map(function (slot) { return bestPieces(allowed[slot], armourWanted, tight); });
     var order = SLOTS.map(function (_, i) { return i; }).sort(function (a, b) { return lists[a].length - lists[b].length; });
@@ -720,9 +753,9 @@
       }
       cands.forEach(function (c) { if (!c.size) zcols.forEach(function (t) { cuffZ = Math.max(cuffZ, c.pts[t]); }); });
     }
-    var ssuFixed = (Q.weapon ? zenithPoints(Q.weapon.zenith, ssuG) : 0) + (D.decos.some(function (it) {
-      return it.kind === "c" && it.zenith && zenithPoints(it.zenith, ssuG) > 0 && itemCount(Q, it) > 0;
-    }) ? 1 : 0);
+    // Skill Slots Up outside the pieces: the kept weapon's, and the kept Zenith cuff's or one the search may add
+    var ssuFixed = (Q.weapon ? zenithPoints(Q.weapon.zenith, ssuG) : 0) + (Q.cuffRoom.zenith ? zenithPoints(Q.cuffRoom.zenith, ssuG)
+      : D.decos.some(function (it) { return it.zenith && zenithPoints(it.zenith, ssuG) > 0 && freeCuffFits(Q, it); }) ? 1 : 0);
     var sufG = new Int32Array(N + 1), sufZp = new Int32Array(N + 1), sufSsu = new Int32Array(N + 1);
     function kindOf(c) {
       return { g: c.p ? c.p.limitKind & 1 : 0, z: c.p ? (c.p.limitKind >> 1) & 1 : 0, ssu: c.p ? zenithPoints(c.p.zenith, ssuG) : 0 };
@@ -747,6 +780,12 @@
 
     var pts = [], bins = [], def = new Float64Array(N + 1), chosen = new Array(N), idx = new Int32Array(N + 1);
     for (d = 0; d <= N; d++) { pts.push(new Int32Array(W)); bins.push(new Int32Array(4)); }
+    // the kept cuffs' points (and the first one's Zenith skill) are in every set from the start
+    Q.cuffs.forEach(function (it) {
+      var wp = wantedPoints(it.skills, armourWanted);
+      for (var t = 0; t < W; t++) pts[0][t] += wp.pts[t];
+    });
+    if (Q.cuffRoom.zenith) zcols.forEach(function (t) { pts[0][t] += zenithPoints(Q.cuffRoom.zenith, armourWanted[t].zgroup); });
     var depth = 0, finished = false;
     var stats = { nodes: 0, leaves: 0, crowded: 0, filled: 0, checked: 0, rejected: 0 };
 
@@ -824,7 +863,8 @@
       if (wCap) binList.push({ owner: "weapon", cap: wCap });
       var placed = placeDecos(f.picks.filter(function (c) { return c.size; }), binList);
       if (!placed) return;
-      var cuffs = f.picks.filter(function (c) { return !c.size; }).map(function (c) { return c.it.item; });
+      var cuffs = Q.cuffs.map(function (it) { return it.item; })
+        .concat(f.picks.filter(function (c) { return !c.size; }).map(function (c) { return c.it.item; }));
       var set = {
         v: Calc.VERSION, data: D.version,
         weapon: [Q.cls, weapon ? weapon.id : 0, [], weapon && weapon.tower ? gems.slice() : (placed.weapon || [])],
@@ -997,8 +1037,9 @@
     }
     var sources = [Q.weapon ? [Q.weapon.zenith] : []];
     SLOTS.forEach(function (slot) { sources.push(allowed[slot].map(function (c) { return c.p ? c.p.zenith : 0; })); });
-    sources.push(D.decos.filter(function (it) { return it.kind === "c" && it.zenith && itemCount(Q, it) > 0; })
-      .map(function (it) { return it.zenith; }));
+    // the cuff: the first kept cuff with a Zenith skill, else a Zenith cuff that fits beside the kept ones
+    sources.push(Q.cuffRoom.zenith ? [Q.cuffRoom.zenith]
+      : D.decos.filter(function (it) { return it.zenith && freeCuffFits(Q, it); }).map(function (it) { return it.zenith; }));
     sources.forEach(function (zids) {
       var b = best(zids);
       capAll += b.all;

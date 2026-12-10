@@ -23,6 +23,10 @@
      8 refused (7 sources, with a Skill Slots Up weapon), the player's reported list (10 Zenith skills, 23 levels)
      refused with its reason, Skill Slots Up+7 without a weapon refused (the 7th source is the weapon's); a mix of
      12 skills and 2 Zenith skills finds sets;
+   - kept cuffs (fixedCuffs; the player's Tonfa set): a kept Zenith cuff is in every result first and counts as the
+     cuff Zenith source (Skill Slots Up+5 refused: the kept sources give 4), a kept size-1 cuff leaves no room for a
+     Zenith cuff, a kept Hiden cuff gives its Tech skill a slot and a Zenith cuff is added beside it, both kept come
+     back as they are, cuffs that cannot be kept together are left out with a note, none kept searches as before;
    - common searches (3 to 5 skills, with gender, blademaster / gunner, HR999 without G Rank, HR band 3, GR 50,
      GSR 1, no Zenith, a Tower weapon, a weapon with slots, fixed and excluded pieces): every result is checked on its own with ArmorCalc.compute (no
      problem, every wanted skill active and working with the weapon, defence and free slots as reported), every
@@ -58,7 +62,7 @@ const index = readJson("data/armor/index.json");
 const weaponTypes = readJson("data/weapons/index.json");
 const pieceFiles = {};
 SLOTS.forEach(function (s) { pieceFiles[s] = readJson("data/armor/" + s + ".json"); });
-const WEAPON_CLASSES = [7, 10, 9];   // Long Sword, Bow, Gunlance
+const WEAPON_CLASSES = [7, 10, 9, 11];   // Long Sword, Bow, Gunlance, Tonfa (the kept cuffs case)
 const weaponFiles = {};
 WEAPON_CLASSES.forEach(function (cls) {
   weaponFiles[cls] = readJson("data/weapons/" + weaponTypes.types.find(function (t) { return t["class"] === cls; }).slug + ".json");
@@ -174,6 +178,8 @@ function problemsOf(res, q, need) {
       if (p && (p.limitKind & 2)) out.push(p.name + " (Zenith) below GR " + Rank.ZENITH_GR);
     });
   }
+  // kept cuffs: in every result, first, in their order (the search adds cuffs after them)
+  (q.fixedCuffs || []).forEach(function (id, i) { if (res.set.cuffs[i] !== id) out.push("cuff " + (i + 1) + " is not the kept cuff " + id); });
   if (res.set.cuffs.length > 2) out.push("more than 2 cuffs");
   if (new Set(res.set.cuffs).size !== res.set.cuffs.length) out.push("the same cuff twice");
   res.set.weapon[3].forEach(function (d) {
@@ -518,6 +524,52 @@ check(mix.results.length > 0 && mix.results.every(function (r) { return r.met; }
 const gr199 = run("Skill Slots Up+1 at GR 199 (a Zenith cuff)", { wanted: [{ zenith: zenith("Skill Slots Up+1") }], weaponClass: ls, rankMax: { band: 7, gr: 199 } });
 check(gr199.results.every(function (r) { return r.set.cuffs.some(function (c) { return D.items[c].zenith === zenith("Skill Slots Up+1"); }); }),
       "below GR 200 Skill Slots Up+1 comes from a Zenith cuff");
+
+/* ---- kept cuffs (player report 10 Dec, round 4: the builder's cuffs had no Keep in Find sets). The player's set:
+   Divine Caduceus (Tonfa, Skill Slots Up+1), five ZX pieces (three Zenith skills of their own, Skill Slots Up+1 on
+   the chest and waist), Skill Slots Up PZ1 (size 2, Skill Slots Up+1: the 7th Zenith source) and the Hiden cuff
+   Tonfa・S. Attack (size 0, Tonfa Tech 12). Kept cuffs are in every result, first; the search fills the room left. */
+console.log("kept cuffs");
+const PZ1 = 15567, HIDEN_TONFA = 16252, SZ = 13879, SC = D.decos.find(function (it) { return it.kind === "c" && it.slots === 1 && it.obtainable; }).item;
+const tonfaKept = { weaponClass: 11, weaponId: 17147, gender: "male", hunterType: "blade",
+                    fixed: { head: 13631, chest: 12372, arms: 10522, waist: 12050, legs: 12386 }, timeLimitMs: 3000 };
+const zFour = { zenith: zenith("Skill Slots Up+4") };
+// the weapon, chest, waist and the kept PZ1 give Skill Slots Up+4: met with nothing else to search
+const pz = run("weapon, five pieces and a Zenith cuff kept: Skill Slots Up+4", Object.assign({ wanted: [zFour], fixedCuffs: [PZ1] }, tonfaKept));
+check(pz.results.length > 0 && pz.results.every(function (r) { return r.met && r.set.cuffs[0] === PZ1 && r.set.cuffs.every(function (c) { return !D.items[c].slots || c === PZ1; }); }),
+      "the kept PZ1 is in every result and counts its Skill Slots Up+1 (only a Hiden cuff fits beside it)");
+// without the kept cuff the same wants also find sets (the search picks a Zenith cuff itself), but +5 is refused
+// with the cuff kept: weapon 1 + chest 1 + waist 1 + cuff 1 = 4, the other three pieces have other Zenith skills
+const five = Search.search(Object.assign({ wanted: [{ zenith: zenith("Skill Slots Up+5") }], fixedCuffs: [PZ1] }, tonfaKept));
+check(!five.results.length && five.stats.impossible.length === 1 && /needs 5 Zenith levels, and the pieces and cuffs these filters allow give 4/.test(five.stats.impossible[0].problem),
+      "with all seven sources kept Skill Slots Up+5 is refused: they give 4 (got " + JSON.stringify(five.stats.impossible) + ")");
+// a kept size-1 cuff leaves no room for a Zenith cuff (size 2): the cuff is no Zenith source any more
+const noZ = Search.search(Object.assign({ wanted: [zFour], fixedCuffs: [SC] }, tonfaKept));
+check(!noZ.results.length && /give 3/.test((noZ.stats.impossible[0] || {}).problem),
+      "a kept size-1 cuff takes the Zenith cuff's place: Skill Slots Up+4 refused, 3 sources (got " + JSON.stringify(noZ.stats.impossible) + ")");
+// the Hiden cuff kept: a wanted Tonfa Tech skill takes no slot (the cuff adds it), and the search may add a Zenith cuff
+// beside it (size 0 + size 2), which is the 7th source
+const tech = skill("Tonfa Tech (Expert)");   // 10 points: the kept Hiden cuff's 12 reach it
+const hq = Object.assign({ wanted: [zFour, { skill: tech }], fixedCuffs: [HIDEN_TONFA] }, tonfaKept);
+const hk = run("Hiden cuff kept: its Tech skill and Skill Slots Up+4", hq);
+check(hk.results.length > 0 && hk.results.every(function (r) {
+  const c = Calc.compute(r.set, ctxWith("male"));
+  return r.met && r.set.cuffs[0] === HIDEN_TONFA && r.set.cuffs.some(function (x) { return D.items[x].zenith === zenith("Skill Slots Up+1"); }) && c.limit.hidenTech;
+}), "the kept Hiden cuff is in every result, its Tech skill on with its own slot, a Zenith cuff added beside it");
+// both kept (the player's set): every result wears both, Skill Slots Up+4 and the Tech skill met, nothing else added
+const both = run("both cuffs kept (the player's set)", Object.assign({}, hq, { fixedCuffs: [PZ1, HIDEN_TONFA] }));
+check(both.results.length > 0 && both.results.every(function (r) { return r.met && JSON.stringify(r.set.cuffs) === JSON.stringify([PZ1, HIDEN_TONFA]); }),
+      "both kept cuffs in every result, in their order, and nothing added");
+// cuffs that cannot be kept together are left out with a note (PZ1 and the SZ cuff: 4 size points; a second Hiden)
+const bad = Search.search(Object.assign({ wanted: [zFour], fixedCuffs: [PZ1, SZ] }, tonfaKept));
+check(bad.stats.notes.some(function (n) { return /Kept cuff Skill Slots Up SZ needs 2 cuff slots, 0 left and was left out/.test(n); }) &&
+      bad.results.every(function (r) { return r.set.cuffs[0] === PZ1 && r.set.cuffs.indexOf(SZ) === -1; }),
+      "a kept cuff past the cuff room is left out with a note (got " + JSON.stringify(bad.stats.notes) + ")");
+const twoH = Search.search(Object.assign({ wanted: [zFour], fixedCuffs: [HIDEN_TONFA, 16251] }, tonfaKept));
+check(twoH.stats.notes.some(function (n) { return /is a second Hiden cuff/.test(n); }), "a second kept Hiden cuff is left out with a note");
+// no kept cuff: the same search picks its own cuffs again
+const free = run("the same without kept cuffs", Object.assign({}, hq, { fixedCuffs: [] }));
+check(free.results.length > 0 && free.results.every(function (r) { return r.met; }), "without kept cuffs the search picks its own again");
 
 /* ---- limits ---- */
 console.log("limits");

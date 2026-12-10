@@ -14,7 +14,7 @@
                      ({type: "error", message} too). stats: ms, impossible [{skill, problem}], relaxed (nothing met
                      every skill: the results each miss one, named in missing), timedOut, notes, error.
    query = {wanted: [{skill, level, tree}], weaponClass, weaponId, gender, hunterType, rankMax, ownedOnly, owned,
-            allowZenith, allowTowerDecos, fixed, exclude, maxResults, timeLimitMs}. wanted[].skill is the skill id of
+            allowZenith, allowTowerDecos, fixed, fixedCuffs, exclude, maxResults, timeLimitMs}. wanted[].skill is the skill id of
    the level picked, level its points threshold (always 10 or more, so the engine reads it as points) and tree its
    skill tree. A Zenith skill (the "Zenith" category: one tile per Zenith group of rules.json, a chip per skill) is
    {zenith, level}: the Zenith skill id and the group's points; on this page its skill key is "z" + id and its tree
@@ -30,14 +30,16 @@
    weapon's or piece's Zenith skill is counted once, as the game adds it in: a wanted level of the same skill is its
    total ("Skill Slots Up+6, 1 from the weapon", one chip), another skill gets a chip of its own ("from the weapon")
    (player reports 10 Dec). A pick past either is refused with the reason; the search finds out whether a set
-   reaches the rest, and each card shows its limit. Keep on a piece or the weapon searches again when sets are shown.
+   reaches the rest, and each card shows its limit. Keep on a piece, the weapon or a cuff searches again when sets are
+   shown. A kept cuff (one chip per cuff, as each takes its own cuff place) is in every set; the search fills only the
+   cuff room it leaves, its Zenith skill is the cuff source and a kept Hiden cuff's Tech skill takes no slot.
 
    Every result is recalculated here with js/armor-calc.js for what the cards show, so the cards always follow the
    game's rules as the builder does. js/set-builder.js creates this with a host object (see create()). */
 (function () {
   "use strict";
 
-  var WORKER_URL = "/js/armor-search-worker.js?v=7";
+  var WORKER_URL = "/js/armor-search-worker.js?v=8";
   var MAX_RESULTS = 50;
   var TIME_LIMIT_MS = 10000;
   var MAX_COMPARE = 3;
@@ -97,6 +99,7 @@
       q: "", cat: "all", wanted: [], weaponClass: null, gender: null, hunterType: "any",
       ownedOnly: false, allowZenith: true, allowTower: true,
       fixed: {},          // {slot: piece id} kept in every search; weapon: true keeps the builder's weapon
+      cuffs: [],          // skill cuff item ids kept in every search (the engine's fixedCuffs), in the order kept
       exclude: [],        // [{key: "head:123" | "item:5803", name}]
       sort: "best", filtersOpen: null, limit: PAGE,
       engine: null, worker: null, running: false, progress: null, asked: null,
@@ -166,9 +169,12 @@
     /** The Zenith skills the kept gear gives in every set, as the game adds them up (hvmhfz_re docs/armor-builder.md
         "Zenith skills": 7 sources, the weapon, the five pieces and the first cuff with one; each gives one Zenith
         skill, levels of the same skill add up, a skill stops at +7). {list: [{from, id, group, points}] per kept
-        source that has one, armour: kept pieces (with a Zenith skill or not), weapon: a weapon is kept}. */
+        source that has one, armour: kept pieces (with a Zenith skill or not), weapon: a weapon is kept, cuffs: kept
+        cuffs, cuffFree: the search can still add a Zenith cuff (no kept cuff has a Zenith skill and an SZ / PZ cuff,
+        size 2, fits beside the kept ones)}. Kept cuffs come first in every set, so the first kept cuff with a
+        Zenith skill is the cuff source. */
     function keptZenith() {
-      var out = { list: [], armour: 0, weapon: !!keptWeapon() };
+      var out = { list: [], armour: 0, weapon: !!keptWeapon(), cuffs: f.cuffs.length, cuffFree: false };
       function add(from, id) {
         var z = id ? R.raw.zenith.skills[id] : null;
         if (z) out.list.push({ from: from, id: id, group: z.group || "id" + id, points: z.points || 1 });
@@ -180,7 +186,40 @@
         var p = host.piece(slot, f.fixed[slot]);
         add(SLOT_NAMES[slot].toLowerCase(), p ? p.zenith : 0);
       });
+      var zc = f.cuffs.map(cuffItem).filter(function (d) { return d && d.zenith; })[0];
+      if (zc) add("cuff", zc.zenith);
+      var room = cuffRoom();
+      out.cuffFree = !zc && room.count > 0 && room.points >= 2;
       return out;
+    }
+
+    function cuffItem(id) { var d = host.data.items[id]; return d && d.kind === "c" ? d : null; }
+
+    /** The cuff room the kept cuffs leave (hvmhfz_re part 360: 2 places sharing 2 size points, a Hiden cuff size 0,
+        one Hiden cuff at most): {count: places, points: size points, hiden: the kept Hiden cuff or null}. */
+    function cuffRoom() {
+      var out = { count: R.cuffSlots - f.cuffs.length, points: R.cuffPoints, hiden: null };
+      f.cuffs.forEach(function (id) { var d = cuffItem(id); if (!d) return; out.points -= d.slots; if (!d.slots) out.hiden = d; });
+      return out;
+    }
+
+    /** Why a cuff cannot be kept beside the kept ones ("" = it can), as the game's equip screen refuses it. */
+    function cuffBlocked(id) {
+      var d = cuffItem(id), room = cuffRoom();
+      if (!d) return "not a skill cuff";
+      if (!room.count) return "both cuff places are kept";
+      if (!d.slots && room.hiden) return "one Hiden cuff at most";
+      if (d.slots > room.points) return "needs " + d.slots + " cuff slots, " + room.points + " left";
+      return "";
+    }
+
+    /** Whether a set can have a Weapon Tech skill of this tree from a Hiden cuff (its slot is the cuff's): the kept
+        Hiden cuff's tree when one is kept, else any while a Hiden cuff (size 0) still fits (every Tech tree has
+        Hiden cuffs). */
+    function hidenTechFor(tree) {
+      var room = cuffRoom();
+      if (room.hiden) return room.hiden.skills.some(function (pr) { return pr[0] === tree && pr[1] > 0; });
+      return room.count > 0;
     }
 
     /** The Zenith skill of a group at a level (1-7), as a Zenith skill id. */
@@ -193,11 +232,12 @@
         and the Zenith levels against their sources. Zenith levels count once per skill: a wanted level is the
         skill's total, the kept gear's levels of it included (as the engine reads it: js/armor-search.js armourFor),
         so per skill the highest of what is wanted, what the normal skills need of Skill Slots Up and what the kept
-        weapon and pieces give. The sources: a kept weapon or piece gives its own Zenith level (none without one),
-        every other piece and the cuff one level each; the search picks no weapon, so 6 while none is kept. */
+        weapon, pieces and cuff give. The sources: a kept weapon, piece or Zenith cuff gives its own Zenith level
+        (a kept piece none without one), every other piece one level each and the cuff one while a Zenith cuff still
+        fits; the search picks no weapon, so 6 while none is kept. */
     function roomOf(list) {
       var normal = list.filter(function (w) { return !isZenith(w); });
-      var tech = normal.some(function (w) { return R.isTechTree(w.tree); });
+      var tech = normal.some(function (w) { return R.isTechTree(w.tree) && hidenTechFor(w.tree); });
       var slotsUp = ROOM.slotsUp(normal.length, tech);
       var kz = keptZenith(), kept = {}, keptAll = 0, wanted = {};
       kz.list.forEach(function (s) { kept[s.group] = Math.min(ROOM.slotsUpMax, (kept[s.group] || 0) + s.points); });
@@ -215,10 +255,12 @@
       Object.keys(kept).forEach(function (g) { want(g, kept[g]); });
       var zen = 0;
       Object.keys(need).forEach(function (g) { zen += need[g]; });
-      var free = ROOM.sources - 1 - kz.armour;   // the pieces not kept and the cuff (the weapon is never searched)
+      // the sources the search fills: the pieces not kept and a Zenith cuff when one still fits (it never picks a weapon)
+      var free = ROOM.sources - 2 - kz.armour + (kz.cuffFree ? 1 : 0);
       return { skills: normal.length, cap: ROOM.maxSkills + (tech ? 1 : 0), tech: tech, slotsUp: slotsUp,
                slotsUpWanted: ssu, zenith: zen, need: need, wanted: wanted, kept: kept, keptAll: keptAll,
-               sources: kz.list, weaponKept: kz.weapon, armourKept: kz.armour,
+               sources: kz.list, weaponKept: kz.weapon, armourKept: kz.armour, cuffsKept: kz.cuffs, cuffFree: kz.cuffFree,
+               cuffZenith: kz.list.some(function (s) { return s.from === "cuff"; }),
                // Skill Slots Up the normal skills need past what is wanted and kept of it (the meter marks it)
                zenithUp: Math.max(0, slotsUp - Math.max(ssu, kept[ROOM.slotsUpGroup] || 0)),
                zenithCap: free + kz.list.reduce(function (n, s) { return n + s.points; }, 0) };
@@ -261,7 +303,8 @@
       var kt = keptText(r);
       return "Zenith skills come " + ROOM.sources + " levels at most, one per source: the weapon, five pieces and one cuff" +
         (kt ? " (" + kt + " " + (r.sources.length > 1 ? "are" : "is") + " among them)" : "") +
-        (r.zenithCap < ROOM.sources ? "; " + r.zenithCap + (r.armourKept || r.weaponKept ? " with what is kept" : " without a kept Zenith weapon") : "") + by;
+        (r.zenithCap < ROOM.sources ? "; " + r.zenithCap + (r.armourKept || r.weaponKept || r.cuffsKept ? " with what is kept" : " without a kept Zenith weapon") : "") +
+        (r.cuffsKept && !r.cuffZenith && !r.cuffFree ? " (the kept cuffs leave no room for a Zenith cuff)" : "") + by;
     }
 
     /** The wanted list with one level of a tree picked (or that tree's pick changed). */
@@ -310,6 +353,7 @@
         allowZenith: f.allowZenith,
         allowTowerDecos: f.allowTower,
         fixed: fixed,
+        fixedCuffs: f.cuffs.slice(),
         exclude: f.exclude.map(function (x) { return x.key; }),
         maxResults: MAX_RESULTS,
         timeLimitMs: TIME_LIMIT_MS
@@ -701,6 +745,8 @@
           " levels; a wanted level of the same skill is its total with " + (r.sources.length > 1 ? "them" : "it") + "."
         : r.zenith >= r.zenithCap && !r.weaponKept ? "Zenith: five pieces and the cuff give " + r.zenithCap + " levels; keep a weapon with a Zenith skill for one more."
         : r.weaponKept && !r.sources.some(function (s) { return s.from === "weapon"; }) && r.zenith >= r.zenithCap ? "Zenith: the kept weapon has no Zenith skill." : "";
+      // kept cuffs with no Zenith skill that leave no room for one (an SZ / PZ cuff takes 2 cuff slots)
+      if (r.cuffsKept && !r.cuffZenith && !r.cuffFree) zNote = (zNote ? zNote + " " : "") + "The kept cuffs leave no room for a Zenith cuff (it takes 2 cuff slots).";
       if (zNote) {
         var zn = el("span", "sb-room-need", zNote);
         zn.id = "sb-find-zenith-note";
@@ -710,7 +756,7 @@
         "series do not count); Skill Slots Up+1 to +" + ROOM.slotsUpMax + " adds as many, so " + ROOM.maxSkills + " at most, " +
         (ROOM.maxSkills + ROOM.hiden) + " with a Weapon Tech skill from a Hiden cuff. Zenith skills are outside that limit: one level per source " +
         "(weapon, five pieces, one cuff), " + ROOM.sources + " at most, levels of one skill adding up; the search uses a weapon's only when you keep " +
-        "the builder's weapon, and a kept piece gives its own.";
+        "the builder's weapon, and a kept piece or cuff gives its own.";
       return box;
     }
 
@@ -835,6 +881,8 @@
       return p ? p.name : "#" + id;
     }
 
+    function cuffName(id) { var d = cuffItem(id); return d ? d.name : "#" + id; }
+
     /** Pieces kept in every search and pieces left out: a chip each, and the builder's pieces as quick keeps. */
     function piecesRow() {
       var set = host.getSet();
@@ -883,6 +931,21 @@
           row.appendChild(b);
           any = true;
         }
+      });
+      // skill cuffs: a chip per cuff, as each takes its own cuff place (player report 10 Dec, round 4); the search
+      // fills only the places and cuff slots the kept ones leave. A builder cuff that does not fit beside the kept
+      // ones (over the 2 cuff slots, a second Hiden cuff) is not offered.
+      f.cuffs.forEach(function (id) {
+        var nm = cuffName(id);
+        pinned("Keep Cuff: " + nm, "find|keep|cuff|" + id, "Stop keeping " + nm,
+               function () { f.cuffs = f.cuffs.filter(function (x) { return x !== id; }); keepChanged(); }, "is-keep");
+      });
+      set.cuffs.forEach(function (id) {
+        if (f.cuffs.indexOf(id) !== -1 || cuffBlocked(id)) return;
+        var b = chip("+ Keep " + cuffName(id), false, "find|keep|cuff|" + id, function () { f.cuffs = f.cuffs.concat([id]); keepChanged(); });
+        b.title = "Keep the builder's cuff in every set (its skills and Zenith skill count; the search fills the cuff slots left)";
+        row.appendChild(b);
+        any = true;
       });
       f.exclude.forEach(function (x) {
         pinned("Not: " + x.name, "find|unexclude|" + x.key, "Allow " + x.name + " again",
@@ -1063,7 +1126,7 @@
         if (hr && hr.band && hr.band < 7) tips.push("raise the rank");
         else if (hr && hr.band && !hr.gr) tips.push("add a GR (an HR alone leaves out G-rank pieces and G cuffs)");
         if (hr && hr.gsr !== null) tips.push("raise or clear the GSR");
-        if (Object.keys(f.fixed).length || f.exclude.length) tips.push("keep or leave out fewer pieces");
+        if (Object.keys(f.fixed).length || f.cuffs.length || f.exclude.length) tips.push("keep or leave out fewer pieces");
         if (f.ownedOnly && imp()) tips.push("untick Only what I own");
         if (tips.length) none.appendChild(el("p", "sb-find-blocked-sub", "Try to " + orList(tips) + "."));
         box.appendChild(none);
@@ -1195,7 +1258,8 @@
       });
       if (r.set.cuffs.length) {
         ul.appendChild(pieceLine({ icon: host.itemIcon(r.set.cuffs[0]), slot: "Cuffs", name: r.set.cuffs.map(function (id) {
-          var d = host.data.items[id]; return d ? d.name : "#" + id; }).join(", "), decos: [], cuffs: r.set.cuffs }));
+          var d = host.data.items[id]; return d ? d.name : "#" + id; }).join(", "), decos: [], cuffs: r.set.cuffs,
+          kept: r.set.cuffs.some(function (id) { return f.cuffs.indexOf(id) !== -1; }) }));
       }
       card.appendChild(ul);
       var gsrNote = gsrWarning(r.set);
