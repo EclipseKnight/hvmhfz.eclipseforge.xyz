@@ -23,7 +23,7 @@
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
     <link rel="stylesheet" href="/css/styles.css?v=40" />
     <script src="/js/loading.js?v=1"></script>
-    <script src="/js/nav.js?v=5" defer></script>
+    <script src="/js/nav.js?v=6" defer></script>
     <script src="/js/background.js" defer></script>
     <script src="/js/consent.js" defer></script>
     <script src="/js/time.js?v=1" defer></script>
@@ -48,13 +48,14 @@
             <h3 class="nav-status-h">Connect in the launcher</h3>
             <table class="nav-status-connect">
               <tbody>
-                <tr><th scope="row">Host</th><td><code data-connect="host">129.213.54.221</code></td><td><button type="button" class="nav-copy" data-nav-copy="host">Copy</button></td></tr>
+                <tr><th scope="row">Host</th><td><code data-connect="host">frontier-server.hunsterverse.net</code></td><td><button type="button" class="nav-copy" data-nav-copy="host">Copy</button></td></tr>
                 <tr><th scope="row">Launcher port</th><td><code data-connect="launcherPort">8080</code></td><td><button type="button" class="nav-copy" data-nav-copy="launcherPort">Copy</button></td></tr>
                 <tr><th scope="row">Game port</th><td><code data-connect="gamePort">53310</code></td><td><button type="button" class="nav-copy" data-nav-copy="gamePort">Copy</button></td></tr>
                 <tr><th scope="row">Server mode</th><td><code data-connect="mode">API</code></td><td></td></tr>
                 <tr><th scope="row">Version</th><td><code data-connect="version">ZZ</code></td><td></td></tr>
               </tbody>
             </table>
+            <p class="nav-status-note">It won't connect? The IP <code data-connect="ip">129.213.54.221</code> works too.</p>
             <p class="nav-status-note">API mode will not log in? Use launcher port <code data-connect="signPort">53312</code> with mode <code data-connect="fallbackMode">SignV1</code>.</p>
             <p class="nav-status-links"><a href="/play.html">Setup guide</a><a href="/worlds.html">Worlds</a><a href="https://discord.gg/NQrvRdRwU8">Discord</a></p>
           </div>
@@ -232,13 +233,14 @@
                     <thead><tr><th>Field</th><th>Value</th><th data-nosort>Copy</th></tr></thead>
                     <tbody>
                       <tr><th scope="row">Name</th><td><code>Hunsterverse</code></td><td><button type="button" class="ghost-btn small" hidden data-copy="Hunsterverse" aria-label="Copy name">Copy</button></td></tr>
-                      <tr><th scope="row">Host</th><td><code>129.213.54.221</code></td><td><button type="button" class="ghost-btn small" hidden data-copy="129.213.54.221" aria-label="Copy host">Copy</button></td></tr>
+                      <tr><th scope="row">Host</th><td><code>frontier-server.hunsterverse.net</code></td><td><button type="button" class="ghost-btn small" hidden data-copy="frontier-server.hunsterverse.net" aria-label="Copy host">Copy</button></td></tr>
                       <tr><th scope="row">Launcher Port</th><td><code>8080</code></td><td><button type="button" class="ghost-btn small" hidden data-copy="8080" aria-label="Copy launcher port">Copy</button></td></tr>
                       <tr><th scope="row">Game Port</th><td><code>53310</code></td><td><button type="button" class="ghost-btn small" hidden data-copy="53310" aria-label="Copy game port">Copy</button></td></tr>
                       <tr><th scope="row">Mode</th><td>API (the default)</td><td></td></tr>
                       <tr><th scope="row">Version</th><td>ZZ</td><td></td></tr>
                     </tbody>
                   </table>
+                  <p class="note-text">If it will not connect, the IP <code>129.213.54.221</code> works as the Host too (older launchers need it for the patch choice).</p>
                   <p class="note-text">If API mode will not log in, use Launcher Port <code>53312</code> and Mode SignV1: it plays the same, without the news and banners.</p>
           </li>
           <li data-step="win-register">
@@ -307,7 +309,7 @@ Copy-Item "$src\*" -Destination $game -Recurse -Force</code></pre>
                   <tr><td>"Windows protected your PC" (SmartScreen) blocks the launcher</td><td>More info, then Run anyway, but only for a file from the releases page linked in the steps. The launcher is not code-signed.</td></tr>
                   <tr><td>Antivirus deletes <code>mhfo.dll</code>, <code>mhf.exe</code> or <code>Mezeporta.exe</code></td><td>Restore it from quarantine and exclude <code>C:\Games\MHFZ</code>; keep real-time protection on. Exclude the folder before you patch, so a quarantine does not leave a half patched install.</td></tr>
                   <tr><td>The launcher opens, the game does not appear</td><td>Check that <code>mhf.exe</code> sits directly next to <code>dat</code>. In a nested folder the launcher cannot find it.</td></tr>
-                  <tr><td>Login fails or the character list is empty</td><td>The username and password must be exactly as registered (case-sensitive), and the server entry must match the table: host <code>129.213.54.221</code>, launcher port <code>8080</code>, game port <code>53310</code>, mode API. A name you never registered is refused: press REGISTER first. Still refused? Launcher port <code>53312</code> and mode SignV1.</td></tr>
+                  <tr><td>Login fails or the character list is empty</td><td>The username and password must be exactly as registered (case-sensitive), and the server entry must match the table: host <code>frontier-server.hunsterverse.net</code> (or the IP <code>129.213.54.221</code>), launcher port <code>8080</code>, game port <code>53310</code>, mode API. A name you never registered is refused: press REGISTER first. Still refused? Launcher port <code>53312</code> and mode SignV1.</td></tr>
                   <tr><td>"Patcher failed to connect" when the launcher checks for updates</td><td>The download stalled. Older launchers give every file 10 seconds (too short below about 3 MB/s): get our <a href="#windows-launcher">newest launcher</a>, which waits 60 seconds for data. On any launcher you can download <code>Frontier_Patch.zip</code> and unzip it over the game folder: <a href="#windows-patch">see above</a>.</td></tr>
                   <tr><td>The installer stops with "game client has the wrong size (2040 bytes, expected 5540030924)"</td><td>Google Drive refused the download (its download limit), and older installers stop there. Download the installer again: it gets the client from our GitHub release.</td></tr>
                   <tr><td>Game text is broken, cut off or blurry on a screen scaled above 100%</td><td>In the launcher's settings, turn on <b>Fix text scaling on high-DPI screens</b> (on by default) and start the launcher again: it works from the next start. An older launcher has no such setting: right-click <code>Mezeporta.exe</code>, Properties, Compatibility, <b>Change high DPI settings</b>, tick <b>Override high DPI scaling behavior</b>, Scaling performed by: <b>System</b>.</td></tr>
@@ -374,13 +376,14 @@ Copy-Item "$src\*" -Destination $game -Recurse -Force</code></pre>
                     <thead><tr><th>Field</th><th>Value</th><th data-nosort>Copy</th></tr></thead>
                     <tbody>
                       <tr><th scope="row">Name</th><td><code>Hunsterverse</code></td><td><button type="button" class="ghost-btn small" hidden data-copy="Hunsterverse" aria-label="Copy name">Copy</button></td></tr>
-                      <tr><th scope="row">Host</th><td><code>129.213.54.221</code></td><td><button type="button" class="ghost-btn small" hidden data-copy="129.213.54.221" aria-label="Copy host">Copy</button></td></tr>
+                      <tr><th scope="row">Host</th><td><code>frontier-server.hunsterverse.net</code></td><td><button type="button" class="ghost-btn small" hidden data-copy="frontier-server.hunsterverse.net" aria-label="Copy host">Copy</button></td></tr>
                       <tr><th scope="row">Launcher Port</th><td><code>8080</code></td><td><button type="button" class="ghost-btn small" hidden data-copy="8080" aria-label="Copy launcher port">Copy</button></td></tr>
                       <tr><th scope="row">Game Port</th><td><code>53310</code></td><td><button type="button" class="ghost-btn small" hidden data-copy="53310" aria-label="Copy game port">Copy</button></td></tr>
                       <tr><th scope="row">Mode</th><td>API (the default)</td><td></td></tr>
                       <tr><th scope="row">Version</th><td>ZZ</td><td></td></tr>
                     </tbody>
                   </table>
+                  <p class="note-text">If it will not connect, the IP <code>129.213.54.221</code> works as the Host too (older launchers need it for the patch choice).</p>
                   <p class="note-text">If API mode will not log in, use Launcher Port <code>53312</code> and Mode SignV1: it plays the same, without the news and banners.</p>
           </li>
           <li data-step="lin-register">
@@ -520,7 +523,7 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
                   <tr><td>"Patcher failed to manage files in game folder"</td><td>The Wine prefix is inside the game folder. Move it out and set a Custom Prefix: <a href="#linux-prefix">see Wine prefix</a>. Or use launcher port <code>53312</code> with mode SignV1, which skips the patcher.</td></tr>
                   <tr><td>"Patcher failed to connect" when the launcher checks for updates</td><td>The download stalled. Older launchers give every file 10 seconds (too short below about 3 MB/s): get our <a href="#linux-launcher">newest launcher</a>, which waits 60 seconds for data. On any launcher you can download <code>Frontier_Patch.zip</code> and unzip it over the game folder: <a href="#linux-patch">see above</a>.</td></tr>
                   <tr><td>The installer stops with "game client has the wrong size (2040 bytes, expected 5540030924)"</td><td>Google Drive refused the download (its download limit), and older installers stop there. Download the installer again: it gets the client from our GitHub release.</td></tr>
-                  <tr><td>Login fails or the server is refused</td><td>The username and password must be exactly as registered (case-sensitive), and the server entry must match the table: host <code>129.213.54.221</code>, launcher port <code>8080</code>, game port <code>53310</code>, mode API. A name you never registered is refused: press REGISTER first. Still refused? Launcher port <code>53312</code> and mode SignV1.</td></tr>
+                  <tr><td>Login fails or the server is refused</td><td>The username and password must be exactly as registered (case-sensitive), and the server entry must match the table: host <code>frontier-server.hunsterverse.net</code> (or the IP <code>129.213.54.221</code>), launcher port <code>8080</code>, game port <code>53310</code>, mode API. A name you never registered is refused: press REGISTER first. Still refused? Launcher port <code>53312</code> and mode SignV1.</td></tr>
                   <tr><td>LT and RT do nothing or turn the camera, or the right stick does nothing</td><td>Update to client patch v1.35 or later (the launcher updates you), then bind LT and RT once in the game's Key Config: <a href="#linux-controllers">Controllers</a>.</td></tr>
                   <tr><td>Triggers act as left and right mouse clicks</td><td>Steam's desktop controller layout, not the game. On the Steam Deck, switch the controls to gamepad mode (hold the ☰ Menu button). On a PC, start the game from Steam (add the launcher as a non-Steam game), or change that layout in Steam.</td></tr>
                   <tr><td>Steam Deck: the triggers do nothing in Gaming Mode</td><td>We are looking into it. Until then, play in Desktop Mode with the controls in gamepad mode, and bind LT and RT in Key Config: <a href="#linux-controllers">Controllers</a>.</td></tr>

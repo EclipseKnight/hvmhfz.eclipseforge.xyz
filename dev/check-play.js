@@ -144,12 +144,16 @@ async function main() {
 
   // copy buttons: server settings in both cards and the two Discord commands
   const copies = await page.locator("[data-copy]").evaluateAll((els) => els.map((el) => [el.closest("[data-card]").id, el.getAttribute("data-copy")]));
-  ["Hunsterverse", "129.213.54.221", "8080", "53310"].forEach((v) =>
+  ["Hunsterverse", "frontier-server.hunsterverse.net", "8080", "53310"].forEach((v) =>
     ["windows", "linux"].forEach((c) => check("copy " + v + " in " + c, copies.some((x) => x[0] === c && x[1] === v))));
   check("copy /link and /import", copies.some((x) => x[1] === "/link code:") && copies.some((x) => x[1] === "/import backup:"));
-  await win.locator('button[data-copy="129.213.54.221"]').click();
-  check("clipboard holds the host", (await page.evaluate(() => navigator.clipboard.readText())) === "129.213.54.221");
-  check("button says Copied", (await win.locator('button[data-copy="129.213.54.221"]').textContent()) === "Copied");
+  await win.locator('button[data-copy="frontier-server.hunsterverse.net"]').click();
+  check("clipboard holds the host name", (await page.evaluate(() => navigator.clipboard.readText())) === "frontier-server.hunsterverse.net");
+  check("button says Copied", (await win.locator('button[data-copy="frontier-server.hunsterverse.net"]').textContent()) === "Copied");
+  // the IP stays as the fallback, once per table (a note under it), and in the nav panel's note
+  for (const c of ["windows", "linux"])
+    check("IP fallback note in " + c, /the IP 129\.213\.54\.221 works as the Host too/.test(await page.locator("#" + c + "-server").textContent()));
+  check("nav panel host is the name, IP in its note", (await page.locator('.site-nav [data-connect="host"]').textContent()) === "frontier-server.hunsterverse.net" && (await page.locator('.site-nav [data-connect="ip"]').textContent()) === "129.213.54.221");
 
   // slots: the published installers are on; the full download stays hidden until its flag is set
   check("installer slots shown", (await page.locator('[data-slot^="installer"]:visible').count()) === 2);

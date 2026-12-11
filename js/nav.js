@@ -195,8 +195,14 @@
 
     var connect = status && status.connect;
     if (connect) {
+      /* The API reports the address the game server is on, an IP. The panel shows the host name from
+         dev/shell/nav.html as the host and keeps the reported IP as the fallback; a name from the API
+         (not an IPv4) takes the host's place. */
+      var reported = connect.host ? String(connect.host) : "";
+      var isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(reported);
       box.querySelectorAll("[data-connect]").forEach(function (node) {
-        var value = connect[node.getAttribute("data-connect")];
+        var key = node.getAttribute("data-connect");
+        var value = key === "ip" ? (isIp ? reported : "") : key === "host" ? (isIp ? "" : reported) : connect[key];
         if (value !== undefined && value !== null && value !== "") node.textContent = String(value);
       });
     }

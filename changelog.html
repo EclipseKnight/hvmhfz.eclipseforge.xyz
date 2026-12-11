@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
 <link rel="stylesheet" href="/css/styles.css?v=40" />
 <script src="/js/loading.js?v=1"></script>
-<script src="/js/nav.js?v=5" defer></script>
+<script src="/js/nav.js?v=6" defer></script>
 <script src="/js/background.js" defer></script>
 <script src="/js/consent.js" defer></script>
 </head>
@@ -45,13 +45,14 @@
             <h3 class="nav-status-h">Connect in the launcher</h3>
             <table class="nav-status-connect">
               <tbody>
-                <tr><th scope="row">Host</th><td><code data-connect="host">129.213.54.221</code></td><td><button type="button" class="nav-copy" data-nav-copy="host">Copy</button></td></tr>
+                <tr><th scope="row">Host</th><td><code data-connect="host">frontier-server.hunsterverse.net</code></td><td><button type="button" class="nav-copy" data-nav-copy="host">Copy</button></td></tr>
                 <tr><th scope="row">Launcher port</th><td><code data-connect="launcherPort">8080</code></td><td><button type="button" class="nav-copy" data-nav-copy="launcherPort">Copy</button></td></tr>
                 <tr><th scope="row">Game port</th><td><code data-connect="gamePort">53310</code></td><td><button type="button" class="nav-copy" data-nav-copy="gamePort">Copy</button></td></tr>
                 <tr><th scope="row">Server mode</th><td><code data-connect="mode">API</code></td><td></td></tr>
                 <tr><th scope="row">Version</th><td><code data-connect="version">ZZ</code></td><td></td></tr>
               </tbody>
             </table>
+            <p class="nav-status-note">It won't connect? The IP <code data-connect="ip">129.213.54.221</code> works too.</p>
             <p class="nav-status-note">API mode will not log in? Use launcher port <code data-connect="signPort">53312</code> with mode <code data-connect="fallbackMode">SignV1</code>.</p>
             <p class="nav-status-links"><a href="/play.html">Setup guide</a><a href="/worlds.html">Worlds</a><a href="https://discord.gg/NQrvRdRwU8">Discord</a></p>
           </div>
@@ -140,7 +141,7 @@
 <!-- /site-shell:crumbs -->
 <h1>Server changelog</h1>
 <p class="lead">Every update to Hunsterverse, newest first, by month and day. Each day groups its changes by topic, and each change shows when it went live.</p>
-<p class="meta">Last update listed: 10 December 2026. Page updated 10 December 2026. Found a problem that isn't listed? <a href="/report.html">Report it</a>.</p>
+<p class="meta">Last update listed: 11 December 2026. Page updated 11 December 2026. Found a problem that isn't listed? <a href="/report.html">Report it</a>.</p>
 
 <nav class="toc cl-toc" aria-label="Changelog contents" data-page-nav data-page-nav-label="Changelog contents">
 <strong>Contents</strong>
@@ -184,11 +185,17 @@
 <summary>Friday 11 December 2026</summary>
 <section class="cl-day" id="d-2026-12-11" aria-labelledby="d-2026-12-11-h">
 <h4 class="cl-day-title visually-hidden" id="d-2026-12-11-h"><a class="cl-anchor" href="#d-2026-12-11">Friday 11 December 2026</a></h4>
-<p class="cl-topics"><a href="#d-2026-12-11-launcher">Launcher</a></p>
+<p class="cl-topics"><a href="#d-2026-12-11-launcher">Launcher</a> · <a href="#d-2026-12-11-website">Website</a></p>
 <section class="cl-topic" id="d-2026-12-11-launcher" aria-labelledby="d-2026-12-11-launcher-h">
 <h5 class="cl-topic-title" id="d-2026-12-11-launcher-h"><a class="cl-anchor" href="#d-2026-12-11-launcher">Launcher</a></h5>
 <ul>
 <li><time class="cl-when" datetime="2026-12-11T00:12Z">11 Dec 2026, 00:12 UTC</time> <b>Launcher 1.5.4-hv11: game language and server list.</b> Before the first game start the launcher asks which language the game should use (English or 日本語); you can change it later in Settings. The Add server dialog is readable in both launcher looks, says what goes in each box and explains a mistake before saving, and its sign-in switch now changes only that server. Saved servers can be edited (the Edit button beside Server Selection, or the gear in the server list) or removed. The Hunsterverse entry has Restore defaults, which sets our server name <code>frontier-server.hunsterverse.net</code>; your current entry keeps working as it is. The launcher offers the update at its next start.</li>
+</ul>
+</section>
+<section class="cl-topic" id="d-2026-12-11-website" aria-labelledby="d-2026-12-11-website-h">
+<h5 class="cl-topic-title" id="d-2026-12-11-website-h"><a class="cl-anchor" href="#d-2026-12-11-website">Website</a></h5>
+<ul>
+<li><time class="cl-when cl-date" datetime="2026-12-11">11 Dec 2026</time> <b>The server is now <code>frontier-server.hunsterverse.net</code>.</b> The Play page's server settings, its fix-it tables and the connect panel in the top bar give the host name, and the Copy buttons copy it. The old IP, <code>129.213.54.221</code>, still works and stays listed as the fallback if the name will not connect.</li>
 </ul>
 </section>
 </section>
