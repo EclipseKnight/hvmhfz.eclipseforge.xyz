@@ -2070,7 +2070,7 @@ main.sheet > .breadcrumbs [aria-current]{color:var(--ink)}
 .nav-status[data-state="loading"] .nav-status-dot{animation:nav-status-pulse 1s ease-in-out infinite}
 @keyframes nav-status-pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--st) 0%,transparent)}}
 @media (prefers-reduced-motion:reduce){.nav-status-dot{animation:none!important}}
-.nav-status-panel{position:absolute;top:calc(100% + 10px);left:0;z-index:70;width:340px;padding:14px 16px 12px;
+.nav-status-panel{position:absolute;top:calc(100% + 10px);left:0;z-index:70;width:370px;padding:14px 16px 12px;
   background:linear-gradient(#1f140c,#120b07);border:1px solid var(--frame);border-radius:6px;
   box-shadow:0 16px 30px rgba(0,0,0,.7);color:var(--text-light);font:.82rem/1.45 var(--font-ui)}
 .nav-status-panel[hidden]{display:none}
@@ -2086,6 +2086,9 @@ main.sheet > .breadcrumbs [aria-current]{color:var(--ink)}
 .nav-status-connect{width:100%;border-collapse:collapse}
 .nav-status-connect th{text-align:left;font-weight:600;color:var(--text-dim);padding:4px 8px 4px 0;white-space:nowrap}
 .nav-status-connect td{padding:4px 0}
+/* The host name is long: it breaks after "frontier-server." (a <wbr> in nav.html) instead of pushing Copy out. */
+.nav-status-connect td:nth-child(2){overflow-wrap:anywhere}
+.nav-status-connect td:nth-child(2) code{display:inline-block;line-height:1.35}
 .nav-status-connect td:last-child{text-align:right;width:1%}
 .nav-status-panel code{font:600 .84rem var(--font-mono);color:var(--gold-pale);background:rgba(0,0,0,.35);
   padding:2px 6px;border-radius:3px}
