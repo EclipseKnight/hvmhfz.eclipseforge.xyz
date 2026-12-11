@@ -285,11 +285,29 @@ var HvDiscord = (function () {
   var KEY = "hvmhfz.discord";
   var KEEP_MS = 10 * 60 * 1000;
   var KEEP_EMPTY_MS = 2 * 60 * 1000;
+  var STALE_MS = 2 * 24 * 60 * 60 * 1000; // a weekly figure older than this is not shown
+  var FLOOR_DISCORD = 1;  // "+N this week" on the button and card: from 1
+  var FLOOR_HUNTERS = 3;  // "N new hunters this week": from 3 (fewer is not worth saying)
+
+  /* A weekly gain to show, or null: a whole number at or above its floor, from an answer that is not marked stale
+     and whose updatedAt is known and under 2 days old (a missing field, the API without the numbers, shows nothing). */
+  function weekly(value, floor, updatedAt, stale) {
+    if (stale === true || typeof value !== "number" || !isFinite(value) || value < floor) return null;
+    var at = typeof updatedAt === "string" ? Date.parse(updatedAt) : NaN;
+    if (!isFinite(at) || Date.now() - at > STALE_MS) return null;
+    return Math.floor(value);
+  }
 
   function pick(server) {
     return server && typeof server.members === "number"
-      ? { members: server.members, online: typeof server.online === "number" ? server.online : null }
+      ? { members: server.members, online: typeof server.online === "number" ? server.online : null,
+          joinedWeek: weekly(server.joinedWeek, FLOOR_DISCORD, server.updatedAt, server.stale) }
       : null;
+  }
+
+  function pickHunters(hunters) {
+    return hunters && typeof hunters === "object"
+      ? weekly(hunters.newWeek, FLOOR_HUNTERS, hunters.updatedAt, hunters.stale) : null;
   }
 
   /* 155 -> "155", 12,681 -> "12,681", 143,464 -> "143k", 1,250,000 -> "1.2M": rounded down, never more than there are. */
@@ -317,25 +335,35 @@ var HvDiscord = (function () {
         return response.json();
       })
       .then(function (body) {
-        var counts = { ours: pick(body && body.ours), main: pick(body && body.main) };
+        var counts = { ours: pick(body && body.ours), main: pick(body && body.main), hunters: pickHunters(body && body.hunters) };
         if (counts.ours) return counts;
         return fromInvite().then(function (ours) { counts.ours = ours; return counts; },
           function () { return counts; });
       }, function () {
-        return fromInvite().then(function (ours) { return { ours: ours, main: null }; });
+        return fromInvite().then(function (ours) { return { ours: ours, main: null, hunters: null }; });
       })
-      .catch(function () { return { ours: null, main: null }; });
+      .catch(function () { return { ours: null, main: null, hunters: null }; });
   }
 
   function showCounts(counts) {
     var ours = counts && counts.ours, main = counts && counts.main;
+    // the weekly gains were checked (floor, freshness) when the answer came; a kept answer is only type-checked here
+    var joined = ours && typeof ours.joinedWeek === "number" && ours.joinedWeek >= FLOOR_DISCORD ? Math.floor(ours.joinedWeek) : null;
+    var hunters = counts && typeof counts.hunters === "number" && counts.hunters >= FLOOR_HUNTERS ? Math.floor(counts.hunters) : null;
     document.querySelectorAll(".nav-discord").forEach(function (link) {
       link.setAttribute("data-state", ours ? "ok" : "none");
       var n = link.querySelector(".nav-discord-n");
       if (n) n.textContent = ours ? round(ours.members) : "";
+      var week = link.querySelector(".nav-discord-week");
+      if (week) {
+        week.hidden = !joined;
+        week.textContent = joined ? " +" + round(joined) + " this week" : "";
+      }
       link.title = ours
         ? "Our Discord: " + ours.members.toLocaleString("en-US") + " members"
           + (ours.online !== null ? ", " + ours.online.toLocaleString("en-US") + " online" : "")
+          + (joined ? ". " + joined.toLocaleString("en-US") + (joined === 1 ? " person" : " people")
+            + " joined our Discord in the last 7 days" : "")
         : "Join our Discord";
     });
     // The card's HTML holds stand-ins ("the hunters", a hidden "(00 online)") of about the numbers' size.
@@ -343,9 +371,19 @@ var HvDiscord = (function () {
       var members = card.querySelector("[data-discord-members]");
       var online = card.querySelector("[data-discord-online]");
       var sub = card.querySelector("[data-discord-sub]");
+      var growth = card.querySelector("[data-discord-growth]");
       if (members && ours) members.textContent = round(ours.members) + " hunters";
       if (online && ours && ours.online !== null) online.textContent = " (" + round(ours.online) + " online)";
       if (sub && main) sub.textContent = "Part of Hunsterverse: " + round(main.members) + " members on its main Discord.";
+      if (growth) {
+        var parts = [];
+        if (hunters) parts.push(round(hunters) + " new hunters this week");
+        if (joined) parts.push("+" + round(joined) + " on Discord" + (hunters ? "" : " this week"));
+        growth.hidden = !parts.length;
+        growth.textContent = parts.join(" \u00b7 ");
+        growth.title = joined ? joined.toLocaleString("en-US") + (joined === 1 ? " person" : " people")
+          + " joined our Discord in the last 7 days" : "";
+      }
       card.setAttribute("data-state", ours ? "ok" : "none");
       // without an online count its stand-in stays hidden but keeps its place (no jump in any case)
       card.toggleAttribute("data-online", !!(ours && ours.online !== null));

@@ -15,6 +15,14 @@
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-discord.js
      SHOTS=<folder> NODE_PATH=... node dev/check-discord.js   (also saves screenshots: 390x844 and 1366x800, each mode)
 
+   Weekly growth (README "Discord counts"; the API's ours.joinedWeek and top-level hunters.newWeek), checked at 320 to
+   1920 wide, each with its own fake answer:
+   - week: both numbers: the bar's "+24 this week" shows from 1760px (narrower it stays in the button's name and title only),
+     the card says "31 new hunters this week · +24 on Discord" and its title the 7 days;
+   - only-discord / only-hunters: one number: the card says "+24 on Discord this week" or "31 new hunters this week";
+   - no-fields (today's API), below floors (0 and 2), negative, null, stale (3 days old), not numbers: nothing shows, no
+     "0", "undefined" or "NaN", and the card and bar are as without the numbers.
+
    Exit code 0 = every case as expected, 1 = a difference. */
 "use strict";
 
@@ -32,6 +40,31 @@ const COUNTS = {
   checkedAt: "2026-12-09T15:30:00Z", stale: false,
   ours: { name: "Hunsterverse Z", invite: INVITE, members: 155, online: 45, updatedAt: "2026-12-09T15:30:00Z", stale: false },
   main: { name: "Hunsterverse", invite: null, members: 143464, online: 12681, updatedAt: "2026-12-09T15:30:00Z", stale: false },
+};
+const fresh = () => new Date(Date.now() - 20 * 60 * 1000).toISOString();
+const old3 = () => new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+const withWeek = (joinedWeek, hunters, at) => {
+  const body = JSON.parse(JSON.stringify(COUNTS));
+  body.ours.updatedAt = at || fresh();
+  if (joinedWeek !== undefined) body.ours.joinedWeek = joinedWeek;
+  if (hunters !== undefined) body.hunters = hunters;
+  return body;
+};
+const hun = (n, at) => ({ newWeek: n, newToday: 3, since: "2026-12-04T00:00:00Z", updatedAt: at || fresh() });
+// each growth mode: the API's answer, what the bar's extra and the card's line must say ("" = nothing at all)
+const GROWTH = {
+  week: { body: () => withWeek(24, hun(31)), bar: "+24 this week", card: "31 new hunters this week · +24 on Discord" },
+  "only-discord": { body: () => withWeek(24, null), bar: "+24 this week", card: "+24 on Discord this week" },
+  "only-hunters": { body: () => withWeek(null, hun(31)), bar: "", card: "31 new hunters this week" },
+  "floor-edge": { body: () => withWeek(1, hun(3)), bar: "+1 this week", card: "3 new hunters this week · +1 on Discord" },
+  "no-fields": { body: () => COUNTS, bar: "", card: "" },
+  "below-floors": { body: () => withWeek(0, hun(2)), bar: "", card: "" },
+  negative: { body: () => withWeek(-3, hun(-5)), bar: "", card: "" },
+  nulls: { body: () => withWeek(null, null), bar: "", card: "" },
+  stale: { body: () => withWeek(24, hun(31, old3()), old3()), bar: "", card: "" },
+  "stale-flag": { body: () => { const b = withWeek(24, hun(31)); b.ours.stale = true; return b; }, bar: "", card: "31 new hunters this week" },
+  "not-numbers": { body: () => withWeek("24", { newWeek: "31", updatedAt: fresh() }), bar: "", card: "" },
+  "no-time": { body: () => { const b = withWeek(24, { newWeek: 31 }); delete b.ours.updatedAt; return b; }, bar: "", card: "" },
 };
 const INVITE_ANSWER = { code: "NQrvRdRwU8", approximate_member_count: 155, approximate_presence_count: 45 };
 const STATUS = { state: "online", online: true, players: 12, checkedAt: "2026-12-09T15:30:00Z", ports: [] };
@@ -69,6 +102,7 @@ async function open(browser, base, mode, w, h, signedIn) {
     if (url.includes("/api/public/discord/counts")) {
       asked.api++;
       await gate;
+      if (GROWTH[mode]) return json(GROWTH[mode].body());
       return mode === "api" ? json(COUNTS) : route.abort();
     }
     if (url.startsWith("https://discord.com/api/v10/invites/NQrvRdRwU8")) {
@@ -116,6 +150,12 @@ function measure(page) {
       card: box(card),
       cardTitle: card && visible(card.querySelector(".hero-discord-title")),
       cardSub: card && card.querySelector("[data-discord-sub]").textContent,
+      week: link && link.querySelector(".nav-discord-week") && { hidden: link.querySelector(".nav-discord-week").hidden,
+        text: link.querySelector(".nav-discord-week").textContent.trim(), shown: visible(link).includes("this week") },
+      linkTitle: link && link.title,
+      growth: card && card.querySelector("[data-discord-growth]") && { hidden: card.querySelector("[data-discord-growth]").hidden,
+        text: visible(card.querySelector("[data-discord-growth]").parentNode) && card.querySelector("[data-discord-growth]").textContent,
+        shown: !!card.querySelector("[data-discord-growth]").offsetParent, title: card.querySelector("[data-discord-growth]").title },
       cardBtn: card && card.querySelector("a").getAttribute("href"),
       pitch: box(document.querySelector(".hero-pitch")),
     };
@@ -198,6 +238,57 @@ async function main() {
         if (shots && mode === "api") await page.screenshot({ path: `${shots}/worlds-${mode}-${w}x${h}.png` });
       }
       await context.close();
+    }
+  }
+
+  // weekly growth: the bar's extra and the card's line
+  for (const mode of Object.keys(GROWTH)) {
+    const want = GROWTH[mode];
+    for (const [w, h] of [[320, 700], [390, 844], [768, 1024], [1366, 800], [1759, 900], [1760, 900], [1920, 1000]]) {
+      for (const signedIn of w >= 1759 ? [false, true] : [false]) {
+        const tag = `${mode} ${w}x${h}${signedIn ? " signed in" : ""}`;
+        const { context, release } = await open(browser, base, mode, w, h, signedIn);
+        const page = await context.newPage();
+        await page.goto(base + "/", { waitUntil: "load" });
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(50);
+        const before = await measure(page);
+        release();
+        await page.waitForFunction(() => document.querySelector(".nav-discord").dataset.state !== "loading", null, { timeout: 5000 });
+        await page.waitForTimeout(100);
+        const a = await measure(page);
+        const all = JSON.stringify(a);
+        check(!/undefined|NaN|null/.test(a.week.text + a.growth.text + a.linkTitle + a.cardTitle), `${tag}: undefined, NaN or null in the text`);
+        check(a.week.hidden === !want.bar, `${tag}: the bar's extra is ${a.week.hidden ? "hidden" : "there"}`);
+        check(a.growth.hidden === !want.card && a.growth.shown === !!want.card, `${tag}: the card's line is ${a.growth.shown ? "there" : "hidden"}`);
+        if (want.bar) check(a.week.text === want.bar, `${tag}: the bar's extra reads "${a.week.text}"`);
+        if (want.card) check(a.growth.text === want.card, `${tag}: the card's line reads "${a.growth.text}"`);
+        check(a.week.shown === (!!want.bar && w >= 1760), `${tag}: the extra is ${a.week.shown ? "drawn" : "not drawn"} in the bar`);
+        if (want.bar) {
+          check(/ joined our Discord in the last 7 days/.test(a.linkTitle), `${tag}: the button's title "${a.linkTitle}"`);
+          check(/\+\d+ this week/.test(a.label), `${tag}: the button's name "${a.label}" lacks the weekly gain`);
+        } else {
+          check(!/joined|this week/.test(a.linkTitle + a.label), `${tag}: the button mentions growth without a number ("${a.label}")`);
+        }
+        // without the numbers the bar and card are as before; with them nothing breaks
+        check(a.visible && a.state === "ok", `${tag}: the Discord button is not shown with its number`);
+        check(!a.overlaps.length, `${tag}: the button overlaps ${a.overlaps.join(", ")}`);
+        check(a.sideways <= 0, `${tag}: the page scrolls ${a.sideways}px sideways`);
+        check(a.link.r <= w && a.link.l >= 0, `${tag}: the button is off the screen`);
+        check(a.bar.h <= (w <= 720 ? 57 : 65), `${tag}: the bar is ${Math.round(a.bar.h)}px tall`);
+        check(a.logo.w >= 100, `${tag}: the logo is only ${Math.round(a.logo.w)}px wide`);
+        check(a.navOverflow <= 1, `${tag}: the menus run ${Math.round(a.navOverflow)}px past the bar`);
+        check(a.cardTitle === "Join 155 hunters on our Discord (45 online)", `${tag}: card title "${a.cardTitle}"`);
+        if (!want.bar && w >= 360) check(a.text.replace(/\s/g, "") === (w >= 1760 ? "Discord·155" : "155"), `${tag}: the button reads "${a.text}"`);
+        if (!want.card) check(Math.abs(before.card.h - a.card.h) < 1 && Math.abs(before.pitch.t - a.pitch.t) < 1, `${tag}: the card moved with no numbers`);
+        if (!want.bar && w < 1760) check(Math.abs(before.link.w - a.link.w) < 1, `${tag}: the button changed width`);
+        if (shots && !signedIn && (w === 390 || w === 1366 || w === 1920) && ["week", "only-hunters", "no-fields"].includes(mode)) {
+          await page.screenshot({ path: `${shots}/growth-${mode}-${w}x${h}.png` });
+          if (w === 390) await page.screenshot({ path: `${shots}/growth-${mode}-${w}x${h}-full.png`, fullPage: true });
+          if (w === 390 && mode === "week") await page.evaluate(() => scrollTo(0, 0));
+        }
+        await context.close();
+      }
     }
   }
 

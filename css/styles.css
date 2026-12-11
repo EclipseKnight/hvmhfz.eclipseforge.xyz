@@ -2146,13 +2146,14 @@ main.sheet > .breadcrumbs [aria-current]{color:var(--ink)}
 .site-nav .nav-discord::before{width:1.35em;height:1.35em;margin:0;vertical-align:0}
 .nav-discord-n{font-variant-numeric:tabular-nums}
 .nav-discord-dot{display:none;margin-inline-end:.1em;opacity:.7}
-.nav-discord-name,.nav-discord-unit{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+.nav-discord-name,.nav-discord-unit,.nav-discord-week{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
   clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .nav-discord[data-state="loading"] .nav-discord-count{visibility:hidden}
 .nav-discord[data-state="none"] .nav-discord-count{display:none}
 .nav-discord[data-state="none"]{padding:8px}
 @media (min-width:1760px){
-  .nav-discord-name{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto}
+  .nav-discord-name,.nav-discord-week{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto}
+  .nav-discord-week{color:var(--gold-bright);font-weight:600;letter-spacing:.04em}
   .nav-discord-dot{display:inline}
   .nav-discord,.nav-discord[data-state="none"]{padding:8px 12px}
 }
@@ -2181,6 +2182,8 @@ main.sheet > .breadcrumbs [aria-current]{color:var(--ink)}
 .hero-discord-online{color:var(--text-dim);font-size:.92em}
 .hero-discord:not([data-online]) .hero-discord-online{visibility:hidden}
 .hero-discord-sub{margin:3px 0 0;color:var(--text-dim);font-size:.88rem;line-height:1.4}
+.hero-discord-growth{margin:3px 0 0;color:var(--gold-bright);font-size:.88rem;line-height:1.4}
+.hero-discord-growth[hidden]{display:none}
 .hero-discord .hero-discord-btn{flex:none;padding:11px 18px}
 /* phones: the button under the text, and two lines kept for the second line (either text takes two) */
 @media (max-width:560px){

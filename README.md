@@ -695,6 +695,15 @@ check: `dev/check-discord.js`.
   between 1161 and 1759px its logo gives up what the button takes); below 360px the logo alone. "Discord" and
   "members" stay in the link for screen readers, and the title gives members and online. On the folded bar the logo
   takes what is left after the status pill, the button and Menu (at least 100px).
+- **Weekly growth** (owner, 11 Dec 2026: "so people can see we are growing"; rolling 7 days): the API's
+  `ours.joinedWeek` (Discord members gained) and top-level `hunters.newWeek` (new hunters, with `updatedAt`). The bar's
+  button gets `.nav-discord-week` "+24 this week" (drawn from 1760px like "Discord"; narrower it stays visually hidden, so
+  the button's name and its title, "24 people joined our Discord in the last 7 days", still carry it). The home card gets
+  `[data-discord-growth]`, a third line: "31 new hunters this week · +24 on Discord" (or one of the two). Each number is
+  left out (no empty box, no "0") when it is missing or null (the API before this change), not a number, under its floor
+  (Discord from 1, hunters from 3), marked `stale`, or its `updatedAt` is missing or over 2 days old. The line is not in
+  the card's HTML flow while hidden, so a site without the numbers looks as before; when they arrive the card grows by
+  one line. The invite fallback has no weekly numbers. Check: the "weekly growth" modes of `dev/check-discord.js`.
 - Rounding (`HvDiscord.round`): exact up to 99,999 (`12,681`), then down to thousands (`143k`), from a million `1.2M`.
 
 ## API
