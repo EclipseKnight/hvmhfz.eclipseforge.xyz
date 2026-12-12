@@ -77,14 +77,19 @@
   }
 
   /* The section, search and page live in the URL (defaults left out): ?slot=melee&q=sword&page=3. */
-  var SLOTS = ["items", "melee", "ranged", "heads", "chests", "arms", "waists", "legs"];
+  var SLOTS = ["items", "melee", "ranged", "heads", "chests", "arms", "waists", "legs", "decorations", "cuffs"];
+
+  /* Items, Decorations and Cuffs are item sections (the site's own item list, with the Sources column and the
+     filters); the others are equipment from the API. */
+  var ITEM_SLOTS = { items: true, decorations: true, cuffs: true };
+  function isItems() { return !!ITEM_SLOTS[state.slot]; }
 
   function saveState() {
     var u = new URL(window.location.href);
     if (state.slot !== "items") u.searchParams.set("slot", state.slot); else u.searchParams.delete("slot");
     if (state.q) u.searchParams.set("q", state.q); else u.searchParams.delete("q");
     if (state.page > 0) u.searchParams.set("page", String(state.page + 1)); else u.searchParams.delete("page");
-    if (state.filter && state.slot === "items") u.searchParams.set("only", state.filter); else u.searchParams.delete("only");
+    if (state.filter && isItems()) u.searchParams.set("only", state.filter); else u.searchParams.delete("only");
     history.replaceState(null, "", u);
   }
 
@@ -106,7 +111,7 @@
   }
 
   function url() {
-    if (state.slot === "items") {
+    if (isItems()) {
       return "/api/public/catalog/items?q=" + encodeURIComponent(state.q) + "&page=" + state.page + "&size=" + state.size;
     }
     return "/api/public/catalog/equipment?slot=" + state.slot + "&q=" + encodeURIComponent(state.q) +
@@ -146,7 +151,7 @@
       row.appendChild(el("td", "mono", entry.id));
       var nameCell = el("td");
       if (entry.href) {
-        nameCell.appendChild(el("a", null, state.slot === "items" ? N.item(entry.name) : entry.name)).href = entry.href;
+        nameCell.appendChild(el("a", null, isItems() ? N.item(entry.name) : entry.name)).href = entry.href;
         (entry.flags || []).forEach(function (f) { nameCell.appendChild(el("span", "catalog-flag " + f[0], f[1])); });
         // The space keeps the two names apart even before the stylesheet puts the other name on its own line.
         if (entry.aka) {
@@ -158,15 +163,15 @@
       }
       row.appendChild(nameCell);
       var srcCell = el("td", "catalog-src");
-      if (state.slot === "items") srcCell.textContent = entry.sources ? String(entry.sources) : "-";
-      srcCell.hidden = state.slot !== "items";
+      if (isItems()) srcCell.textContent = entry.sources ? String(entry.sources) : "-";
+      srcCell.hidden = !isItems();
       row.appendChild(srcCell);
       body.appendChild(row);
     });
 
     var pages = Math.max(1, Math.ceil(data.total / data.size));
     // The header counts the whole section; the toolbar counts what the search found.
-    var whole = state.slot === "items" && itemRows ? itemRows.length : (state.q ? null : data.total);
+    var whole = isItems() && itemRows ? sectionRows(itemRows).length : (state.q ? null : data.total);
     if (whole !== null) document.getElementById("catalog-total").textContent = Number(whole).toLocaleString() + " to browse.";
     document.getElementById("catalog-results").textContent = Number(data.total).toLocaleString() +
       (data.total === 1 ? " entry" : " entries");
@@ -187,6 +192,28 @@
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }), loadStatus()]).then(function (res) { itemRows = res[0].items || []; return itemRows; });
+  }
+
+  /* Decorations and Cuffs are the items the set builder lists as such (data/armor/index.json "decorations",
+     dev/make-armor-data.py from the game's decoration table: kind "d" decoration, "g" Road gem (Tower Deco), "c"
+     skill cuff). The game's own item type calls both "decoration", so the item list alone cannot tell them apart;
+     decoration materials without skills (Blackened Jewel ...) are in neither section. */
+  var SECTION_KINDS = { decorations: { d: true, g: true }, cuffs: { c: true } };
+  var kindsById = null;
+  function loadKinds() {
+    if (kindsById) return Promise.resolve(kindsById);
+    return fetch("/data/armor/index.json").then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (d) {
+      kindsById = {};
+      (d.decorations || []).forEach(function (x) { kindsById[x[0]] = x[2]; });
+      return kindsById;
+    });
+  }
+  function sectionRows(rows) {
+    var kinds = SECTION_KINDS[state.slot];
+    return kinds && kindsById ? rows.filter(function (r) { return kinds[kindsById[r[0]]]; }) : rows;
   }
 
   /* data/uses/status.json (dev/make-use-data.py): the ids with no known use, no source on this server, and the
@@ -230,7 +257,7 @@
   }
 
   function renderItems(rows) {
-    var found = itemMatches(rows, state.q);
+    var found = itemMatches(sectionRows(rows), state.q);
     if (state.filter && status) found = found.filter(function (r) { return status[state.filter][r[0]]; });
     var start = state.page * state.size;
     render({ total: found.length, size: state.size, items: found.slice(start, start + state.size).map(function (r) {
@@ -239,8 +266,11 @@
   }
 
   function load() {
-    if (state.slot === "items") {
-      loadItems().then(renderItems).catch(showError);
+    if (isItems()) {
+      var wanted = state.slot;
+      Promise.all([loadItems(), SECTION_KINDS[wanted] ? loadKinds() : null]).then(function (res) {
+        if (state.slot === wanted) renderItems(res[0]);   // a slower answer for a section left meanwhile is dropped
+      }).catch(showError);
       return;
     }
     var slot = state.slot;
@@ -275,8 +305,8 @@
       document.querySelectorAll("#catalog-slots .chip").forEach(function (other) {
         other.setAttribute("aria-pressed", other === chip ? "true" : "false");
       });
-      document.getElementById("catalog-src-head").hidden = state.slot !== "items";
-      document.getElementById("catalog-filters").hidden = state.slot !== "items";
+      document.getElementById("catalog-src-head").hidden = !isItems();
+      document.getElementById("catalog-filters").hidden = !isItems();
       saveState();
       load();
     });
@@ -320,12 +350,12 @@
   if (/^[1-9]\d{0,5}$/.test(params.get("page") || "")) state.page = Number(params.get("page")) - 1;
   if (FILTERS.indexOf(params.get("only")) >= 0) state.filter = params.get("only");
   showFilter();
-  document.getElementById("catalog-filters").hidden = state.slot !== "items";
+  document.getElementById("catalog-filters").hidden = !isItems();
   document.getElementById("catalog-search").value = state.q;
   document.querySelectorAll("#catalog-slots .chip").forEach(function (chip) {
     chip.setAttribute("aria-pressed", chip.dataset.slot === state.slot ? "true" : "false");
   });
-  document.getElementById("catalog-src-head").hidden = state.slot !== "items";
+  document.getElementById("catalog-src-head").hidden = !isItems();
 
   load();
 })();

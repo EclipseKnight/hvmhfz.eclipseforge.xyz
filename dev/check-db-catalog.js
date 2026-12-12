@@ -6,7 +6,8 @@
    the address (?slot=, ?q=, ?page=, defaults left out) and a reload restores them; ?q= alone still opens the
    catalog searching; a bad ?slot= or ?page= is ignored; with data/items/index.json failing the table shows an
    error row with a Try again button that works once the file answers; the results count is a polite live
-   region; with a stubbed equipment answer, melee and ranged rows link to the weapon on the Weapons page
+   region; Decorations and Cuffs list the item rows the set builder knows as such (data/armor/index.json), with
+   the filters, the Sources column and the search; with a stubbed equipment answer, melee and ranged rows link to the weapon on the Weapons page
    (weapons.html?type=<slug>&w=<game id>, from data/weapons/ids.json; the API's id byte-swapped) and an id with
    no weapon ("Dummy") stays plain text; armour rows link to equipment.html?slot=&id= when
    data/equipment/<slot>/names.json names the piece; on the phone the icon and name columns are sticky (the name at the icon
@@ -36,6 +37,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
+const armour = JSON.parse(fs.readFileSync(path.join(root, "data/armor/index.json"), "utf8"));
 const problems = [];
 const check = (ok, text) => { if (!ok) problems.push(text); };
 
@@ -130,6 +132,52 @@ async function main() {
     check((await rowsShown()) > 0 && await page.$("#catalog-body a") !== null, tag + ": a page past the end lands on the last page");
     await open("?q=zzzzzzqqq");
     check(/Nothing matches/.test(await page.textContent("#catalog-body")), tag + ": a search with no match says so");
+
+    // Decorations and Cuffs: the item rows the set builder lists as such (data/armor/index.json kinds d + g, c),
+    // with the Sources column and the filters like Items.
+    const total = () => page.textContent("#catalog-total");
+    for (const [slot, label, kinds] of [["decorations", "Decorations", ["d", "g"]], ["cuffs", "Cuffs", ["c"]]]) {
+      const want = armour.decorations.filter((x) => kinds.includes(x[2]));
+      await open("?slot=" + slot);
+      check((await page.getAttribute('#catalog-slots .chip[data-slot="' + slot + '"]', "aria-pressed")) === "true"
+        && (await page.textContent('#catalog-slots .chip[data-slot="' + slot + '"]')) === label, tag + ": ?slot=" + slot + " presses the " + label + " chip");
+      check((await total()).replace(/,/g, "") === want.length + " to browse.", tag + ": " + slot + " counts " + want.length + ": " + await total());
+      check((await rowsShown()) === 30 && !(await page.$eval("#catalog-filters", (e) => e.hidden)) && !(await page.$eval("#catalog-src-head", (e) => e.hidden)),
+        tag + ": " + slot + " lists 30 rows, with the filters and the Sources column");
+      const ids = await page.$$eval("#catalog-body tr td:nth-child(2)", (t) => t.map((c) => Number(c.textContent)));
+      check(ids.every((id) => want.some((x) => x[0] === id)), tag + ": " + slot + " rows are all " + slot);
+      check((await page.$$eval("#catalog-body tr td:nth-child(3) a", (a) => a.every((x) => /^\/item\.html\?id=\d+$/.test(x.getAttribute("href"))))), tag + ": " + slot + " rows link to the item page");
+      check((await page.$$eval("#catalog-body tr td:nth-child(4)", (c) => c.every((x) => !x.hidden && x.textContent !== ""))), tag + ": " + slot + " shows Sources");
+      // search stays inside the section
+      await page.fill("#catalog-search", slot === "cuffs" ? "Artisan" : "Paralysis");
+      await page.waitForFunction(() => /q=/.test(location.search));
+      await page.waitForTimeout(100);
+      const hits = await page.$$eval("#catalog-body tr td:nth-child(2)", (t) => t.map((c) => Number(c.textContent)));
+      check(hits.length > 0 && hits.every((id) => want.some((x) => x[0] === id)) && params().get("slot") === slot, tag + ": a search in " + slot + " finds only " + slot + ": " + hits.length);
+      await page.reload({ waitUntil: "load" });
+      await page.waitForSelector("#catalog-body a");
+      check((await page.inputValue("#catalog-search")) !== "" && (await page.getAttribute('#catalog-slots .chip[data-slot="' + slot + '"]', "aria-pressed")) === "true", tag + ": a reload restores " + slot + " and its search");
+      // a filter works here, then leaves the address when the section changes
+      await page.click('#catalog-filters .chip[data-filter="no_use"]');
+      await page.waitForFunction(() => /only=no_use/.test(location.search));
+      await page.click('#catalog-slots .chip[data-slot="melee"]');
+      await page.waitForFunction(() => /slot=melee/.test(location.search));
+      check(!params().has("only") && (await page.$eval("#catalog-filters", (e) => e.hidden)), tag + ": the filter chips hide in an equipment section");
+      await page.click('#catalog-slots .chip[data-slot="' + slot + '"]');
+      await page.waitForFunction((n) => new URL(location.href).searchParams.get("slot") === n, slot);
+      await page.waitForSelector("#catalog-body a, #catalog-body .empty-cell");
+      await page.click('#catalog-filters .chip[data-filter=""]');
+    }
+    // Switching sections lists each section's own rows.
+    await open("?slot=cuffs");
+    await page.click('#catalog-slots .chip[data-slot="decorations"]');
+    await page.waitForFunction(() => /slot=decorations/.test(location.search));
+    await page.waitForTimeout(100);
+    check((await total()).replace(/,/g, "") === armour.decorations.filter((x) => x[2] !== "c").length + " to browse.", tag + ": switching to Decorations recounts: " + await total());
+    await page.click('#catalog-slots .chip[data-slot="items"]');
+    await page.waitForFunction(() => !/slot=/.test(location.search));
+    await page.waitForTimeout(100);
+    check(Number((await total()).replace(/\D/g, "")) > 16000, tag + ": back on Items the whole list counts: " + await total());
 
     itemsFail = true;
     await page.goto(base + "/items.html", { waitUntil: "load" });
