@@ -724,8 +724,8 @@ API source has them), a response schema and a real example. Do not edit it by ha
   (public GETs, one per endpoint, 1.5 s apart; `--only /api/public/guilds` for some) and rewrites it.
 - `python3 dev/make-openapi.py` rebuilds `openapi.json` and the block between the `openapi-examples` comments of
   `api.html` (one `<details>` per endpoint, so the page works without JS). `dev/check-openapi.py` fails when either is stale.
-- `/api/public/summary?window=24h` (the `last24h` block) is new from 12 Dec: its example under `window24h` is written by hand
-  in the source until the server answers it; refresh the summary then and drop `examples_extra`.
+- `/api/public/summary?window=24h` (the `last24h` block): its example under `window24h` is kept in the source
+  (`examples_extra`, copied from a live answer on 12 Dec), because `--refresh-examples` captures only the plain call.
 
 
 ## API

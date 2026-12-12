@@ -243,7 +243,7 @@
 </details>
 <details class="fold api-example" id="ex-api-public-summary">
 <summary><h3><code>GET /api/public/summary</code></h3> <span class="fold-hint">Totals: hunters, guilds, characters, kills, online now · Example response</span></summary>
-<p>Counts for the whole server. <strong>New, from 12 Dec:</strong> <code>window=24h</code> adds a <code>last24h</code> block for the last 24 hours (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours; each a number, or null when it cannot be worked out). Without <code>window</code> the answer is as before. The example under <code>window=24h</code> is written by hand from that list until the server answers it.</p>
+<p>Counts for the whole server. <strong>New, from 12 Dec:</strong> <code>window=24h</code> adds a <code>last24h</code> block for the last 24 hours (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours; each a number, or null when it cannot be worked out). Without <code>window</code> the answer is as before.</p>
 <div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>window</code></td><td>string</td><td>New, from 12 Dec. 24h adds the last24h block. Left out: no block. one of 24h.</td></tr></tbody></table></div>
 <p><strong>Live answer</strong></p>
 <pre><code>{
@@ -255,7 +255,7 @@
   &quot;items&quot;: 16700,
   &quot;online&quot;: 2
 }</code></pre>
-<p><strong>With window=24h (new, from 12 Dec; written by hand)</strong></p>
+<p><strong>With window=24h (live answer, 12 Dec)</strong></p>
 <pre><code>{
   &quot;hunters&quot;: 11356,
   &quot;characters&quot;: 18094,
@@ -265,15 +265,15 @@
   &quot;items&quot;: 16700,
   &quot;online&quot;: 2,
   &quot;last24h&quot;: {
-    &quot;from&quot;: &quot;2026-12-11T00:30:00Z&quot;,
-    &quot;to&quot;: &quot;2026-12-12T00:30:00Z&quot;,
-    &quot;uniqueHunters&quot;: 41,
-    &quot;uniqueAccounts&quot;: 29,
-    &quot;peakOnline&quot;: 17,
-    &quot;newHunters&quot;: 3,
-    &quot;questsCleared&quot;: 412,
-    &quot;questsStarted&quot;: 655,
-    &quot;playHours&quot;: 238.5
+    &quot;from&quot;: &quot;2026-12-11T01:02:25Z&quot;,
+    &quot;to&quot;: &quot;2026-12-12T01:02:25Z&quot;,
+    &quot;uniqueHunters&quot;: 13,
+    &quot;uniqueAccounts&quot;: 12,
+    &quot;peakOnline&quot;: 5,
+    &quot;newHunters&quot;: 1,
+    &quot;questsCleared&quot;: 99,
+    &quot;questsStarted&quot;: 142,
+    &quot;playHours&quot;: 43.9
   }
 }</code></pre>
 </details>

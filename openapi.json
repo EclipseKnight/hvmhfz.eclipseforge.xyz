@@ -253,7 +253,7 @@
           "Server"
         ],
         "summary": "Totals: hunters, guilds, characters, kills, online now",
-        "description": "Counts for the whole server. **New, from 12 Dec:** `window=24h` adds a `last24h` block for the last 24 hours (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours; each a number, or null when it cannot be worked out). Without `window` the answer is as before. The example under `window=24h` is written by hand from that list until the server answers it.\n\nExample captured with `GET /api/public/summary` on 2026-12-12.",
+        "description": "Counts for the whole server. **New, from 12 Dec:** `window=24h` adds a `last24h` block for the last 24 hours (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours; each a number, or null when it cannot be worked out). Without `window` the answer is as before.\n\nExample captured with `GET /api/public/summary` on 2026-12-12.",
         "operationId": "getSummary",
         "parameters": [
           {
@@ -386,7 +386,7 @@
                     }
                   },
                   "window24h": {
-                    "summary": "With window=24h (new, from 12 Dec; written by hand)",
+                    "summary": "With window=24h (live answer, 12 Dec)",
                     "value": {
                       "hunters": 11356,
                       "characters": 18094,
@@ -396,15 +396,15 @@
                       "items": 16700,
                       "online": 2,
                       "last24h": {
-                        "from": "2026-12-11T00:30:00Z",
-                        "to": "2026-12-12T00:30:00Z",
-                        "uniqueHunters": 41,
-                        "uniqueAccounts": 29,
-                        "peakOnline": 17,
-                        "newHunters": 3,
-                        "questsCleared": 412,
-                        "questsStarted": 655,
-                        "playHours": 238.5
+                        "from": "2026-12-11T01:02:25Z",
+                        "to": "2026-12-12T01:02:25Z",
+                        "uniqueHunters": 13,
+                        "uniqueAccounts": 12,
+                        "peakOnline": 5,
+                        "newHunters": 1,
+                        "questsCleared": 99,
+                        "questsStarted": 142,
+                        "playHours": 43.9
                       }
                     }
                   }
