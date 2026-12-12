@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.45",
+      "published": "2026-12-12T21:45Z",
+      "sha256": "691a32b6f67551a048e7d887169749dd637d7d98e6f63d35bde89005dec898a2",
+      "size": 154650932,
+      "files": 147,
+      "changes": "Official monster names as a choice, a first-time setup with much less Japanese, a Game options button, Power Sword, Sky Corridor 3rd and 4th District Road points, and the mouse wheel on the bounty menu.",
+      "changelog": "/changelog.html#d-2026-12-12-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.45/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.44",
       "published": "2026-12-09T02:41Z",
       "sha256": "f2acaba22ec2c006e13c364219e632d3f5e7b42f29c56ed60af0de1800b11941",
@@ -11,7 +22,7 @@
       "changes": "Japanese mode (pick 日本語 or English in the mod menu), Tower Info pages, the Sky Corridor floor crash fix, and Poison and Blast rows on the damage meter.",
       "changelog": "/changelog.html#d-2026-12-09-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.44/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.43",
