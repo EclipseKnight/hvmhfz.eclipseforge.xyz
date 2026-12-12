@@ -1,0 +1,7740 @@
+{
+ "/actuator/health": {
+  "url": "/actuator/health",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "groups": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "status": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "groups",
+    "status"
+   ]
+  },
+  "example": {
+   "groups": [
+    "liveness",
+    "readiness"
+   ],
+   "status": "UP"
+  }
+ },
+ "/api/public/status": {
+  "url": "/api/public/status",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string"
+    },
+    "online": {
+     "type": "boolean"
+    },
+    "players": {
+     "type": "integer"
+    },
+    "worldsOpen": {
+     "type": "integer"
+    },
+    "checkedAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "ports": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "port": {
+        "type": "integer"
+       },
+       "open": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "name",
+       "port",
+       "open"
+      ]
+     }
+    },
+    "connect": {
+     "type": "object",
+     "properties": {
+      "host": {
+       "type": "string"
+      },
+      "launcherPort": {
+       "type": "integer"
+      },
+      "signPort": {
+       "type": "integer"
+      },
+      "gamePort": {
+       "type": "integer"
+      },
+      "mode": {
+       "type": "string"
+      },
+      "fallbackMode": {
+       "type": "string"
+      },
+      "version": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "host",
+      "launcherPort",
+      "signPort",
+      "gamePort",
+      "mode",
+      "fallbackMode",
+      "version"
+     ]
+    }
+   },
+   "required": [
+    "state",
+    "online",
+    "players",
+    "worldsOpen",
+    "checkedAt",
+    "ports",
+    "connect"
+   ]
+  },
+  "example": {
+   "state": "online",
+   "online": true,
+   "players": 2,
+   "worldsOpen": 12,
+   "checkedAt": "2026-12-12T00:23:36.885358389Z",
+   "ports": [
+    {
+     "name": "Launcher (API)",
+     "port": 8080,
+     "open": true
+    },
+    {
+     "name": "Sign (SignV1)",
+     "port": 53312,
+     "open": true
+    },
+    {
+     "name": "Game",
+     "port": 53310,
+     "open": true
+    }
+   ],
+   "connect": {
+    "host": "129.213.54.221",
+    "launcherPort": 8080,
+    "signPort": 53312,
+    "gamePort": 53310,
+    "mode": "API",
+    "fallbackMode": "SignV1",
+    "version": "ZZ"
+   }
+  }
+ },
+ "/api/public/summary": {
+  "url": "/api/public/summary",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "hunters": {
+     "type": "integer"
+    },
+    "characters": {
+     "type": "integer"
+    },
+    "guilds": {
+     "type": "integer"
+    },
+    "monsters": {
+     "type": "integer"
+    },
+    "kills": {
+     "type": "integer"
+    },
+    "items": {
+     "type": "integer"
+    },
+    "online": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "hunters",
+    "characters",
+    "guilds",
+    "monsters",
+    "kills",
+    "items",
+    "online"
+   ]
+  },
+  "example": {
+   "hunters": 11356,
+   "characters": 18094,
+   "guilds": 542,
+   "monsters": 123,
+   "kills": 1071326,
+   "items": 16700,
+   "online": 2
+  }
+ },
+ "/api/public/worlds": {
+  "url": "/api/public/worlds",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "serverId": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "players": {
+      "type": "integer"
+     },
+     "season": {},
+     "land": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "serverId",
+     "name",
+     "description",
+     "players",
+     "season",
+     "land"
+    ]
+   }
+  },
+  "example": [
+   {
+    "serverId": 4112,
+    "name": "Newbie",
+    "description": "",
+    "players": 0,
+    "season": null,
+    "land": 1
+   },
+   {
+    "serverId": 4368,
+    "name": "Normal (EN)",
+    "description": "",
+    "players": 2,
+    "season": null,
+    "land": 1
+   },
+   {
+    "serverId": 4624,
+    "name": "Normal (ES)",
+    "description": "",
+    "players": 0,
+    "season": null,
+    "land": 1
+   }
+  ]
+ },
+ "/api/public/worlds/history": {
+  "url": "/api/public/worlds/history",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "range": {
+     "type": "string"
+    },
+    "from": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "to": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "bucketSeconds": {
+     "type": "integer"
+    },
+    "trackingSince": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "onlineNow": {
+     "type": "integer"
+    },
+    "peak": {
+     "type": "integer"
+    },
+    "average": {
+     "type": "number"
+    },
+    "points": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "average": {
+        "type": "number"
+       },
+       "peak": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "at",
+       "average",
+       "peak"
+      ]
+     }
+    },
+    "activeBucketSeconds": {
+     "type": "integer"
+    },
+    "active": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "hunters": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "at",
+       "hunters"
+      ]
+     }
+    },
+    "playerTotal": {
+     "type": "integer"
+    },
+    "players": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "characterId": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "hr": {
+        "type": "integer"
+       },
+       "gr": {
+        "type": "integer"
+       },
+       "playtimeSeconds": {
+        "type": "integer"
+       },
+       "sessions": {
+        "type": "integer"
+       },
+       "secondsInRange": {
+        "type": "integer"
+       },
+       "lastSeen": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "online": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "characterId",
+       "name",
+       "hr",
+       "gr",
+       "playtimeSeconds",
+       "sessions",
+       "secondsInRange",
+       "lastSeen",
+       "online"
+      ]
+     }
+    }
+   },
+   "required": [
+    "range",
+    "from",
+    "to",
+    "bucketSeconds",
+    "trackingSince",
+    "onlineNow",
+    "peak",
+    "average",
+    "points",
+    "activeBucketSeconds",
+    "active",
+    "playerTotal",
+    "players"
+   ]
+  },
+  "example": {
+   "range": "24h",
+   "from": "2026-12-11T00:23:43.004568771Z",
+   "to": "2026-12-12T00:23:43.004568771Z",
+   "bucketSeconds": 600,
+   "trackingSince": "2026-10-29T13:10:00Z",
+   "onlineNow": 2,
+   "peak": 6,
+   "average": 1.9,
+   "points": [
+    {
+     "at": "2026-12-11T00:20:00Z",
+     "average": 6.0,
+     "peak": 6
+    },
+    {
+     "at": "2026-12-11T00:30:00Z",
+     "average": 5.6,
+     "peak": 6
+    },
+    {
+     "at": "2026-12-11T00:40:00Z",
+     "average": 4.0,
+     "peak": 4
+    }
+   ],
+   "activeBucketSeconds": 3600,
+   "active": [
+    {
+     "at": "2026-12-11T00:00:00Z",
+     "hunters": 3
+    },
+    {
+     "at": "2026-12-11T01:00:00Z",
+     "hunters": 4
+    },
+    {
+     "at": "2026-12-11T02:00:00Z",
+     "hunters": 3
+    }
+   ],
+   "playerTotal": 14,
+   "players": [
+    {
+     "characterId": 18208,
+     "name": "n0erhikari",
+     "hr": 999,
+     "gr": 239,
+     "playtimeSeconds": 324815,
+     "sessions": 4,
+     "secondsInRange": 31122,
+     "lastSeen": "2026-12-12T00:23:43.004568771Z",
+     "online": true
+    },
+    {
+     "characterId": 9341,
+     "name": "TauSchrade",
+     "hr": 999,
+     "gr": 89,
+     "playtimeSeconds": 475091,
+     "sessions": 6,
+     "secondsInRange": 30375,
+     "lastSeen": "2026-12-12T00:23:43.004568771Z",
+     "online": true
+    },
+    {
+     "characterId": 18272,
+     "name": "Klaudia",
+     "hr": 999,
+     "gr": 999,
+     "playtimeSeconds": 1443405,
+     "sessions": 3,
+     "secondsInRange": 10654,
+     "lastSeen": "2026-12-12T00:19:49.697411Z",
+     "online": false
+    }
+   ]
+  }
+ },
+ "/api/public/activity": {
+  "url": "/api/public/activity",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "generatedAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "totals": {
+     "type": "object",
+     "properties": {
+      "online": {
+       "type": "integer"
+      },
+      "inTown": {
+       "type": "integer"
+      },
+      "inQuest": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "online",
+      "inTown",
+      "inQuest"
+     ]
+    },
+    "worlds": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "serverId": {
+        "type": "integer"
+       },
+       "worldName": {
+        "type": "string"
+       },
+       "land": {
+        "type": "integer"
+       },
+       "online": {
+        "type": "integer"
+       },
+       "inTown": {
+        "type": "integer"
+       },
+       "inQuest": {
+        "type": "integer"
+       },
+       "players": {
+        "type": "array",
+        "items": {}
+       },
+       "parties": {
+        "type": "array",
+        "items": {}
+       }
+      },
+      "required": [
+       "serverId",
+       "worldName",
+       "land",
+       "online",
+       "inTown",
+       "inQuest",
+       "players",
+       "parties"
+      ]
+     }
+    }
+   },
+   "required": [
+    "generatedAt",
+    "totals",
+    "worlds"
+   ]
+  },
+  "example": {
+   "generatedAt": "2026-12-12T00:23:44.753351336Z",
+   "totals": {
+    "online": 2,
+    "inTown": 1,
+    "inQuest": 1
+   },
+   "worlds": [
+    {
+     "serverId": 4880,
+     "worldName": "Cities",
+     "land": 1,
+     "online": 0,
+     "inTown": 0,
+     "inQuest": 0,
+     "players": [],
+     "parties": []
+    },
+    {
+     "serverId": 4881,
+     "worldName": "Cities",
+     "land": 2,
+     "online": 0,
+     "inTown": 0,
+     "inQuest": 0,
+     "players": [],
+     "parties": []
+    },
+    {
+     "serverId": 5392,
+     "worldName": "MezFes",
+     "land": 1,
+     "online": 0,
+     "inTown": 0,
+     "inQuest": 0,
+     "players": [],
+     "parties": []
+    }
+   ]
+  }
+ },
+ "/api/public/events": {
+  "url": "/api/public/events",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "now": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "type": {
+        "type": "string"
+       },
+       "startTime": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "daysRunning": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "id",
+       "type",
+       "startTime",
+       "daysRunning"
+      ]
+     }
+    },
+    "quests": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "questType": {
+        "type": "integer"
+       },
+       "questId": {
+        "type": "integer"
+       },
+       "maxPlayers": {
+        "type": "integer"
+       },
+       "startTime": {
+        "type": "string",
+        "format": "date-time"
+       }
+      },
+      "required": [
+       "id",
+       "questType",
+       "questId",
+       "maxPlayers",
+       "startTime"
+      ]
+     }
+    },
+    "prizes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "tier": {
+        "type": "integer"
+       },
+       "type": {
+        "type": "string"
+       },
+       "soulsReq": {
+        "type": "integer"
+       },
+       "itemId": {
+        "type": "integer"
+       },
+       "itemName": {
+        "type": "string"
+       },
+       "quantity": {
+        "type": "integer"
+       },
+       "icon": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "tier",
+       "type",
+       "soulsReq",
+       "itemId",
+       "itemName",
+       "quantity",
+       "icon"
+      ]
+     }
+    },
+    "questCount": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "now",
+    "events",
+    "quests",
+    "prizes",
+    "questCount"
+   ]
+  },
+  "example": {
+   "now": "2026-12-12T00:23:46.307801177Z",
+   "events": [
+    {
+     "id": 52,
+     "type": "festa",
+     "startTime": "2026-11-17T15:00:00Z",
+     "daysRunning": 24
+    },
+    {
+     "id": 14,
+     "type": "diva",
+     "startTime": "2023-03-29T15:00:00Z",
+     "daysRunning": 1353
+    }
+   ],
+   "quests": [
+    {
+     "id": 564,
+     "questType": 28,
+     "questId": 65025,
+     "maxPlayers": 4,
+     "startTime": "2026-12-10T22:58:38.531113Z"
+    },
+    {
+     "id": 563,
+     "questType": 26,
+     "questId": 65023,
+     "maxPlayers": 4,
+     "startTime": "2026-12-08T22:26:17.119133Z"
+    },
+    {
+     "id": 562,
+     "questType": 28,
+     "questId": 54850,
+     "maxPlayers": 1,
+     "startTime": "2026-12-02T22:29:38.987310Z"
+    }
+   ],
+   "prizes": [
+    {
+     "tier": 1,
+     "type": "personal",
+     "soulsReq": 1,
+     "itemId": 7468,
+     "itemName": "20 Soul Gem",
+     "quantity": 5,
+     "icon": "Gems1"
+    },
+    {
+     "tier": 1,
+     "type": "personal",
+     "soulsReq": 25,
+     "itemId": 11284,
+     "itemName": "Ceremony Lyrics",
+     "quantity": 5,
+     "icon": "Ticket1"
+    },
+    {
+     "tier": 1,
+     "type": "personal",
+     "soulsReq": 50,
+     "itemId": 1520,
+     "itemName": "Festi Tkt",
+     "quantity": 5,
+     "icon": "Ticket1"
+    }
+   ],
+   "questCount": 548
+  }
+ },
+ "/api/public/events/current": {
+  "url": "/api/public/events/current",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "now": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "event": {
+        "type": "string"
+       },
+       "cycle": {
+        "type": "integer"
+       },
+       "phase": {
+        "type": "string"
+       },
+       "startsAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "endsAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "phaseEndsAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "extra": {
+        "type": "object",
+        "properties": {
+         "quest": {
+          "type": "object",
+          "properties": {
+           "row": {
+            "type": "integer"
+           },
+           "solo": {
+            "type": "boolean"
+           },
+           "guild": {
+            "type": "boolean"
+           },
+           "queue": {
+            "type": "boolean"
+           },
+           "title": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "row",
+           "solo",
+           "guild",
+           "queue",
+           "title"
+          ]
+         },
+         "next_run": {
+          "type": "object",
+          "properties": {
+           "ends_at": {
+            "type": "string",
+            "format": "date-time"
+           },
+           "starts_at": {
+            "type": "string",
+            "format": "date-time"
+           }
+          },
+          "required": [
+           "ends_at",
+           "starts_at"
+          ]
+         },
+         "last_quest": {
+          "type": "object",
+          "properties": {
+           "title": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "title"
+          ]
+         },
+         "open_ends_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "tally_ends_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "round": {
+          "type": "integer"
+         },
+         "rounds": {
+          "type": "integer"
+         },
+         "entrants": {
+          "type": "integer"
+         },
+         "max_rounds": {
+          "type": "integer"
+         },
+         "round_hours": {
+          "type": "integer"
+         },
+         "signup_ends_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "phases": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "ends_at": {
+             "type": "string",
+             "format": "date-time"
+            },
+            "starts_at": {
+             "type": "string",
+             "format": "date-time"
+            }
+           },
+           "required": [
+            "name",
+            "ends_at",
+            "starts_at"
+           ]
+          }
+         },
+         "campaigns": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "id": {
+             "type": "integer"
+            },
+            "title": {
+             "type": "string"
+            },
+            "repeat": {
+             "type": "string"
+            },
+            "ends_at": {},
+            "starts_at": {},
+            "reward_text": {
+             "type": "string"
+            },
+            "period_ends_at": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "format": "date-time"
+            }
+           },
+           "required": [
+            "id",
+            "title",
+            "repeat",
+            "ends_at",
+            "starts_at",
+            "reward_text",
+            "period_ends_at"
+           ]
+          }
+         }
+        }
+       },
+       "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "stale": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "event",
+       "cycle",
+       "phase",
+       "startsAt",
+       "endsAt",
+       "phaseEndsAt",
+       "extra",
+       "updatedAt",
+       "stale"
+      ]
+     }
+    },
+    "festa": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "integer"
+      },
+      "start": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "entryEnd": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "soulsEnd": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "judgingEnd": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "rewardsEnd": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "stored": {
+       "type": "boolean"
+      },
+      "phase": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "id",
+      "start",
+      "entryEnd",
+      "soulsEnd",
+      "judgingEnd",
+      "rewardsEnd",
+      "stored",
+      "phase"
+     ]
+    }
+   },
+   "required": [
+    "now",
+    "events",
+    "festa"
+   ]
+  },
+  "example": {
+   "now": "2026-12-12T00:23:47.890272297Z",
+   "events": [
+    {
+     "event": "speedrun_cup",
+     "cycle": 3,
+     "phase": "open",
+     "startsAt": "2026-12-10T15:00:00Z",
+     "endsAt": "2026-12-17T15:00:00Z",
+     "phaseEndsAt": "2026-12-16T15:00:00Z",
+     "extra": {
+      "quest": {
+       "row": 29,
+       "solo": true,
+       "guild": true,
+       "queue": true,
+       "title": "Speedrun Cup: Zenith★4 Gravios (solo and group)"
+      },
+      "next_run": {
+       "ends_at": "2027-01-07T15:00:00Z",
+       "starts_at": "2026-12-31T15:00:00Z"
+      },
+      "last_quest": {
+       "title": "Speedrun Cup: Musou Zinogre (solo and group)"
+      },
+      "open_ends_at": "2026-12-16T15:00:00Z",
+      "tally_ends_at": "2026-12-16T16:00:00Z"
+     },
+     "updatedAt": "2026-12-10T15:00:17.478135Z",
+     "stale": false
+    },
+    {
+     "event": "vs_bracket",
+     "cycle": 2,
+     "phase": "upcoming",
+     "startsAt": "2026-12-17T15:00:00Z",
+     "endsAt": "2026-12-31T15:00:00Z",
+     "phaseEndsAt": "2026-12-17T15:00:00Z",
+     "extra": {
+      "round": 0,
+      "rounds": 0,
+      "entrants": 0,
+      "next_run": {
+       "ends_at": "2027-01-21T15:00:00Z",
+       "starts_at": "2027-01-07T15:00:00Z"
+      },
+      "max_rounds": 5,
+      "round_hours": 48,
+      "signup_ends_at": "2026-12-20T15:00:00Z"
+     },
+     "updatedAt": "2026-12-10T15:00:17.562914Z",
+     "stale": false
+    },
+    {
+     "event": "diva",
+     "cycle": 1797822000,
+     "phase": "upcoming",
+     "startsAt": "2026-12-21T03:00:00Z",
+     "endsAt": "2027-01-11T02:00:00Z",
+     "phaseEndsAt": "2026-12-21T03:00:00Z",
+     "extra": {
+      "phases": [
+       {
+        "name": "personal",
+        "ends_at": "2026-12-28T02:00:00Z",
+        "starts_at": "2026-12-21T03:00:00Z"
+       },
+       {
+        "name": "tactics",
+        "ends_at": "2027-01-04T02:00:00Z",
+        "starts_at": "2026-12-28T03:05:00Z"
+       },
+       {
+        "name": "rewards",
+        "ends_at": "2027-01-11T02:00:00Z",
+        "starts_at": "2027-01-04T03:05:00Z"
+       }
+      ],
+      "next_run": {
+       "ends_at": "2027-02-15T03:00:00Z",
+       "starts_at": "2027-01-25T03:00:00Z"
+      }
+     },
+     "updatedAt": "2026-12-09T18:41:51.360632Z",
+     "stale": false
+    }
+   ],
+   "festa": {
+    "id": 52,
+    "start": "2026-11-17T15:00:00Z",
+    "entryEnd": "2026-12-01T15:00:00Z",
+    "soulsEnd": "2026-12-22T15:00:00Z",
+    "judgingEnd": "2026-12-22T17:30:00Z",
+    "rewardsEnd": "2027-01-11T03:00:00Z",
+    "stored": true,
+    "phase": "souls"
+   }
+  }
+ },
+ "/api/public/events/calendar": {
+  "url": "/api/public/events/calendar",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "now": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "current": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "integer"
+      },
+      "event": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      },
+      "lane": {
+       "type": "string"
+      },
+      "laneName": {
+       "type": "string"
+      },
+      "startsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "coreEndsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "endsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "status": {
+       "type": "string"
+      },
+      "phases": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "ends_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "starts_at": {
+          "type": "string",
+          "format": "date-time"
+         }
+        },
+        "required": [
+         "name",
+         "ends_at",
+         "starts_at"
+        ]
+       }
+      }
+     },
+     "required": [
+      "id",
+      "event",
+      "name",
+      "lane",
+      "laneName",
+      "startsAt",
+      "coreEndsAt",
+      "endsAt",
+      "status",
+      "phases"
+     ]
+    },
+    "next": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "integer"
+      },
+      "event": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      },
+      "lane": {
+       "type": "string"
+      },
+      "laneName": {
+       "type": "string"
+      },
+      "startsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "coreEndsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "endsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "status": {
+       "type": "string"
+      },
+      "phases": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "ends_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "starts_at": {
+          "type": "string",
+          "format": "date-time"
+         }
+        },
+        "required": [
+         "name",
+         "ends_at",
+         "starts_at"
+        ]
+       }
+      }
+     },
+     "required": [
+      "id",
+      "event",
+      "name",
+      "lane",
+      "laneName",
+      "startsAt",
+      "coreEndsAt",
+      "endsAt",
+      "status",
+      "phases"
+     ]
+    },
+    "sideCurrent": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "integer"
+      },
+      "event": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      },
+      "lane": {
+       "type": "string"
+      },
+      "laneName": {
+       "type": "string"
+      },
+      "startsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "coreEndsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "endsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "status": {
+       "type": "string"
+      },
+      "phases": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "cycle": {
+          "type": "integer"
+         },
+         "ends_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "starts_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "open_ends_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "tally_ends_at": {
+          "type": "string",
+          "format": "date-time"
+         }
+        },
+        "required": [
+         "name",
+         "cycle",
+         "ends_at",
+         "starts_at",
+         "open_ends_at",
+         "tally_ends_at"
+        ]
+       }
+      }
+     },
+     "required": [
+      "id",
+      "event",
+      "name",
+      "lane",
+      "laneName",
+      "startsAt",
+      "coreEndsAt",
+      "endsAt",
+      "status",
+      "phases"
+     ]
+    },
+    "sideNext": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "integer"
+      },
+      "event": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      },
+      "lane": {
+       "type": "string"
+      },
+      "laneName": {
+       "type": "string"
+      },
+      "startsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "coreEndsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "endsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "status": {
+       "type": "string"
+      },
+      "phases": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "cycle": {
+          "type": "integer"
+         },
+         "ends_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "starts_at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "max_rounds": {
+          "type": "integer"
+         },
+         "rounds_end_by": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "signup_ends_at": {
+          "type": "string",
+          "format": "date-time"
+         }
+        },
+        "required": [
+         "name",
+         "cycle",
+         "ends_at",
+         "starts_at",
+         "max_rounds",
+         "rounds_end_by",
+         "signup_ends_at"
+        ]
+       }
+      }
+     },
+     "required": [
+      "id",
+      "event",
+      "name",
+      "lane",
+      "laneName",
+      "startsAt",
+      "coreEndsAt",
+      "endsAt",
+      "status",
+      "phases"
+     ]
+    },
+    "runs": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "event": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "lane": {
+        "type": "string"
+       },
+       "laneName": {
+        "type": "string"
+       },
+       "startsAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "coreEndsAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "endsAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "status": {
+        "type": "string"
+       },
+       "phases": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "ends_at": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "starts_at": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "cycle": {
+           "type": "integer"
+          },
+          "open_ends_at": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "tally_ends_at": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "max_rounds": {
+           "type": "integer"
+          },
+          "rounds_end_by": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "signup_ends_at": {
+           "type": "string",
+           "format": "date-time"
+          }
+         },
+         "required": [
+          "name",
+          "ends_at",
+          "starts_at"
+         ]
+        }
+       }
+      },
+      "required": [
+       "id",
+       "event",
+       "name",
+       "lane",
+       "laneName",
+       "startsAt",
+       "coreEndsAt",
+       "endsAt",
+       "status",
+       "phases"
+      ]
+     }
+    }
+   },
+   "required": [
+    "now",
+    "current",
+    "next",
+    "sideCurrent",
+    "sideNext",
+    "runs"
+   ]
+  },
+  "example": {
+   "now": "2026-12-12T00:23:49.449271273Z",
+   "current": {
+    "id": 5,
+    "event": "festa",
+    "name": "Hunter Festival",
+    "lane": "featured",
+    "laneName": "Main event",
+    "startsAt": "2026-11-17T15:00:00Z",
+    "coreEndsAt": "2026-12-21T03:00:00Z",
+    "endsAt": "2027-01-11T03:00:00Z",
+    "status": "running",
+    "phases": [
+     {
+      "name": "entry",
+      "ends_at": "2026-12-01T15:00:00Z",
+      "starts_at": "2026-11-17T15:00:00Z"
+     },
+     {
+      "name": "souls",
+      "ends_at": "2026-12-22T15:00:00Z",
+      "starts_at": "2026-12-01T15:00:00Z"
+     },
+     {
+      "name": "judging",
+      "ends_at": "2026-12-22T17:30:00Z",
+      "starts_at": "2026-12-22T15:00:00Z"
+     }
+    ]
+   },
+   "next": {
+    "id": 13,
+    "event": "diva",
+    "name": "Diva Defense",
+    "lane": "featured",
+    "laneName": "Main event",
+    "startsAt": "2026-12-21T03:00:00Z",
+    "coreEndsAt": "2027-01-04T03:00:00Z",
+    "endsAt": "2027-01-11T03:00:00Z",
+    "status": "planned",
+    "phases": [
+     {
+      "name": "personal",
+      "ends_at": "2026-12-28T02:00:00Z",
+      "starts_at": "2026-12-21T03:00:00Z"
+     },
+     {
+      "name": "tactics",
+      "ends_at": "2027-01-04T02:00:00Z",
+      "starts_at": "2026-12-28T03:05:00Z"
+     },
+     {
+      "name": "rewards",
+      "ends_at": "2027-01-11T02:00:00Z",
+      "starts_at": "2027-01-04T03:05:00Z"
+     }
+    ]
+   },
+   "sideCurrent": {
+    "id": 26,
+    "event": "speedrun_cup",
+    "name": "Speedrun Cup",
+    "lane": "side",
+    "laneName": "Side event",
+    "startsAt": "2026-12-10T15:00:00Z",
+    "coreEndsAt": "2026-12-17T15:00:00Z",
+    "endsAt": "2026-12-17T15:00:00Z",
+    "status": "running",
+    "phases": [
+     {
+      "name": "cycle",
+      "cycle": 3,
+      "ends_at": "2026-12-17T15:00:00Z",
+      "starts_at": "2026-12-10T15:00:00Z",
+      "open_ends_at": "2026-12-16T15:00:00Z",
+      "tally_ends_at": "2026-12-16T16:00:00Z"
+     }
+    ]
+   },
+   "sideNext": {
+    "id": 27,
+    "event": "vs_bracket",
+    "name": "VS Bracket",
+    "lane": "side",
+    "laneName": "Side event",
+    "startsAt": "2026-12-17T15:00:00Z",
+    "coreEndsAt": "2026-12-31T15:00:00Z",
+    "endsAt": "2026-12-31T15:00:00Z",
+    "status": "planned",
+    "phases": [
+     {
+      "name": "cycle",
+      "cycle": 2,
+      "ends_at": "2026-12-31T15:00:00Z",
+      "starts_at": "2026-12-17T15:00:00Z",
+      "max_rounds": 5,
+      "rounds_end_by": "2026-12-30T15:00:00Z",
+      "signup_ends_at": "2026-12-20T15:00:00Z"
+     }
+    ]
+   },
+   "runs": [
+    {
+     "id": 5,
+     "event": "festa",
+     "name": "Hunter Festival",
+     "lane": "featured",
+     "laneName": "Main event",
+     "startsAt": "2026-11-17T15:00:00Z",
+     "coreEndsAt": "2026-12-21T03:00:00Z",
+     "endsAt": "2027-01-11T03:00:00Z",
+     "status": "running",
+     "phases": [
+      {
+       "name": "entry",
+       "ends_at": "2026-12-01T15:00:00Z",
+       "starts_at": "2026-11-17T15:00:00Z"
+      },
+      {
+       "name": "souls",
+       "ends_at": "2026-12-22T15:00:00Z",
+       "starts_at": "2026-12-01T15:00:00Z"
+      },
+      {
+       "name": "judging",
+       "ends_at": "2026-12-22T17:30:00Z",
+       "starts_at": "2026-12-22T15:00:00Z"
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "event": "speedrun_cup",
+     "name": "Speedrun Cup",
+     "lane": "side",
+     "laneName": "Side event",
+     "startsAt": "2026-12-10T15:00:00Z",
+     "coreEndsAt": "2026-12-17T15:00:00Z",
+     "endsAt": "2026-12-17T15:00:00Z",
+     "status": "running",
+     "phases": [
+      {
+       "name": "cycle",
+       "cycle": 3,
+       "ends_at": "2026-12-17T15:00:00Z",
+       "starts_at": "2026-12-10T15:00:00Z",
+       "open_ends_at": "2026-12-16T15:00:00Z",
+       "tally_ends_at": "2026-12-16T16:00:00Z"
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "event": "vs_bracket",
+     "name": "VS Bracket",
+     "lane": "side",
+     "laneName": "Side event",
+     "startsAt": "2026-12-17T15:00:00Z",
+     "coreEndsAt": "2026-12-31T15:00:00Z",
+     "endsAt": "2026-12-31T15:00:00Z",
+     "status": "planned",
+     "phases": [
+      {
+       "name": "cycle",
+       "cycle": 2,
+       "ends_at": "2026-12-31T15:00:00Z",
+       "starts_at": "2026-12-17T15:00:00Z",
+       "max_rounds": 5,
+       "rounds_end_by": "2026-12-30T15:00:00Z",
+       "signup_ends_at": "2026-12-20T15:00:00Z"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "/api/public/festa": {
+  "url": "/api/public/festa",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "now": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "festival": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "integer"
+      },
+      "start": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "entryEnd": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "soulsEnd": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "judgingEnd": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "rewardsEnd": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "stored": {
+       "type": "boolean"
+      },
+      "phase": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "id",
+      "start",
+      "entryEnd",
+      "soulsEnd",
+      "judgingEnd",
+      "rewardsEnd",
+      "stored",
+      "phase"
+     ]
+    }
+   },
+   "required": [
+    "now",
+    "festival"
+   ]
+  },
+  "example": {
+   "now": "2026-12-12T00:23:51.008321371Z",
+   "festival": {
+    "id": 52,
+    "start": "2026-11-17T15:00:00Z",
+    "entryEnd": "2026-12-01T15:00:00Z",
+    "soulsEnd": "2026-12-22T15:00:00Z",
+    "judgingEnd": "2026-12-22T17:30:00Z",
+    "rewardsEnd": "2027-01-11T03:00:00Z",
+    "stored": true,
+    "phase": "souls"
+   }
+  }
+ },
+ "/api/public/vs-bracket/current": {
+  "url": "/api/public/vs-bracket/current",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "now": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "bracket": {
+     "type": "object",
+     "properties": {
+      "cycle": {
+       "type": "integer"
+      },
+      "phase": {
+       "type": "string"
+      },
+      "round": {
+       "type": "integer"
+      },
+      "roundCount": {
+       "type": "integer"
+      },
+      "entrants": {
+       "type": "integer"
+      },
+      "drawn": {
+       "type": "boolean"
+      },
+      "finished": {
+       "type": "boolean"
+      },
+      "startsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "signupEndsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "endsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "champion": {},
+      "rounds": {
+       "type": "array",
+       "items": {}
+      }
+     },
+     "required": [
+      "cycle",
+      "phase",
+      "round",
+      "roundCount",
+      "entrants",
+      "drawn",
+      "finished",
+      "startsAt",
+      "signupEndsAt",
+      "endsAt",
+      "champion",
+      "rounds"
+     ]
+    }
+   },
+   "required": [
+    "now",
+    "bracket"
+   ]
+  },
+  "example": {
+   "now": "2026-12-12T00:23:52.566831024Z",
+   "bracket": {
+    "cycle": 2,
+    "phase": "upcoming",
+    "round": 0,
+    "roundCount": 0,
+    "entrants": 0,
+    "drawn": false,
+    "finished": false,
+    "startsAt": "2026-12-17T15:00:00Z",
+    "signupEndsAt": "2026-12-20T15:00:00Z",
+    "endsAt": "2026-12-31T15:00:00Z",
+    "champion": null,
+    "rounds": []
+   }
+  }
+ },
+ "/api/public/tournament/standings": {
+  "url": "/api/public/tournament/standings",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "now": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "current": {
+     "type": "object",
+     "properties": {
+      "cycle": {
+       "type": "integer"
+      },
+      "phase": {
+       "type": "string"
+      },
+      "quest": {
+       "type": "string"
+      },
+      "startsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "openEndsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "endsAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "classes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "eventId": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         },
+         "total": {
+          "type": "integer"
+         },
+         "entries": {
+          "type": "array",
+          "items": {}
+         }
+        },
+        "required": [
+         "eventId",
+         "name",
+         "total",
+         "entries"
+        ]
+       }
+      },
+      "guild": {
+       "type": "object",
+       "properties": {
+        "eventId": {
+         "type": "integer"
+        },
+        "name": {
+         "type": "string"
+        },
+        "total": {
+         "type": "integer"
+        },
+        "entries": {
+         "type": "array",
+         "items": {}
+        }
+       },
+       "required": [
+        "eventId",
+        "name",
+        "total",
+        "entries"
+       ]
+      },
+      "quests": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string"
+         },
+         "questId": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         },
+         "maxPlayers": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "kind",
+         "questId",
+         "name",
+         "maxPlayers"
+        ]
+       }
+      }
+     },
+     "required": [
+      "cycle",
+      "phase",
+      "quest",
+      "startsAt",
+      "openEndsAt",
+      "endsAt",
+      "classes",
+      "guild",
+      "quests"
+     ]
+    },
+    "last": {}
+   },
+   "required": [
+    "now",
+    "current",
+    "last"
+   ]
+  },
+  "example": {
+   "now": "2026-12-12T00:23:54.124936274Z",
+   "current": {
+    "cycle": 3,
+    "phase": "open",
+    "quest": "Speedrun Cup: Zenith★4 Gravios (solo and group)",
+    "startsAt": "2026-12-10T15:00:00Z",
+    "openEndsAt": "2026-12-16T15:00:00Z",
+    "endsAt": "2026-12-17T15:00:00Z",
+    "classes": [
+     {
+      "eventId": 100,
+      "name": "Great Sword",
+      "total": 0,
+      "entries": []
+     },
+     {
+      "eventId": 101,
+      "name": "Heavy Bowgun",
+      "total": 0,
+      "entries": []
+     },
+     {
+      "eventId": 102,
+      "name": "Hammer",
+      "total": 0,
+      "entries": []
+     }
+    ],
+    "guild": {
+     "eventId": 200,
+     "name": "Guild",
+     "total": 0,
+     "entries": []
+    },
+    "quests": [
+     {
+      "kind": "solo",
+      "questId": 64805,
+      "name": "Zenith★4 Gravios Solo",
+      "maxPlayers": 1
+     },
+     {
+      "kind": "guild",
+      "questId": 64825,
+      "name": "Zenith★4 Gravios Group",
+      "maxPlayers": 4
+     }
+    ]
+   },
+   "last": null
+  }
+ },
+ "/api/public/hunters": {
+  "url": "/api/public/hunters?size=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "hr": {
+        "type": "integer"
+       },
+       "gr": {
+        "type": "integer"
+       },
+       "weapon": {
+        "type": "string"
+       },
+       "female": {
+        "type": "boolean"
+       },
+       "lastLogin": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "guildName": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "guildRank": {
+        "type": "string"
+       },
+       "towerRank": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "hr",
+       "gr",
+       "weapon",
+       "female",
+       "lastLogin",
+       "guildName",
+       "guildRank",
+       "towerRank"
+      ]
+     }
+    },
+    "page": {
+     "type": "integer"
+    },
+    "size": {
+     "type": "integer"
+    },
+    "total": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "items",
+    "page",
+    "size",
+    "total"
+   ]
+  },
+  "example": {
+   "items": [
+    {
+     "id": 842,
+     "name": "Fenrir",
+     "hr": 999,
+     "gr": 999,
+     "weapon": "Long Sword",
+     "female": true,
+     "lastLogin": "2026-05-07T13:03:31Z",
+     "guildName": "MHFUbestMH",
+     "guildRank": "Leader",
+     "towerRank": 1
+    },
+    {
+     "id": 192,
+     "name": "Ignika",
+     "hr": 999,
+     "gr": 999,
+     "weapon": "Magnet Spike",
+     "female": false,
+     "lastLogin": "2024-10-05T06:02:58Z",
+     "guildName": null,
+     "guildRank": "Member",
+     "towerRank": 1
+    },
+    {
+     "id": 10668,
+     "name": "MrMagic",
+     "hr": 999,
+     "gr": 999,
+     "weapon": "Long Sword",
+     "female": true,
+     "lastLogin": "2025-11-17T15:26:24Z",
+     "guildName": "^Nightcore^",
+     "guildRank": "Sub-leader",
+     "towerRank": 1
+    }
+   ],
+   "page": 0,
+   "size": 3,
+   "total": 11356
+  }
+ },
+ "/api/public/hunters/{id}": {
+  "url": "/api/public/hunters/842",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string"
+    },
+    "hr": {
+     "type": "integer"
+    },
+    "gr": {
+     "type": "integer"
+    },
+    "weapon": {
+     "type": "string"
+    },
+    "female": {
+     "type": "boolean"
+    },
+    "lastLogin": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "guildId": {
+     "type": "integer"
+    },
+    "guildName": {
+     "type": "string"
+    },
+    "guildRank": {
+     "type": "string"
+    },
+    "guildJoined": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "rengokuMpStages": {
+     "type": "integer"
+    },
+    "rengokuMpPoints": {
+     "type": "integer"
+    },
+    "rengokuSpStages": {
+     "type": "integer"
+    },
+    "rengokuSpPoints": {
+     "type": "integer"
+    },
+    "titles": {
+     "type": "integer"
+    },
+    "totalKills": {
+     "type": "integer"
+    },
+    "topMonsters": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "kills": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "kills"
+      ]
+     }
+    },
+    "playtimeSeconds": {
+     "type": "integer"
+    },
+    "online": {
+     "type": "boolean"
+    },
+    "weaponTime": {
+     "type": "array",
+     "items": {}
+    },
+    "weaponTimeSince": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "towerRank": {},
+    "towerPoints": {}
+   },
+   "required": [
+    "id",
+    "name",
+    "hr",
+    "gr",
+    "weapon",
+    "female",
+    "lastLogin",
+    "guildId",
+    "guildName",
+    "guildRank",
+    "guildJoined",
+    "rengokuMpStages",
+    "rengokuMpPoints",
+    "rengokuSpStages",
+    "rengokuSpPoints",
+    "titles",
+    "totalKills",
+    "topMonsters",
+    "playtimeSeconds",
+    "online",
+    "weaponTime",
+    "weaponTimeSince",
+    "towerRank",
+    "towerPoints"
+   ]
+  },
+  "example": {
+   "id": 842,
+   "name": "Fenrir",
+   "hr": 999,
+   "gr": 999,
+   "weapon": "Long Sword",
+   "female": true,
+   "lastLogin": "2026-05-07T13:03:31Z",
+   "guildId": 236,
+   "guildName": "MHFUbestMH",
+   "guildRank": "Leader",
+   "guildJoined": "2023-05-17T23:08:45.181911Z",
+   "rengokuMpStages": 120,
+   "rengokuMpPoints": 492292,
+   "rengokuSpStages": 42,
+   "rengokuSpPoints": 55484,
+   "titles": 0,
+   "totalKills": 3434,
+   "topMonsters": [
+    {
+     "id": 76,
+     "name": "Tigrex",
+     "kills": 310
+    },
+    {
+     "id": 71,
+     "name": "White Fatalis",
+     "kills": 213
+    },
+    {
+     "id": 94,
+     "name": "Dyuragaua",
+     "kills": 200
+    }
+   ],
+   "playtimeSeconds": 2322083,
+   "online": false,
+   "weaponTime": [],
+   "weaponTimeSince": "2026-10-29T14:21:19.716739Z",
+   "towerRank": null,
+   "towerPoints": null
+  }
+ },
+ "/api/public/achievements/recent": {
+  "url": "/api/public/achievements/recent?limit=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "awards": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "characterId": {
+        "type": "integer"
+       },
+       "characterName": {
+        "type": "string"
+       },
+       "code": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "tier": {
+        "type": "integer"
+       },
+       "tierName": {
+        "type": "string"
+       },
+       "category": {
+        "type": "string"
+       },
+       "art": {},
+       "step": {},
+       "earnedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "catchUp": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "characterId",
+       "characterName",
+       "code",
+       "name",
+       "tier",
+       "tierName",
+       "category",
+       "art",
+       "step",
+       "earnedAt",
+       "catchUp"
+      ]
+     }
+    },
+    "latestId": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "awards",
+    "latestId"
+   ]
+  },
+  "example": {
+   "awards": [
+    {
+     "id": 698,
+     "characterId": 18272,
+     "characterName": "Klaudia",
+     "code": "ms-hunts-100",
+     "name": "Hunter of 100",
+     "tier": 1,
+     "tierName": "Bronze",
+     "category": "monsters",
+     "art": null,
+     "step": null,
+     "earnedAt": "2026-12-11T21:14:59.914537Z",
+     "catchUp": true
+    },
+    {
+     "id": 699,
+     "characterId": 18272,
+     "characterName": "Klaudia",
+     "code": "ms-hunts-500",
+     "name": "Hunter of 500",
+     "tier": 2,
+     "tierName": "Silver",
+     "category": "monsters",
+     "art": null,
+     "step": null,
+     "earnedAt": "2026-12-11T21:14:59.914537Z",
+     "catchUp": true
+    },
+    {
+     "id": 700,
+     "characterId": 18272,
+     "characterName": "Klaudia",
+     "code": "ms-hunts-1000",
+     "name": "Hunter of 1,000",
+     "tier": 3,
+     "tierName": "Gold",
+     "category": "monsters",
+     "art": null,
+     "step": null,
+     "earnedAt": "2026-12-11T21:14:59.914537Z",
+     "catchUp": true
+    }
+   ],
+   "latestId": 700
+  }
+ },
+ "/api/public/hunters/{id}/badges": {
+  "url": "/api/public/hunters/18272/badges",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "characterId": {
+     "type": "integer"
+    },
+    "shown": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "tier": {
+        "type": "integer"
+       },
+       "tierName": {
+        "type": "string"
+       },
+       "category": {
+        "type": "string"
+       },
+       "art": {},
+       "earnedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "catchUp": {
+        "type": "boolean"
+       },
+       "shownSlot": {},
+       "holders": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "code",
+       "name",
+       "tier",
+       "tierName",
+       "category",
+       "art",
+       "earnedAt",
+       "catchUp",
+       "shownSlot",
+       "holders"
+      ]
+     }
+    },
+    "badges": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "tier": {
+        "type": "integer"
+       },
+       "tierName": {
+        "type": "string"
+       },
+       "category": {
+        "type": "string"
+       },
+       "art": {},
+       "earnedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "catchUp": {
+        "type": "boolean"
+       },
+       "shownSlot": {},
+       "holders": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "code",
+       "name",
+       "tier",
+       "tierName",
+       "category",
+       "art",
+       "earnedAt",
+       "catchUp",
+       "shownSlot",
+       "holders"
+      ]
+     }
+    },
+    "count": {
+     "type": "integer"
+    },
+    "total": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "characterId",
+    "shown",
+    "badges",
+    "count",
+    "total"
+   ]
+  },
+  "example": {
+   "characterId": 18272,
+   "shown": [
+    {
+     "code": "ms-hunts-1000",
+     "name": "Hunter of 1,000",
+     "tier": 3,
+     "tierName": "Gold",
+     "category": "monsters",
+     "art": null,
+     "earnedAt": "2026-12-11T21:14:59.914537Z",
+     "catchUp": true,
+     "shownSlot": null,
+     "holders": 20
+    },
+    {
+     "code": "ms-gr900",
+     "name": "G Rank 900",
+     "tier": 3,
+     "tierName": "Gold",
+     "category": "rank",
+     "art": null,
+     "earnedAt": "2026-12-11T21:14:59.914537Z",
+     "catchUp": true,
+     "shownSlot": null,
+     "holders": 25
+    },
+    {
+     "code": "ms-gr999",
+     "name": "G Rank 999",
+     "tier": 3,
+     "tierName": "Gold",
+     "category": "rank",
+     "art": null,
+     "earnedAt": "2026-12-11T21:14:59.914537Z",
+     "catchUp": true,
+     "shownSlot": null,
+     "holders": 25
+    }
+   ],
+   "badges": [
+    {
+     "code": "ms-hunts-1000",
+     "name": "Hunter of 1,000",
+     "tier": 3,
+     "tierName": "Gold",
+     "category": "monsters",
+     "art": null,
+     "earnedAt": "2026-12-11T21:14:59.914537Z",
+     "catchUp": true,
+     "shownSlot": null,
+     "holders": 20
+    },
+    {
+     "code": "ms-gr900",
+     "name": "G Rank 900",
+     "tier": 3,
+     "tierName": "Gold",
+     "category": "rank",
+     "art": null,
+     "earnedAt": "2026-12-11T21:14:59.914537Z",
+     "catchUp": true,
+     "shownSlot": null,
+     "holders": 25
+    },
+    {
+     "code": "ms-gr999",
+     "name": "G Rank 999",
+     "tier": 3,
+     "tierName": "Gold",
+     "category": "rank",
+     "art": null,
+     "earnedAt": "2026-12-11T21:14:59.914537Z",
+     "catchUp": true,
+     "shownSlot": null,
+     "holders": 25
+    }
+   ],
+   "count": 17,
+   "total": 37
+  }
+ },
+ "/api/public/guilds": {
+  "url": "/api/public/guilds?size=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "leader": {
+        "type": "string"
+       },
+       "members": {
+        "type": "integer"
+       },
+       "rankRp": {
+        "type": "integer"
+       },
+       "eventRp": {
+        "type": "integer"
+       },
+       "recruiting": {
+        "type": "boolean"
+       },
+       "createdAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "lastActive": {
+        "type": "string",
+        "format": "date-time"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "leader",
+       "members",
+       "rankRp",
+       "eventRp",
+       "recruiting",
+       "createdAt",
+       "lastActive"
+      ]
+     }
+    },
+    "page": {
+     "type": "integer"
+    },
+    "size": {
+     "type": "integer"
+    },
+    "total": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "items",
+    "page",
+    "size",
+    "total"
+   ]
+  },
+  "example": {
+   "items": [
+    {
+     "id": 217,
+     "name": "Bunder20Minutes",
+     "leader": "ReadyToHunt",
+     "members": 2,
+     "rankRp": 34111,
+     "eventRp": 0,
+     "recruiting": true,
+     "createdAt": "2023-04-30T20:00:47.250336Z",
+     "lastActive": "2023-05-07T18:21:55Z"
+    },
+    {
+     "id": 1,
+     "name": "Hunsterverse",
+     "leader": "Kyoto",
+     "members": 55,
+     "rankRp": 9644,
+     "eventRp": 798,
+     "recruiting": true,
+     "createdAt": "2022-08-01T08:29:16.025187Z",
+     "lastActive": "2026-12-10T03:16:25Z"
+    },
+    {
+     "id": 657,
+     "name": "Espinas_Slumber",
+     "leader": "Zar",
+     "members": 4,
+     "rankRp": 4659,
+     "eventRp": 0,
+     "recruiting": true,
+     "createdAt": "2026-11-07T16:58:41.608352Z",
+     "lastActive": "2026-12-09T21:17:19Z"
+    }
+   ],
+   "page": 0,
+   "size": 3,
+   "total": 542
+  }
+ },
+ "/api/public/guilds/{id}": {
+  "url": "/api/public/guilds/1",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string"
+    },
+    "leader": {
+     "type": "string"
+    },
+    "comment": {
+     "type": "string"
+    },
+    "rankRp": {
+     "type": "integer"
+    },
+    "eventRp": {
+     "type": "integer"
+    },
+    "towerRp": {
+     "type": "integer"
+    },
+    "roomRp": {
+     "type": "integer"
+    },
+    "recruiting": {
+     "type": "boolean"
+    },
+    "createdAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "roomExpiry": {},
+    "members": {
+     "type": "integer"
+    },
+    "roster": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "characterId": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "rank": {
+        "type": "string"
+       },
+       "recruiter": {
+        "type": "boolean"
+       },
+       "joinedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "lastLogin": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "rpToday": {
+        "type": "integer"
+       },
+       "rpYesterday": {
+        "type": "integer"
+       },
+       "hr": {
+        "type": "integer"
+       },
+       "gr": {
+        "type": "integer"
+       },
+       "weapon": {
+        "type": "string"
+       },
+       "online": {
+        "type": "boolean"
+       },
+       "towerRank": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "characterId",
+       "name",
+       "rank",
+       "recruiter",
+       "joinedAt",
+       "lastLogin",
+       "rpToday",
+       "rpYesterday",
+       "hr",
+       "gr",
+       "weapon",
+       "online",
+       "towerRank"
+      ]
+     }
+    },
+    "posts": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "author": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "body": {
+        "type": "string"
+       },
+       "createdAt": {
+        "type": "string",
+        "format": "date-time"
+       }
+      },
+      "required": [
+       "id",
+       "author",
+       "title",
+       "body",
+       "createdAt"
+      ]
+     }
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "leader",
+    "comment",
+    "rankRp",
+    "eventRp",
+    "towerRp",
+    "roomRp",
+    "recruiting",
+    "createdAt",
+    "roomExpiry",
+    "members",
+    "roster",
+    "posts"
+   ]
+  },
+  "example": {
+   "id": 1,
+   "name": "Hunsterverse",
+   "leader": "Kyoto",
+   "comment": "Check board in guild hall for food recipes. People inactive for more than 2 weeks will be kicked",
+   "rankRp": 9644,
+   "eventRp": 798,
+   "towerRp": 0,
+   "roomRp": 0,
+   "recruiting": true,
+   "createdAt": "2022-08-01T08:29:16.025187Z",
+   "roomExpiry": null,
+   "members": 55,
+   "roster": [
+    {
+     "characterId": 11,
+     "name": "Kyoto",
+     "rank": "Leader",
+     "recruiter": false,
+     "joinedAt": "2022-08-01T08:29:16.025187Z",
+     "lastLogin": "2025-04-12T18:52:17Z",
+     "rpToday": 0,
+     "rpYesterday": 0,
+     "hr": 999,
+     "gr": 999,
+     "weapon": "Magnet Spike",
+     "online": false,
+     "towerRank": 1
+    },
+    {
+     "characterId": 4,
+     "name": "Gargal",
+     "rank": "Sub-leader",
+     "recruiter": true,
+     "joinedAt": "2022-08-04T18:37:24.147148Z",
+     "lastLogin": "2026-11-10T01:59:13Z",
+     "rpToday": 0,
+     "rpYesterday": 0,
+     "hr": 999,
+     "gr": 999,
+     "weapon": "Dual Blades",
+     "online": false,
+     "towerRank": 1
+    },
+    {
+     "characterId": 5,
+     "name": "Kaziq",
+     "rank": "Sub-leader",
+     "recruiter": true,
+     "joinedAt": "2022-08-22T19:58:04.221145Z",
+     "lastLogin": "2026-10-29T22:54:57Z",
+     "rpToday": 0,
+     "rpYesterday": 0,
+     "hr": 999,
+     "gr": 999,
+     "weapon": "Heavy Bowgun",
+     "online": false,
+     "towerRank": 1
+    }
+   ],
+   "posts": [
+    {
+     "id": 16,
+     "author": "Darksu",
+     "title": "Incitement",
+     "body": "Latchberry cutlet: Gutsy Meat, Star pineapple, Snow Kiwi, Magma Mango at Success Only",
+     "createdAt": "2022-09-20T08:57:34.494554Z"
+    },
+    {
+     "id": 15,
+     "author": "Magala",
+     "title": "Negate Poison",
+     "body": "Sweet Wrappings: Magma Mango,Star Pineaple,Dnger Melon,Mimic Vines",
+     "createdAt": "2022-09-07T00:41:02.310937Z"
+    },
+    {
+     "id": 14,
+     "author": "Kaziq",
+     "title": "Wide Range Food",
+     "body": "Bloody Sala-Salad | Deep Sea Chub + Ice Salmon + Whole Vanilla + Mimic Vines",
+     "createdAt": "2022-09-05T02:26:11.533774Z"
+    }
+   ]
+  }
+ },
+ "/api/public/catalog/items": {
+  "url": "/api/public/catalog/items?size=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "type": {
+        "type": "integer"
+       },
+       "slot": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "type",
+       "slot",
+       "icon"
+      ]
+     }
+    },
+    "page": {
+     "type": "integer"
+    },
+    "size": {
+     "type": "integer"
+    },
+    "total": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "items",
+    "page",
+    "size",
+    "total"
+   ]
+  },
+  "example": {
+   "items": [
+    {
+     "id": "C006",
+     "name": "1 Million Memories",
+     "type": 7,
+     "slot": "item",
+     "icon": "Coin1"
+    },
+    {
+     "id": "A53A",
+     "name": "1,000 Days Bamboo",
+     "type": 7,
+     "slot": "item",
+     "icon": "Herb1"
+    },
+    {
+     "id": "0033",
+     "name": "10,000 Pelika",
+     "type": 7,
+     "slot": "item",
+     "icon": "Ticket1"
+    }
+   ],
+   "page": 0,
+   "size": 3,
+   "total": 12283
+  }
+ },
+ "/api/public/catalog/equipment": {
+  "url": "/api/public/catalog/equipment?slot=heads&size=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "type": {},
+       "slot": {
+        "type": "string"
+       },
+       "icon": {}
+      },
+      "required": [
+       "id",
+       "name",
+       "type",
+       "slot",
+       "icon"
+      ]
+     }
+    },
+    "page": {
+     "type": "integer"
+    },
+    "size": {
+     "type": "integer"
+    },
+    "total": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "items",
+    "page",
+    "size",
+    "total"
+   ]
+  },
+  "example": {
+   "items": [
+    {
+     "id": "    D704",
+     "name": "0",
+     "type": null,
+     "slot": "heads",
+     "icon": null
+    },
+    {
+     "id": "    D531",
+     "name": "AB Layer D頭:剣 Black",
+     "type": null,
+     "slot": "heads",
+     "icon": null
+    },
+    {
+     "id": "    D431",
+     "name": "AB Layer D頭:剣 Blue",
+     "type": null,
+     "slot": "heads",
+     "icon": null
+    }
+   ],
+   "page": 0,
+   "size": 3,
+   "total": 14594
+  }
+ },
+ "/api/public/monsters": {
+  "url": "/api/public/monsters?limit=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "kills": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "kills"
+    ]
+   }
+  },
+  "example": [
+   {
+    "id": 71,
+    "name": "White Fatalis",
+    "kills": 45812
+   },
+   {
+    "id": 94,
+    "name": "Dyuragaua",
+    "kills": 34782
+   },
+   {
+    "id": 99,
+    "name": "Rukodiora",
+    "kills": 27064
+   }
+  ]
+ },
+ "/api/public/search": {
+  "url": "/api/public/search?q=rathalos",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "guilds": {
+     "type": "array",
+     "items": {}
+    },
+    "hunters": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "hr": {
+        "type": "integer"
+       },
+       "gr": {
+        "type": "integer"
+       },
+       "weapon": {
+        "type": "string"
+       },
+       "female": {
+        "type": "boolean"
+       },
+       "lastLogin": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "guildName": {},
+       "guildRank": {
+        "type": "string"
+       },
+       "towerRank": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "hr",
+       "gr",
+       "weapon",
+       "female",
+       "lastLogin",
+       "guildName",
+       "guildRank",
+       "towerRank"
+      ]
+     }
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "type": {
+        "type": "integer"
+       },
+       "slot": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "type",
+       "slot",
+       "icon"
+      ]
+     }
+    },
+    "monsters": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "kills": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "kills"
+      ]
+     }
+    }
+   },
+   "required": [
+    "query",
+    "guilds",
+    "hunters",
+    "items",
+    "monsters"
+   ]
+  },
+  "example": {
+   "query": "rathalos",
+   "guilds": [],
+   "hunters": [
+    {
+     "id": 16910,
+     "name": "JohnRathalos",
+     "hr": 99,
+     "gr": 0,
+     "weapon": "Sword and Shield",
+     "female": false,
+     "lastLogin": "2026-07-04T03:05:41Z",
+     "guildName": null,
+     "guildRank": "Member",
+     "towerRank": 1
+    }
+   ],
+   "items": [
+    {
+     "id": "201B",
+     "name": "Rathalos BM G",
+     "type": 7,
+     "slot": "item",
+     "icon": "Jewel1"
+    },
+    {
+     "id": "211B",
+     "name": "Rathalos BM GF",
+     "type": 7,
+     "slot": "item",
+     "icon": "Jewel1"
+    },
+    {
+     "id": "D11D",
+     "name": "Rathalos BM GX1",
+     "type": 7,
+     "slot": "item",
+     "icon": "Jewel1"
+    }
+   ],
+   "monsters": [
+    {
+     "id": 11,
+     "name": "Rathalos",
+     "kills": 22935
+    },
+    {
+     "id": 41,
+     "name": "Silver Rathalos",
+     "kills": 10660
+    },
+    {
+     "id": 49,
+     "name": "Azure Rathalos",
+     "kills": 6997
+    }
+   ]
+  }
+ },
+ "/api/public/leaderboards/hunts": {
+  "url": "/api/public/leaderboards/hunts?limit=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "period": {
+     "type": "string"
+    },
+    "from": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "to": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "resetsAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "hunters": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "guildName": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "kills": {
+        "type": "integer"
+       },
+       "species": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "guildName",
+       "kills",
+       "species"
+      ]
+     }
+    },
+    "guilds": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "kills": {
+        "type": "integer"
+       },
+       "hunters": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "kills",
+       "hunters"
+      ]
+     }
+    },
+    "monsters": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "kills": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "kills"
+      ]
+     }
+    }
+   },
+   "required": [
+    "period",
+    "from",
+    "to",
+    "resetsAt",
+    "hunters",
+    "guilds",
+    "monsters"
+   ]
+  },
+  "example": {
+   "period": "week",
+   "from": "2026-12-07T00:00:00Z",
+   "to": "2026-12-12T00:19:13.923744829Z",
+   "resetsAt": "2026-12-14T00:00:00Z",
+   "hunters": [
+    {
+     "id": 9341,
+     "name": "TauSchrade",
+     "guildName": "DeluxeParadise",
+     "kills": 83,
+     "species": 36
+    },
+    {
+     "id": 18208,
+     "name": "n0erhikari",
+     "guildName": null,
+     "kills": 75,
+     "species": 54
+    },
+    {
+     "id": 17889,
+     "name": "NakraL",
+     "guildName": "SoloBenefits",
+     "kills": 57,
+     "species": 17
+    }
+   ],
+   "guilds": [
+    {
+     "id": 658,
+     "name": "DeluxeParadise",
+     "kills": 108,
+     "hunters": 2
+    },
+    {
+     "id": 585,
+     "name": "SoloBenefits",
+     "kills": 100,
+     "hunters": 3
+    },
+    {
+     "id": 279,
+     "name": "DawnBrigade",
+     "kills": 24,
+     "hunters": 4
+    }
+   ],
+   "monsters": [
+    {
+     "id": 111,
+     "name": "Midogaron",
+     "kills": 39
+    },
+    {
+     "id": 27,
+     "name": "Velocidrome",
+     "kills": 23
+    },
+    {
+     "id": 51,
+     "name": "Blangonga",
+     "kills": 17
+    }
+   ]
+  }
+ },
+ "/api/public/weapons": {
+  "url": "/api/public/weapons",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "since": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "seconds": {
+     "type": "integer"
+    },
+    "hunters": {
+     "type": "integer"
+    },
+    "weapons": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "weaponType": {
+        "type": "integer"
+       },
+       "weapon": {
+        "type": "string"
+       },
+       "seconds": {
+        "type": "integer"
+       },
+       "hunters": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "weaponType",
+       "weapon",
+       "seconds",
+       "hunters"
+      ]
+     }
+    }
+   },
+   "required": [
+    "since",
+    "seconds",
+    "hunters",
+    "weapons"
+   ]
+  },
+  "example": {
+   "since": "2026-10-29T14:21:19.716739Z",
+   "seconds": 5700044,
+   "hunters": 191,
+   "weapons": [
+    {
+     "weaponType": 7,
+     "weapon": "Long Sword",
+     "seconds": 949172,
+     "hunters": 63
+    },
+    {
+     "weaponType": 13,
+     "weapon": "Magnet Spike",
+     "seconds": 871198,
+     "hunters": 36
+    },
+    {
+     "weaponType": 6,
+     "weapon": "Dual Blades",
+     "seconds": 611928,
+     "hunters": 27
+    }
+   ]
+  }
+ },
+ "/api/public/weapons/leaderboard": {
+  "url": "/api/public/weapons/leaderboard",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "since": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "seconds": {
+     "type": "integer"
+    },
+    "weapons": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "weaponType": {
+        "type": "integer"
+       },
+       "weapon": {
+        "type": "string"
+       },
+       "seconds": {
+        "type": "integer"
+       },
+       "hunters": {
+        "type": "integer"
+       },
+       "top": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "hunter": {
+           "type": "string"
+          },
+          "seconds": {
+           "type": "integer"
+          },
+          "charId": {
+           "type": "integer"
+          }
+         },
+         "required": [
+          "hunter",
+          "seconds",
+          "charId"
+         ]
+        }
+       }
+      },
+      "required": [
+       "weaponType",
+       "weapon",
+       "seconds",
+       "hunters",
+       "top"
+      ]
+     }
+    }
+   },
+   "required": [
+    "since",
+    "seconds",
+    "weapons"
+   ]
+  },
+  "example": {
+   "since": "2026-10-29T14:21:19.716739Z",
+   "seconds": 5700044,
+   "weapons": [
+    {
+     "weaponType": 7,
+     "weapon": "Long Sword",
+     "seconds": 949172,
+     "hunters": 63,
+     "top": [
+      {
+       "hunter": "n0erhikari",
+       "seconds": 174287,
+       "charId": 18208
+      },
+      {
+       "hunter": "Slyver",
+       "seconds": 157489,
+       "charId": 14998
+      },
+      {
+       "hunter": "Aikko",
+       "seconds": 113442,
+       "charId": 18215
+      }
+     ]
+    },
+    {
+     "weaponType": 13,
+     "weapon": "Magnet Spike",
+     "seconds": 871198,
+     "hunters": 36,
+     "top": [
+      {
+       "hunter": "jkkkk",
+       "seconds": 109741,
+       "charId": 18146
+      },
+      {
+       "hunter": "Haya",
+       "seconds": 105399,
+       "charId": 17518
+      },
+      {
+       "hunter": "Bro_K",
+       "seconds": 100920,
+       "charId": 10043
+      }
+     ]
+    },
+    {
+     "weaponType": 6,
+     "weapon": "Dual Blades",
+     "seconds": 611928,
+     "hunters": 27,
+     "top": [
+      {
+       "hunter": "NakraL",
+       "seconds": 393396,
+       "charId": 17889
+      },
+      {
+       "hunter": "Ze",
+       "seconds": 39815,
+       "charId": 42
+      },
+      {
+       "hunter": "TangQilin",
+       "seconds": 37482,
+       "charId": 18177
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "/api/public/weapons/usage": {
+  "url": "/api/public/weapons/usage",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "generatedAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "playedSince": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "bands": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "styles": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "windows": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "days": {
+        "type": "integer"
+       },
+       "hunters": {
+        "type": "integer"
+       },
+       "bands": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       },
+       "styles": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       },
+       "weapons": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "weaponType": {
+           "type": "integer"
+          },
+          "weapon": {
+           "type": "string"
+          },
+          "current": {
+           "type": "integer"
+          },
+          "played": {
+           "type": "integer"
+          },
+          "bands": {
+           "type": "array",
+           "items": {
+            "type": "integer"
+           }
+          },
+          "styles": {
+           "type": "array",
+           "items": {
+            "type": "integer"
+           }
+          }
+         },
+         "required": [
+          "weaponType",
+          "weapon",
+          "current",
+          "played",
+          "bands",
+          "styles"
+         ]
+        }
+       }
+      },
+      "required": [
+       "days",
+       "hunters",
+       "bands",
+       "styles",
+       "weapons"
+      ]
+     }
+    }
+   },
+   "required": [
+    "generatedAt",
+    "playedSince",
+    "bands",
+    "styles",
+    "windows"
+   ]
+  },
+  "example": {
+   "generatedAt": "2026-12-12T00:19:18.965745439Z",
+   "playedSince": "2026-11-10T19:28:07.289054Z",
+   "bands": [
+    "GR 900-999",
+    "GR 500-899",
+    "GR 1-499"
+   ],
+   "styles": [
+    "Earth",
+    "Heaven",
+    "Storm"
+   ],
+   "windows": [
+    {
+     "days": 7,
+     "hunters": 48,
+     "bands": [
+      13,
+      3,
+      5
+     ],
+     "styles": [
+      23,
+      1,
+      1
+     ],
+     "weapons": [
+      {
+       "weaponType": 7,
+       "weapon": "Long Sword",
+       "current": 9,
+       "played": 3,
+       "bands": [
+        1,
+        0,
+        0
+       ],
+       "styles": [
+        7,
+        1,
+        0
+       ]
+      },
+      {
+       "weaponType": 11,
+       "weapon": "Tonfa",
+       "current": 6,
+       "played": 7,
+       "bands": [
+        2,
+        2,
+        2
+       ],
+       "styles": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "weaponType": 4,
+       "weapon": "Sword and Shield",
+       "current": 6,
+       "played": 0,
+       "bands": [
+        0,
+        0,
+        0
+       ],
+       "styles": [
+        6,
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "days": 30,
+     "hunters": 151,
+     "bands": [
+      34,
+      5,
+      16
+     ],
+     "styles": [
+      89,
+      2,
+      4
+     ],
+     "weapons": [
+      {
+       "weaponType": 7,
+       "weapon": "Long Sword",
+       "current": 26,
+       "played": 12,
+       "bands": [
+        2,
+        0,
+        1
+       ],
+       "styles": [
+        21,
+        1,
+        1
+       ]
+      },
+      {
+       "weaponType": 4,
+       "weapon": "Sword and Shield",
+       "current": 23,
+       "played": 6,
+       "bands": [
+        3,
+        0,
+        0
+       ],
+       "styles": [
+        20,
+        0,
+        0
+       ]
+      },
+      {
+       "weaponType": 0,
+       "weapon": "Great Sword",
+       "current": 16,
+       "played": 8,
+       "bands": [
+        2,
+        0,
+        0
+       ],
+       "styles": [
+        14,
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "/api/public/weapons/usage/post": {
+  "url": "/api/public/weapons/usage/post",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "example": "**Weapon usage, week of 30 Nov 2026 to 7 Dec 2026 (UTC)**\n65 hunters active in the week, 151 in the last 30 days.\n```\nWeapon             Main  Share   Used vs prev  Hours\nLong Sword           11    17%      5      -5     78\nSword and Shield     11    17%      1      -2     13\nTonfa                 7    11%      9      +3     23\nGreat Sword           7    11%      1      -1     17\nDual Blades           6     9%      3      +1     64\nGunlance              6     9%      3       0     42\nMagnet Spike          5     8%      8       0     17\nLance                 5     8%      2       0     62\nHammer                3     5%      4      -3     50\nBow                   2     3%      0      +1      2\nSwitch Axe            1     2%      4      -1     14\nLight Bowgun          1     2%      1      +1      2\nHeavy Bowgun          0     0%      1       0      0\nHunting Horn          0     0%      0      -1      0\n```\nStyles on the main weapon (last 7 days): Earth 50%, Heaven 2%, Storm 2%, Extreme 46%\nMain: the weapon used most on quests this week (no quests: the weapon saved last). Used: hunters who finished a quest with it this week (one hunter can use several)."
+ },
+ "/api/public/quests/recent": {
+  "url": "/api/public/quests/recent?limit=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "generatedAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "questId": {
+        "type": "integer"
+       },
+       "quest": {
+        "type": "string"
+       },
+       "result": {
+        "type": "string"
+       },
+       "durationSeconds": {
+        "type": "integer"
+       },
+       "clearSeconds": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "endedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "endReason": {
+        "type": "string"
+       },
+       "charId": {
+        "type": "integer"
+       },
+       "hunter": {
+        "type": "string"
+       },
+       "party": {
+        "type": "array",
+        "items": {}
+       },
+       "partyMembers": {
+        "type": "array",
+        "items": {}
+       }
+      },
+      "required": [
+       "questId",
+       "quest",
+       "result",
+       "durationSeconds",
+       "clearSeconds",
+       "endedAt",
+       "endReason",
+       "charId",
+       "hunter",
+       "party",
+       "partyMembers"
+      ]
+     }
+    }
+   },
+   "required": [
+    "generatedAt",
+    "rows"
+   ]
+  },
+  "example": {
+   "generatedAt": "2026-12-12T00:24:20.625052665Z",
+   "rows": [
+    {
+     "questId": 23628,
+     "quest": "Solitary Hunting Road",
+     "result": "fail",
+     "durationSeconds": 302,
+     "clearSeconds": null,
+     "endedAt": "2026-12-12T00:18:54.282088Z",
+     "endReason": "town",
+     "charId": 9341,
+     "hunter": "TauSchrade",
+     "party": [],
+     "partyMembers": []
+    },
+    {
+     "questId": 23219,
+     "quest": "Summit Where the Queen",
+     "result": "clear",
+     "durationSeconds": 812,
+     "clearSeconds": 598,
+     "endedAt": "2026-12-12T00:21:27.993870Z",
+     "endReason": "town",
+     "charId": 18208,
+     "hunter": "n0erhikari",
+     "party": [],
+     "partyMembers": []
+    },
+    {
+     "questId": 23267,
+     "quest": "Ice Blades Haunting the",
+     "result": "clear",
+     "durationSeconds": 567,
+     "clearSeconds": 506,
+     "endedAt": "2026-12-11T23:38:38.950291Z",
+     "endReason": "town",
+     "charId": 9341,
+     "hunter": "TauSchrade",
+     "party": [],
+     "partyMembers": []
+    }
+   ]
+  }
+ },
+ "/api/public/quests/stats": {
+  "url": "/api/public/quests/stats",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "generatedAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "range": {
+     "type": "string"
+    },
+    "total": {
+     "type": "integer"
+    },
+    "clears": {
+     "type": "integer"
+    },
+    "fails": {
+     "type": "integer"
+    },
+    "unknown": {
+     "type": "integer"
+    },
+    "avgDurationSeconds": {
+     "type": "integer"
+    },
+    "avgClearSeconds": {
+     "type": "integer"
+    },
+    "topQuests": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "questId": {
+        "type": "integer"
+       },
+       "quest": {
+        "type": "string"
+       },
+       "clears": {
+        "type": "integer"
+       },
+       "fails": {
+        "type": "integer"
+       },
+       "runs": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "questId",
+       "quest",
+       "clears",
+       "fails",
+       "runs"
+      ]
+     }
+    }
+   },
+   "required": [
+    "generatedAt",
+    "range",
+    "total",
+    "clears",
+    "fails",
+    "unknown",
+    "avgDurationSeconds",
+    "avgClearSeconds",
+    "topQuests"
+   ]
+  },
+  "example": {
+   "generatedAt": "2026-12-12T00:24:22.182978701Z",
+   "range": "24h",
+   "total": 141,
+   "clears": 104,
+   "fails": 33,
+   "unknown": 4,
+   "avgDurationSeconds": 576,
+   "avgClearSeconds": 401,
+   "topQuests": [
+    {
+     "questId": 23628,
+     "quest": "Solitary Hunting Road",
+     "clears": 0,
+     "fails": 10,
+     "runs": 10
+    },
+    {
+     "questId": 21750,
+     "quest": "Urgent Slay Request - Zone 2",
+     "clears": 7,
+     "fails": 1,
+     "runs": 8
+    },
+    {
+     "questId": 23525,
+     "quest": "First G Rank Armor: Entora GF",
+     "clears": 5,
+     "fails": 0,
+     "runs": 5
+    }
+   ]
+  }
+ },
+ "/api/public/quests/{questId}/stats": {
+  "url": "/api/public/quests/23628/stats",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "questId": {
+     "type": "integer"
+    },
+    "attempts": {
+     "type": "integer"
+    },
+    "clears": {
+     "type": "integer"
+    },
+    "fails": {
+     "type": "integer"
+    },
+    "abandoned": {
+     "type": "integer"
+    },
+    "successRate": {
+     "type": "number"
+    },
+    "avgClearSeconds": {}
+   },
+   "required": [
+    "questId",
+    "attempts",
+    "clears",
+    "fails",
+    "abandoned",
+    "successRate",
+    "avgClearSeconds"
+   ]
+  },
+  "example": {
+   "questId": 23628,
+   "attempts": 65,
+   "clears": 0,
+   "fails": 61,
+   "abandoned": 4,
+   "successRate": 0.0,
+   "avgClearSeconds": null
+  }
+ },
+ "/api/public/quests/hunter/{charId}": {
+  "url": "/api/public/quests/hunter/9341?size=5",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "charId": {
+     "type": "integer"
+    },
+    "hunter": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer"
+    },
+    "size": {
+     "type": "integer"
+    },
+    "total": {
+     "type": "integer"
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "questId": {
+        "type": "integer"
+       },
+       "quest": {
+        "type": "string"
+       },
+       "result": {
+        "type": "string"
+       },
+       "durationSeconds": {
+        "type": "integer"
+       },
+       "clearSeconds": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "endedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "endReason": {
+        "type": "string"
+       },
+       "charId": {
+        "type": "integer"
+       },
+       "party": {
+        "type": "array",
+        "items": {}
+       },
+       "partyMembers": {
+        "type": "array",
+        "items": {}
+       }
+      },
+      "required": [
+       "questId",
+       "quest",
+       "result",
+       "durationSeconds",
+       "clearSeconds",
+       "endedAt",
+       "endReason",
+       "charId",
+       "party",
+       "partyMembers"
+      ]
+     }
+    }
+   },
+   "required": [
+    "charId",
+    "hunter",
+    "page",
+    "size",
+    "total",
+    "rows"
+   ]
+  },
+  "example": {
+   "charId": 9341,
+   "hunter": "TauSchrade",
+   "page": 0,
+   "size": 5,
+   "total": 213,
+   "rows": [
+    {
+     "questId": 23628,
+     "quest": "Solitary Hunting Road",
+     "result": "fail",
+     "durationSeconds": 302,
+     "clearSeconds": null,
+     "endedAt": "2026-12-12T00:18:54.282088Z",
+     "endReason": "town",
+     "charId": 9341,
+     "party": [],
+     "partyMembers": []
+    },
+    {
+     "questId": 23267,
+     "quest": "Ice Blades Haunting the",
+     "result": "clear",
+     "durationSeconds": 567,
+     "clearSeconds": 506,
+     "endedAt": "2026-12-11T23:38:38.950291Z",
+     "endReason": "town",
+     "charId": 9341,
+     "party": [],
+     "partyMembers": []
+    },
+    {
+     "questId": 23259,
+     "quest": "Flash of the Blast",
+     "result": "clear",
+     "durationSeconds": 599,
+     "clearSeconds": 526,
+     "endedAt": "2026-12-11T23:24:44.477310Z",
+     "endReason": "town",
+     "charId": 9341,
+     "party": [],
+     "partyMembers": []
+    }
+   ]
+  }
+ },
+ "/api/public/quests/road/attempts": {
+  "url": "/api/public/quests/road/attempts",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "attempts": {
+     "type": "object",
+     "properties": {
+      "42": {
+       "type": "integer"
+      },
+      "119": {
+       "type": "integer"
+      },
+      "3274": {
+       "type": "integer"
+      },
+      "4631": {
+       "type": "integer"
+      },
+      "4854": {
+       "type": "integer"
+      },
+      "4897": {
+       "type": "integer"
+      },
+      "6746": {
+       "type": "integer"
+      },
+      "9341": {
+       "type": "integer"
+      },
+      "9985": {
+       "type": "integer"
+      },
+      "10043": {
+       "type": "integer"
+      },
+      "13659": {
+       "type": "integer"
+      },
+      "14194": {
+       "type": "integer"
+      },
+      "14902": {
+       "type": "integer"
+      },
+      "14998": {
+       "type": "integer"
+      },
+      "17421": {
+       "type": "integer"
+      },
+      "17518": {
+       "type": "integer"
+      },
+      "17889": {
+       "type": "integer"
+      },
+      "18145": {
+       "type": "integer"
+      },
+      "18163": {
+       "type": "integer"
+      },
+      "18167": {
+       "type": "integer"
+      },
+      "18208": {
+       "type": "integer"
+      },
+      "18232": {
+       "type": "integer"
+      },
+      "18233": {
+       "type": "integer"
+      },
+      "18272": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "42",
+      "119",
+      "3274",
+      "4631",
+      "4854",
+      "4897",
+      "6746",
+      "9341",
+      "9985",
+      "10043",
+      "13659",
+      "14194",
+      "14902",
+      "14998",
+      "17421",
+      "17518",
+      "17889",
+      "18145",
+      "18163",
+      "18167",
+      "18208",
+      "18232",
+      "18233",
+      "18272"
+     ]
+    }
+   },
+   "required": [
+    "attempts"
+   ]
+  },
+  "example": {
+   "attempts": {
+    "42": 4,
+    "119": 7,
+    "3274": 3,
+    "4631": 6,
+    "4854": 2,
+    "4897": 4,
+    "6746": 1,
+    "9341": 6,
+    "9985": 1,
+    "10043": 1,
+    "13659": 17,
+    "14194": 2,
+    "14902": 55,
+    "14998": 23,
+    "17421": 2,
+    "17518": 3,
+    "17889": 65,
+    "18145": 5,
+    "18163": 1,
+    "18167": 6,
+    "18208": 4,
+    "18232": 3,
+    "18233": 9,
+    "18272": 5
+   }
+  }
+ },
+ "/api/public/road/cycle": {
+  "url": "/api/public/road/cycle",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "number": {
+     "type": "integer"
+    },
+    "state": {
+     "type": "string"
+    },
+    "submitOpens": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "submitCloses": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "voteOpens": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "voteCloses": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "liveFrom": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "liveUntil": {},
+    "name": {},
+    "paused": {
+     "type": "boolean"
+    },
+    "next": {
+     "type": "object",
+     "properties": {
+      "number": {
+       "type": "integer"
+      },
+      "state": {
+       "type": "string"
+      },
+      "submitOpens": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "submitCloses": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "voteOpens": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "voteCloses": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "liveFrom": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "liveUntil": {}
+     },
+     "required": [
+      "number",
+      "state",
+      "submitOpens",
+      "submitCloses",
+      "voteOpens",
+      "voteCloses",
+      "liveFrom",
+      "liveUntil"
+     ]
+    }
+   },
+   "required": [
+    "number",
+    "state",
+    "submitOpens",
+    "submitCloses",
+    "voteOpens",
+    "voteCloses",
+    "liveFrom",
+    "liveUntil",
+    "name",
+    "paused",
+    "next"
+   ]
+  },
+  "example": {
+   "number": 4,
+   "state": "submitting",
+   "submitOpens": "2026-12-08T18:00:00Z",
+   "submitCloses": "2026-12-22T18:00:00Z",
+   "voteOpens": "2026-12-22T18:00:00Z",
+   "voteCloses": "2026-12-29T18:00:00Z",
+   "liveFrom": "2026-12-29T18:00:00Z",
+   "liveUntil": null,
+   "name": null,
+   "paused": false,
+   "next": {
+    "number": 3,
+    "state": "voting",
+    "submitOpens": "2026-11-24T18:00:00Z",
+    "submitCloses": "2026-12-08T18:00:00Z",
+    "voteOpens": "2026-12-08T18:00:00Z",
+    "voteCloses": "2026-12-15T18:00:00Z",
+    "liveFrom": "2026-12-15T18:00:00Z",
+    "liveUntil": null
+   }
+  }
+ },
+ "/api/public/road/history": {
+  "url": "/api/public/road/history",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "cycleId": {
+      "type": "integer"
+     },
+     "number": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "characterName": {
+      "type": "string"
+     },
+     "votes": {
+      "type": "integer"
+     },
+     "liveFrom": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "liveUntil": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "fallback": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "cycleId",
+     "number",
+     "name",
+     "characterName",
+     "votes",
+     "liveFrom",
+     "liveUntil",
+     "sha256",
+     "fallback"
+    ]
+   }
+  },
+  "example": [
+   {
+    "cycleId": 2,
+    "number": 0,
+    "name": "Zenith Road",
+    "characterName": "Capcom",
+    "votes": 0,
+    "liveFrom": "2026-10-27T20:10:34Z",
+    "liveUntil": null,
+    "sha256": "fdfd45f402a7559e89ba0f67ef591db98530c40e1ee8e5559fa5830dcb7bc985",
+    "fallback": "original"
+   },
+   {
+    "cycleId": 3,
+    "number": -1,
+    "name": "Original Road",
+    "characterName": "Capcom",
+    "votes": 0,
+    "liveFrom": "2024-03-09T01:57:08Z",
+    "liveUntil": "2026-10-27T20:10:34Z",
+    "sha256": "cd54f255572aec8b4a159717e9f5b7251f48a45f4a5502189e51d6ffccca2c6a",
+    "fallback": "original"
+   }
+  ]
+ },
+ "/api/public/road/versions": {
+  "url": "/api/public/road/versions",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "sha256": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "soloName": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "partyHidden": {
+      "type": "boolean"
+     },
+     "author": {},
+     "kind": {
+      "type": "string"
+     },
+     "firstLiveAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "retiredAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "live": {
+      "type": "boolean"
+     },
+     "cycle": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "always": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "sha256",
+     "name",
+     "soloName",
+     "partyHidden",
+     "author",
+     "kind",
+     "firstLiveAt",
+     "retiredAt",
+     "live",
+     "cycle",
+     "always"
+    ]
+   }
+  },
+  "example": [
+   {
+    "sha256": "50800947e8d2aa344b0f9389924469e5aa58e3f33fde69654b633c5dc6a45f27",
+    "name": "Zenith Road (Solo Zenith)",
+    "soloName": "Zenith",
+    "partyHidden": true,
+    "author": null,
+    "kind": "official",
+    "firstLiveAt": "2026-11-15T20:32:10.871959Z",
+    "retiredAt": null,
+    "live": true,
+    "cycle": null,
+    "always": false
+   },
+   {
+    "sha256": "fdfd45f402a7559e89ba0f67ef591db98530c40e1ee8e5559fa5830dcb7bc985",
+    "name": "Zenith Road",
+    "soloName": null,
+    "partyHidden": false,
+    "author": null,
+    "kind": "official",
+    "firstLiveAt": "2026-10-27T20:10:34Z",
+    "retiredAt": null,
+    "live": true,
+    "cycle": 0,
+    "always": false
+   },
+   {
+    "sha256": "cd54f255572aec8b4a159717e9f5b7251f48a45f4a5502189e51d6ffccca2c6a",
+    "name": "Original Road",
+    "soloName": "Original",
+    "partyHidden": false,
+    "author": null,
+    "kind": "official",
+    "firstLiveAt": "2024-03-09T01:57:08Z",
+    "retiredAt": "2026-10-27T20:10:34Z",
+    "live": false,
+    "cycle": -1,
+    "always": true
+   }
+  ]
+ },
+ "/api/public/road/leaderboard": {
+  "url": "/api/public/road/leaderboard?limit=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "type": "string"
+    },
+    "rotation": {
+     "type": "object",
+     "properties": {
+      "key": {
+       "type": "string"
+      },
+      "number": {
+       "type": "integer"
+      },
+      "name": {
+       "type": "string"
+      },
+      "designer": {
+       "type": "string"
+      },
+      "from": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "to": {},
+      "sha": {
+       "type": "string"
+      },
+      "current": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "key",
+      "number",
+      "name",
+      "designer",
+      "from",
+      "to",
+      "sha",
+      "current"
+     ]
+    },
+    "rotations": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "number": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "name": {
+        "type": "string"
+       },
+       "designer": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "from": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "sha": {
+        "type": "string"
+       },
+       "current": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "key",
+       "number",
+       "name",
+       "designer",
+       "from",
+       "to",
+       "sha",
+       "current"
+      ]
+     }
+    },
+    "tracking": {
+     "type": "boolean"
+    },
+    "trackingSince": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "hunters": {
+     "type": "integer"
+    },
+    "entries": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "rank": {
+        "type": "integer"
+       },
+       "characterId": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "guildName": {
+        "type": "string"
+       },
+       "gr": {
+        "type": "integer"
+       },
+       "floor": {
+        "type": "integer"
+       },
+       "reachedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "floorsClimbed": {
+        "type": "integer"
+       },
+       "points": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "rank",
+       "characterId",
+       "name",
+       "guildName",
+       "gr",
+       "floor",
+       "reachedAt",
+       "floorsClimbed",
+       "points"
+      ]
+     }
+    },
+    "savedBests": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "mode",
+    "rotation",
+    "rotations",
+    "tracking",
+    "trackingSince",
+    "hunters",
+    "entries",
+    "savedBests"
+   ]
+  },
+  "example": {
+   "mode": "open",
+   "rotation": {
+    "key": "0",
+    "number": 0,
+    "name": "Zenith Road",
+    "designer": "Capcom",
+    "from": "2026-10-27T20:10:34Z",
+    "to": null,
+    "sha": "fdfd45f402a7559e89ba0f67ef591db98530c40e1ee8e5559fa5830dcb7bc985",
+    "current": true
+   },
+   "rotations": [
+    {
+     "key": "0",
+     "number": 0,
+     "name": "Zenith Road",
+     "designer": "Capcom",
+     "from": "2026-10-27T20:10:34Z",
+     "to": null,
+     "sha": "fdfd45f402a7559e89ba0f67ef591db98530c40e1ee8e5559fa5830dcb7bc985",
+     "current": true
+    },
+    {
+     "key": "original",
+     "number": -1,
+     "name": "Original Road",
+     "designer": "Capcom",
+     "from": "2024-03-09T01:57:08Z",
+     "to": "2026-10-27T20:10:34Z",
+     "sha": "cd54f255572aec8b4a159717e9f5b7251f48a45f4a5502189e51d6ffccca2c6a",
+     "current": false
+    },
+    {
+     "key": "v50800947e8d2",
+     "number": null,
+     "name": "Zenith Road (Solo Zenith)",
+     "designer": null,
+     "from": "2026-11-15T20:32:10.871959Z",
+     "to": null,
+     "sha": "50800947e8d2aa344b0f9389924469e5aa58e3f33fde69654b633c5dc6a45f27",
+     "current": false
+    }
+   ],
+   "tracking": true,
+   "trackingSince": "2026-10-29T07:24:08.647618Z",
+   "hunters": 21,
+   "entries": [
+    {
+     "rank": 1,
+     "characterId": 4897,
+     "name": "Gloria",
+     "guildName": "DawnBrigade",
+     "gr": 999,
+     "floor": 33,
+     "reachedAt": "2026-10-31T09:15:32.604844Z",
+     "floorsClimbed": 81,
+     "points": 666871
+    },
+    {
+     "rank": 2,
+     "characterId": 12788,
+     "name": "Yhwach",
+     "guildName": "DawnBrigade",
+     "gr": 999,
+     "floor": 33,
+     "reachedAt": "2026-10-31T09:15:33.556252Z",
+     "floorsClimbed": 136,
+     "points": 391002
+    },
+    {
+     "rank": 3,
+     "characterId": 10043,
+     "name": "Bro_K",
+     "guildName": "DawnBrigade",
+     "gr": 999,
+     "floor": 32,
+     "reachedAt": "2026-10-31T09:10:57.966270Z",
+     "floorsClimbed": 117,
+     "points": 525352
+    }
+   ],
+   "savedBests": 0
+  }
+ },
+ "/api/public/sky/leaderboard": {
+  "url": "/api/public/sky/leaderboard?limit=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "tracking": {
+     "type": "boolean"
+    },
+    "board": {
+     "type": "string"
+    },
+    "district": {
+     "type": "string"
+    },
+    "period": {
+     "type": "string"
+    },
+    "from": {},
+    "hunters": {
+     "type": "integer"
+    },
+    "entries": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "rank": {
+        "type": "integer"
+       },
+       "charId": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "guildId": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "guildName": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "value": {
+        "type": "integer"
+       },
+       "clears": {
+        "type": "integer"
+       },
+       "floors": {
+        "type": "integer"
+       },
+       "kills": {
+        "type": "integer"
+       },
+       "lastAt": {
+        "type": "string",
+        "format": "date-time"
+       }
+      },
+      "required": [
+       "rank",
+       "charId",
+       "name",
+       "guildId",
+       "guildName",
+       "value",
+       "clears",
+       "floors",
+       "kills",
+       "lastAt"
+      ]
+     }
+    }
+   },
+   "required": [
+    "tracking",
+    "board",
+    "district",
+    "period",
+    "from",
+    "hunters",
+    "entries"
+   ]
+  },
+  "example": {
+   "tracking": true,
+   "board": "floors",
+   "district": "all",
+   "period": "all",
+   "from": null,
+   "hunters": 17,
+   "entries": [
+    {
+     "rank": 1,
+     "charId": 17889,
+     "name": "NakraL",
+     "guildId": 585,
+     "guildName": "SoloBenefits",
+     "value": 98,
+     "clears": 20,
+     "floors": 98,
+     "kills": 0,
+     "lastAt": "2026-12-11T19:04:33.568060Z"
+    },
+    {
+     "rank": 2,
+     "charId": 14902,
+     "name": "Khayle",
+     "guildId": 585,
+     "guildName": "SoloBenefits",
+     "value": 84,
+     "clears": 18,
+     "floors": 84,
+     "kills": 0,
+     "lastAt": "2026-12-11T15:48:18.223370Z"
+    },
+    {
+     "rank": 3,
+     "charId": 18233,
+     "name": "WzrdChkn",
+     "guildId": null,
+     "guildName": null,
+     "value": 38,
+     "clears": 5,
+     "floors": 38,
+     "kills": 0,
+     "lastAt": "2026-12-05T06:57:23.389289Z"
+    }
+   ]
+  }
+ },
+ "/api/public/road/hunter/{id}": {
+  "url": "/api/public/road/hunter/17889",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "current": {
+      "type": "boolean"
+     },
+     "open": {
+      "type": "object",
+      "properties": {
+       "rank": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "of": {
+        "type": "integer"
+       },
+       "floor": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "points": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "reachedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       }
+      },
+      "required": [
+       "rank",
+       "of",
+       "floor",
+       "points",
+       "reachedAt"
+      ]
+     },
+     "solo": {
+      "type": "object",
+      "properties": {
+       "rank": {},
+       "of": {
+        "type": "integer"
+       },
+       "floor": {},
+       "points": {},
+       "reachedAt": {}
+      },
+      "required": [
+       "rank",
+       "of",
+       "floor",
+       "points",
+       "reachedAt"
+      ]
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "current",
+     "open",
+     "solo"
+    ]
+   }
+  },
+  "example": [
+   {
+    "key": "0",
+    "name": "Zenith Road",
+    "current": true,
+    "open": {
+     "rank": 17,
+     "of": 21,
+     "floor": 3,
+     "points": 20100,
+     "reachedAt": "2026-11-28T10:37:52.806678Z"
+    },
+    "solo": {
+     "rank": null,
+     "of": 10,
+     "floor": null,
+     "points": null,
+     "reachedAt": null
+    }
+   },
+   {
+    "key": "original",
+    "name": "Original Road",
+    "current": false,
+    "open": {
+     "rank": null,
+     "of": 522,
+     "floor": null,
+     "points": null,
+     "reachedAt": null
+    },
+    "solo": {
+     "rank": null,
+     "of": 306,
+     "floor": null,
+     "points": null,
+     "reachedAt": null
+    }
+   }
+  ]
+ },
+ "/api/public/sky/overview": {
+  "url": "/api/public/sky/overview",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "tracking": {
+     "type": "boolean"
+    },
+    "killsTracked": {
+     "type": "boolean"
+    },
+    "goals": {
+     "type": "object",
+     "properties": {
+      "clears": {
+       "type": "integer"
+      },
+      "floors": {
+       "type": "integer"
+      },
+      "kills": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "clears",
+      "floors",
+      "kills"
+     ]
+    },
+    "totals": {
+     "type": "object",
+     "properties": {
+      "clears": {
+       "type": "integer"
+      },
+      "floors": {
+       "type": "integer"
+      },
+      "players": {
+       "type": "integer"
+      },
+      "kills": {
+       "type": "integer"
+      },
+      "runs": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "clears",
+      "floors",
+      "players",
+      "kills",
+      "runs"
+     ]
+    },
+    "lastActivity": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "districts": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "district": {
+        "type": "integer"
+       },
+       "shownInGame": {
+        "type": "boolean"
+       },
+       "clears": {
+        "type": "integer"
+       },
+       "floors": {
+        "type": "integer"
+       },
+       "players": {
+        "type": "integer"
+       },
+       "clearsPercent": {
+        "type": "integer"
+       },
+       "floorsPercent": {
+        "type": "integer"
+       },
+       "clearsGoalReached": {
+        "type": "boolean"
+       },
+       "floorsGoalReached": {
+        "type": "boolean"
+       },
+       "kills": {
+        "type": "integer"
+       },
+       "runs": {
+        "type": "integer"
+       },
+       "killsPercent": {
+        "type": "integer"
+       },
+       "killsGoalReached": {
+        "type": "boolean"
+       },
+       "lastActivity": {
+        "type": "string",
+        "format": "date-time"
+       }
+      },
+      "required": [
+       "district",
+       "shownInGame",
+       "clears",
+       "floors",
+       "players",
+       "clearsPercent",
+       "floorsPercent",
+       "clearsGoalReached",
+       "floorsGoalReached",
+       "kills",
+       "runs",
+       "killsPercent",
+       "killsGoalReached",
+       "lastActivity"
+      ]
+     }
+    }
+   },
+   "required": [
+    "tracking",
+    "killsTracked",
+    "goals",
+    "totals",
+    "lastActivity",
+    "districts"
+   ]
+  },
+  "example": {
+   "tracking": true,
+   "killsTracked": true,
+   "goals": {
+    "clears": 25,
+    "floors": 100,
+    "kills": 25
+   },
+   "totals": {
+    "clears": 73,
+    "floors": 304,
+    "players": 17,
+    "kills": 11,
+    "runs": 48
+   },
+   "lastActivity": "2026-12-11T19:33:57.258643Z",
+   "districts": [
+    {
+     "district": 1,
+     "shownInGame": true,
+     "clears": 21,
+     "floors": 77,
+     "players": 15,
+     "clearsPercent": 84,
+     "floorsPercent": 77,
+     "clearsGoalReached": false,
+     "floorsGoalReached": false,
+     "kills": 9,
+     "runs": 17,
+     "killsPercent": 36,
+     "killsGoalReached": false,
+     "lastActivity": "2026-12-11T19:33:57.258643Z"
+    },
+    {
+     "district": 2,
+     "shownInGame": true,
+     "clears": 45,
+     "floors": 201,
+     "players": 7,
+     "clearsPercent": 100,
+     "floorsPercent": 100,
+     "clearsGoalReached": true,
+     "floorsGoalReached": true,
+     "kills": 1,
+     "runs": 26,
+     "killsPercent": 4,
+     "killsGoalReached": false,
+     "lastActivity": "2026-12-11T19:04:33.568060Z"
+    },
+    {
+     "district": 3,
+     "shownInGame": false,
+     "clears": 6,
+     "floors": 26,
+     "players": 5,
+     "clearsPercent": 24,
+     "floorsPercent": 26,
+     "clearsGoalReached": false,
+     "floorsGoalReached": false,
+     "kills": 0,
+     "runs": 4,
+     "killsPercent": 0,
+     "killsGoalReached": false,
+     "lastActivity": "2026-12-11T15:23:03.038758Z"
+    }
+   ]
+  }
+ },
+ "/api/public/sky/tower-points": {
+  "url": "/api/public/sky/tower-points?limit=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "tracking": {
+     "type": "boolean"
+    },
+    "hunters": {
+     "type": "integer"
+    },
+    "entries": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "rank": {
+        "type": "integer"
+       },
+       "charId": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "guildId": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "guildName": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "towerRank": {
+        "type": "integer"
+       },
+       "towerPoints": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "rank",
+       "charId",
+       "name",
+       "guildId",
+       "guildName",
+       "towerRank",
+       "towerPoints"
+      ]
+     }
+    }
+   },
+   "required": [
+    "tracking",
+    "hunters",
+    "entries"
+   ]
+  },
+  "example": {
+   "tracking": true,
+   "hunters": 14,
+   "entries": [
+    {
+     "rank": 1,
+     "charId": 17889,
+     "name": "NakraL",
+     "guildId": 585,
+     "guildName": "SoloBenefits",
+     "towerRank": 122,
+     "towerPoints": 446009
+    },
+    {
+     "rank": 2,
+     "charId": 14902,
+     "name": "Khayle",
+     "guildId": 585,
+     "guildName": "SoloBenefits",
+     "towerRank": 116,
+     "towerPoints": 403836
+    },
+    {
+     "rank": 3,
+     "charId": 18233,
+     "name": "WzrdChkn",
+     "guildId": null,
+     "guildName": null,
+     "towerRank": 68,
+     "towerPoints": 150654
+    }
+   ]
+  }
+ },
+ "/api/public/sky/guilds": {
+  "url": "/api/public/sky/guilds?limit=3",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "tracking": {
+     "type": "boolean"
+    },
+    "pages": {
+     "type": "integer"
+    },
+    "missions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "page": {
+        "type": "integer"
+       },
+       "slot": {
+        "type": "integer"
+       },
+       "block": {
+        "type": "integer"
+       },
+       "type": {
+        "type": "integer"
+       },
+       "typeName": {
+        "type": "string"
+       },
+       "goal": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "page",
+       "slot",
+       "block",
+       "type",
+       "typeName",
+       "goal"
+      ]
+     }
+    },
+    "total": {
+     "type": "integer"
+    },
+    "guilds": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "rank": {
+        "type": "integer"
+       },
+       "guildId": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "page": {
+        "type": "integer"
+       },
+       "allDone": {
+        "type": "boolean"
+       },
+       "missions": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "slot": {
+           "type": "integer"
+          },
+          "block": {
+           "type": "integer"
+          },
+          "type": {
+           "type": "integer"
+          },
+          "typeName": {
+           "type": "string"
+          },
+          "goal": {
+           "type": "integer"
+          },
+          "current": {
+           "type": "integer"
+          },
+          "percent": {
+           "type": "integer"
+          }
+         },
+         "required": [
+          "slot",
+          "block",
+          "type",
+          "typeName",
+          "goal",
+          "current",
+          "percent"
+         ]
+        }
+       },
+       "members": {
+        "type": "integer"
+       },
+       "contributors": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "rank",
+       "guildId",
+       "name",
+       "page",
+       "allDone",
+       "missions",
+       "members",
+       "contributors"
+      ]
+     }
+    }
+   },
+   "required": [
+    "tracking",
+    "pages",
+    "missions",
+    "total",
+    "guilds"
+   ]
+  },
+  "example": {
+   "tracking": true,
+   "pages": 11,
+   "missions": [
+    {
+     "page": 1,
+     "slot": 1,
+     "block": 1,
+     "type": 1,
+     "typeName": "floors",
+     "goal": 40
+    },
+    {
+     "page": 1,
+     "slot": 2,
+     "block": 1,
+     "type": 4,
+     "typeName": "cats",
+     "goal": 8
+    },
+    {
+     "page": 1,
+     "slot": 3,
+     "block": 1,
+     "type": 6,
+     "typeName": "slays",
+     "goal": 25
+    }
+   ],
+   "total": 5,
+   "guilds": [
+    {
+     "rank": 1,
+     "guildId": 585,
+     "name": "SoloBenefits",
+     "page": 1,
+     "allDone": false,
+     "missions": [
+      {
+       "slot": 1,
+       "block": 1,
+       "type": 1,
+       "typeName": "floors",
+       "goal": 40,
+       "current": 203,
+       "percent": 100
+      },
+      {
+       "slot": 2,
+       "block": 1,
+       "type": 4,
+       "typeName": "cats",
+       "goal": 8,
+       "current": 0,
+       "percent": 0
+      },
+      {
+       "slot": 3,
+       "block": 1,
+       "type": 6,
+       "typeName": "slays",
+       "goal": 25,
+       "current": 207,
+       "percent": 100
+      }
+     ],
+     "members": 12,
+     "contributors": 3
+    },
+    {
+     "rank": 2,
+     "guildId": 279,
+     "name": "DawnBrigade",
+     "page": 1,
+     "allDone": false,
+     "missions": [
+      {
+       "slot": 1,
+       "block": 1,
+       "type": 1,
+       "typeName": "floors",
+       "goal": 40,
+       "current": 10,
+       "percent": 25
+      },
+      {
+       "slot": 2,
+       "block": 1,
+       "type": 4,
+       "typeName": "cats",
+       "goal": 8,
+       "current": 0,
+       "percent": 0
+      },
+      {
+       "slot": 3,
+       "block": 1,
+       "type": 6,
+       "typeName": "slays",
+       "goal": 25,
+       "current": 30,
+       "percent": 100
+      }
+     ],
+     "members": 46,
+     "contributors": 6
+    },
+    {
+     "rank": 3,
+     "guildId": 657,
+     "name": "Espinas_Slumber",
+     "page": 1,
+     "allDone": false,
+     "missions": [
+      {
+       "slot": 1,
+       "block": 1,
+       "type": 1,
+       "typeName": "floors",
+       "goal": 40,
+       "current": 4,
+       "percent": 10
+      },
+      {
+       "slot": 2,
+       "block": 1,
+       "type": 4,
+       "typeName": "cats",
+       "goal": 8,
+       "current": 0,
+       "percent": 0
+      },
+      {
+       "slot": 3,
+       "block": 1,
+       "type": 6,
+       "typeName": "slays",
+       "goal": 25,
+       "current": 18,
+       "percent": 72
+      }
+     ],
+     "members": 4,
+     "contributors": 2
+    }
+   ]
+  }
+ },
+ "/api/public/sky/rewards": {
+  "url": "/api/public/sky/rewards",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "tracking": {
+     "type": "boolean"
+    },
+    "rewards": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "threshold": {
+        "type": "integer"
+       },
+       "presentType": {
+        "type": "integer"
+       },
+       "itemId": {
+        "type": "integer"
+       },
+       "itemName": {
+        "type": "string"
+       },
+       "quantity": {
+        "type": "integer"
+       },
+       "reached": {
+        "type": "integer"
+       },
+       "claimed": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "id",
+       "kind",
+       "threshold",
+       "presentType",
+       "itemId",
+       "itemName",
+       "quantity",
+       "reached",
+       "claimed"
+      ]
+     }
+    }
+   },
+   "required": [
+    "tracking",
+    "rewards"
+   ]
+  },
+  "example": {
+   "tracking": true,
+   "rewards": [
+    {
+     "id": 1,
+     "kind": "floors",
+     "threshold": 1,
+     "presentType": 7201,
+     "itemId": 11167,
+     "itemName": "Tower Medal",
+     "quantity": 10,
+     "reached": 15,
+     "claimed": 5
+    },
+    {
+     "id": 2,
+     "kind": "floors",
+     "threshold": 5,
+     "presentType": 7201,
+     "itemId": 11167,
+     "itemName": "Tower Medal",
+     "quantity": 15,
+     "reached": 8,
+     "claimed": 4
+    },
+    {
+     "id": 3,
+     "kind": "floors",
+     "threshold": 10,
+     "presentType": 7201,
+     "itemId": 11163,
+     "itemName": "Ancient Gold Debris",
+     "quantity": 1,
+     "reached": 5,
+     "claimed": 3
+    }
+   ]
+  }
+ },
+ "/api/public/sky/hunter/{charId}": {
+  "url": "/api/public/sky/hunter/17889",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "tracking": {
+     "type": "boolean"
+    },
+    "charId": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string"
+    },
+    "guildId": {
+     "type": "integer"
+    },
+    "guildName": {
+     "type": "string"
+    },
+    "clears": {
+     "type": "integer"
+    },
+    "floors": {
+     "type": "integer"
+    },
+    "kills": {
+     "type": "integer"
+    },
+    "lastAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "floorsRank": {
+     "type": "integer"
+    },
+    "clearsRank": {
+     "type": "integer"
+    },
+    "killsRank": {},
+    "districts": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "district": {
+        "type": "integer"
+       },
+       "clears": {
+        "type": "integer"
+       },
+       "floors": {
+        "type": "integer"
+       },
+       "kills": {
+        "type": "integer"
+       },
+       "lastAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "floorsRank": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "clearsRank": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "killsRank": {},
+       "record": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "district",
+       "clears",
+       "floors",
+       "kills",
+       "lastAt",
+       "floorsRank",
+       "clearsRank",
+       "killsRank",
+       "record"
+      ]
+     }
+    },
+    "tr": {
+     "type": "integer"
+    },
+    "trp": {
+     "type": "integer"
+    },
+    "rewards": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "threshold": {
+        "type": "integer"
+       },
+       "itemId": {
+        "type": "integer"
+       },
+       "itemName": {
+        "type": "string"
+       },
+       "quantity": {
+        "type": "integer"
+       },
+       "reached": {
+        "type": "boolean"
+       },
+       "claimedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       }
+      },
+      "required": [
+       "id",
+       "kind",
+       "threshold",
+       "itemId",
+       "itemName",
+       "quantity",
+       "reached",
+       "claimedAt"
+      ]
+     }
+    },
+    "guildMissions": {
+     "type": "object",
+     "properties": {
+      "guildId": {
+       "type": "integer"
+      },
+      "guildName": {
+       "type": "string"
+      },
+      "page": {
+       "type": "integer"
+      },
+      "missions": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "slot": {
+          "type": "integer"
+         },
+         "block": {
+          "type": "integer"
+         },
+         "type": {
+          "type": "integer"
+         },
+         "typeName": {
+          "type": "string"
+         },
+         "goal": {
+          "type": "integer"
+         },
+         "guildCurrent": {
+          "type": "integer"
+         },
+         "mine": {
+          "type": "integer"
+         }
+        },
+        "required": [
+         "slot",
+         "block",
+         "type",
+         "typeName",
+         "goal",
+         "guildCurrent",
+         "mine"
+        ]
+       }
+      }
+     },
+     "required": [
+      "guildId",
+      "guildName",
+      "page",
+      "missions"
+     ]
+    },
+    "recordPeriod": {
+     "type": "string"
+    },
+    "towerRankGates": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     }
+    }
+   },
+   "required": [
+    "tracking",
+    "charId",
+    "name",
+    "guildId",
+    "guildName",
+    "clears",
+    "floors",
+    "kills",
+    "lastAt",
+    "floorsRank",
+    "clearsRank",
+    "killsRank",
+    "districts",
+    "tr",
+    "trp",
+    "rewards",
+    "guildMissions",
+    "recordPeriod",
+    "towerRankGates"
+   ]
+  },
+  "example": {
+   "tracking": true,
+   "charId": 17889,
+   "name": "NakraL",
+   "guildId": 585,
+   "guildName": "SoloBenefits",
+   "clears": 20,
+   "floors": 98,
+   "kills": 0,
+   "lastAt": "2026-12-11T19:04:33.568060Z",
+   "floorsRank": 1,
+   "clearsRank": 1,
+   "killsRank": null,
+   "districts": [
+    {
+     "district": 1,
+     "clears": 2,
+     "floors": 10,
+     "kills": 0,
+     "lastAt": "2026-12-11T05:02:06.183338Z",
+     "floorsRank": 1,
+     "clearsRank": 2,
+     "killsRank": null,
+     "record": 10
+    },
+    {
+     "district": 2,
+     "clears": 17,
+     "floors": 83,
+     "kills": 0,
+     "lastAt": "2026-12-11T19:04:33.568060Z",
+     "floorsRank": 1,
+     "clearsRank": 1,
+     "killsRank": null,
+     "record": 83
+    },
+    {
+     "district": 3,
+     "clears": 1,
+     "floors": 5,
+     "kills": 0,
+     "lastAt": "2026-12-11T14:01:42.285348Z",
+     "floorsRank": 2,
+     "clearsRank": 2,
+     "killsRank": null,
+     "record": 5
+    }
+   ],
+   "tr": 122,
+   "trp": 446009,
+   "rewards": [
+    {
+     "id": 1,
+     "kind": "floors",
+     "threshold": 1,
+     "itemId": 11167,
+     "itemName": "Tower Medal",
+     "quantity": 10,
+     "reached": true,
+     "claimedAt": "2026-12-06T13:53:34.572276Z"
+    },
+    {
+     "id": 2,
+     "kind": "floors",
+     "threshold": 5,
+     "itemId": 11167,
+     "itemName": "Tower Medal",
+     "quantity": 15,
+     "reached": true,
+     "claimedAt": "2026-12-08T16:07:57.940987Z"
+    },
+    {
+     "id": 3,
+     "kind": "floors",
+     "threshold": 10,
+     "itemId": 11163,
+     "itemName": "Ancient Gold Debris",
+     "quantity": 1,
+     "reached": true,
+     "claimedAt": "2026-12-08T16:07:57.945218Z"
+    }
+   ],
+   "guildMissions": {
+    "guildId": 585,
+    "guildName": "SoloBenefits",
+    "page": 1,
+    "missions": [
+     {
+      "slot": 1,
+      "block": 1,
+      "type": 1,
+      "typeName": "floors",
+      "goal": 40,
+      "guildCurrent": 203,
+      "mine": 98
+     },
+     {
+      "slot": 2,
+      "block": 1,
+      "type": 4,
+      "typeName": "cats",
+      "goal": 8,
+      "guildCurrent": 0,
+      "mine": 0
+     },
+     {
+      "slot": 3,
+      "block": 1,
+      "type": 6,
+      "typeName": "slays",
+      "goal": 25,
+      "guildCurrent": 207,
+      "mine": 92
+     }
+    ]
+   },
+   "recordPeriod": "2026-12",
+   "towerRankGates": [
+    51,
+    100,
+    200
+   ]
+  }
+ },
+ "/api/public/armor-sets/options": {
+  "url": "/api/public/armor-sets/options",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "bands": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "key",
+       "label"
+      ]
+     }
+    },
+    "stages": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "label": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "key",
+       "label"
+      ]
+     }
+    },
+    "data": {
+     "type": "string"
+    },
+    "maxTitle": {
+     "type": "integer"
+    },
+    "maxNotes": {
+     "type": "integer"
+    },
+    "maxReason": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "bands",
+    "stages",
+    "data",
+    "maxTitle",
+    "maxNotes",
+    "maxReason"
+   ]
+  },
+  "example": {
+   "bands": [
+    {
+     "key": "hr1",
+     "label": "HR1 (HR 1-29)"
+    },
+    {
+     "key": "hr2",
+     "label": "HR2 (HR 30-49)"
+    },
+    {
+     "key": "hr3",
+     "label": "HR3 (HR 50-98)"
+    }
+   ],
+   "stages": [
+    {
+     "key": "",
+     "label": "Any"
+    },
+    {
+     "key": "zenith",
+     "label": "Zenith"
+    },
+    {
+     "key": "tower",
+     "label": "Tower"
+    }
+   ],
+   "data": "v1.29",
+   "maxTitle": 60,
+   "maxNotes": 1000,
+   "maxReason": 300
+  }
+ },
+ "/api/public/armor-sets": {
+  "url": "/api/public/armor-sets?size=2",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "total": {
+     "type": "integer"
+    },
+    "page": {
+     "type": "integer"
+    },
+    "size": {
+     "type": "integer"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "title": {
+        "type": "string"
+       },
+       "notes": {
+        "type": "string"
+       },
+       "set": {
+        "type": "object",
+        "properties": {
+         "v": {
+          "type": "integer"
+         },
+         "data": {
+          "type": "string"
+         },
+         "cuffs": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          }
+         },
+         "armour": {
+          "type": "array",
+          "items": {
+           "type": "array",
+           "items": {}
+          }
+         },
+         "weapon": {
+          "type": "array",
+          "items": {}
+         }
+        },
+        "required": [
+         "v",
+         "data",
+         "cuffs",
+         "armour",
+         "weapon"
+        ]
+       },
+       "data": {
+        "type": "string"
+       },
+       "weaponClass": {
+        "type": "integer"
+       },
+       "weaponId": {
+        "type": "integer"
+       },
+       "band": {
+        "type": "string"
+       },
+       "stage": {
+        "type": "string"
+       },
+       "skills": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       },
+       "votes": {
+        "type": "integer"
+       },
+       "author": {
+        "type": "string"
+       },
+       "createdAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "updatedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "voted": {
+        "type": "boolean"
+       },
+       "mine": {
+        "type": "boolean"
+       },
+       "hidden": {
+        "type": "boolean"
+       },
+       "hiddenReason": {},
+       "showAuthor": {
+        "type": "boolean"
+       },
+       "charId": {}
+      },
+      "required": [
+       "id",
+       "title",
+       "notes",
+       "set",
+       "data",
+       "weaponClass",
+       "weaponId",
+       "band",
+       "stage",
+       "skills",
+       "votes",
+       "author",
+       "createdAt",
+       "updatedAt",
+       "voted",
+       "mine",
+       "hidden",
+       "hiddenReason",
+       "showAuthor",
+       "charId"
+      ]
+     }
+    }
+   },
+   "required": [
+    "total",
+    "page",
+    "size",
+    "items"
+   ]
+  },
+  "example": {
+   "total": 2,
+   "page": 0,
+   "size": 2,
+   "items": [
+    {
+     "id": 2,
+     "title": "Lance Reflect Set (Road Progression)",
+     "notes": "No Ravi decos. Requires reaching floor 11 in Hunting Road. The entire set can be obtained from Zenith monsters, and the weapon can be swapped with any lance that has Skill Slots Up (REQUIRED). Focus on guarding with a few pokes here and there while maintaining the red and yellow phial buffs. Make sure to equip the Perfect Guard Caravan Skill for more Reflect damage. You can also add another Z skill cuff to your Poogie. Watch as monsters flinch and die upon hitting your shield!",
+     "set": {
+      "v": 1,
+      "data": "v1.29",
+      "cuffs": [
+       16222
+      ],
+      "armour": [
+       [
+        "head",
+        14084,
+        7
+       ],
+       [
+        "chest",
+        11001,
+        7
+       ],
+       [
+        "arms",
+        12956,
+        7
+       ]
+      ],
+      "weapon": [
+       3,
+       17541,
+       []
+      ]
+     },
+     "data": "v1.29",
+     "weaponClass": 3,
+     "weaponId": 17541,
+     "band": "gr100",
+     "stage": "road",
+     "skills": [
+      329,
+      404,
+      412
+     ],
+     "votes": 1,
+     "author": "Khayle",
+     "createdAt": "2026-11-30T07:17:34.217569Z",
+     "updatedAt": "2026-11-30T07:17:34.217569Z",
+     "voted": false,
+     "mine": false,
+     "hidden": false,
+     "hiddenReason": null,
+     "showAuthor": false,
+     "charId": null
+    },
+    {
+     "id": 1,
+     "title": "Road Comfort",
+     "notes": "Missing: S. Assault Up PZ4 Cuff. If u have that, u can harass zenith monster comfortably in road since it have +21 element resistance. No need to eat for Guild Resistance Food",
+     "set": {
+      "v": 1,
+      "data": "v1.29",
+      "cuffs": [
+       16252,
+       15639
+      ],
+      "armour": [
+       [
+        "head",
+        13513,
+        1
+       ],
+       [
+        "chest",
+        13179,
+        7
+       ],
+       [
+        "arms",
+        12096,
+        7
+       ]
+      ],
+      "weapon": [
+       11,
+       17147,
+       []
+      ]
+     },
+     "data": "v1.29",
+     "weaponClass": 11,
+     "weaponId": 17147,
+     "band": "gr100",
+     "stage": "road",
+     "skills": [
+      461,
+      466,
+      480
+     ],
+     "votes": 1,
+     "author": "Shiro",
+     "createdAt": "2026-11-21T15:08:19.445006Z",
+     "updatedAt": "2026-12-09T16:06:57.095789Z",
+     "voted": false,
+     "mine": false,
+     "hidden": false,
+     "hiddenReason": null,
+     "showAuthor": false,
+     "charId": null
+    }
+   ]
+  }
+ },
+ "/api/public/armor-sets/{id}": {
+  "url": "/api/public/armor-sets/2",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "title": {
+     "type": "string"
+    },
+    "notes": {
+     "type": "string"
+    },
+    "set": {
+     "type": "object",
+     "properties": {
+      "v": {
+       "type": "integer"
+      },
+      "data": {
+       "type": "string"
+      },
+      "cuffs": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      },
+      "armour": {
+       "type": "array",
+       "items": {
+        "type": "array",
+        "items": {}
+       }
+      },
+      "weapon": {
+       "type": "array",
+       "items": {}
+      }
+     },
+     "required": [
+      "v",
+      "data",
+      "cuffs",
+      "armour",
+      "weapon"
+     ]
+    },
+    "data": {
+     "type": "string"
+    },
+    "weaponClass": {
+     "type": "integer"
+    },
+    "weaponId": {
+     "type": "integer"
+    },
+    "band": {
+     "type": "string"
+    },
+    "stage": {
+     "type": "string"
+    },
+    "skills": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     }
+    },
+    "votes": {
+     "type": "integer"
+    },
+    "author": {
+     "type": "string"
+    },
+    "createdAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updatedAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "voted": {
+     "type": "boolean"
+    },
+    "mine": {
+     "type": "boolean"
+    },
+    "hidden": {
+     "type": "boolean"
+    },
+    "hiddenReason": {},
+    "showAuthor": {
+     "type": "boolean"
+    },
+    "charId": {}
+   },
+   "required": [
+    "id",
+    "title",
+    "notes",
+    "set",
+    "data",
+    "weaponClass",
+    "weaponId",
+    "band",
+    "stage",
+    "skills",
+    "votes",
+    "author",
+    "createdAt",
+    "updatedAt",
+    "voted",
+    "mine",
+    "hidden",
+    "hiddenReason",
+    "showAuthor",
+    "charId"
+   ]
+  },
+  "example": {
+   "id": 2,
+   "title": "Lance Reflect Set (Road Progression)",
+   "notes": "No Ravi decos. Requires reaching floor 11 in Hunting Road. The entire set can be obtained from Zenith monsters, and the weapon can be swapped with any lance that has Skill Slots Up (REQUIRED). Focus on guarding with a few pokes here and there while maintaining the red and yellow phial buffs. Make sure to equip the Perfect Guard Caravan Skill for more Reflect damage. You can also add another Z skill cuff to your Poogie. Watch as monsters flinch and die upon hitting your shield!",
+   "set": {
+    "v": 1,
+    "data": "v1.29",
+    "cuffs": [
+     16222
+    ],
+    "armour": [
+     [
+      "head",
+      14084,
+      7
+     ],
+     [
+      "chest",
+      11001,
+      7
+     ],
+     [
+      "arms",
+      12956,
+      7
+     ]
+    ],
+    "weapon": [
+     3,
+     17541,
+     []
+    ]
+   },
+   "data": "v1.29",
+   "weaponClass": 3,
+   "weaponId": 17541,
+   "band": "gr100",
+   "stage": "road",
+   "skills": [
+    329,
+    404,
+    412
+   ],
+   "votes": 1,
+   "author": "Khayle",
+   "createdAt": "2026-11-30T07:17:34.217569Z",
+   "updatedAt": "2026-11-30T07:17:34.217569Z",
+   "voted": false,
+   "mine": false,
+   "hidden": false,
+   "hiddenReason": null,
+   "showAuthor": false,
+   "charId": null
+  }
+ },
+ "/api/public/achievements": {
+  "url": "/api/public/achievements",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "badges": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "tier": {
+        "type": "integer"
+       },
+       "tierName": {
+        "type": "string"
+       },
+       "category": {
+        "type": "string"
+       },
+       "howTo": {
+        "type": "string"
+       },
+       "art": {},
+       "secret": {
+        "type": "boolean"
+       },
+       "holders": {
+        "type": "integer"
+       },
+       "rarity": {
+        "type": "number"
+       },
+       "firstEarners": {
+        "type": "array",
+        "items": {}
+       }
+      },
+      "required": [
+       "code",
+       "name",
+       "tier",
+       "tierName",
+       "category",
+       "howTo",
+       "art",
+       "secret",
+       "holders",
+       "rarity",
+       "firstEarners"
+      ]
+     }
+    },
+    "totals": {
+     "type": "object",
+     "properties": {
+      "badges": {
+       "type": "integer"
+      },
+      "earnedThisWeek": {
+       "type": "integer"
+      },
+      "activeHunters": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "badges",
+      "earnedThisWeek",
+      "activeHunters"
+     ]
+    },
+    "top": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "characterId": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "count": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "characterId",
+       "name",
+       "count"
+      ]
+     }
+    }
+   },
+   "required": [
+    "badges",
+    "totals",
+    "top"
+   ]
+  },
+  "example": {
+   "badges": [
+    {
+     "code": "ms-hr2",
+     "name": "Hunter Rank 2",
+     "tier": 1,
+     "tierName": "Bronze",
+     "category": "rank",
+     "howTo": "Clear the HR 1 Urgent Quest (the HR 2-30 band).",
+     "art": null,
+     "secret": false,
+     "holders": 63,
+     "rarity": 10.1,
+     "firstEarners": [
+      {
+       "characterId": 2,
+       "name": "Eclipse",
+       "earnedAt": "2026-11-28T23:23:16.253525Z",
+       "catchUp": true
+      },
+      {
+       "characterId": 31,
+       "name": "Luna",
+       "earnedAt": "2026-11-28T23:23:16.253525Z",
+       "catchUp": true
+      },
+      {
+       "characterId": 42,
+       "name": "Ze",
+       "earnedAt": "2026-11-28T23:23:16.253525Z",
+       "catchUp": true
+      }
+     ]
+    },
+    {
+     "code": "ms-hr3",
+     "name": "HR cap 50",
+     "tier": 1,
+     "tierName": "Bronze",
+     "category": "rank",
+     "howTo": "Raise your HR cap to 50 (the HR 31-50 band).",
+     "art": null,
+     "secret": false,
+     "holders": 51,
+     "rarity": 8.1,
+     "firstEarners": [
+      {
+       "characterId": 2,
+       "name": "Eclipse",
+       "earnedAt": "2026-11-28T23:23:16.253525Z",
+       "catchUp": true
+      },
+      {
+       "characterId": 31,
+       "name": "Luna",
+       "earnedAt": "2026-11-28T23:23:16.253525Z",
+       "catchUp": true
+      },
+      {
+       "characterId": 42,
+       "name": "Ze",
+       "earnedAt": "2026-11-28T23:23:16.253525Z",
+       "catchUp": true
+      }
+     ]
+    },
+    {
+     "code": "ms-hr4",
+     "name": "HR cap 99",
+     "tier": 1,
+     "tierName": "Bronze",
+     "category": "rank",
+     "howTo": "Raise your HR cap to 99 (the HR 51-99 band).",
+     "art": null,
+     "secret": false,
+     "holders": 47,
+     "rarity": 7.5,
+     "firstEarners": [
+      {
+       "characterId": 2,
+       "name": "Eclipse",
+       "earnedAt": "2026-11-28T23:23:16.253525Z",
+       "catchUp": true
+      },
+      {
+       "characterId": 31,
+       "name": "Luna",
+       "earnedAt": "2026-11-28T23:23:16.253525Z",
+       "catchUp": true
+      },
+      {
+       "characterId": 42,
+       "name": "Ze",
+       "earnedAt": "2026-11-28T23:23:16.253525Z",
+       "catchUp": true
+      }
+     ]
+    }
+   ],
+   "totals": {
+    "badges": 37,
+    "earnedThisWeek": 18,
+    "activeHunters": 626
+   },
+   "top": [
+    {
+     "characterId": 14194,
+     "name": "Kxwal",
+     "count": 23
+    },
+    {
+     "characterId": 9985,
+     "name": "Gavan",
+     "count": 23
+    },
+    {
+     "characterId": 119,
+     "name": "Lex",
+     "count": 22
+    }
+   ]
+  }
+ },
+ "/api/public/achievements/{code}": {
+  "url": "/api/public/achievements/ms-hunts-100",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "tier": {
+     "type": "integer"
+    },
+    "tierName": {
+     "type": "string"
+    },
+    "category": {
+     "type": "string"
+    },
+    "howTo": {
+     "type": "string"
+    },
+    "art": {},
+    "secret": {
+     "type": "boolean"
+    },
+    "holders": {
+     "type": "integer"
+    },
+    "rarity": {
+     "type": "number"
+    },
+    "firstEarners": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "characterId": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "earnedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "catchUp": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "characterId",
+       "name",
+       "earnedAt",
+       "catchUp"
+      ]
+     }
+    },
+    "earners": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "characterId": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "earnedAt": {
+        "type": "string",
+        "format": "date-time"
+       }
+      },
+      "required": [
+       "characterId",
+       "name",
+       "earnedAt"
+      ]
+     }
+    }
+   },
+   "required": [
+    "code",
+    "name",
+    "tier",
+    "tierName",
+    "category",
+    "howTo",
+    "art",
+    "secret",
+    "holders",
+    "rarity",
+    "firstEarners",
+    "earners"
+   ]
+  },
+  "example": {
+   "code": "ms-hunts-100",
+   "name": "Hunter of 100",
+   "tier": 1,
+   "tierName": "Bronze",
+   "category": "monsters",
+   "howTo": "Hunt 100 large monsters (the Monster List counts).",
+   "art": null,
+   "secret": false,
+   "holders": 41,
+   "rarity": 6.5,
+   "firstEarners": [
+    {
+     "characterId": 2,
+     "name": "Eclipse",
+     "earnedAt": "2026-11-28T23:23:16.253525Z",
+     "catchUp": true
+    },
+    {
+     "characterId": 31,
+     "name": "Luna",
+     "earnedAt": "2026-11-28T23:23:16.253525Z",
+     "catchUp": true
+    },
+    {
+     "characterId": 42,
+     "name": "Ze",
+     "earnedAt": "2026-11-28T23:23:16.253525Z",
+     "catchUp": true
+    }
+   ],
+   "earners": [
+    {
+     "characterId": 18272,
+     "name": "Klaudia",
+     "earnedAt": "2026-12-11T21:14:59.914537Z"
+    },
+    {
+     "characterId": 6746,
+     "name": "Onyx",
+     "earnedAt": "2026-12-11T11:13:34.176007Z"
+    },
+    {
+     "characterId": 2622,
+     "name": "Archie",
+     "earnedAt": "2026-12-08T06:42:26.899936Z"
+    }
+   ]
+  }
+ },
+ "/api/public/balance": {
+  "url": "/api/public/balance",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "version": {
+     "type": "integer"
+    },
+    "publishedAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "note": {
+     "type": "string"
+    },
+    "rows": {
+     "type": "array",
+     "items": {}
+    },
+    "versions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "version": {
+        "type": "integer"
+       },
+       "publishedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "note": {
+        "type": "string"
+       },
+       "rowCount": {
+        "type": "integer"
+       },
+       "rollbackOf": {}
+      },
+      "required": [
+       "version",
+       "publishedAt",
+       "note",
+       "rowCount",
+       "rollbackOf"
+      ]
+     }
+    }
+   },
+   "required": [
+    "version",
+    "publishedAt",
+    "note",
+    "rows",
+    "versions"
+   ]
+  },
+  "example": {
+   "version": 1,
+   "publishedAt": "2026-11-10T20:53:14.700568Z",
+   "note": "Vanilla: the game's own values",
+   "rows": [],
+   "versions": [
+    {
+     "version": 1,
+     "publishedAt": "2026-11-10T20:53:14.700568Z",
+     "note": "Vanilla: the game's own values",
+     "rowCount": 0,
+     "rollbackOf": null
+    }
+   ]
+  }
+ },
+ "/api/public/discord/counts": {
+  "url": "/api/public/discord/counts",
+  "status": 200,
+  "capturedAt": "2026-12-12T00:23Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "checkedAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "stale": {
+     "type": "boolean"
+    },
+    "ours": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "invite": {
+       "type": "string"
+      },
+      "members": {
+       "type": "integer"
+      },
+      "online": {
+       "type": "integer"
+      },
+      "updatedAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "stale": {
+       "type": "boolean"
+      },
+      "joinedWeek": {}
+     },
+     "required": [
+      "name",
+      "invite",
+      "members",
+      "online",
+      "updatedAt",
+      "stale",
+      "joinedWeek"
+     ]
+    },
+    "main": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string"
+      },
+      "invite": {},
+      "members": {
+       "type": "integer"
+      },
+      "online": {
+       "type": "integer"
+      },
+      "updatedAt": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "stale": {
+       "type": "boolean"
+      },
+      "joinedWeek": {}
+     },
+     "required": [
+      "name",
+      "invite",
+      "members",
+      "online",
+      "updatedAt",
+      "stale",
+      "joinedWeek"
+     ]
+    },
+    "hunters": {
+     "type": "object",
+     "properties": {
+      "newWeek": {
+       "type": "integer"
+      },
+      "newToday": {
+       "type": "integer"
+      },
+      "since": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "updatedAt": {
+       "type": "string",
+       "format": "date-time"
+      }
+     },
+     "required": [
+      "newWeek",
+      "newToday",
+      "since",
+      "updatedAt"
+     ]
+    }
+   },
+   "required": [
+    "checkedAt",
+    "stale",
+    "ours",
+    "main",
+    "hunters"
+   ]
+  },
+  "example": {
+   "checkedAt": "2026-12-12T00:20:55.691068459Z",
+   "stale": false,
+   "ours": {
+    "name": "Hunsterverse Z",
+    "invite": "https://discord.gg/NQrvRdRwU8",
+    "members": 159,
+    "online": 55,
+    "updatedAt": "2026-12-12T00:20:55.691068459Z",
+    "stale": false,
+    "joinedWeek": null
+   },
+   "main": {
+    "name": "Hunsterverse",
+    "invite": null,
+    "members": 143440,
+    "online": 14327,
+    "updatedAt": "2026-12-12T00:20:55.691068459Z",
+    "stale": false,
+    "joinedWeek": null
+   },
+   "hunters": {
+    "newWeek": 14,
+    "newToday": 0,
+    "since": "2026-12-05T00:20:55.691068459Z",
+    "updatedAt": "2026-12-12T00:20:55.691068459Z"
+   }
+  }
+ }
+}

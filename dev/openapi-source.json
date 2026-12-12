@@ -1,0 +1,1136 @@
+{
+  "info": {
+    "title": "Hunsterverse public API",
+    "version": "2026-12-12",
+    "description": "The public, read-only part of the Hunsterverse Monster Hunter Frontier Z server's API: everything the website and the Discord bot show without signing in. No token is needed. Times are ISO 8601 UTC. Errors are {\"message\": \"...\"}. Public reads are cached about 30 seconds (hunt boards 5 minutes) and rate limited per client: back off on 429. Paged endpoints return {items, page, size, total}; page starts at 0 and size is clamped to 1 to 100 unless stated. CORS is open for these routes, so a browser on any site may call them. Sign-in, account and admin routes are not part of this file (see https://frontier.hunsterverse.net/api.html). The examples are real answers from the live server, cut to the first 2 or 3 items of long lists; the numbers move all the time."
+  },
+  "server": "https://api.hvmhfz.eclipseforge.xyz",
+  "docs_url": "https://frontier.hunsterverse.net/api.html",
+  "tags": [
+    {
+      "name": "Server",
+      "description": "Is the server up, who is online, what is happening."
+    },
+    {
+      "name": "Hunters",
+      "description": "Hunter (character) profiles and lists."
+    },
+    {
+      "name": "Guilds",
+      "description": "Guild directory and guild pages."
+    },
+    {
+      "name": "Game data",
+      "description": "Item and equipment catalog, monsters, search."
+    },
+    {
+      "name": "Leaderboards",
+      "description": "Hunt boards and weapon usage."
+    },
+    {
+      "name": "Quests",
+      "description": "Quest log: recent runs, per-quest and per-hunter figures."
+    },
+    {
+      "name": "Hunting Road",
+      "description": "Hunting Road rotations, boards and past Roads."
+    },
+    {
+      "name": "Sky Corridor",
+      "description": "Sky Corridor and tower boards."
+    },
+    {
+      "name": "Events",
+      "description": "Event schedule, festa, tournaments."
+    },
+    {
+      "name": "Community",
+      "description": "Community armour sets, achievements, balance changes, Discord."
+    }
+  ],
+  "common_params": {
+    "q": {
+      "name": "q",
+      "type": "string",
+      "default": "",
+      "description": "Search text, case-insensitive. Empty: no filter."
+    },
+    "page": {
+      "name": "page",
+      "type": "integer",
+      "default": 0,
+      "minimum": 0,
+      "description": "Page number, 0-based. Below 0 counts as 0."
+    },
+    "size": {
+      "name": "size",
+      "type": "integer",
+      "default": 30,
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Items per page. Out of range values are clamped to 1 to 100, not refused."
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/actuator/health",
+      "tag": "Server",
+      "summary": "Health probe",
+      "description": "Answers {\"status\": \"UP\"} while the API is running. Not under /api/public, but public and read-only.",
+      "params": []
+    },
+    {
+      "path": "/api/public/status",
+      "tag": "Server",
+      "summary": "Server status and how to connect",
+      "description": "state is online (the sign and game ports answer), degraded (only some answer) or offline (none). players is the hunters on all worlds (null while offline or unknown). connect holds what the launcher needs: host, launcherPort, signPort, gamePort, mode, fallbackMode, version. Checked at most every 30 seconds.",
+      "params": []
+    },
+    {
+      "path": "/api/public/summary",
+      "tag": "Server",
+      "summary": "Totals: hunters, guilds, characters, kills, online now",
+      "description": "Counts for the whole server. **New, from 12 Dec:** `window=24h` adds a `last24h` block for the last 24 hours (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours; each a number, or null when it cannot be worked out). Without `window` the answer is as before. The example under `window=24h` is written by hand from that list until the server answers it.",
+      "params": [
+        {
+          "name": "window",
+          "type": "string",
+          "enum": [
+            "24h"
+          ],
+          "description": "New, from 12 Dec. 24h adds the last24h block. Left out: no block."
+        }
+      ],
+      "examples_extra": {
+        "window24h": {
+          "merge": {
+            "last24h": {
+              "from": "2026-12-11T00:30:00Z",
+              "to": "2026-12-12T00:30:00Z",
+              "uniqueHunters": 41,
+              "uniqueAccounts": 29,
+              "peakOnline": 17,
+              "newHunters": 3,
+              "questsCleared": 412,
+              "questsStarted": 655,
+              "playHours": 238.5
+            }
+          },
+          "summary": "With window=24h (new, from 12 Dec; written by hand)"
+        }
+      },
+      "schema_extra": {
+        "last24h": {
+          "type": "object",
+          "description": "New, from 12 Dec: only with window=24h. The last 24 hours.",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "uniqueHunters": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Different characters that played."
+            },
+            "uniqueAccounts": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Different accounts that played."
+            },
+            "peakOnline": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Most hunters online at once."
+            },
+            "newHunters": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Characters made."
+            },
+            "questsCleared": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Quests cleared."
+            },
+            "questsStarted": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Quests started."
+            },
+            "playHours": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Hours played, all hunters together."
+            }
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/public/worlds",
+      "tag": "Server",
+      "summary": "Worlds (channels) and their players",
+      "description": "Each world (channel): serverId, name, description, players, season and land.",
+      "params": []
+    },
+    {
+      "path": "/api/public/worlds/history",
+      "tag": "Server",
+      "summary": "Players online over time",
+      "description": "Players online sampled every minute (points[]: average and peak per bucket), active hunters per hour, day or week from the hunt log (active[]), and the hunters seen in the range with their HR, GR, playtimeSeconds, sessions, secondsInRange, lastSeen and online (newest 500). Cut to 3 items per list in the example.",
+      "params": [
+        {
+          "name": "range",
+          "type": "string",
+          "default": "24h",
+          "enum": [
+            "24h",
+            "7d",
+            "30d",
+            "90d",
+            "all"
+          ],
+          "description": "How far back to look."
+        }
+      ],
+      "errors": [
+        400
+      ]
+    },
+    {
+      "path": "/api/public/activity",
+      "tag": "Server",
+      "summary": "Who is online and what they are doing",
+      "description": "totals (online, inTown, inQuest) and worlds[], each with its online count and its players[] and parties[]: who is in town and who is in a quest.",
+      "params": []
+    },
+    {
+      "path": "/api/public/events",
+      "tag": "Events",
+      "summary": "Current and upcoming events",
+      "description": "now, events[] (the running events: id, type, startTime, daysRunning), quests[] (the event quests on now), prizes[] and questCount. See also /api/public/events/current and /api/public/events/calendar.",
+      "params": []
+    },
+    {
+      "path": "/api/public/events/current",
+      "tag": "Events",
+      "summary": "Events running now, with the festa",
+      "description": "now, events[] (each scheduled event: event, cycle, phase, startsAt, endsAt, phaseEndsAt, extra) and festa (the current festa).",
+      "params": []
+    },
+    {
+      "path": "/api/public/events/calendar",
+      "tag": "Events",
+      "summary": "Event calendar: now, next and the coming weeks",
+      "description": "now; current and next (the main event); sideCurrent and sideNext (the side event); and runs[], every run in the coming weeks (id, event, name, lane, startsAt, coreEndsAt, endsAt, status, phases[]).",
+      "params": []
+    },
+    {
+      "path": "/api/public/festa",
+      "tag": "Events",
+      "summary": "The Festa: current state",
+      "description": "now and festival: the current festa's id, start, entryEnd, soulsEnd, judgingEnd, rewardsEnd and phase.",
+      "params": []
+    },
+    {
+      "path": "/api/public/vs-bracket/current",
+      "tag": "Events",
+      "summary": "Current VS tournament bracket",
+      "description": "now and bracket: cycle, phase, round, roundCount, entrants, drawn, finished, startsAt, signupEndsAt, endsAt, champion and rounds[].",
+      "params": []
+    },
+    {
+      "path": "/api/public/tournament/standings",
+      "tag": "Events",
+      "summary": "Tournament cup standings",
+      "description": "now, current (the cup now running: cycle, phase, quest, dates and classes[], one per weapon class with its entries) and last (the cup before it).",
+      "params": []
+    },
+    {
+      "path": "/api/public/hunters",
+      "tag": "Hunters",
+      "summary": "Hunter list",
+      "description": "Paged hunters: id (the character id), name, hr, gr, weapon, female, lastLogin, guildName, guildRank, towerRank.",
+      "params": [
+        "q",
+        {
+          "name": "sort",
+          "type": "string",
+          "default": "hr",
+          "enum": [
+            "hr",
+            "gr",
+            "recent",
+            "name"
+          ],
+          "description": "Order: hr (HR then GR, default), gr, recent (last login) or name. Anything else counts as hr."
+        },
+        "page",
+        "size"
+      ],
+      "query": {
+        "size": 3
+      }
+    },
+    {
+      "path": "/api/public/hunters/{id}",
+      "tag": "Hunters",
+      "summary": "One hunter",
+      "description": "Name, HR, GR, weapon, guild, Hunting Road totals (rengoku*), titles, totalKills, topMonsters[], playtimeSeconds (the game's own counter), online, weaponTime[] (weaponType, weapon, seconds; most played first), weaponTimeSince and the Sky Corridor towerRank and towerPoints (null until recorded).",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "type": "integer",
+          "format": "int64",
+          "description": "Character id (the id in /api/public/hunters)."
+        }
+      ],
+      "path_from": {
+        "id": {
+          "from": "/api/public/hunters",
+          "pick": "items.0.id"
+        }
+      },
+      "errors": [
+        404
+      ]
+    },
+    {
+      "path": "/api/public/hunters/{id}/badges",
+      "tag": "Community",
+      "summary": "A hunter's achievements",
+      "description": "characterId, shown[] (the badges the hunter shows), badges[] (all they have earned), count and total. 404 when the hunter does not exist or achievements are switched off.",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "type": "integer",
+          "format": "int32",
+          "description": "Character id."
+        }
+      ],
+      "path_from": {
+        "id": {
+          "from": "/api/public/achievements/recent",
+          "pick": "awards.0.characterId"
+        }
+      },
+      "errors": [
+        404
+      ]
+    },
+    {
+      "path": "/api/public/guilds",
+      "tag": "Guilds",
+      "summary": "Guild list",
+      "description": "Paged guilds: id, name, leader, members, rankRp, eventRp, recruiting, createdAt, lastActive.",
+      "params": [
+        "q",
+        {
+          "name": "sort",
+          "type": "string",
+          "default": "rp",
+          "enum": [
+            "rp",
+            "members",
+            "newest",
+            "name",
+            "active"
+          ],
+          "description": "Order: rp (guild rank points, default), members, newest, name, or active (newest member login). Anything else counts as rp."
+        },
+        "page",
+        "size",
+        {
+          "name": "active",
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 365,
+          "description": "Only guilds with a member who logged in during the last N days. 0 = all. Above 365 counts as 365."
+        }
+      ],
+      "query": {
+        "size": 3
+      }
+    },
+    {
+      "path": "/api/public/guilds/{id}",
+      "tag": "Guilds",
+      "summary": "One guild",
+      "description": "Name, leader, comment, rankRp, eventRp, towerRp, roomRp, recruiting, createdAt, roomExpiry, members, roster[] (characterId, name, rank, joinedAt ...) and posts[]. Cut to 3 items per list in the example.",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "type": "integer",
+          "format": "int64",
+          "description": "Guild id (the id in /api/public/guilds)."
+        }
+      ],
+      "path_from": {
+        "id": {
+          "from": "/api/public/guilds",
+          "pick": "items.1.id"
+        }
+      },
+      "errors": [
+        404
+      ]
+    },
+    {
+      "path": "/api/public/catalog/items",
+      "tag": "Game data",
+      "summary": "Item catalog",
+      "description": "Paged items: id (hex), name, type, icon.",
+      "params": [
+        "q",
+        "page",
+        {
+          "ref": "size",
+          "default": 40
+        }
+      ],
+      "query": {
+        "size": 3
+      }
+    },
+    {
+      "path": "/api/public/catalog/equipment",
+      "tag": "Game data",
+      "summary": "Equipment catalog",
+      "description": "Paged weapons and armour pieces: id, name, type, slot, icon. An unknown slot gives an empty list.",
+      "params": [
+        {
+          "name": "slot",
+          "type": "string",
+          "default": "melee",
+          "enum": [
+            "melee",
+            "ranged",
+            "heads",
+            "chests",
+            "arms",
+            "waists",
+            "legs"
+          ],
+          "description": "Which table to list."
+        },
+        "q",
+        "page",
+        {
+          "ref": "size",
+          "default": 40
+        }
+      ],
+      "query": {
+        "slot": "heads",
+        "size": 3
+      }
+    },
+    {
+      "path": "/api/public/monsters",
+      "tag": "Game data",
+      "summary": "Monster kill totals",
+      "description": "Kills per monster across the server.",
+      "params": [
+        {
+          "name": "limit",
+          "type": "integer",
+          "default": 300,
+          "minimum": 1,
+          "maximum": 300,
+          "description": "How many monsters. Out of range values are clamped."
+        }
+      ],
+      "query": {
+        "limit": 3
+      }
+    },
+    {
+      "path": "/api/public/search",
+      "tag": "Game data",
+      "summary": "Search hunters, guilds and monsters",
+      "description": "query and what matched it: hunters[], guilds[], items[] and monsters[]. An empty q finds nothing useful: send a name.",
+      "params": [
+        {
+          "name": "q",
+          "type": "string",
+          "default": "",
+          "description": "Search text.",
+          "example": "rathalos"
+        }
+      ],
+      "query": {
+        "q": "rathalos"
+      }
+    },
+    {
+      "path": "/api/public/leaderboards/hunts",
+      "tag": "Leaderboards",
+      "summary": "Hunt boards (hunters, guilds, monsters)",
+      "description": "Three boards for one period: hunters[], guilds[] and monsters[], with from, to and resetsAt. Weeks start Monday 00:00 UTC and months on the 1st. Cached 5 minutes per period and limit. period=all and the totals use the in-game Monster List counts (slain plus captured).",
+      "params": [
+        {
+          "name": "period",
+          "type": "string",
+          "default": "week",
+          "enum": [
+            "week",
+            "lastweek",
+            "month",
+            "lastmonth",
+            "all"
+          ],
+          "description": "Which period."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Rows per board. Out of range values are clamped."
+        }
+      ],
+      "query": {
+        "limit": 3
+      },
+      "errors": [
+        400
+      ]
+    },
+    {
+      "path": "/api/public/weapons",
+      "tag": "Leaderboards",
+      "summary": "Hours played per weapon type",
+      "description": "Time played with each weapon type by every hunter: since (when tracking began), seconds, hunters and weapons[] (all 14 types, most played first: weaponType, weapon, seconds, hunters).",
+      "params": []
+    },
+    {
+      "path": "/api/public/weapons/leaderboard",
+      "tag": "Leaderboards",
+      "summary": "All-time weapon board: top hunters per weapon",
+      "description": "Every weapon type's total and its top 5 hunters.",
+      "params": []
+    },
+    {
+      "path": "/api/public/weapons/usage",
+      "tag": "Leaderboards",
+      "summary": "Weapon usage right now and recently",
+      "description": "Hunters per weapon type in each window (windows[]: days, hunters and per weapon the current and played counts, split by GR band and style).",
+      "params": []
+    },
+    {
+      "path": "/api/public/weapons/usage/post",
+      "tag": "Leaderboards",
+      "summary": "Weapon usage as ready-to-post text",
+      "description": "The same figures as plain text (UTF-8) for a chat post.",
+      "params": [],
+      "text": true
+    },
+    {
+      "path": "/api/public/quests/recent",
+      "tag": "Quests",
+      "summary": "Most recent quest runs",
+      "description": "The latest finished runs: quest, result (clear, fail or null when abandoned), durationSeconds, clearSeconds, endedAt, endReason, hunter and party.",
+      "params": [
+        {
+          "name": "limit",
+          "type": "integer",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 50,
+          "description": "How many runs. Out of range is refused with 400."
+        }
+      ],
+      "query": {
+        "limit": 3
+      },
+      "errors": [
+        400
+      ]
+    },
+    {
+      "path": "/api/public/quests/stats",
+      "tag": "Quests",
+      "summary": "Quest totals in a time range",
+      "description": "generatedAt, range, total, clears, fails, unknown, avgDurationSeconds, avgClearSeconds and topQuests[] for the whole server in the range.",
+      "params": [
+        {
+          "name": "range",
+          "type": "string",
+          "default": "24h",
+          "enum": [
+            "24h",
+            "7d",
+            "30d"
+          ],
+          "description": "How far back."
+        }
+      ],
+      "errors": [
+        400
+      ]
+    },
+    {
+      "path": "/api/public/quests/{questId}/stats",
+      "tag": "Quests",
+      "summary": "One quest's figures",
+      "description": "attempts, clears, fails, abandoned, successRate (percent) and avgClearSeconds for one quest id. A quest nobody has run answers zeros and nulls.",
+      "params": [
+        {
+          "name": "questId",
+          "in": "path",
+          "type": "integer",
+          "format": "int32",
+          "description": "Quest id."
+        }
+      ],
+      "path_from": {
+        "questId": {
+          "from": "/api/public/quests/recent",
+          "pick": "rows.0.questId"
+        }
+      }
+    },
+    {
+      "path": "/api/public/quests/hunter/{charId}",
+      "tag": "Quests",
+      "summary": "One hunter's quest runs",
+      "description": "A hunter's runs, newest first, paged.",
+      "params": [
+        {
+          "name": "charId",
+          "in": "path",
+          "type": "integer",
+          "format": "int32",
+          "description": "Character id."
+        },
+        "page",
+        {
+          "name": "size",
+          "type": "integer",
+          "default": 20,
+          "minimum": 5,
+          "maximum": 50,
+          "description": "Runs per page. Out of range values are clamped to 5 to 50."
+        }
+      ],
+      "path_from": {
+        "charId": {
+          "from": "/api/public/quests/recent",
+          "pick": "rows.0.charId"
+        }
+      },
+      "query": {
+        "size": 5
+      },
+      "errors": [
+        404
+      ]
+    },
+    {
+      "path": "/api/public/quests/road/attempts",
+      "tag": "Quests",
+      "summary": "Hunting Road attempts per hunter",
+      "description": "Every stay on a Hunting Road quest in the window, per character id, whether or not a floor was cleared.",
+      "params": [
+        {
+          "name": "from",
+          "type": "string",
+          "format": "date-time",
+          "description": "Start of the window, ISO 8601 UTC. Default: 30 days before to."
+        },
+        {
+          "name": "to",
+          "type": "string",
+          "format": "date-time",
+          "description": "End of the window. Default: now."
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "enum": [
+            "open",
+            "solo"
+          ],
+          "description": "Only open or only solo Road. Left out: both."
+        }
+      ]
+    },
+    {
+      "path": "/api/public/road/cycle",
+      "tag": "Hunting Road",
+      "summary": "The current Hunting Road rotation",
+      "description": "The current rotation's number, state and dates, and the next one's when known. 204 with no body before the first cycle.",
+      "params": [],
+      "no_content_ok": true
+    },
+    {
+      "path": "/api/public/road/history",
+      "tag": "Hunting Road",
+      "summary": "Past Hunting Road winners",
+      "description": "Every Road that has gone live, newest first: cycleId, number, name, characterName (the designer), votes, liveFrom, liveUntil, sha256 and fallback.",
+      "params": []
+    },
+    {
+      "path": "/api/public/road/versions",
+      "tag": "Hunting Road",
+      "summary": "Every installed Hunting Road version",
+      "description": "Every Road data file that has been live: sha256 (its permanent id), name, soloName, partyHidden, author, kind, firstLiveAt, retiredAt, live, cycle (its rotation number, null when it was never a rotation) and always.",
+      "params": []
+    },
+    {
+      "path": "/api/public/road/leaderboard",
+      "tag": "Hunting Road",
+      "summary": "One rotation's clear board",
+      "description": "Ranked by the highest floor reached in one run, then by who reached it first. Answers mode, rotation, rotations[] (newest first), tracking, trackingSince, hunters, entries[] (rank, characterId, name, guildName, gr, floor, reachedAt, floorsClimbed, points) and savedBests.",
+      "params": [
+        {
+          "name": "rotation",
+          "type": "string",
+          "default": "current",
+          "description": "current, original, a cycle number, or for an installed Road that was never a rotation \"v\" and the first 12 hex digits of its sha256, as listed in rotations[]."
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "default": "open",
+          "enum": [
+            "open",
+            "solo"
+          ],
+          "description": "Open or solo Road."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Entries. Out of range values are clamped."
+        },
+        {
+          "name": "board",
+          "type": "string",
+          "default": "",
+          "enum": [
+            "",
+            "original",
+            "revisit"
+          ],
+          "description": "For a retired rotation: only the floors climbed while it was live (original) or after (revisit). Empty: the whole board."
+        }
+      ],
+      "query": {
+        "limit": 3
+      },
+      "errors": [
+        400,
+        404
+      ]
+    },
+    {
+      "path": "/api/public/road/hunter/{id}",
+      "tag": "Hunting Road",
+      "summary": "One hunter's place on the Road boards",
+      "description": "The hunter's place on the live Road's and the Original Road's boards at any rank: [{key, name, current, open, solo}], open and solo = {rank, of, floor, points, reachedAt}, rank null with no clear.",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "type": "integer",
+          "format": "int64",
+          "description": "Character id."
+        }
+      ],
+      "path_from": {
+        "id": {
+          "from": "/api/public/sky/leaderboard",
+          "pick": "entries.0.charId"
+        }
+      }
+    },
+    {
+      "path": "/api/public/sky/overview",
+      "tag": "Sky Corridor",
+      "summary": "Sky Corridor totals",
+      "description": "tracking, goals, totals (clears, floors, players, kills, runs), lastActivity and districts[].",
+      "params": []
+    },
+    {
+      "path": "/api/public/sky/leaderboard",
+      "tag": "Sky Corridor",
+      "summary": "Sky Corridor board",
+      "description": "Hunters ranked by floors, clears or kills, over all districts or one: tracking, board, district, period, from, hunters and entries[] (rank, charId, name, guildId, guildName, value, clears, floors, kills, lastAt).",
+      "params": [
+        {
+          "name": "board",
+          "type": "string",
+          "default": "floors",
+          "enum": [
+            "floors",
+            "clears",
+            "kills"
+          ],
+          "description": "What to rank by."
+        },
+        {
+          "name": "district",
+          "type": "string",
+          "default": "all",
+          "enum": [
+            "all",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "description": "All districts or one."
+        },
+        {
+          "name": "period",
+          "type": "string",
+          "default": "all",
+          "enum": [
+            "all",
+            "week"
+          ],
+          "description": "week: only hunters with a clear since Monday 00:00 UTC (values are still their totals)."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Entries. Out of range values are clamped."
+        }
+      ],
+      "query": {
+        "limit": 3
+      },
+      "errors": [
+        400
+      ]
+    },
+    {
+      "path": "/api/public/sky/tower-points",
+      "tag": "Sky Corridor",
+      "summary": "Tower points board",
+      "description": "Visible hunters by tower points, with their tower rank. Empty until the game server records tower points.",
+      "params": [
+        {
+          "name": "limit",
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Entries. Out of range values are clamped."
+        }
+      ],
+      "query": {
+        "limit": 3
+      }
+    },
+    {
+      "path": "/api/public/sky/guilds",
+      "tag": "Sky Corridor",
+      "summary": "Sky Corridor guild board",
+      "description": "Guilds ranked by their Sky Corridor missions: pages, the missions[] of the first pages, total and guilds[] (rank, guildId, name, page, allDone, missions[]).",
+      "params": [
+        {
+          "name": "limit",
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Entries. Out of range values are clamped."
+        }
+      ],
+      "query": {
+        "limit": 3
+      }
+    },
+    {
+      "path": "/api/public/sky/rewards",
+      "tag": "Sky Corridor",
+      "summary": "Sky Corridor rewards",
+      "description": "The rewards (id, kind, threshold, item, quantity) and how many hunters reached and claimed each.",
+      "params": []
+    },
+    {
+      "path": "/api/public/sky/hunter/{charId}",
+      "tag": "Sky Corridor",
+      "summary": "One hunter's Sky Corridor record",
+      "description": "One hunter's clears, floors and kills with their ranks, per district (districts[]), their tower rank and points, rewards and guild missions. 404 when the character does not exist or is not shown on the public boards.",
+      "params": [
+        {
+          "name": "charId",
+          "in": "path",
+          "type": "integer",
+          "format": "int64",
+          "description": "Character id."
+        }
+      ],
+      "path_from": {
+        "charId": {
+          "from": "/api/public/sky/leaderboard",
+          "pick": "entries.0.charId"
+        }
+      },
+      "errors": [
+        404
+      ]
+    },
+    {
+      "path": "/api/public/armor-sets/options",
+      "tag": "Community",
+      "summary": "Community sets: the filter choices",
+      "description": "The HR/GR bands and stages a set can be filed under, the limits for a set's title and notes, and the data version the sets are written for.",
+      "params": []
+    },
+    {
+      "path": "/api/public/armor-sets",
+      "tag": "Community",
+      "summary": "Community armour sets",
+      "description": "Sets shared by hunters, filtered and paged. A set's `set` object is the Set builder's save format.",
+      "params": [
+        {
+          "name": "band",
+          "type": "string",
+          "enum": [
+            "hr1",
+            "hr2",
+            "hr3",
+            "hr4",
+            "hr5",
+            "hr6",
+            "gr1",
+            "gr50",
+            "gr100"
+          ],
+          "description": "Exactly this band."
+        },
+        {
+          "name": "upTo",
+          "type": "string",
+          "enum": [
+            "hr1",
+            "hr2",
+            "hr3",
+            "hr4",
+            "hr5",
+            "hr6",
+            "gr1",
+            "gr50",
+            "gr100"
+          ],
+          "description": "Every band up to this one (a hunter's own rank)."
+        },
+        {
+          "name": "stage",
+          "type": "string",
+          "enum": [
+            "",
+            "zenith",
+            "tower",
+            "road"
+          ],
+          "description": "Endgame content the set is made for. Empty: any."
+        },
+        {
+          "name": "weapon",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 13,
+          "description": "Weapon class, 0 to 13."
+        },
+        {
+          "name": "skill",
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 10,
+          "description": "Skill ids to look for, repeated (skill=1&skill=2), at most 10."
+        },
+        {
+          "name": "match",
+          "type": "string",
+          "default": "any",
+          "enum": [
+            "any",
+            "all"
+          ],
+          "description": "A set must have any or all of the skills."
+        },
+        {
+          "name": "sort",
+          "type": "string",
+          "default": "top",
+          "enum": [
+            "top",
+            "new"
+          ],
+          "description": "top: votes, then newest. new: newest."
+        },
+        {
+          "name": "page",
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "Page number, 0-based."
+        },
+        {
+          "name": "size",
+          "type": "integer",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Sets per page. Out of range is refused with 400."
+        }
+      ],
+      "query": {
+        "size": 2
+      },
+      "errors": [
+        400
+      ]
+    },
+    {
+      "path": "/api/public/armor-sets/{id}",
+      "tag": "Community",
+      "summary": "One community armour set",
+      "description": "One set with its title, notes, votes and the set itself.",
+      "params": [
+        {
+          "name": "id",
+          "in": "path",
+          "type": "integer",
+          "format": "int64",
+          "description": "Set id."
+        }
+      ],
+      "path_from": {
+        "id": {
+          "from": "/api/public/armor-sets",
+          "pick": "items.0.id"
+        }
+      },
+      "errors": [
+        404
+      ]
+    },
+    {
+      "path": "/api/public/achievements",
+      "tag": "Community",
+      "summary": "All achievements (badges)",
+      "description": "Every badge (badges[]) with how to earn it (howTo), its tier, how many hunters hold it and its first earners, plus totals and top. Cut to 3 items per list in the example.",
+      "params": [],
+      "errors": [
+        404
+      ]
+    },
+    {
+      "path": "/api/public/achievements/recent",
+      "tag": "Community",
+      "summary": "Recent badge awards",
+      "description": "Badge awards, oldest first (the Discord bot's badge feed). Answers {awards: [...], latestId}. Pass latestId back as `since` to get only newer ones.",
+      "params": [
+        {
+          "name": "since",
+          "type": "integer",
+          "format": "int64",
+          "description": "Only awards newer than this award id. Left out: the newest `limit`."
+        },
+        {
+          "name": "minTier",
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 4,
+          "description": "Lowest tier: 1 Bronze, 2 Silver, 3 Gold, 4 Frontier."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "How many. Out of range values are clamped."
+        },
+        {
+          "name": "catchUp",
+          "type": "boolean",
+          "description": "true: only catch-up awards (earned before badges began); false: only the others. Left out: both."
+        }
+      ],
+      "query": {
+        "limit": 3
+      },
+      "errors": [
+        404
+      ]
+    },
+    {
+      "path": "/api/public/achievements/{code}",
+      "tag": "Community",
+      "summary": "One achievement (badge)",
+      "description": "One badge with how to earn it, its tier, holders, rarity and first earners. 404 when there is no such badge or achievements are switched off.",
+      "params": [
+        {
+          "name": "code",
+          "in": "path",
+          "type": "string",
+          "description": "Badge code, e.g. ms-hunts-100."
+        }
+      ],
+      "path_from": {
+        "code": {
+          "from": "/api/public/achievements/recent",
+          "pick": "awards.0.code"
+        }
+      },
+      "errors": [
+        404
+      ]
+    },
+    {
+      "path": "/api/public/balance",
+      "tag": "Community",
+      "summary": "Balance changes",
+      "description": "The published balance changes: version, publishedAt, note, rows[] (the changes) and versions[] (every published version).",
+      "params": []
+    },
+    {
+      "path": "/api/public/discord/counts",
+      "tag": "Community",
+      "summary": "Discord member counts",
+      "description": "The Discord servers' sizes: ours (Hunsterverse Z) and main (the main Hunsterverse Discord), each with name, invite, members, online, joinedWeek and stale; and hunters. stale is true when the last count is old.",
+      "params": []
+    }
+  ]
+}

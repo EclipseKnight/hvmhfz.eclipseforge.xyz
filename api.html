@@ -143,6 +143,15 @@
 <h1>API</h1>
 <p class="lead">Everything the site and the Discord bot show comes from one JSON service. The public reads are documented below for everyone; signing in, your account and the admin tools are shown to moderators and admins after sign-in.</p>
 <p class="meta">Base URL <code>https://api.hvmhfz.eclipseforge.xyz</code> · health <code>/actuator/health</code> · times UTC · <a href="/docs/api.md">plain markdown version</a></p>
+<div class="box api-import" id="import">
+<p><strong>Import the API:</strong> <a href="/openapi.json">/openapi.json</a> (OpenAPI 3.1, <code>https://frontier.hunsterverse.net/openapi.json</code>) into Postman, Insomnia, Bruno or Swagger. It lists every public endpoint with its parameters and a real example answer.</p>
+<ul>
+<li><strong>Postman:</strong> Import, then Link, paste the address above (or drop the file in).</li>
+<li><strong>Insomnia:</strong> Create, then Import, then From URL, paste the address above.</li>
+<li><strong>Bruno:</strong> download the file, then Collections, Import Collection, OpenAPI.</li>
+<li><strong>Swagger:</strong> in Swagger Editor choose File, Import URL, or use <a href="/api-explorer.html">our API explorer</a>, which loads it and runs the calls from your browser.</li>
+</ul>
+</div>
 <div class="toc" data-page-nav><strong>Contents</strong><ol>
 <li><a href="#signin">Signing in</a></li>
 <li><a href="#public">Public endpoints</a></li>
@@ -173,12 +182,2935 @@
 </section>
 <section id="public">
 <h2>Public endpoints</h2>
+<p>Every public endpoint with its parameters and an example answer is listed under <a href="#examples">Example responses</a> below, in <a href="/openapi.json">openapi.json</a> and in <a href="/api-explorer.html">the API explorer</a>, where you can try the calls. The table is a short overview.</p>
 <p>No token, cached 30 seconds unless stated. Paged endpoints return {items, page, size, total}; page starts at 0 and size is clamped to 1 to 100. Every other route, including the account and admin pages, needs an account token: sign in as described above and send it as a bearer token.</p>
-<div class="table-wrap"><table class="data-table"><thead><tr><th>Path</th><th>Parameters</th><th>Returns</th></tr></thead><tbody><tr><td>GET /api/public/summary</td><td>none</td><td>counts: hunters, guilds, characters, online players</td></tr><tr><td>GET /api/public/guilds</td><td>q (search, case-insensitive), sort (default rp), page (0), size (30, max 100)</td><td>paged guild summaries</td></tr><tr><td>GET /api/public/guilds/{id}</td><td>id: guild id</td><td>one guild: name, rank, points, roster, board</td></tr><tr><td>GET /api/public/hunters</td><td>q, sort (hr default, name, gr, last), page, size (30, max 100)</td><td>paged hunter summaries</td></tr><tr><td>GET /api/public/hunters/{id}</td><td>id: character id</td><td>one hunter: name, HR, GR, weapon, guild, playtimeSeconds (the game&#x27;s own counter), online, hunts, top monsters, weaponTime[] (weaponType, weapon, seconds; most played first) and weaponTimeSince</td></tr><tr><td>GET /api/public/catalog/items</td><td>q, page, size (40, max 100)</td><td>paged items: id (hex), name, type, icon</td></tr><tr><td>GET /api/public/catalog/equipment</td><td>slot (melee default, ranged, head, chest, arms, waist, legs), q, page, size (40)</td><td>paged equipment</td></tr><tr><td>GET /api/public/worlds</td><td>none</td><td>worlds: name, description, players, capacity</td></tr><tr><td>GET /api/public/status</td><td>none</td><td>state (online: the sign and game ports answer; degraded: only some ports answer; offline: none), online, players (hunters on all worlds; null while offline or unknown), worldsOpen, checkedAt, ports[] (name, port, open), connect (host, launcherPort, signPort, gamePort, mode, fallbackMode, version). Checked at most every 30 s</td></tr><tr><td>GET /api/public/weapons</td><td>none</td><td>hours played per weapon type by every hunter: since (when tracking began), seconds, hunters, weapons[] (all 14 types, most played first: weaponType, weapon, seconds, hunters)</td></tr><tr><td>GET /api/public/road/hunter/{id}</td><td>id: character id</td><td>one hunter&#x27;s place on the live Road&#x27;s and the Original Road&#x27;s boards at any rank: [{key, name, current, open, solo}], open/solo = {rank, of, floor, points, reachedAt}, rank null with no clear</td></tr><tr><td>GET /api/public/worlds/history</td><td>range (24h default, 7d, 30d, 90d, all)</td><td>players online over time (sampled every minute: points[] with average and peak per bucket), active hunters per hour/day/week from the hunt log (active[]), and the players seen in the range: name, HR, GR, playtimeSeconds, sessions, secondsInRange, lastSeen, online (newest 500)</td></tr><tr><td>GET /api/public/monsters</td><td>limit (300 default, 1 to 300)</td><td>monster kill totals</td></tr><tr><td>GET /api/public/leaderboards/hunts</td><td>period (week default, lastweek, month, lastmonth, all), limit (100 default, 1 to 100)</td><td>period, from, to, resetsAt, hunters[], guilds[], monsters[]</td></tr><tr><td>GET /api/public/road/leaderboard</td><td>rotation (current default, original, a cycle number, or for an installed Road that was never a rotation &quot;v&quot; and the first 12 hex digits of its sha256, as listed in rotations[]), mode (open default, solo), limit (100 default, 1 to 100)</td><td>rotation, rotations[], tracking, hunters, entries[]</td></tr><tr><td>GET /api/public/road/history</td><td>none</td><td>every Road that has gone live, newest first</td></tr><tr><td>GET /api/public/search</td><td>q (required in practice)</td><td>hunters, guilds and monsters matching q</td></tr><tr><td>GET /api/public/events</td><td>none</td><td>current and upcoming events</td></tr></tbody></table></div>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Path</th><th>Parameters</th><th>Returns</th></tr></thead><tbody><tr><td>GET /api/public/summary</td><td>window (24h; new, from 12 Dec)</td><td>counts: hunters, guilds, characters, kills, online players; with window=24h also a last24h block (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours)</td></tr><tr><td>GET /api/public/guilds</td><td>q (search, case-insensitive), sort (default rp), page (0), size (30, max 100)</td><td>paged guild summaries</td></tr><tr><td>GET /api/public/guilds/{id}</td><td>id: guild id</td><td>one guild: name, rank, points, roster, board</td></tr><tr><td>GET /api/public/hunters</td><td>q, sort (hr default, name, gr, last), page, size (30, max 100)</td><td>paged hunter summaries</td></tr><tr><td>GET /api/public/hunters/{id}</td><td>id: character id</td><td>one hunter: name, HR, GR, weapon, guild, playtimeSeconds (the game&#x27;s own counter), online, hunts, top monsters, weaponTime[] (weaponType, weapon, seconds; most played first) and weaponTimeSince</td></tr><tr><td>GET /api/public/catalog/items</td><td>q, page, size (40, max 100)</td><td>paged items: id (hex), name, type, icon</td></tr><tr><td>GET /api/public/catalog/equipment</td><td>slot (melee default, ranged, heads, chests, arms, waists, legs), q, page, size (40)</td><td>paged equipment</td></tr><tr><td>GET /api/public/worlds</td><td>none</td><td>worlds: name, description, players, capacity</td></tr><tr><td>GET /api/public/status</td><td>none</td><td>state (online: the sign and game ports answer; degraded: only some ports answer; offline: none), online, players (hunters on all worlds; null while offline or unknown), worldsOpen, checkedAt, ports[] (name, port, open), connect (host, launcherPort, signPort, gamePort, mode, fallbackMode, version). Checked at most every 30 s</td></tr><tr><td>GET /api/public/weapons</td><td>none</td><td>hours played per weapon type by every hunter: since (when tracking began), seconds, hunters, weapons[] (all 14 types, most played first: weaponType, weapon, seconds, hunters)</td></tr><tr><td>GET /api/public/road/hunter/{id}</td><td>id: character id</td><td>one hunter&#x27;s place on the live Road&#x27;s and the Original Road&#x27;s boards at any rank: [{key, name, current, open, solo}], open/solo = {rank, of, floor, points, reachedAt}, rank null with no clear</td></tr><tr><td>GET /api/public/worlds/history</td><td>range (24h default, 7d, 30d, 90d, all)</td><td>players online over time (sampled every minute: points[] with average and peak per bucket), active hunters per hour/day/week from the hunt log (active[]), and the players seen in the range: name, HR, GR, playtimeSeconds, sessions, secondsInRange, lastSeen, online (newest 500)</td></tr><tr><td>GET /api/public/monsters</td><td>limit (300 default, 1 to 300)</td><td>monster kill totals</td></tr><tr><td>GET /api/public/leaderboards/hunts</td><td>period (week default, lastweek, month, lastmonth, all), limit (100 default, 1 to 100)</td><td>period, from, to, resetsAt, hunters[], guilds[], monsters[]</td></tr><tr><td>GET /api/public/road/leaderboard</td><td>rotation (current default, original, a cycle number, or for an installed Road that was never a rotation &quot;v&quot; and the first 12 hex digits of its sha256, as listed in rotations[]), mode (open default, solo), limit (100 default, 1 to 100)</td><td>rotation, rotations[], tracking, hunters, entries[]</td></tr><tr><td>GET /api/public/road/history</td><td>none</td><td>every Road that has gone live, newest first</td></tr><tr><td>GET /api/public/search</td><td>q (required in practice)</td><td>hunters, guilds and monsters matching q</td></tr><tr><td>GET /api/public/events</td><td>none</td><td>current and upcoming events</td></tr></tbody></table></div>
 <p>The week and month hunt boards scan the whole kill log; <code>period=all</code> and the hunter, account and monster totals use the in-game Monster List counts (slain plus captured; a character without them falls back to its kill log). Boards are cached for 5 minutes per period and size. Weeks start Monday 00:00 UTC and months on the 1st, so week resets every Monday.</p>
 <h3>Road leaderboard entry fields</h3>
 <div class="table-wrap"><table class="data-table"><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>rank</td><td>1-based position on this board</td></tr><tr><td>characterId, name, guildName, gr</td><td>who reached the floor</td></tr><tr><td>floor</td><td>highest floor reached in one run during the rotation</td></tr><tr><td>reachedAt</td><td>when that floor was first reached (ISO 8601 UTC)</td></tr><tr><td>floorsClimbed</td><td>how many floors were recorded for that hunter in the rotation</td></tr><tr><td>points</td><td>Road point balance at that floor, or null when it was not recorded</td></tr></tbody></table></div>
 <p>rotation.sha is the sha256 of the Road data file, the map&#x27;s permanent id. Rotations are listed in rotations[], newest first.</p>
+<!-- openapi-examples:start (written by dev/make-openapi.py; do not edit by hand) -->
+<h3 id="examples">Example responses</h3>
+<p>One real answer for each public endpoint, from the live API, cut to the first 2 or 3 items of long lists. The numbers move all the time. The same examples are in <a href="/openapi.json">/openapi.json</a>, and <a href="/api-explorer.html">the API explorer</a> runs the calls for you.</p>
+<h4>Server</h4>
+<details class="fold api-example" id="ex-actuator-health">
+<summary><h3><code>GET /actuator/health</code></h3> <span class="fold-hint">Health probe · Example response</span></summary>
+<p>Answers {&quot;status&quot;: &quot;UP&quot;} while the API is running. Not under /api/public, but public and read-only.</p>
+<pre><code>{
+  &quot;groups&quot;: [
+    &quot;liveness&quot;,
+    &quot;readiness&quot;
+  ],
+  &quot;status&quot;: &quot;UP&quot;
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-status">
+<summary><h3><code>GET /api/public/status</code></h3> <span class="fold-hint">Server status and how to connect · Example response</span></summary>
+<p>state is online (the sign and game ports answer), degraded (only some answer) or offline (none). players is the hunters on all worlds (null while offline or unknown). connect holds what the launcher needs: host, launcherPort, signPort, gamePort, mode, fallbackMode, version. Checked at most every 30 seconds.</p>
+<pre><code>{
+  &quot;state&quot;: &quot;online&quot;,
+  &quot;online&quot;: true,
+  &quot;players&quot;: 2,
+  &quot;worldsOpen&quot;: 12,
+  &quot;checkedAt&quot;: &quot;2026-12-12T00:23:36.885358389Z&quot;,
+  &quot;ports&quot;: [
+    {
+      &quot;name&quot;: &quot;Launcher (API)&quot;,
+      &quot;port&quot;: 8080,
+      &quot;open&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;Sign (SignV1)&quot;,
+      &quot;port&quot;: 53312,
+      &quot;open&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;Game&quot;,
+      &quot;port&quot;: 53310,
+      &quot;open&quot;: true
+    }
+  ],
+  &quot;connect&quot;: {
+    &quot;host&quot;: &quot;129.213.54.221&quot;,
+    &quot;launcherPort&quot;: 8080,
+    &quot;signPort&quot;: 53312,
+    &quot;gamePort&quot;: 53310,
+    &quot;mode&quot;: &quot;API&quot;,
+    &quot;fallbackMode&quot;: &quot;SignV1&quot;,
+    &quot;version&quot;: &quot;ZZ&quot;
+  }
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-summary">
+<summary><h3><code>GET /api/public/summary</code></h3> <span class="fold-hint">Totals: hunters, guilds, characters, kills, online now · Example response</span></summary>
+<p>Counts for the whole server. <strong>New, from 12 Dec:</strong> <code>window=24h</code> adds a <code>last24h</code> block for the last 24 hours (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours; each a number, or null when it cannot be worked out). Without <code>window</code> the answer is as before. The example under <code>window=24h</code> is written by hand from that list until the server answers it.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>window</code></td><td>string</td><td>New, from 12 Dec. 24h adds the last24h block. Left out: no block. one of 24h.</td></tr></tbody></table></div>
+<p><strong>Live answer</strong></p>
+<pre><code>{
+  &quot;hunters&quot;: 11356,
+  &quot;characters&quot;: 18094,
+  &quot;guilds&quot;: 542,
+  &quot;monsters&quot;: 123,
+  &quot;kills&quot;: 1071326,
+  &quot;items&quot;: 16700,
+  &quot;online&quot;: 2
+}</code></pre>
+<p><strong>With window=24h (new, from 12 Dec; written by hand)</strong></p>
+<pre><code>{
+  &quot;hunters&quot;: 11356,
+  &quot;characters&quot;: 18094,
+  &quot;guilds&quot;: 542,
+  &quot;monsters&quot;: 123,
+  &quot;kills&quot;: 1071326,
+  &quot;items&quot;: 16700,
+  &quot;online&quot;: 2,
+  &quot;last24h&quot;: {
+    &quot;from&quot;: &quot;2026-12-11T00:30:00Z&quot;,
+    &quot;to&quot;: &quot;2026-12-12T00:30:00Z&quot;,
+    &quot;uniqueHunters&quot;: 41,
+    &quot;uniqueAccounts&quot;: 29,
+    &quot;peakOnline&quot;: 17,
+    &quot;newHunters&quot;: 3,
+    &quot;questsCleared&quot;: 412,
+    &quot;questsStarted&quot;: 655,
+    &quot;playHours&quot;: 238.5
+  }
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-worlds">
+<summary><h3><code>GET /api/public/worlds</code></h3> <span class="fold-hint">Worlds (channels) and their players · Example response</span></summary>
+<p>Each world (channel): serverId, name, description, players, season and land.</p>
+<pre><code>[
+  {
+    &quot;serverId&quot;: 4112,
+    &quot;name&quot;: &quot;Newbie&quot;,
+    &quot;description&quot;: &quot;&quot;,
+    &quot;players&quot;: 0,
+    &quot;season&quot;: null,
+    &quot;land&quot;: 1
+  },
+  {
+    &quot;serverId&quot;: 4368,
+    &quot;name&quot;: &quot;Normal (EN)&quot;,
+    &quot;description&quot;: &quot;&quot;,
+    &quot;players&quot;: 2,
+    &quot;season&quot;: null,
+    &quot;land&quot;: 1
+  },
+  {
+    &quot;serverId&quot;: 4624,
+    &quot;name&quot;: &quot;Normal (ES)&quot;,
+    &quot;description&quot;: &quot;&quot;,
+    &quot;players&quot;: 0,
+    &quot;season&quot;: null,
+    &quot;land&quot;: 1
+  }
+]</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-worlds-history">
+<summary><h3><code>GET /api/public/worlds/history</code></h3> <span class="fold-hint">Players online over time · Example response</span></summary>
+<p>Players online sampled every minute (points[]: average and peak per bucket), active hunters per hour, day or week from the hunt log (active[]), and the hunters seen in the range with their HR, GR, playtimeSeconds, sessions, secondsInRange, lastSeen and online (newest 500). Cut to 3 items per list in the example.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>range</code></td><td>string</td><td>How far back to look. default &quot;24h&quot;; one of 24h, 7d, 30d, 90d, all.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;range&quot;: &quot;24h&quot;,
+  &quot;from&quot;: &quot;2026-12-11T00:23:43.004568771Z&quot;,
+  &quot;to&quot;: &quot;2026-12-12T00:23:43.004568771Z&quot;,
+  &quot;bucketSeconds&quot;: 600,
+  &quot;trackingSince&quot;: &quot;2026-10-29T13:10:00Z&quot;,
+  &quot;onlineNow&quot;: 2,
+  &quot;peak&quot;: 6,
+  &quot;average&quot;: 1.9,
+  &quot;points&quot;: [
+    {
+      &quot;at&quot;: &quot;2026-12-11T00:20:00Z&quot;,
+      &quot;average&quot;: 6.0,
+      &quot;peak&quot;: 6
+    },
+    {
+      &quot;at&quot;: &quot;2026-12-11T00:30:00Z&quot;,
+      &quot;average&quot;: 5.6,
+      &quot;peak&quot;: 6
+    },
+    {
+      &quot;at&quot;: &quot;2026-12-11T00:40:00Z&quot;,
+      &quot;average&quot;: 4.0,
+      &quot;peak&quot;: 4
+    }
+  ],
+  &quot;activeBucketSeconds&quot;: 3600,
+  &quot;active&quot;: [
+    {
+      &quot;at&quot;: &quot;2026-12-11T00:00:00Z&quot;,
+      &quot;hunters&quot;: 3
+    },
+    {
+      &quot;at&quot;: &quot;2026-12-11T01:00:00Z&quot;,
+      &quot;hunters&quot;: 4
+    },
+    {
+      &quot;at&quot;: &quot;2026-12-11T02:00:00Z&quot;,
+      &quot;hunters&quot;: 3
+    }
+  ],
+  &quot;playerTotal&quot;: 14,
+  &quot;players&quot;: [
+    {
+      &quot;characterId&quot;: 18208,
+      &quot;name&quot;: &quot;n0erhikari&quot;,
+      &quot;hr&quot;: 999,
+      &quot;gr&quot;: 239,
+      &quot;playtimeSeconds&quot;: 324815,
+      &quot;sessions&quot;: 4,
+      &quot;secondsInRange&quot;: 31122,
+      &quot;lastSeen&quot;: &quot;2026-12-12T00:23:43.004568771Z&quot;,
+      &quot;online&quot;: true
+    },
+    {
+      &quot;characterId&quot;: 9341,
+      &quot;name&quot;: &quot;TauSchrade&quot;,
+      &quot;hr&quot;: 999,
+      &quot;gr&quot;: 89,
+      &quot;playtimeSeconds&quot;: 475091,
+      &quot;sessions&quot;: 6,
+      &quot;secondsInRange&quot;: 30375,
+      &quot;lastSeen&quot;: &quot;2026-12-12T00:23:43.004568771Z&quot;,
+      &quot;online&quot;: true
+    },
+    {
+      &quot;characterId&quot;: 18272,
+      &quot;name&quot;: &quot;Klaudia&quot;,
+      &quot;hr&quot;: 999,
+      &quot;gr&quot;: 999,
+      &quot;playtimeSeconds&quot;: 1443405,
+      &quot;sessions&quot;: 3,
+      &quot;secondsInRange&quot;: 10654,
+      &quot;lastSeen&quot;: &quot;2026-12-12T00:19:49.697411Z&quot;,
+      &quot;online&quot;: false
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-activity">
+<summary><h3><code>GET /api/public/activity</code></h3> <span class="fold-hint">Who is online and what they are doing · Example response</span></summary>
+<p>totals (online, inTown, inQuest) and worlds[], each with its online count and its players[] and parties[]: who is in town and who is in a quest.</p>
+<pre><code>{
+  &quot;generatedAt&quot;: &quot;2026-12-12T00:23:44.753351336Z&quot;,
+  &quot;totals&quot;: {
+    &quot;online&quot;: 2,
+    &quot;inTown&quot;: 1,
+    &quot;inQuest&quot;: 1
+  },
+  &quot;worlds&quot;: [
+    {
+      &quot;serverId&quot;: 4880,
+      &quot;worldName&quot;: &quot;Cities&quot;,
+      &quot;land&quot;: 1,
+      &quot;online&quot;: 0,
+      &quot;inTown&quot;: 0,
+      &quot;inQuest&quot;: 0,
+      &quot;players&quot;: [],
+      &quot;parties&quot;: []
+    },
+    {
+      &quot;serverId&quot;: 4881,
+      &quot;worldName&quot;: &quot;Cities&quot;,
+      &quot;land&quot;: 2,
+      &quot;online&quot;: 0,
+      &quot;inTown&quot;: 0,
+      &quot;inQuest&quot;: 0,
+      &quot;players&quot;: [],
+      &quot;parties&quot;: []
+    },
+    {
+      &quot;serverId&quot;: 5392,
+      &quot;worldName&quot;: &quot;MezFes&quot;,
+      &quot;land&quot;: 1,
+      &quot;online&quot;: 0,
+      &quot;inTown&quot;: 0,
+      &quot;inQuest&quot;: 0,
+      &quot;players&quot;: [],
+      &quot;parties&quot;: []
+    }
+  ]
+}</code></pre>
+</details>
+<h4>Hunters</h4>
+<details class="fold api-example" id="ex-api-public-hunters">
+<summary><h3><code>GET /api/public/hunters</code></h3> <span class="fold-hint">Hunter list · Example response</span></summary>
+<p>Paged hunters: id (the character id), name, hr, gr, weapon, female, lastLogin, guildName, guildRank, towerRank.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>q</code></td><td>string</td><td>Search text, case-insensitive. Empty: no filter.</td></tr><tr><td><code>sort</code></td><td>string</td><td>Order: hr (HR then GR, default), gr, recent (last login) or name. Anything else counts as hr. default &quot;hr&quot;; one of hr, gr, recent, name.</td></tr><tr><td><code>page</code></td><td>integer</td><td>Page number, 0-based. Below 0 counts as 0. default 0; at least 0.</td></tr><tr><td><code>size</code></td><td>integer</td><td>Items per page. Out of range values are clamped to 1 to 100, not refused. default 30; 1 to 100.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: 842,
+      &quot;name&quot;: &quot;Fenrir&quot;,
+      &quot;hr&quot;: 999,
+      &quot;gr&quot;: 999,
+      &quot;weapon&quot;: &quot;Long Sword&quot;,
+      &quot;female&quot;: true,
+      &quot;lastLogin&quot;: &quot;2026-05-07T13:03:31Z&quot;,
+      &quot;guildName&quot;: &quot;MHFUbestMH&quot;,
+      &quot;guildRank&quot;: &quot;Leader&quot;,
+      &quot;towerRank&quot;: 1
+    },
+    {
+      &quot;id&quot;: 192,
+      &quot;name&quot;: &quot;Ignika&quot;,
+      &quot;hr&quot;: 999,
+      &quot;gr&quot;: 999,
+      &quot;weapon&quot;: &quot;Magnet Spike&quot;,
+      &quot;female&quot;: false,
+      &quot;lastLogin&quot;: &quot;2024-10-05T06:02:58Z&quot;,
+      &quot;guildName&quot;: null,
+      &quot;guildRank&quot;: &quot;Member&quot;,
+      &quot;towerRank&quot;: 1
+    },
+    {
+      &quot;id&quot;: 10668,
+      &quot;name&quot;: &quot;MrMagic&quot;,
+      &quot;hr&quot;: 999,
+      &quot;gr&quot;: 999,
+      &quot;weapon&quot;: &quot;Long Sword&quot;,
+      &quot;female&quot;: true,
+      &quot;lastLogin&quot;: &quot;2025-11-17T15:26:24Z&quot;,
+      &quot;guildName&quot;: &quot;^Nightcore^&quot;,
+      &quot;guildRank&quot;: &quot;Sub-leader&quot;,
+      &quot;towerRank&quot;: 1
+    }
+  ],
+  &quot;page&quot;: 0,
+  &quot;size&quot;: 3,
+  &quot;total&quot;: 11356
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-hunters-id">
+<summary><h3><code>GET /api/public/hunters/{id}</code></h3> <span class="fold-hint">One hunter · Example response</span></summary>
+<p>Name, HR, GR, weapon, guild, Hunting Road totals (rengoku*), titles, totalKills, topMonsters[], playtimeSeconds (the game&#x27;s own counter), online, weaponTime[] (weaponType, weapon, seconds; most played first), weaponTimeSince and the Sky Corridor towerRank and towerPoints (null until recorded).</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code> (in the path)</td><td>integer (int64)</td><td>Character id (the id in /api/public/hunters).</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;id&quot;: 842,
+  &quot;name&quot;: &quot;Fenrir&quot;,
+  &quot;hr&quot;: 999,
+  &quot;gr&quot;: 999,
+  &quot;weapon&quot;: &quot;Long Sword&quot;,
+  &quot;female&quot;: true,
+  &quot;lastLogin&quot;: &quot;2026-05-07T13:03:31Z&quot;,
+  &quot;guildId&quot;: 236,
+  &quot;guildName&quot;: &quot;MHFUbestMH&quot;,
+  &quot;guildRank&quot;: &quot;Leader&quot;,
+  &quot;guildJoined&quot;: &quot;2023-05-17T23:08:45.181911Z&quot;,
+  &quot;rengokuMpStages&quot;: 120,
+  &quot;rengokuMpPoints&quot;: 492292,
+  &quot;rengokuSpStages&quot;: 42,
+  &quot;rengokuSpPoints&quot;: 55484,
+  &quot;titles&quot;: 0,
+  &quot;totalKills&quot;: 3434,
+  &quot;topMonsters&quot;: [
+    {
+      &quot;id&quot;: 76,
+      &quot;name&quot;: &quot;Tigrex&quot;,
+      &quot;kills&quot;: 310
+    },
+    {
+      &quot;id&quot;: 71,
+      &quot;name&quot;: &quot;White Fatalis&quot;,
+      &quot;kills&quot;: 213
+    },
+    {
+      &quot;id&quot;: 94,
+      &quot;name&quot;: &quot;Dyuragaua&quot;,
+      &quot;kills&quot;: 200
+    }
+  ],
+  &quot;playtimeSeconds&quot;: 2322083,
+  &quot;online&quot;: false,
+  &quot;weaponTime&quot;: [],
+  &quot;weaponTimeSince&quot;: &quot;2026-10-29T14:21:19.716739Z&quot;,
+  &quot;towerRank&quot;: null,
+  &quot;towerPoints&quot;: null
+}</code></pre>
+</details>
+<h4>Guilds</h4>
+<details class="fold api-example" id="ex-api-public-guilds">
+<summary><h3><code>GET /api/public/guilds</code></h3> <span class="fold-hint">Guild list · Example response</span></summary>
+<p>Paged guilds: id, name, leader, members, rankRp, eventRp, recruiting, createdAt, lastActive.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>q</code></td><td>string</td><td>Search text, case-insensitive. Empty: no filter.</td></tr><tr><td><code>sort</code></td><td>string</td><td>Order: rp (guild rank points, default), members, newest, name, or active (newest member login). Anything else counts as rp. default &quot;rp&quot;; one of rp, members, newest, name, active.</td></tr><tr><td><code>page</code></td><td>integer</td><td>Page number, 0-based. Below 0 counts as 0. default 0; at least 0.</td></tr><tr><td><code>size</code></td><td>integer</td><td>Items per page. Out of range values are clamped to 1 to 100, not refused. default 30; 1 to 100.</td></tr><tr><td><code>active</code></td><td>integer</td><td>Only guilds with a member who logged in during the last N days. 0 = all. Above 365 counts as 365. default 0; 0 to 365.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: 217,
+      &quot;name&quot;: &quot;Bunder20Minutes&quot;,
+      &quot;leader&quot;: &quot;ReadyToHunt&quot;,
+      &quot;members&quot;: 2,
+      &quot;rankRp&quot;: 34111,
+      &quot;eventRp&quot;: 0,
+      &quot;recruiting&quot;: true,
+      &quot;createdAt&quot;: &quot;2023-04-30T20:00:47.250336Z&quot;,
+      &quot;lastActive&quot;: &quot;2023-05-07T18:21:55Z&quot;
+    },
+    {
+      &quot;id&quot;: 1,
+      &quot;name&quot;: &quot;Hunsterverse&quot;,
+      &quot;leader&quot;: &quot;Kyoto&quot;,
+      &quot;members&quot;: 55,
+      &quot;rankRp&quot;: 9644,
+      &quot;eventRp&quot;: 798,
+      &quot;recruiting&quot;: true,
+      &quot;createdAt&quot;: &quot;2022-08-01T08:29:16.025187Z&quot;,
+      &quot;lastActive&quot;: &quot;2026-12-10T03:16:25Z&quot;
+    },
+    {
+      &quot;id&quot;: 657,
+      &quot;name&quot;: &quot;Espinas_Slumber&quot;,
+      &quot;leader&quot;: &quot;Zar&quot;,
+      &quot;members&quot;: 4,
+      &quot;rankRp&quot;: 4659,
+      &quot;eventRp&quot;: 0,
+      &quot;recruiting&quot;: true,
+      &quot;createdAt&quot;: &quot;2026-11-07T16:58:41.608352Z&quot;,
+      &quot;lastActive&quot;: &quot;2026-12-09T21:17:19Z&quot;
+    }
+  ],
+  &quot;page&quot;: 0,
+  &quot;size&quot;: 3,
+  &quot;total&quot;: 542
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-guilds-id">
+<summary><h3><code>GET /api/public/guilds/{id}</code></h3> <span class="fold-hint">One guild · Example response</span></summary>
+<p>Name, leader, comment, rankRp, eventRp, towerRp, roomRp, recruiting, createdAt, roomExpiry, members, roster[] (characterId, name, rank, joinedAt ...) and posts[]. Cut to 3 items per list in the example.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code> (in the path)</td><td>integer (int64)</td><td>Guild id (the id in /api/public/guilds).</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;id&quot;: 1,
+  &quot;name&quot;: &quot;Hunsterverse&quot;,
+  &quot;leader&quot;: &quot;Kyoto&quot;,
+  &quot;comment&quot;: &quot;Check board in guild hall for food recipes. People inactive for more than 2 weeks will be kicked&quot;,
+  &quot;rankRp&quot;: 9644,
+  &quot;eventRp&quot;: 798,
+  &quot;towerRp&quot;: 0,
+  &quot;roomRp&quot;: 0,
+  &quot;recruiting&quot;: true,
+  &quot;createdAt&quot;: &quot;2022-08-01T08:29:16.025187Z&quot;,
+  &quot;roomExpiry&quot;: null,
+  &quot;members&quot;: 55,
+  &quot;roster&quot;: [
+    {
+      &quot;characterId&quot;: 11,
+      &quot;name&quot;: &quot;Kyoto&quot;,
+      &quot;rank&quot;: &quot;Leader&quot;,
+      &quot;recruiter&quot;: false,
+      &quot;joinedAt&quot;: &quot;2022-08-01T08:29:16.025187Z&quot;,
+      &quot;lastLogin&quot;: &quot;2025-04-12T18:52:17Z&quot;,
+      &quot;rpToday&quot;: 0,
+      &quot;rpYesterday&quot;: 0,
+      &quot;hr&quot;: 999,
+      &quot;gr&quot;: 999,
+      &quot;weapon&quot;: &quot;Magnet Spike&quot;,
+      &quot;online&quot;: false,
+      &quot;towerRank&quot;: 1
+    },
+    {
+      &quot;characterId&quot;: 4,
+      &quot;name&quot;: &quot;Gargal&quot;,
+      &quot;rank&quot;: &quot;Sub-leader&quot;,
+      &quot;recruiter&quot;: true,
+      &quot;joinedAt&quot;: &quot;2022-08-04T18:37:24.147148Z&quot;,
+      &quot;lastLogin&quot;: &quot;2026-11-10T01:59:13Z&quot;,
+      &quot;rpToday&quot;: 0,
+      &quot;rpYesterday&quot;: 0,
+      &quot;hr&quot;: 999,
+      &quot;gr&quot;: 999,
+      &quot;weapon&quot;: &quot;Dual Blades&quot;,
+      &quot;online&quot;: false,
+      &quot;towerRank&quot;: 1
+    },
+    {
+      &quot;characterId&quot;: 5,
+      &quot;name&quot;: &quot;Kaziq&quot;,
+      &quot;rank&quot;: &quot;Sub-leader&quot;,
+      &quot;recruiter&quot;: true,
+      &quot;joinedAt&quot;: &quot;2022-08-22T19:58:04.221145Z&quot;,
+      &quot;lastLogin&quot;: &quot;2026-10-29T22:54:57Z&quot;,
+      &quot;rpToday&quot;: 0,
+      &quot;rpYesterday&quot;: 0,
+      &quot;hr&quot;: 999,
+      &quot;gr&quot;: 999,
+      &quot;weapon&quot;: &quot;Heavy Bowgun&quot;,
+      &quot;online&quot;: false,
+      &quot;towerRank&quot;: 1
+    }
+  ],
+  &quot;posts&quot;: [
+    {
+      &quot;id&quot;: 16,
+      &quot;author&quot;: &quot;Darksu&quot;,
+      &quot;title&quot;: &quot;Incitement&quot;,
+      &quot;body&quot;: &quot;Latchberry cutlet: Gutsy Meat, Star pineapple, Snow Kiwi, Magma Mango at Success Only&quot;,
+      &quot;createdAt&quot;: &quot;2022-09-20T08:57:34.494554Z&quot;
+    },
+    {
+      &quot;id&quot;: 15,
+      &quot;author&quot;: &quot;Magala&quot;,
+      &quot;title&quot;: &quot;Negate Poison&quot;,
+      &quot;body&quot;: &quot;Sweet Wrappings: Magma Mango,Star Pineaple,Dnger Melon,Mimic Vines&quot;,
+      &quot;createdAt&quot;: &quot;2022-09-07T00:41:02.310937Z&quot;
+    },
+    {
+      &quot;id&quot;: 14,
+      &quot;author&quot;: &quot;Kaziq&quot;,
+      &quot;title&quot;: &quot;Wide Range Food&quot;,
+      &quot;body&quot;: &quot;Bloody Sala-Salad | Deep Sea Chub + Ice Salmon + Whole Vanilla + Mimic Vines&quot;,
+      &quot;createdAt&quot;: &quot;2022-09-05T02:26:11.533774Z&quot;
+    }
+  ]
+}</code></pre>
+</details>
+<h4>Game data</h4>
+<details class="fold api-example" id="ex-api-public-catalog-items">
+<summary><h3><code>GET /api/public/catalog/items</code></h3> <span class="fold-hint">Item catalog · Example response</span></summary>
+<p>Paged items: id (hex), name, type, icon.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>q</code></td><td>string</td><td>Search text, case-insensitive. Empty: no filter.</td></tr><tr><td><code>page</code></td><td>integer</td><td>Page number, 0-based. Below 0 counts as 0. default 0; at least 0.</td></tr><tr><td><code>size</code></td><td>integer</td><td>Items per page. Out of range values are clamped to 1 to 100, not refused. default 40; 1 to 100.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: &quot;C006&quot;,
+      &quot;name&quot;: &quot;1 Million Memories&quot;,
+      &quot;type&quot;: 7,
+      &quot;slot&quot;: &quot;item&quot;,
+      &quot;icon&quot;: &quot;Coin1&quot;
+    },
+    {
+      &quot;id&quot;: &quot;A53A&quot;,
+      &quot;name&quot;: &quot;1,000 Days Bamboo&quot;,
+      &quot;type&quot;: 7,
+      &quot;slot&quot;: &quot;item&quot;,
+      &quot;icon&quot;: &quot;Herb1&quot;
+    },
+    {
+      &quot;id&quot;: &quot;0033&quot;,
+      &quot;name&quot;: &quot;10,000 Pelika&quot;,
+      &quot;type&quot;: 7,
+      &quot;slot&quot;: &quot;item&quot;,
+      &quot;icon&quot;: &quot;Ticket1&quot;
+    }
+  ],
+  &quot;page&quot;: 0,
+  &quot;size&quot;: 3,
+  &quot;total&quot;: 12283
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-catalog-equipment">
+<summary><h3><code>GET /api/public/catalog/equipment</code></h3> <span class="fold-hint">Equipment catalog · Example response</span></summary>
+<p>Paged weapons and armour pieces: id, name, type, slot, icon. An unknown slot gives an empty list.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>slot</code></td><td>string</td><td>Which table to list. default &quot;melee&quot;; one of melee, ranged, heads, chests, arms, waists, legs.</td></tr><tr><td><code>q</code></td><td>string</td><td>Search text, case-insensitive. Empty: no filter.</td></tr><tr><td><code>page</code></td><td>integer</td><td>Page number, 0-based. Below 0 counts as 0. default 0; at least 0.</td></tr><tr><td><code>size</code></td><td>integer</td><td>Items per page. Out of range values are clamped to 1 to 100, not refused. default 40; 1 to 100.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: &quot;    D704&quot;,
+      &quot;name&quot;: &quot;0&quot;,
+      &quot;type&quot;: null,
+      &quot;slot&quot;: &quot;heads&quot;,
+      &quot;icon&quot;: null
+    },
+    {
+      &quot;id&quot;: &quot;    D531&quot;,
+      &quot;name&quot;: &quot;AB Layer D頭:剣 Black&quot;,
+      &quot;type&quot;: null,
+      &quot;slot&quot;: &quot;heads&quot;,
+      &quot;icon&quot;: null
+    },
+    {
+      &quot;id&quot;: &quot;    D431&quot;,
+      &quot;name&quot;: &quot;AB Layer D頭:剣 Blue&quot;,
+      &quot;type&quot;: null,
+      &quot;slot&quot;: &quot;heads&quot;,
+      &quot;icon&quot;: null
+    }
+  ],
+  &quot;page&quot;: 0,
+  &quot;size&quot;: 3,
+  &quot;total&quot;: 14594
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-monsters">
+<summary><h3><code>GET /api/public/monsters</code></h3> <span class="fold-hint">Monster kill totals · Example response</span></summary>
+<p>Kills per monster across the server.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>limit</code></td><td>integer</td><td>How many monsters. Out of range values are clamped. default 300; 1 to 300.</td></tr></tbody></table></div>
+<pre><code>[
+  {
+    &quot;id&quot;: 71,
+    &quot;name&quot;: &quot;White Fatalis&quot;,
+    &quot;kills&quot;: 45812
+  },
+  {
+    &quot;id&quot;: 94,
+    &quot;name&quot;: &quot;Dyuragaua&quot;,
+    &quot;kills&quot;: 34782
+  },
+  {
+    &quot;id&quot;: 99,
+    &quot;name&quot;: &quot;Rukodiora&quot;,
+    &quot;kills&quot;: 27064
+  }
+]</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-search">
+<summary><h3><code>GET /api/public/search</code></h3> <span class="fold-hint">Search hunters, guilds and monsters · Example response</span></summary>
+<p>query and what matched it: hunters[], guilds[], items[] and monsters[]. An empty q finds nothing useful: send a name.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>q</code></td><td>string</td><td>Search text.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;query&quot;: &quot;rathalos&quot;,
+  &quot;guilds&quot;: [],
+  &quot;hunters&quot;: [
+    {
+      &quot;id&quot;: 16910,
+      &quot;name&quot;: &quot;JohnRathalos&quot;,
+      &quot;hr&quot;: 99,
+      &quot;gr&quot;: 0,
+      &quot;weapon&quot;: &quot;Sword and Shield&quot;,
+      &quot;female&quot;: false,
+      &quot;lastLogin&quot;: &quot;2026-07-04T03:05:41Z&quot;,
+      &quot;guildName&quot;: null,
+      &quot;guildRank&quot;: &quot;Member&quot;,
+      &quot;towerRank&quot;: 1
+    }
+  ],
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: &quot;201B&quot;,
+      &quot;name&quot;: &quot;Rathalos BM G&quot;,
+      &quot;type&quot;: 7,
+      &quot;slot&quot;: &quot;item&quot;,
+      &quot;icon&quot;: &quot;Jewel1&quot;
+    },
+    {
+      &quot;id&quot;: &quot;211B&quot;,
+      &quot;name&quot;: &quot;Rathalos BM GF&quot;,
+      &quot;type&quot;: 7,
+      &quot;slot&quot;: &quot;item&quot;,
+      &quot;icon&quot;: &quot;Jewel1&quot;
+    },
+    {
+      &quot;id&quot;: &quot;D11D&quot;,
+      &quot;name&quot;: &quot;Rathalos BM GX1&quot;,
+      &quot;type&quot;: 7,
+      &quot;slot&quot;: &quot;item&quot;,
+      &quot;icon&quot;: &quot;Jewel1&quot;
+    }
+  ],
+  &quot;monsters&quot;: [
+    {
+      &quot;id&quot;: 11,
+      &quot;name&quot;: &quot;Rathalos&quot;,
+      &quot;kills&quot;: 22935
+    },
+    {
+      &quot;id&quot;: 41,
+      &quot;name&quot;: &quot;Silver Rathalos&quot;,
+      &quot;kills&quot;: 10660
+    },
+    {
+      &quot;id&quot;: 49,
+      &quot;name&quot;: &quot;Azure Rathalos&quot;,
+      &quot;kills&quot;: 6997
+    }
+  ]
+}</code></pre>
+</details>
+<h4>Leaderboards</h4>
+<details class="fold api-example" id="ex-api-public-leaderboards-hunts">
+<summary><h3><code>GET /api/public/leaderboards/hunts</code></h3> <span class="fold-hint">Hunt boards (hunters, guilds, monsters) · Example response</span></summary>
+<p>Three boards for one period: hunters[], guilds[] and monsters[], with from, to and resetsAt. Weeks start Monday 00:00 UTC and months on the 1st. Cached 5 minutes per period and limit. period=all and the totals use the in-game Monster List counts (slain plus captured).</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>period</code></td><td>string</td><td>Which period. default &quot;week&quot;; one of week, lastweek, month, lastmonth, all.</td></tr><tr><td><code>limit</code></td><td>integer</td><td>Rows per board. Out of range values are clamped. default 100; 1 to 100.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;period&quot;: &quot;week&quot;,
+  &quot;from&quot;: &quot;2026-12-07T00:00:00Z&quot;,
+  &quot;to&quot;: &quot;2026-12-12T00:19:13.923744829Z&quot;,
+  &quot;resetsAt&quot;: &quot;2026-12-14T00:00:00Z&quot;,
+  &quot;hunters&quot;: [
+    {
+      &quot;id&quot;: 9341,
+      &quot;name&quot;: &quot;TauSchrade&quot;,
+      &quot;guildName&quot;: &quot;DeluxeParadise&quot;,
+      &quot;kills&quot;: 83,
+      &quot;species&quot;: 36
+    },
+    {
+      &quot;id&quot;: 18208,
+      &quot;name&quot;: &quot;n0erhikari&quot;,
+      &quot;guildName&quot;: null,
+      &quot;kills&quot;: 75,
+      &quot;species&quot;: 54
+    },
+    {
+      &quot;id&quot;: 17889,
+      &quot;name&quot;: &quot;NakraL&quot;,
+      &quot;guildName&quot;: &quot;SoloBenefits&quot;,
+      &quot;kills&quot;: 57,
+      &quot;species&quot;: 17
+    }
+  ],
+  &quot;guilds&quot;: [
+    {
+      &quot;id&quot;: 658,
+      &quot;name&quot;: &quot;DeluxeParadise&quot;,
+      &quot;kills&quot;: 108,
+      &quot;hunters&quot;: 2
+    },
+    {
+      &quot;id&quot;: 585,
+      &quot;name&quot;: &quot;SoloBenefits&quot;,
+      &quot;kills&quot;: 100,
+      &quot;hunters&quot;: 3
+    },
+    {
+      &quot;id&quot;: 279,
+      &quot;name&quot;: &quot;DawnBrigade&quot;,
+      &quot;kills&quot;: 24,
+      &quot;hunters&quot;: 4
+    }
+  ],
+  &quot;monsters&quot;: [
+    {
+      &quot;id&quot;: 111,
+      &quot;name&quot;: &quot;Midogaron&quot;,
+      &quot;kills&quot;: 39
+    },
+    {
+      &quot;id&quot;: 27,
+      &quot;name&quot;: &quot;Velocidrome&quot;,
+      &quot;kills&quot;: 23
+    },
+    {
+      &quot;id&quot;: 51,
+      &quot;name&quot;: &quot;Blangonga&quot;,
+      &quot;kills&quot;: 17
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-weapons">
+<summary><h3><code>GET /api/public/weapons</code></h3> <span class="fold-hint">Hours played per weapon type · Example response</span></summary>
+<p>Time played with each weapon type by every hunter: since (when tracking began), seconds, hunters and weapons[] (all 14 types, most played first: weaponType, weapon, seconds, hunters).</p>
+<pre><code>{
+  &quot;since&quot;: &quot;2026-10-29T14:21:19.716739Z&quot;,
+  &quot;seconds&quot;: 5700044,
+  &quot;hunters&quot;: 191,
+  &quot;weapons&quot;: [
+    {
+      &quot;weaponType&quot;: 7,
+      &quot;weapon&quot;: &quot;Long Sword&quot;,
+      &quot;seconds&quot;: 949172,
+      &quot;hunters&quot;: 63
+    },
+    {
+      &quot;weaponType&quot;: 13,
+      &quot;weapon&quot;: &quot;Magnet Spike&quot;,
+      &quot;seconds&quot;: 871198,
+      &quot;hunters&quot;: 36
+    },
+    {
+      &quot;weaponType&quot;: 6,
+      &quot;weapon&quot;: &quot;Dual Blades&quot;,
+      &quot;seconds&quot;: 611928,
+      &quot;hunters&quot;: 27
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-weapons-leaderboard">
+<summary><h3><code>GET /api/public/weapons/leaderboard</code></h3> <span class="fold-hint">All-time weapon board: top hunters per weapon · Example response</span></summary>
+<p>Every weapon type&#x27;s total and its top 5 hunters.</p>
+<pre><code>{
+  &quot;since&quot;: &quot;2026-10-29T14:21:19.716739Z&quot;,
+  &quot;seconds&quot;: 5700044,
+  &quot;weapons&quot;: [
+    {
+      &quot;weaponType&quot;: 7,
+      &quot;weapon&quot;: &quot;Long Sword&quot;,
+      &quot;seconds&quot;: 949172,
+      &quot;hunters&quot;: 63,
+      &quot;top&quot;: [
+        {
+          &quot;hunter&quot;: &quot;n0erhikari&quot;,
+          &quot;seconds&quot;: 174287,
+          &quot;charId&quot;: 18208
+        },
+        {
+          &quot;hunter&quot;: &quot;Slyver&quot;,
+          &quot;seconds&quot;: 157489,
+          &quot;charId&quot;: 14998
+        },
+        {
+          &quot;hunter&quot;: &quot;Aikko&quot;,
+          &quot;seconds&quot;: 113442,
+          &quot;charId&quot;: 18215
+        }
+      ]
+    },
+    {
+      &quot;weaponType&quot;: 13,
+      &quot;weapon&quot;: &quot;Magnet Spike&quot;,
+      &quot;seconds&quot;: 871198,
+      &quot;hunters&quot;: 36,
+      &quot;top&quot;: [
+        {
+          &quot;hunter&quot;: &quot;jkkkk&quot;,
+          &quot;seconds&quot;: 109741,
+          &quot;charId&quot;: 18146
+        },
+        {
+          &quot;hunter&quot;: &quot;Haya&quot;,
+          &quot;seconds&quot;: 105399,
+          &quot;charId&quot;: 17518
+        },
+        {
+          &quot;hunter&quot;: &quot;Bro_K&quot;,
+          &quot;seconds&quot;: 100920,
+          &quot;charId&quot;: 10043
+        }
+      ]
+    },
+    {
+      &quot;weaponType&quot;: 6,
+      &quot;weapon&quot;: &quot;Dual Blades&quot;,
+      &quot;seconds&quot;: 611928,
+      &quot;hunters&quot;: 27,
+      &quot;top&quot;: [
+        {
+          &quot;hunter&quot;: &quot;NakraL&quot;,
+          &quot;seconds&quot;: 393396,
+          &quot;charId&quot;: 17889
+        },
+        {
+          &quot;hunter&quot;: &quot;Ze&quot;,
+          &quot;seconds&quot;: 39815,
+          &quot;charId&quot;: 42
+        },
+        {
+          &quot;hunter&quot;: &quot;TangQilin&quot;,
+          &quot;seconds&quot;: 37482,
+          &quot;charId&quot;: 18177
+        }
+      ]
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-weapons-usage">
+<summary><h3><code>GET /api/public/weapons/usage</code></h3> <span class="fold-hint">Weapon usage right now and recently · Example response</span></summary>
+<p>Hunters per weapon type in each window (windows[]: days, hunters and per weapon the current and played counts, split by GR band and style).</p>
+<pre><code>{
+  &quot;generatedAt&quot;: &quot;2026-12-12T00:19:18.965745439Z&quot;,
+  &quot;playedSince&quot;: &quot;2026-11-10T19:28:07.289054Z&quot;,
+  &quot;bands&quot;: [
+    &quot;GR 900-999&quot;,
+    &quot;GR 500-899&quot;,
+    &quot;GR 1-499&quot;
+  ],
+  &quot;styles&quot;: [
+    &quot;Earth&quot;,
+    &quot;Heaven&quot;,
+    &quot;Storm&quot;
+  ],
+  &quot;windows&quot;: [
+    {
+      &quot;days&quot;: 7,
+      &quot;hunters&quot;: 48,
+      &quot;bands&quot;: [
+        13,
+        3,
+        5
+      ],
+      &quot;styles&quot;: [
+        23,
+        1,
+        1
+      ],
+      &quot;weapons&quot;: [
+        {
+          &quot;weaponType&quot;: 7,
+          &quot;weapon&quot;: &quot;Long Sword&quot;,
+          &quot;current&quot;: 9,
+          &quot;played&quot;: 3,
+          &quot;bands&quot;: [
+            1,
+            0,
+            0
+          ],
+          &quot;styles&quot;: [
+            7,
+            1,
+            0
+          ]
+        },
+        {
+          &quot;weaponType&quot;: 11,
+          &quot;weapon&quot;: &quot;Tonfa&quot;,
+          &quot;current&quot;: 6,
+          &quot;played&quot;: 7,
+          &quot;bands&quot;: [
+            2,
+            2,
+            2
+          ],
+          &quot;styles&quot;: [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          &quot;weaponType&quot;: 4,
+          &quot;weapon&quot;: &quot;Sword and Shield&quot;,
+          &quot;current&quot;: 6,
+          &quot;played&quot;: 0,
+          &quot;bands&quot;: [
+            0,
+            0,
+            0
+          ],
+          &quot;styles&quot;: [
+            6,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      &quot;days&quot;: 30,
+      &quot;hunters&quot;: 151,
+      &quot;bands&quot;: [
+        34,
+        5,
+        16
+      ],
+      &quot;styles&quot;: [
+        89,
+        2,
+        4
+      ],
+      &quot;weapons&quot;: [
+        {
+          &quot;weaponType&quot;: 7,
+          &quot;weapon&quot;: &quot;Long Sword&quot;,
+          &quot;current&quot;: 26,
+          &quot;played&quot;: 12,
+          &quot;bands&quot;: [
+            2,
+            0,
+            1
+          ],
+          &quot;styles&quot;: [
+            21,
+            1,
+            1
+          ]
+        },
+        {
+          &quot;weaponType&quot;: 4,
+          &quot;weapon&quot;: &quot;Sword and Shield&quot;,
+          &quot;current&quot;: 23,
+          &quot;played&quot;: 6,
+          &quot;bands&quot;: [
+            3,
+            0,
+            0
+          ],
+          &quot;styles&quot;: [
+            20,
+            0,
+            0
+          ]
+        },
+        {
+          &quot;weaponType&quot;: 0,
+          &quot;weapon&quot;: &quot;Great Sword&quot;,
+          &quot;current&quot;: 16,
+          &quot;played&quot;: 8,
+          &quot;bands&quot;: [
+            2,
+            0,
+            0
+          ],
+          &quot;styles&quot;: [
+            14,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-weapons-usage-post">
+<summary><h3><code>GET /api/public/weapons/usage/post</code></h3> <span class="fold-hint">Weapon usage as ready-to-post text · Example response</span></summary>
+<p>The same figures as plain text (UTF-8) for a chat post.</p>
+<pre><code>**Weapon usage, week of 30 Nov 2026 to 7 Dec 2026 (UTC)**
+65 hunters active in the week, 151 in the last 30 days.
+```
+Weapon             Main  Share   Used vs prev  Hours
+Long Sword           11    17%      5      -5     78
+Sword and Shield     11    17%      1      -2     13
+Tonfa                 7    11%      9      +3     23
+Great Sword           7    11%      1      -1     17
+Dual Blades           6     9%      3      +1     64
+Gunlance              6     9%      3       0     42
+Magnet Spike          5     8%      8       0     17
+Lance                 5     8%      2       0     62
+Hammer                3     5%      4      -3     50
+Bow                   2     3%      0      +1      2
+Switch Axe            1     2%      4      -1     14
+Light Bowgun          1     2%      1      +1      2
+Heavy Bowgun          0     0%      1       0      0
+Hunting Horn          0     0%      0      -1      0
+```
+Styles on the main weapon (last 7 days): Earth 50%, Heaven 2%, Storm 2%, Extreme 46%
+Main: the weapon used most on quests this week (no quests: the weapon saved last). Used: hunters who finished a quest with it this week (one hunter can use several).</code></pre>
+</details>
+<h4>Quests</h4>
+<details class="fold api-example" id="ex-api-public-quests-recent">
+<summary><h3><code>GET /api/public/quests/recent</code></h3> <span class="fold-hint">Most recent quest runs · Example response</span></summary>
+<p>The latest finished runs: quest, result (clear, fail or null when abandoned), durationSeconds, clearSeconds, endedAt, endReason, hunter and party.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>limit</code></td><td>integer</td><td>How many runs. Out of range is refused with 400. default 20; 1 to 50.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;generatedAt&quot;: &quot;2026-12-12T00:24:20.625052665Z&quot;,
+  &quot;rows&quot;: [
+    {
+      &quot;questId&quot;: 23628,
+      &quot;quest&quot;: &quot;Solitary Hunting Road&quot;,
+      &quot;result&quot;: &quot;fail&quot;,
+      &quot;durationSeconds&quot;: 302,
+      &quot;clearSeconds&quot;: null,
+      &quot;endedAt&quot;: &quot;2026-12-12T00:18:54.282088Z&quot;,
+      &quot;endReason&quot;: &quot;town&quot;,
+      &quot;charId&quot;: 9341,
+      &quot;hunter&quot;: &quot;TauSchrade&quot;,
+      &quot;party&quot;: [],
+      &quot;partyMembers&quot;: []
+    },
+    {
+      &quot;questId&quot;: 23219,
+      &quot;quest&quot;: &quot;Summit Where the Queen&quot;,
+      &quot;result&quot;: &quot;clear&quot;,
+      &quot;durationSeconds&quot;: 812,
+      &quot;clearSeconds&quot;: 598,
+      &quot;endedAt&quot;: &quot;2026-12-12T00:21:27.993870Z&quot;,
+      &quot;endReason&quot;: &quot;town&quot;,
+      &quot;charId&quot;: 18208,
+      &quot;hunter&quot;: &quot;n0erhikari&quot;,
+      &quot;party&quot;: [],
+      &quot;partyMembers&quot;: []
+    },
+    {
+      &quot;questId&quot;: 23267,
+      &quot;quest&quot;: &quot;Ice Blades Haunting the&quot;,
+      &quot;result&quot;: &quot;clear&quot;,
+      &quot;durationSeconds&quot;: 567,
+      &quot;clearSeconds&quot;: 506,
+      &quot;endedAt&quot;: &quot;2026-12-11T23:38:38.950291Z&quot;,
+      &quot;endReason&quot;: &quot;town&quot;,
+      &quot;charId&quot;: 9341,
+      &quot;hunter&quot;: &quot;TauSchrade&quot;,
+      &quot;party&quot;: [],
+      &quot;partyMembers&quot;: []
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-quests-stats">
+<summary><h3><code>GET /api/public/quests/stats</code></h3> <span class="fold-hint">Quest totals in a time range · Example response</span></summary>
+<p>generatedAt, range, total, clears, fails, unknown, avgDurationSeconds, avgClearSeconds and topQuests[] for the whole server in the range.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>range</code></td><td>string</td><td>How far back. default &quot;24h&quot;; one of 24h, 7d, 30d.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;generatedAt&quot;: &quot;2026-12-12T00:24:22.182978701Z&quot;,
+  &quot;range&quot;: &quot;24h&quot;,
+  &quot;total&quot;: 141,
+  &quot;clears&quot;: 104,
+  &quot;fails&quot;: 33,
+  &quot;unknown&quot;: 4,
+  &quot;avgDurationSeconds&quot;: 576,
+  &quot;avgClearSeconds&quot;: 401,
+  &quot;topQuests&quot;: [
+    {
+      &quot;questId&quot;: 23628,
+      &quot;quest&quot;: &quot;Solitary Hunting Road&quot;,
+      &quot;clears&quot;: 0,
+      &quot;fails&quot;: 10,
+      &quot;runs&quot;: 10
+    },
+    {
+      &quot;questId&quot;: 21750,
+      &quot;quest&quot;: &quot;Urgent Slay Request - Zone 2&quot;,
+      &quot;clears&quot;: 7,
+      &quot;fails&quot;: 1,
+      &quot;runs&quot;: 8
+    },
+    {
+      &quot;questId&quot;: 23525,
+      &quot;quest&quot;: &quot;First G Rank Armor: Entora GF&quot;,
+      &quot;clears&quot;: 5,
+      &quot;fails&quot;: 0,
+      &quot;runs&quot;: 5
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-quests-questid-stats">
+<summary><h3><code>GET /api/public/quests/{questId}/stats</code></h3> <span class="fold-hint">One quest&#x27;s figures · Example response</span></summary>
+<p>attempts, clears, fails, abandoned, successRate (percent) and avgClearSeconds for one quest id. A quest nobody has run answers zeros and nulls.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>questId</code> (in the path)</td><td>integer (int32)</td><td>Quest id.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;questId&quot;: 23628,
+  &quot;attempts&quot;: 65,
+  &quot;clears&quot;: 0,
+  &quot;fails&quot;: 61,
+  &quot;abandoned&quot;: 4,
+  &quot;successRate&quot;: 0.0,
+  &quot;avgClearSeconds&quot;: null
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-quests-hunter-charid">
+<summary><h3><code>GET /api/public/quests/hunter/{charId}</code></h3> <span class="fold-hint">One hunter&#x27;s quest runs · Example response</span></summary>
+<p>A hunter&#x27;s runs, newest first, paged.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>charId</code> (in the path)</td><td>integer (int32)</td><td>Character id.</td></tr><tr><td><code>page</code></td><td>integer</td><td>Page number, 0-based. Below 0 counts as 0. default 0; at least 0.</td></tr><tr><td><code>size</code></td><td>integer</td><td>Runs per page. Out of range values are clamped to 5 to 50. default 20; 5 to 50.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;charId&quot;: 9341,
+  &quot;hunter&quot;: &quot;TauSchrade&quot;,
+  &quot;page&quot;: 0,
+  &quot;size&quot;: 5,
+  &quot;total&quot;: 213,
+  &quot;rows&quot;: [
+    {
+      &quot;questId&quot;: 23628,
+      &quot;quest&quot;: &quot;Solitary Hunting Road&quot;,
+      &quot;result&quot;: &quot;fail&quot;,
+      &quot;durationSeconds&quot;: 302,
+      &quot;clearSeconds&quot;: null,
+      &quot;endedAt&quot;: &quot;2026-12-12T00:18:54.282088Z&quot;,
+      &quot;endReason&quot;: &quot;town&quot;,
+      &quot;charId&quot;: 9341,
+      &quot;party&quot;: [],
+      &quot;partyMembers&quot;: []
+    },
+    {
+      &quot;questId&quot;: 23267,
+      &quot;quest&quot;: &quot;Ice Blades Haunting the&quot;,
+      &quot;result&quot;: &quot;clear&quot;,
+      &quot;durationSeconds&quot;: 567,
+      &quot;clearSeconds&quot;: 506,
+      &quot;endedAt&quot;: &quot;2026-12-11T23:38:38.950291Z&quot;,
+      &quot;endReason&quot;: &quot;town&quot;,
+      &quot;charId&quot;: 9341,
+      &quot;party&quot;: [],
+      &quot;partyMembers&quot;: []
+    },
+    {
+      &quot;questId&quot;: 23259,
+      &quot;quest&quot;: &quot;Flash of the Blast&quot;,
+      &quot;result&quot;: &quot;clear&quot;,
+      &quot;durationSeconds&quot;: 599,
+      &quot;clearSeconds&quot;: 526,
+      &quot;endedAt&quot;: &quot;2026-12-11T23:24:44.477310Z&quot;,
+      &quot;endReason&quot;: &quot;town&quot;,
+      &quot;charId&quot;: 9341,
+      &quot;party&quot;: [],
+      &quot;partyMembers&quot;: []
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-quests-road-attempts">
+<summary><h3><code>GET /api/public/quests/road/attempts</code></h3> <span class="fold-hint">Hunting Road attempts per hunter · Example response</span></summary>
+<p>Every stay on a Hunting Road quest in the window, per character id, whether or not a floor was cleared.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>from</code></td><td>string (date-time)</td><td>Start of the window, ISO 8601 UTC. Default: 30 days before to.</td></tr><tr><td><code>to</code></td><td>string (date-time)</td><td>End of the window. Default: now.</td></tr><tr><td><code>mode</code></td><td>string</td><td>Only open or only solo Road. Left out: both. one of open, solo.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;attempts&quot;: {
+    &quot;42&quot;: 4,
+    &quot;119&quot;: 7,
+    &quot;3274&quot;: 3,
+    &quot;4631&quot;: 6,
+    &quot;4854&quot;: 2,
+    &quot;4897&quot;: 4,
+    &quot;6746&quot;: 1,
+    &quot;9341&quot;: 6,
+    &quot;9985&quot;: 1,
+    &quot;10043&quot;: 1,
+    &quot;13659&quot;: 17,
+    &quot;14194&quot;: 2,
+    &quot;14902&quot;: 55,
+    &quot;14998&quot;: 23,
+    &quot;17421&quot;: 2,
+    &quot;17518&quot;: 3,
+    &quot;17889&quot;: 65,
+    &quot;18145&quot;: 5,
+    &quot;18163&quot;: 1,
+    &quot;18167&quot;: 6,
+    &quot;18208&quot;: 4,
+    &quot;18232&quot;: 3,
+    &quot;18233&quot;: 9,
+    &quot;18272&quot;: 5
+  }
+}</code></pre>
+</details>
+<h4>Hunting Road</h4>
+<details class="fold api-example" id="ex-api-public-road-cycle">
+<summary><h3><code>GET /api/public/road/cycle</code></h3> <span class="fold-hint">The current Hunting Road rotation · Example response</span></summary>
+<p>The current rotation&#x27;s number, state and dates, and the next one&#x27;s when known. 204 with no body before the first cycle.</p>
+<pre><code>{
+  &quot;number&quot;: 4,
+  &quot;state&quot;: &quot;submitting&quot;,
+  &quot;submitOpens&quot;: &quot;2026-12-08T18:00:00Z&quot;,
+  &quot;submitCloses&quot;: &quot;2026-12-22T18:00:00Z&quot;,
+  &quot;voteOpens&quot;: &quot;2026-12-22T18:00:00Z&quot;,
+  &quot;voteCloses&quot;: &quot;2026-12-29T18:00:00Z&quot;,
+  &quot;liveFrom&quot;: &quot;2026-12-29T18:00:00Z&quot;,
+  &quot;liveUntil&quot;: null,
+  &quot;name&quot;: null,
+  &quot;paused&quot;: false,
+  &quot;next&quot;: {
+    &quot;number&quot;: 3,
+    &quot;state&quot;: &quot;voting&quot;,
+    &quot;submitOpens&quot;: &quot;2026-11-24T18:00:00Z&quot;,
+    &quot;submitCloses&quot;: &quot;2026-12-08T18:00:00Z&quot;,
+    &quot;voteOpens&quot;: &quot;2026-12-08T18:00:00Z&quot;,
+    &quot;voteCloses&quot;: &quot;2026-12-15T18:00:00Z&quot;,
+    &quot;liveFrom&quot;: &quot;2026-12-15T18:00:00Z&quot;,
+    &quot;liveUntil&quot;: null
+  }
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-road-history">
+<summary><h3><code>GET /api/public/road/history</code></h3> <span class="fold-hint">Past Hunting Road winners · Example response</span></summary>
+<p>Every Road that has gone live, newest first: cycleId, number, name, characterName (the designer), votes, liveFrom, liveUntil, sha256 and fallback.</p>
+<pre><code>[
+  {
+    &quot;cycleId&quot;: 2,
+    &quot;number&quot;: 0,
+    &quot;name&quot;: &quot;Zenith Road&quot;,
+    &quot;characterName&quot;: &quot;Capcom&quot;,
+    &quot;votes&quot;: 0,
+    &quot;liveFrom&quot;: &quot;2026-10-27T20:10:34Z&quot;,
+    &quot;liveUntil&quot;: null,
+    &quot;sha256&quot;: &quot;fdfd45f402a7559e89ba0f67ef591db98530c40e1ee8e5559fa5830dcb7bc985&quot;,
+    &quot;fallback&quot;: &quot;original&quot;
+  },
+  {
+    &quot;cycleId&quot;: 3,
+    &quot;number&quot;: -1,
+    &quot;name&quot;: &quot;Original Road&quot;,
+    &quot;characterName&quot;: &quot;Capcom&quot;,
+    &quot;votes&quot;: 0,
+    &quot;liveFrom&quot;: &quot;2024-03-09T01:57:08Z&quot;,
+    &quot;liveUntil&quot;: &quot;2026-10-27T20:10:34Z&quot;,
+    &quot;sha256&quot;: &quot;cd54f255572aec8b4a159717e9f5b7251f48a45f4a5502189e51d6ffccca2c6a&quot;,
+    &quot;fallback&quot;: &quot;original&quot;
+  }
+]</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-road-versions">
+<summary><h3><code>GET /api/public/road/versions</code></h3> <span class="fold-hint">Every installed Hunting Road version · Example response</span></summary>
+<p>Every Road data file that has been live: sha256 (its permanent id), name, soloName, partyHidden, author, kind, firstLiveAt, retiredAt, live, cycle (its rotation number, null when it was never a rotation) and always.</p>
+<pre><code>[
+  {
+    &quot;sha256&quot;: &quot;50800947e8d2aa344b0f9389924469e5aa58e3f33fde69654b633c5dc6a45f27&quot;,
+    &quot;name&quot;: &quot;Zenith Road (Solo Zenith)&quot;,
+    &quot;soloName&quot;: &quot;Zenith&quot;,
+    &quot;partyHidden&quot;: true,
+    &quot;author&quot;: null,
+    &quot;kind&quot;: &quot;official&quot;,
+    &quot;firstLiveAt&quot;: &quot;2026-11-15T20:32:10.871959Z&quot;,
+    &quot;retiredAt&quot;: null,
+    &quot;live&quot;: true,
+    &quot;cycle&quot;: null,
+    &quot;always&quot;: false
+  },
+  {
+    &quot;sha256&quot;: &quot;fdfd45f402a7559e89ba0f67ef591db98530c40e1ee8e5559fa5830dcb7bc985&quot;,
+    &quot;name&quot;: &quot;Zenith Road&quot;,
+    &quot;soloName&quot;: null,
+    &quot;partyHidden&quot;: false,
+    &quot;author&quot;: null,
+    &quot;kind&quot;: &quot;official&quot;,
+    &quot;firstLiveAt&quot;: &quot;2026-10-27T20:10:34Z&quot;,
+    &quot;retiredAt&quot;: null,
+    &quot;live&quot;: true,
+    &quot;cycle&quot;: 0,
+    &quot;always&quot;: false
+  },
+  {
+    &quot;sha256&quot;: &quot;cd54f255572aec8b4a159717e9f5b7251f48a45f4a5502189e51d6ffccca2c6a&quot;,
+    &quot;name&quot;: &quot;Original Road&quot;,
+    &quot;soloName&quot;: &quot;Original&quot;,
+    &quot;partyHidden&quot;: false,
+    &quot;author&quot;: null,
+    &quot;kind&quot;: &quot;official&quot;,
+    &quot;firstLiveAt&quot;: &quot;2024-03-09T01:57:08Z&quot;,
+    &quot;retiredAt&quot;: &quot;2026-10-27T20:10:34Z&quot;,
+    &quot;live&quot;: false,
+    &quot;cycle&quot;: -1,
+    &quot;always&quot;: true
+  }
+]</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-road-leaderboard">
+<summary><h3><code>GET /api/public/road/leaderboard</code></h3> <span class="fold-hint">One rotation&#x27;s clear board · Example response</span></summary>
+<p>Ranked by the highest floor reached in one run, then by who reached it first. Answers mode, rotation, rotations[] (newest first), tracking, trackingSince, hunters, entries[] (rank, characterId, name, guildName, gr, floor, reachedAt, floorsClimbed, points) and savedBests.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>rotation</code></td><td>string</td><td>current, original, a cycle number, or for an installed Road that was never a rotation &quot;v&quot; and the first 12 hex digits of its sha256, as listed in rotations[]. default &quot;current&quot;.</td></tr><tr><td><code>mode</code></td><td>string</td><td>Open or solo Road. default &quot;open&quot;; one of open, solo.</td></tr><tr><td><code>limit</code></td><td>integer</td><td>Entries. Out of range values are clamped. default 100; 1 to 100.</td></tr><tr><td><code>board</code></td><td>string</td><td>For a retired rotation: only the floors climbed while it was live (original) or after (revisit). Empty: the whole board. one of empty, original, revisit.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;mode&quot;: &quot;open&quot;,
+  &quot;rotation&quot;: {
+    &quot;key&quot;: &quot;0&quot;,
+    &quot;number&quot;: 0,
+    &quot;name&quot;: &quot;Zenith Road&quot;,
+    &quot;designer&quot;: &quot;Capcom&quot;,
+    &quot;from&quot;: &quot;2026-10-27T20:10:34Z&quot;,
+    &quot;to&quot;: null,
+    &quot;sha&quot;: &quot;fdfd45f402a7559e89ba0f67ef591db98530c40e1ee8e5559fa5830dcb7bc985&quot;,
+    &quot;current&quot;: true
+  },
+  &quot;rotations&quot;: [
+    {
+      &quot;key&quot;: &quot;0&quot;,
+      &quot;number&quot;: 0,
+      &quot;name&quot;: &quot;Zenith Road&quot;,
+      &quot;designer&quot;: &quot;Capcom&quot;,
+      &quot;from&quot;: &quot;2026-10-27T20:10:34Z&quot;,
+      &quot;to&quot;: null,
+      &quot;sha&quot;: &quot;fdfd45f402a7559e89ba0f67ef591db98530c40e1ee8e5559fa5830dcb7bc985&quot;,
+      &quot;current&quot;: true
+    },
+    {
+      &quot;key&quot;: &quot;original&quot;,
+      &quot;number&quot;: -1,
+      &quot;name&quot;: &quot;Original Road&quot;,
+      &quot;designer&quot;: &quot;Capcom&quot;,
+      &quot;from&quot;: &quot;2024-03-09T01:57:08Z&quot;,
+      &quot;to&quot;: &quot;2026-10-27T20:10:34Z&quot;,
+      &quot;sha&quot;: &quot;cd54f255572aec8b4a159717e9f5b7251f48a45f4a5502189e51d6ffccca2c6a&quot;,
+      &quot;current&quot;: false
+    },
+    {
+      &quot;key&quot;: &quot;v50800947e8d2&quot;,
+      &quot;number&quot;: null,
+      &quot;name&quot;: &quot;Zenith Road (Solo Zenith)&quot;,
+      &quot;designer&quot;: null,
+      &quot;from&quot;: &quot;2026-11-15T20:32:10.871959Z&quot;,
+      &quot;to&quot;: null,
+      &quot;sha&quot;: &quot;50800947e8d2aa344b0f9389924469e5aa58e3f33fde69654b633c5dc6a45f27&quot;,
+      &quot;current&quot;: false
+    }
+  ],
+  &quot;tracking&quot;: true,
+  &quot;trackingSince&quot;: &quot;2026-10-29T07:24:08.647618Z&quot;,
+  &quot;hunters&quot;: 21,
+  &quot;entries&quot;: [
+    {
+      &quot;rank&quot;: 1,
+      &quot;characterId&quot;: 4897,
+      &quot;name&quot;: &quot;Gloria&quot;,
+      &quot;guildName&quot;: &quot;DawnBrigade&quot;,
+      &quot;gr&quot;: 999,
+      &quot;floor&quot;: 33,
+      &quot;reachedAt&quot;: &quot;2026-10-31T09:15:32.604844Z&quot;,
+      &quot;floorsClimbed&quot;: 81,
+      &quot;points&quot;: 666871
+    },
+    {
+      &quot;rank&quot;: 2,
+      &quot;characterId&quot;: 12788,
+      &quot;name&quot;: &quot;Yhwach&quot;,
+      &quot;guildName&quot;: &quot;DawnBrigade&quot;,
+      &quot;gr&quot;: 999,
+      &quot;floor&quot;: 33,
+      &quot;reachedAt&quot;: &quot;2026-10-31T09:15:33.556252Z&quot;,
+      &quot;floorsClimbed&quot;: 136,
+      &quot;points&quot;: 391002
+    },
+    {
+      &quot;rank&quot;: 3,
+      &quot;characterId&quot;: 10043,
+      &quot;name&quot;: &quot;Bro_K&quot;,
+      &quot;guildName&quot;: &quot;DawnBrigade&quot;,
+      &quot;gr&quot;: 999,
+      &quot;floor&quot;: 32,
+      &quot;reachedAt&quot;: &quot;2026-10-31T09:10:57.966270Z&quot;,
+      &quot;floorsClimbed&quot;: 117,
+      &quot;points&quot;: 525352
+    }
+  ],
+  &quot;savedBests&quot;: 0
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-road-hunter-id">
+<summary><h3><code>GET /api/public/road/hunter/{id}</code></h3> <span class="fold-hint">One hunter&#x27;s place on the Road boards · Example response</span></summary>
+<p>The hunter&#x27;s place on the live Road&#x27;s and the Original Road&#x27;s boards at any rank: [{key, name, current, open, solo}], open and solo = {rank, of, floor, points, reachedAt}, rank null with no clear.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code> (in the path)</td><td>integer (int64)</td><td>Character id.</td></tr></tbody></table></div>
+<pre><code>[
+  {
+    &quot;key&quot;: &quot;0&quot;,
+    &quot;name&quot;: &quot;Zenith Road&quot;,
+    &quot;current&quot;: true,
+    &quot;open&quot;: {
+      &quot;rank&quot;: 17,
+      &quot;of&quot;: 21,
+      &quot;floor&quot;: 3,
+      &quot;points&quot;: 20100,
+      &quot;reachedAt&quot;: &quot;2026-11-28T10:37:52.806678Z&quot;
+    },
+    &quot;solo&quot;: {
+      &quot;rank&quot;: null,
+      &quot;of&quot;: 10,
+      &quot;floor&quot;: null,
+      &quot;points&quot;: null,
+      &quot;reachedAt&quot;: null
+    }
+  },
+  {
+    &quot;key&quot;: &quot;original&quot;,
+    &quot;name&quot;: &quot;Original Road&quot;,
+    &quot;current&quot;: false,
+    &quot;open&quot;: {
+      &quot;rank&quot;: null,
+      &quot;of&quot;: 522,
+      &quot;floor&quot;: null,
+      &quot;points&quot;: null,
+      &quot;reachedAt&quot;: null
+    },
+    &quot;solo&quot;: {
+      &quot;rank&quot;: null,
+      &quot;of&quot;: 306,
+      &quot;floor&quot;: null,
+      &quot;points&quot;: null,
+      &quot;reachedAt&quot;: null
+    }
+  }
+]</code></pre>
+</details>
+<h4>Sky Corridor</h4>
+<details class="fold api-example" id="ex-api-public-sky-overview">
+<summary><h3><code>GET /api/public/sky/overview</code></h3> <span class="fold-hint">Sky Corridor totals · Example response</span></summary>
+<p>tracking, goals, totals (clears, floors, players, kills, runs), lastActivity and districts[].</p>
+<pre><code>{
+  &quot;tracking&quot;: true,
+  &quot;killsTracked&quot;: true,
+  &quot;goals&quot;: {
+    &quot;clears&quot;: 25,
+    &quot;floors&quot;: 100,
+    &quot;kills&quot;: 25
+  },
+  &quot;totals&quot;: {
+    &quot;clears&quot;: 73,
+    &quot;floors&quot;: 304,
+    &quot;players&quot;: 17,
+    &quot;kills&quot;: 11,
+    &quot;runs&quot;: 48
+  },
+  &quot;lastActivity&quot;: &quot;2026-12-11T19:33:57.258643Z&quot;,
+  &quot;districts&quot;: [
+    {
+      &quot;district&quot;: 1,
+      &quot;shownInGame&quot;: true,
+      &quot;clears&quot;: 21,
+      &quot;floors&quot;: 77,
+      &quot;players&quot;: 15,
+      &quot;clearsPercent&quot;: 84,
+      &quot;floorsPercent&quot;: 77,
+      &quot;clearsGoalReached&quot;: false,
+      &quot;floorsGoalReached&quot;: false,
+      &quot;kills&quot;: 9,
+      &quot;runs&quot;: 17,
+      &quot;killsPercent&quot;: 36,
+      &quot;killsGoalReached&quot;: false,
+      &quot;lastActivity&quot;: &quot;2026-12-11T19:33:57.258643Z&quot;
+    },
+    {
+      &quot;district&quot;: 2,
+      &quot;shownInGame&quot;: true,
+      &quot;clears&quot;: 45,
+      &quot;floors&quot;: 201,
+      &quot;players&quot;: 7,
+      &quot;clearsPercent&quot;: 100,
+      &quot;floorsPercent&quot;: 100,
+      &quot;clearsGoalReached&quot;: true,
+      &quot;floorsGoalReached&quot;: true,
+      &quot;kills&quot;: 1,
+      &quot;runs&quot;: 26,
+      &quot;killsPercent&quot;: 4,
+      &quot;killsGoalReached&quot;: false,
+      &quot;lastActivity&quot;: &quot;2026-12-11T19:04:33.568060Z&quot;
+    },
+    {
+      &quot;district&quot;: 3,
+      &quot;shownInGame&quot;: false,
+      &quot;clears&quot;: 6,
+      &quot;floors&quot;: 26,
+      &quot;players&quot;: 5,
+      &quot;clearsPercent&quot;: 24,
+      &quot;floorsPercent&quot;: 26,
+      &quot;clearsGoalReached&quot;: false,
+      &quot;floorsGoalReached&quot;: false,
+      &quot;kills&quot;: 0,
+      &quot;runs&quot;: 4,
+      &quot;killsPercent&quot;: 0,
+      &quot;killsGoalReached&quot;: false,
+      &quot;lastActivity&quot;: &quot;2026-12-11T15:23:03.038758Z&quot;
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-sky-leaderboard">
+<summary><h3><code>GET /api/public/sky/leaderboard</code></h3> <span class="fold-hint">Sky Corridor board · Example response</span></summary>
+<p>Hunters ranked by floors, clears or kills, over all districts or one: tracking, board, district, period, from, hunters and entries[] (rank, charId, name, guildId, guildName, value, clears, floors, kills, lastAt).</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>board</code></td><td>string</td><td>What to rank by. default &quot;floors&quot;; one of floors, clears, kills.</td></tr><tr><td><code>district</code></td><td>string</td><td>All districts or one. default &quot;all&quot;; one of all, 1, 2, 3, 4.</td></tr><tr><td><code>period</code></td><td>string</td><td>week: only hunters with a clear since Monday 00:00 UTC (values are still their totals). default &quot;all&quot;; one of all, week.</td></tr><tr><td><code>limit</code></td><td>integer</td><td>Entries. Out of range values are clamped. default 50; 1 to 100.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;tracking&quot;: true,
+  &quot;board&quot;: &quot;floors&quot;,
+  &quot;district&quot;: &quot;all&quot;,
+  &quot;period&quot;: &quot;all&quot;,
+  &quot;from&quot;: null,
+  &quot;hunters&quot;: 17,
+  &quot;entries&quot;: [
+    {
+      &quot;rank&quot;: 1,
+      &quot;charId&quot;: 17889,
+      &quot;name&quot;: &quot;NakraL&quot;,
+      &quot;guildId&quot;: 585,
+      &quot;guildName&quot;: &quot;SoloBenefits&quot;,
+      &quot;value&quot;: 98,
+      &quot;clears&quot;: 20,
+      &quot;floors&quot;: 98,
+      &quot;kills&quot;: 0,
+      &quot;lastAt&quot;: &quot;2026-12-11T19:04:33.568060Z&quot;
+    },
+    {
+      &quot;rank&quot;: 2,
+      &quot;charId&quot;: 14902,
+      &quot;name&quot;: &quot;Khayle&quot;,
+      &quot;guildId&quot;: 585,
+      &quot;guildName&quot;: &quot;SoloBenefits&quot;,
+      &quot;value&quot;: 84,
+      &quot;clears&quot;: 18,
+      &quot;floors&quot;: 84,
+      &quot;kills&quot;: 0,
+      &quot;lastAt&quot;: &quot;2026-12-11T15:48:18.223370Z&quot;
+    },
+    {
+      &quot;rank&quot;: 3,
+      &quot;charId&quot;: 18233,
+      &quot;name&quot;: &quot;WzrdChkn&quot;,
+      &quot;guildId&quot;: null,
+      &quot;guildName&quot;: null,
+      &quot;value&quot;: 38,
+      &quot;clears&quot;: 5,
+      &quot;floors&quot;: 38,
+      &quot;kills&quot;: 0,
+      &quot;lastAt&quot;: &quot;2026-12-05T06:57:23.389289Z&quot;
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-sky-tower-points">
+<summary><h3><code>GET /api/public/sky/tower-points</code></h3> <span class="fold-hint">Tower points board · Example response</span></summary>
+<p>Visible hunters by tower points, with their tower rank. Empty until the game server records tower points.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>limit</code></td><td>integer</td><td>Entries. Out of range values are clamped. default 50; 1 to 100.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;tracking&quot;: true,
+  &quot;hunters&quot;: 14,
+  &quot;entries&quot;: [
+    {
+      &quot;rank&quot;: 1,
+      &quot;charId&quot;: 17889,
+      &quot;name&quot;: &quot;NakraL&quot;,
+      &quot;guildId&quot;: 585,
+      &quot;guildName&quot;: &quot;SoloBenefits&quot;,
+      &quot;towerRank&quot;: 122,
+      &quot;towerPoints&quot;: 446009
+    },
+    {
+      &quot;rank&quot;: 2,
+      &quot;charId&quot;: 14902,
+      &quot;name&quot;: &quot;Khayle&quot;,
+      &quot;guildId&quot;: 585,
+      &quot;guildName&quot;: &quot;SoloBenefits&quot;,
+      &quot;towerRank&quot;: 116,
+      &quot;towerPoints&quot;: 403836
+    },
+    {
+      &quot;rank&quot;: 3,
+      &quot;charId&quot;: 18233,
+      &quot;name&quot;: &quot;WzrdChkn&quot;,
+      &quot;guildId&quot;: null,
+      &quot;guildName&quot;: null,
+      &quot;towerRank&quot;: 68,
+      &quot;towerPoints&quot;: 150654
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-sky-guilds">
+<summary><h3><code>GET /api/public/sky/guilds</code></h3> <span class="fold-hint">Sky Corridor guild board · Example response</span></summary>
+<p>Guilds ranked by their Sky Corridor missions: pages, the missions[] of the first pages, total and guilds[] (rank, guildId, name, page, allDone, missions[]).</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>limit</code></td><td>integer</td><td>Entries. Out of range values are clamped. default 50; 1 to 100.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;tracking&quot;: true,
+  &quot;pages&quot;: 11,
+  &quot;missions&quot;: [
+    {
+      &quot;page&quot;: 1,
+      &quot;slot&quot;: 1,
+      &quot;block&quot;: 1,
+      &quot;type&quot;: 1,
+      &quot;typeName&quot;: &quot;floors&quot;,
+      &quot;goal&quot;: 40
+    },
+    {
+      &quot;page&quot;: 1,
+      &quot;slot&quot;: 2,
+      &quot;block&quot;: 1,
+      &quot;type&quot;: 4,
+      &quot;typeName&quot;: &quot;cats&quot;,
+      &quot;goal&quot;: 8
+    },
+    {
+      &quot;page&quot;: 1,
+      &quot;slot&quot;: 3,
+      &quot;block&quot;: 1,
+      &quot;type&quot;: 6,
+      &quot;typeName&quot;: &quot;slays&quot;,
+      &quot;goal&quot;: 25
+    }
+  ],
+  &quot;total&quot;: 5,
+  &quot;guilds&quot;: [
+    {
+      &quot;rank&quot;: 1,
+      &quot;guildId&quot;: 585,
+      &quot;name&quot;: &quot;SoloBenefits&quot;,
+      &quot;page&quot;: 1,
+      &quot;allDone&quot;: false,
+      &quot;missions&quot;: [
+        {
+          &quot;slot&quot;: 1,
+          &quot;block&quot;: 1,
+          &quot;type&quot;: 1,
+          &quot;typeName&quot;: &quot;floors&quot;,
+          &quot;goal&quot;: 40,
+          &quot;current&quot;: 203,
+          &quot;percent&quot;: 100
+        },
+        {
+          &quot;slot&quot;: 2,
+          &quot;block&quot;: 1,
+          &quot;type&quot;: 4,
+          &quot;typeName&quot;: &quot;cats&quot;,
+          &quot;goal&quot;: 8,
+          &quot;current&quot;: 0,
+          &quot;percent&quot;: 0
+        },
+        {
+          &quot;slot&quot;: 3,
+          &quot;block&quot;: 1,
+          &quot;type&quot;: 6,
+          &quot;typeName&quot;: &quot;slays&quot;,
+          &quot;goal&quot;: 25,
+          &quot;current&quot;: 207,
+          &quot;percent&quot;: 100
+        }
+      ],
+      &quot;members&quot;: 12,
+      &quot;contributors&quot;: 3
+    },
+    {
+      &quot;rank&quot;: 2,
+      &quot;guildId&quot;: 279,
+      &quot;name&quot;: &quot;DawnBrigade&quot;,
+      &quot;page&quot;: 1,
+      &quot;allDone&quot;: false,
+      &quot;missions&quot;: [
+        {
+          &quot;slot&quot;: 1,
+          &quot;block&quot;: 1,
+          &quot;type&quot;: 1,
+          &quot;typeName&quot;: &quot;floors&quot;,
+          &quot;goal&quot;: 40,
+          &quot;current&quot;: 10,
+          &quot;percent&quot;: 25
+        },
+        {
+          &quot;slot&quot;: 2,
+          &quot;block&quot;: 1,
+          &quot;type&quot;: 4,
+          &quot;typeName&quot;: &quot;cats&quot;,
+          &quot;goal&quot;: 8,
+          &quot;current&quot;: 0,
+          &quot;percent&quot;: 0
+        },
+        {
+          &quot;slot&quot;: 3,
+          &quot;block&quot;: 1,
+          &quot;type&quot;: 6,
+          &quot;typeName&quot;: &quot;slays&quot;,
+          &quot;goal&quot;: 25,
+          &quot;current&quot;: 30,
+          &quot;percent&quot;: 100
+        }
+      ],
+      &quot;members&quot;: 46,
+      &quot;contributors&quot;: 6
+    },
+    {
+      &quot;rank&quot;: 3,
+      &quot;guildId&quot;: 657,
+      &quot;name&quot;: &quot;Espinas_Slumber&quot;,
+      &quot;page&quot;: 1,
+      &quot;allDone&quot;: false,
+      &quot;missions&quot;: [
+        {
+          &quot;slot&quot;: 1,
+          &quot;block&quot;: 1,
+          &quot;type&quot;: 1,
+          &quot;typeName&quot;: &quot;floors&quot;,
+          &quot;goal&quot;: 40,
+          &quot;current&quot;: 4,
+          &quot;percent&quot;: 10
+        },
+        {
+          &quot;slot&quot;: 2,
+          &quot;block&quot;: 1,
+          &quot;type&quot;: 4,
+          &quot;typeName&quot;: &quot;cats&quot;,
+          &quot;goal&quot;: 8,
+          &quot;current&quot;: 0,
+          &quot;percent&quot;: 0
+        },
+        {
+          &quot;slot&quot;: 3,
+          &quot;block&quot;: 1,
+          &quot;type&quot;: 6,
+          &quot;typeName&quot;: &quot;slays&quot;,
+          &quot;goal&quot;: 25,
+          &quot;current&quot;: 18,
+          &quot;percent&quot;: 72
+        }
+      ],
+      &quot;members&quot;: 4,
+      &quot;contributors&quot;: 2
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-sky-rewards">
+<summary><h3><code>GET /api/public/sky/rewards</code></h3> <span class="fold-hint">Sky Corridor rewards · Example response</span></summary>
+<p>The rewards (id, kind, threshold, item, quantity) and how many hunters reached and claimed each.</p>
+<pre><code>{
+  &quot;tracking&quot;: true,
+  &quot;rewards&quot;: [
+    {
+      &quot;id&quot;: 1,
+      &quot;kind&quot;: &quot;floors&quot;,
+      &quot;threshold&quot;: 1,
+      &quot;presentType&quot;: 7201,
+      &quot;itemId&quot;: 11167,
+      &quot;itemName&quot;: &quot;Tower Medal&quot;,
+      &quot;quantity&quot;: 10,
+      &quot;reached&quot;: 15,
+      &quot;claimed&quot;: 5
+    },
+    {
+      &quot;id&quot;: 2,
+      &quot;kind&quot;: &quot;floors&quot;,
+      &quot;threshold&quot;: 5,
+      &quot;presentType&quot;: 7201,
+      &quot;itemId&quot;: 11167,
+      &quot;itemName&quot;: &quot;Tower Medal&quot;,
+      &quot;quantity&quot;: 15,
+      &quot;reached&quot;: 8,
+      &quot;claimed&quot;: 4
+    },
+    {
+      &quot;id&quot;: 3,
+      &quot;kind&quot;: &quot;floors&quot;,
+      &quot;threshold&quot;: 10,
+      &quot;presentType&quot;: 7201,
+      &quot;itemId&quot;: 11163,
+      &quot;itemName&quot;: &quot;Ancient Gold Debris&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;reached&quot;: 5,
+      &quot;claimed&quot;: 3
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-sky-hunter-charid">
+<summary><h3><code>GET /api/public/sky/hunter/{charId}</code></h3> <span class="fold-hint">One hunter&#x27;s Sky Corridor record · Example response</span></summary>
+<p>One hunter&#x27;s clears, floors and kills with their ranks, per district (districts[]), their tower rank and points, rewards and guild missions. 404 when the character does not exist or is not shown on the public boards.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>charId</code> (in the path)</td><td>integer (int64)</td><td>Character id.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;tracking&quot;: true,
+  &quot;charId&quot;: 17889,
+  &quot;name&quot;: &quot;NakraL&quot;,
+  &quot;guildId&quot;: 585,
+  &quot;guildName&quot;: &quot;SoloBenefits&quot;,
+  &quot;clears&quot;: 20,
+  &quot;floors&quot;: 98,
+  &quot;kills&quot;: 0,
+  &quot;lastAt&quot;: &quot;2026-12-11T19:04:33.568060Z&quot;,
+  &quot;floorsRank&quot;: 1,
+  &quot;clearsRank&quot;: 1,
+  &quot;killsRank&quot;: null,
+  &quot;districts&quot;: [
+    {
+      &quot;district&quot;: 1,
+      &quot;clears&quot;: 2,
+      &quot;floors&quot;: 10,
+      &quot;kills&quot;: 0,
+      &quot;lastAt&quot;: &quot;2026-12-11T05:02:06.183338Z&quot;,
+      &quot;floorsRank&quot;: 1,
+      &quot;clearsRank&quot;: 2,
+      &quot;killsRank&quot;: null,
+      &quot;record&quot;: 10
+    },
+    {
+      &quot;district&quot;: 2,
+      &quot;clears&quot;: 17,
+      &quot;floors&quot;: 83,
+      &quot;kills&quot;: 0,
+      &quot;lastAt&quot;: &quot;2026-12-11T19:04:33.568060Z&quot;,
+      &quot;floorsRank&quot;: 1,
+      &quot;clearsRank&quot;: 1,
+      &quot;killsRank&quot;: null,
+      &quot;record&quot;: 83
+    },
+    {
+      &quot;district&quot;: 3,
+      &quot;clears&quot;: 1,
+      &quot;floors&quot;: 5,
+      &quot;kills&quot;: 0,
+      &quot;lastAt&quot;: &quot;2026-12-11T14:01:42.285348Z&quot;,
+      &quot;floorsRank&quot;: 2,
+      &quot;clearsRank&quot;: 2,
+      &quot;killsRank&quot;: null,
+      &quot;record&quot;: 5
+    }
+  ],
+  &quot;tr&quot;: 122,
+  &quot;trp&quot;: 446009,
+  &quot;rewards&quot;: [
+    {
+      &quot;id&quot;: 1,
+      &quot;kind&quot;: &quot;floors&quot;,
+      &quot;threshold&quot;: 1,
+      &quot;itemId&quot;: 11167,
+      &quot;itemName&quot;: &quot;Tower Medal&quot;,
+      &quot;quantity&quot;: 10,
+      &quot;reached&quot;: true,
+      &quot;claimedAt&quot;: &quot;2026-12-06T13:53:34.572276Z&quot;
+    },
+    {
+      &quot;id&quot;: 2,
+      &quot;kind&quot;: &quot;floors&quot;,
+      &quot;threshold&quot;: 5,
+      &quot;itemId&quot;: 11167,
+      &quot;itemName&quot;: &quot;Tower Medal&quot;,
+      &quot;quantity&quot;: 15,
+      &quot;reached&quot;: true,
+      &quot;claimedAt&quot;: &quot;2026-12-08T16:07:57.940987Z&quot;
+    },
+    {
+      &quot;id&quot;: 3,
+      &quot;kind&quot;: &quot;floors&quot;,
+      &quot;threshold&quot;: 10,
+      &quot;itemId&quot;: 11163,
+      &quot;itemName&quot;: &quot;Ancient Gold Debris&quot;,
+      &quot;quantity&quot;: 1,
+      &quot;reached&quot;: true,
+      &quot;claimedAt&quot;: &quot;2026-12-08T16:07:57.945218Z&quot;
+    }
+  ],
+  &quot;guildMissions&quot;: {
+    &quot;guildId&quot;: 585,
+    &quot;guildName&quot;: &quot;SoloBenefits&quot;,
+    &quot;page&quot;: 1,
+    &quot;missions&quot;: [
+      {
+        &quot;slot&quot;: 1,
+        &quot;block&quot;: 1,
+        &quot;type&quot;: 1,
+        &quot;typeName&quot;: &quot;floors&quot;,
+        &quot;goal&quot;: 40,
+        &quot;guildCurrent&quot;: 203,
+        &quot;mine&quot;: 98
+      },
+      {
+        &quot;slot&quot;: 2,
+        &quot;block&quot;: 1,
+        &quot;type&quot;: 4,
+        &quot;typeName&quot;: &quot;cats&quot;,
+        &quot;goal&quot;: 8,
+        &quot;guildCurrent&quot;: 0,
+        &quot;mine&quot;: 0
+      },
+      {
+        &quot;slot&quot;: 3,
+        &quot;block&quot;: 1,
+        &quot;type&quot;: 6,
+        &quot;typeName&quot;: &quot;slays&quot;,
+        &quot;goal&quot;: 25,
+        &quot;guildCurrent&quot;: 207,
+        &quot;mine&quot;: 92
+      }
+    ]
+  },
+  &quot;recordPeriod&quot;: &quot;2026-12&quot;,
+  &quot;towerRankGates&quot;: [
+    51,
+    100,
+    200
+  ]
+}</code></pre>
+</details>
+<h4>Events</h4>
+<details class="fold api-example" id="ex-api-public-events">
+<summary><h3><code>GET /api/public/events</code></h3> <span class="fold-hint">Current and upcoming events · Example response</span></summary>
+<p>now, events[] (the running events: id, type, startTime, daysRunning), quests[] (the event quests on now), prizes[] and questCount. See also /api/public/events/current and /api/public/events/calendar.</p>
+<pre><code>{
+  &quot;now&quot;: &quot;2026-12-12T00:23:46.307801177Z&quot;,
+  &quot;events&quot;: [
+    {
+      &quot;id&quot;: 52,
+      &quot;type&quot;: &quot;festa&quot;,
+      &quot;startTime&quot;: &quot;2026-11-17T15:00:00Z&quot;,
+      &quot;daysRunning&quot;: 24
+    },
+    {
+      &quot;id&quot;: 14,
+      &quot;type&quot;: &quot;diva&quot;,
+      &quot;startTime&quot;: &quot;2023-03-29T15:00:00Z&quot;,
+      &quot;daysRunning&quot;: 1353
+    }
+  ],
+  &quot;quests&quot;: [
+    {
+      &quot;id&quot;: 564,
+      &quot;questType&quot;: 28,
+      &quot;questId&quot;: 65025,
+      &quot;maxPlayers&quot;: 4,
+      &quot;startTime&quot;: &quot;2026-12-10T22:58:38.531113Z&quot;
+    },
+    {
+      &quot;id&quot;: 563,
+      &quot;questType&quot;: 26,
+      &quot;questId&quot;: 65023,
+      &quot;maxPlayers&quot;: 4,
+      &quot;startTime&quot;: &quot;2026-12-08T22:26:17.119133Z&quot;
+    },
+    {
+      &quot;id&quot;: 562,
+      &quot;questType&quot;: 28,
+      &quot;questId&quot;: 54850,
+      &quot;maxPlayers&quot;: 1,
+      &quot;startTime&quot;: &quot;2026-12-02T22:29:38.987310Z&quot;
+    }
+  ],
+  &quot;prizes&quot;: [
+    {
+      &quot;tier&quot;: 1,
+      &quot;type&quot;: &quot;personal&quot;,
+      &quot;soulsReq&quot;: 1,
+      &quot;itemId&quot;: 7468,
+      &quot;itemName&quot;: &quot;20 Soul Gem&quot;,
+      &quot;quantity&quot;: 5,
+      &quot;icon&quot;: &quot;Gems1&quot;
+    },
+    {
+      &quot;tier&quot;: 1,
+      &quot;type&quot;: &quot;personal&quot;,
+      &quot;soulsReq&quot;: 25,
+      &quot;itemId&quot;: 11284,
+      &quot;itemName&quot;: &quot;Ceremony Lyrics&quot;,
+      &quot;quantity&quot;: 5,
+      &quot;icon&quot;: &quot;Ticket1&quot;
+    },
+    {
+      &quot;tier&quot;: 1,
+      &quot;type&quot;: &quot;personal&quot;,
+      &quot;soulsReq&quot;: 50,
+      &quot;itemId&quot;: 1520,
+      &quot;itemName&quot;: &quot;Festi Tkt&quot;,
+      &quot;quantity&quot;: 5,
+      &quot;icon&quot;: &quot;Ticket1&quot;
+    }
+  ],
+  &quot;questCount&quot;: 548
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-events-current">
+<summary><h3><code>GET /api/public/events/current</code></h3> <span class="fold-hint">Events running now, with the festa · Example response</span></summary>
+<p>now, events[] (each scheduled event: event, cycle, phase, startsAt, endsAt, phaseEndsAt, extra) and festa (the current festa).</p>
+<pre><code>{
+  &quot;now&quot;: &quot;2026-12-12T00:23:47.890272297Z&quot;,
+  &quot;events&quot;: [
+    {
+      &quot;event&quot;: &quot;speedrun_cup&quot;,
+      &quot;cycle&quot;: 3,
+      &quot;phase&quot;: &quot;open&quot;,
+      &quot;startsAt&quot;: &quot;2026-12-10T15:00:00Z&quot;,
+      &quot;endsAt&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+      &quot;phaseEndsAt&quot;: &quot;2026-12-16T15:00:00Z&quot;,
+      &quot;extra&quot;: {
+        &quot;quest&quot;: {
+          &quot;row&quot;: 29,
+          &quot;solo&quot;: true,
+          &quot;guild&quot;: true,
+          &quot;queue&quot;: true,
+          &quot;title&quot;: &quot;Speedrun Cup: Zenith★4 Gravios (solo and group)&quot;
+        },
+        &quot;next_run&quot;: {
+          &quot;ends_at&quot;: &quot;2027-01-07T15:00:00Z&quot;,
+          &quot;starts_at&quot;: &quot;2026-12-31T15:00:00Z&quot;
+        },
+        &quot;last_quest&quot;: {
+          &quot;title&quot;: &quot;Speedrun Cup: Musou Zinogre (solo and group)&quot;
+        },
+        &quot;open_ends_at&quot;: &quot;2026-12-16T15:00:00Z&quot;,
+        &quot;tally_ends_at&quot;: &quot;2026-12-16T16:00:00Z&quot;
+      },
+      &quot;updatedAt&quot;: &quot;2026-12-10T15:00:17.478135Z&quot;,
+      &quot;stale&quot;: false
+    },
+    {
+      &quot;event&quot;: &quot;vs_bracket&quot;,
+      &quot;cycle&quot;: 2,
+      &quot;phase&quot;: &quot;upcoming&quot;,
+      &quot;startsAt&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+      &quot;endsAt&quot;: &quot;2026-12-31T15:00:00Z&quot;,
+      &quot;phaseEndsAt&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+      &quot;extra&quot;: {
+        &quot;round&quot;: 0,
+        &quot;rounds&quot;: 0,
+        &quot;entrants&quot;: 0,
+        &quot;next_run&quot;: {
+          &quot;ends_at&quot;: &quot;2027-01-21T15:00:00Z&quot;,
+          &quot;starts_at&quot;: &quot;2027-01-07T15:00:00Z&quot;
+        },
+        &quot;max_rounds&quot;: 5,
+        &quot;round_hours&quot;: 48,
+        &quot;signup_ends_at&quot;: &quot;2026-12-20T15:00:00Z&quot;
+      },
+      &quot;updatedAt&quot;: &quot;2026-12-10T15:00:17.562914Z&quot;,
+      &quot;stale&quot;: false
+    },
+    {
+      &quot;event&quot;: &quot;diva&quot;,
+      &quot;cycle&quot;: 1797822000,
+      &quot;phase&quot;: &quot;upcoming&quot;,
+      &quot;startsAt&quot;: &quot;2026-12-21T03:00:00Z&quot;,
+      &quot;endsAt&quot;: &quot;2027-01-11T02:00:00Z&quot;,
+      &quot;phaseEndsAt&quot;: &quot;2026-12-21T03:00:00Z&quot;,
+      &quot;extra&quot;: {
+        &quot;phases&quot;: [
+          {
+            &quot;name&quot;: &quot;personal&quot;,
+            &quot;ends_at&quot;: &quot;2026-12-28T02:00:00Z&quot;,
+            &quot;starts_at&quot;: &quot;2026-12-21T03:00:00Z&quot;
+          },
+          {
+            &quot;name&quot;: &quot;tactics&quot;,
+            &quot;ends_at&quot;: &quot;2027-01-04T02:00:00Z&quot;,
+            &quot;starts_at&quot;: &quot;2026-12-28T03:05:00Z&quot;
+          },
+          {
+            &quot;name&quot;: &quot;rewards&quot;,
+            &quot;ends_at&quot;: &quot;2027-01-11T02:00:00Z&quot;,
+            &quot;starts_at&quot;: &quot;2027-01-04T03:05:00Z&quot;
+          }
+        ],
+        &quot;next_run&quot;: {
+          &quot;ends_at&quot;: &quot;2027-02-15T03:00:00Z&quot;,
+          &quot;starts_at&quot;: &quot;2027-01-25T03:00:00Z&quot;
+        }
+      },
+      &quot;updatedAt&quot;: &quot;2026-12-09T18:41:51.360632Z&quot;,
+      &quot;stale&quot;: false
+    }
+  ],
+  &quot;festa&quot;: {
+    &quot;id&quot;: 52,
+    &quot;start&quot;: &quot;2026-11-17T15:00:00Z&quot;,
+    &quot;entryEnd&quot;: &quot;2026-12-01T15:00:00Z&quot;,
+    &quot;soulsEnd&quot;: &quot;2026-12-22T15:00:00Z&quot;,
+    &quot;judgingEnd&quot;: &quot;2026-12-22T17:30:00Z&quot;,
+    &quot;rewardsEnd&quot;: &quot;2027-01-11T03:00:00Z&quot;,
+    &quot;stored&quot;: true,
+    &quot;phase&quot;: &quot;souls&quot;
+  }
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-events-calendar">
+<summary><h3><code>GET /api/public/events/calendar</code></h3> <span class="fold-hint">Event calendar: now, next and the coming weeks · Example response</span></summary>
+<p>now; current and next (the main event); sideCurrent and sideNext (the side event); and runs[], every run in the coming weeks (id, event, name, lane, startsAt, coreEndsAt, endsAt, status, phases[]).</p>
+<pre><code>{
+  &quot;now&quot;: &quot;2026-12-12T00:23:49.449271273Z&quot;,
+  &quot;current&quot;: {
+    &quot;id&quot;: 5,
+    &quot;event&quot;: &quot;festa&quot;,
+    &quot;name&quot;: &quot;Hunter Festival&quot;,
+    &quot;lane&quot;: &quot;featured&quot;,
+    &quot;laneName&quot;: &quot;Main event&quot;,
+    &quot;startsAt&quot;: &quot;2026-11-17T15:00:00Z&quot;,
+    &quot;coreEndsAt&quot;: &quot;2026-12-21T03:00:00Z&quot;,
+    &quot;endsAt&quot;: &quot;2027-01-11T03:00:00Z&quot;,
+    &quot;status&quot;: &quot;running&quot;,
+    &quot;phases&quot;: [
+      {
+        &quot;name&quot;: &quot;entry&quot;,
+        &quot;ends_at&quot;: &quot;2026-12-01T15:00:00Z&quot;,
+        &quot;starts_at&quot;: &quot;2026-11-17T15:00:00Z&quot;
+      },
+      {
+        &quot;name&quot;: &quot;souls&quot;,
+        &quot;ends_at&quot;: &quot;2026-12-22T15:00:00Z&quot;,
+        &quot;starts_at&quot;: &quot;2026-12-01T15:00:00Z&quot;
+      },
+      {
+        &quot;name&quot;: &quot;judging&quot;,
+        &quot;ends_at&quot;: &quot;2026-12-22T17:30:00Z&quot;,
+        &quot;starts_at&quot;: &quot;2026-12-22T15:00:00Z&quot;
+      }
+    ]
+  },
+  &quot;next&quot;: {
+    &quot;id&quot;: 13,
+    &quot;event&quot;: &quot;diva&quot;,
+    &quot;name&quot;: &quot;Diva Defense&quot;,
+    &quot;lane&quot;: &quot;featured&quot;,
+    &quot;laneName&quot;: &quot;Main event&quot;,
+    &quot;startsAt&quot;: &quot;2026-12-21T03:00:00Z&quot;,
+    &quot;coreEndsAt&quot;: &quot;2027-01-04T03:00:00Z&quot;,
+    &quot;endsAt&quot;: &quot;2027-01-11T03:00:00Z&quot;,
+    &quot;status&quot;: &quot;planned&quot;,
+    &quot;phases&quot;: [
+      {
+        &quot;name&quot;: &quot;personal&quot;,
+        &quot;ends_at&quot;: &quot;2026-12-28T02:00:00Z&quot;,
+        &quot;starts_at&quot;: &quot;2026-12-21T03:00:00Z&quot;
+      },
+      {
+        &quot;name&quot;: &quot;tactics&quot;,
+        &quot;ends_at&quot;: &quot;2027-01-04T02:00:00Z&quot;,
+        &quot;starts_at&quot;: &quot;2026-12-28T03:05:00Z&quot;
+      },
+      {
+        &quot;name&quot;: &quot;rewards&quot;,
+        &quot;ends_at&quot;: &quot;2027-01-11T02:00:00Z&quot;,
+        &quot;starts_at&quot;: &quot;2027-01-04T03:05:00Z&quot;
+      }
+    ]
+  },
+  &quot;sideCurrent&quot;: {
+    &quot;id&quot;: 26,
+    &quot;event&quot;: &quot;speedrun_cup&quot;,
+    &quot;name&quot;: &quot;Speedrun Cup&quot;,
+    &quot;lane&quot;: &quot;side&quot;,
+    &quot;laneName&quot;: &quot;Side event&quot;,
+    &quot;startsAt&quot;: &quot;2026-12-10T15:00:00Z&quot;,
+    &quot;coreEndsAt&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+    &quot;endsAt&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+    &quot;status&quot;: &quot;running&quot;,
+    &quot;phases&quot;: [
+      {
+        &quot;name&quot;: &quot;cycle&quot;,
+        &quot;cycle&quot;: 3,
+        &quot;ends_at&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+        &quot;starts_at&quot;: &quot;2026-12-10T15:00:00Z&quot;,
+        &quot;open_ends_at&quot;: &quot;2026-12-16T15:00:00Z&quot;,
+        &quot;tally_ends_at&quot;: &quot;2026-12-16T16:00:00Z&quot;
+      }
+    ]
+  },
+  &quot;sideNext&quot;: {
+    &quot;id&quot;: 27,
+    &quot;event&quot;: &quot;vs_bracket&quot;,
+    &quot;name&quot;: &quot;VS Bracket&quot;,
+    &quot;lane&quot;: &quot;side&quot;,
+    &quot;laneName&quot;: &quot;Side event&quot;,
+    &quot;startsAt&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+    &quot;coreEndsAt&quot;: &quot;2026-12-31T15:00:00Z&quot;,
+    &quot;endsAt&quot;: &quot;2026-12-31T15:00:00Z&quot;,
+    &quot;status&quot;: &quot;planned&quot;,
+    &quot;phases&quot;: [
+      {
+        &quot;name&quot;: &quot;cycle&quot;,
+        &quot;cycle&quot;: 2,
+        &quot;ends_at&quot;: &quot;2026-12-31T15:00:00Z&quot;,
+        &quot;starts_at&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+        &quot;max_rounds&quot;: 5,
+        &quot;rounds_end_by&quot;: &quot;2026-12-30T15:00:00Z&quot;,
+        &quot;signup_ends_at&quot;: &quot;2026-12-20T15:00:00Z&quot;
+      }
+    ]
+  },
+  &quot;runs&quot;: [
+    {
+      &quot;id&quot;: 5,
+      &quot;event&quot;: &quot;festa&quot;,
+      &quot;name&quot;: &quot;Hunter Festival&quot;,
+      &quot;lane&quot;: &quot;featured&quot;,
+      &quot;laneName&quot;: &quot;Main event&quot;,
+      &quot;startsAt&quot;: &quot;2026-11-17T15:00:00Z&quot;,
+      &quot;coreEndsAt&quot;: &quot;2026-12-21T03:00:00Z&quot;,
+      &quot;endsAt&quot;: &quot;2027-01-11T03:00:00Z&quot;,
+      &quot;status&quot;: &quot;running&quot;,
+      &quot;phases&quot;: [
+        {
+          &quot;name&quot;: &quot;entry&quot;,
+          &quot;ends_at&quot;: &quot;2026-12-01T15:00:00Z&quot;,
+          &quot;starts_at&quot;: &quot;2026-11-17T15:00:00Z&quot;
+        },
+        {
+          &quot;name&quot;: &quot;souls&quot;,
+          &quot;ends_at&quot;: &quot;2026-12-22T15:00:00Z&quot;,
+          &quot;starts_at&quot;: &quot;2026-12-01T15:00:00Z&quot;
+        },
+        {
+          &quot;name&quot;: &quot;judging&quot;,
+          &quot;ends_at&quot;: &quot;2026-12-22T17:30:00Z&quot;,
+          &quot;starts_at&quot;: &quot;2026-12-22T15:00:00Z&quot;
+        }
+      ]
+    },
+    {
+      &quot;id&quot;: 26,
+      &quot;event&quot;: &quot;speedrun_cup&quot;,
+      &quot;name&quot;: &quot;Speedrun Cup&quot;,
+      &quot;lane&quot;: &quot;side&quot;,
+      &quot;laneName&quot;: &quot;Side event&quot;,
+      &quot;startsAt&quot;: &quot;2026-12-10T15:00:00Z&quot;,
+      &quot;coreEndsAt&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+      &quot;endsAt&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+      &quot;status&quot;: &quot;running&quot;,
+      &quot;phases&quot;: [
+        {
+          &quot;name&quot;: &quot;cycle&quot;,
+          &quot;cycle&quot;: 3,
+          &quot;ends_at&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+          &quot;starts_at&quot;: &quot;2026-12-10T15:00:00Z&quot;,
+          &quot;open_ends_at&quot;: &quot;2026-12-16T15:00:00Z&quot;,
+          &quot;tally_ends_at&quot;: &quot;2026-12-16T16:00:00Z&quot;
+        }
+      ]
+    },
+    {
+      &quot;id&quot;: 27,
+      &quot;event&quot;: &quot;vs_bracket&quot;,
+      &quot;name&quot;: &quot;VS Bracket&quot;,
+      &quot;lane&quot;: &quot;side&quot;,
+      &quot;laneName&quot;: &quot;Side event&quot;,
+      &quot;startsAt&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+      &quot;coreEndsAt&quot;: &quot;2026-12-31T15:00:00Z&quot;,
+      &quot;endsAt&quot;: &quot;2026-12-31T15:00:00Z&quot;,
+      &quot;status&quot;: &quot;planned&quot;,
+      &quot;phases&quot;: [
+        {
+          &quot;name&quot;: &quot;cycle&quot;,
+          &quot;cycle&quot;: 2,
+          &quot;ends_at&quot;: &quot;2026-12-31T15:00:00Z&quot;,
+          &quot;starts_at&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+          &quot;max_rounds&quot;: 5,
+          &quot;rounds_end_by&quot;: &quot;2026-12-30T15:00:00Z&quot;,
+          &quot;signup_ends_at&quot;: &quot;2026-12-20T15:00:00Z&quot;
+        }
+      ]
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-festa">
+<summary><h3><code>GET /api/public/festa</code></h3> <span class="fold-hint">The Festa: current state · Example response</span></summary>
+<p>now and festival: the current festa&#x27;s id, start, entryEnd, soulsEnd, judgingEnd, rewardsEnd and phase.</p>
+<pre><code>{
+  &quot;now&quot;: &quot;2026-12-12T00:23:51.008321371Z&quot;,
+  &quot;festival&quot;: {
+    &quot;id&quot;: 52,
+    &quot;start&quot;: &quot;2026-11-17T15:00:00Z&quot;,
+    &quot;entryEnd&quot;: &quot;2026-12-01T15:00:00Z&quot;,
+    &quot;soulsEnd&quot;: &quot;2026-12-22T15:00:00Z&quot;,
+    &quot;judgingEnd&quot;: &quot;2026-12-22T17:30:00Z&quot;,
+    &quot;rewardsEnd&quot;: &quot;2027-01-11T03:00:00Z&quot;,
+    &quot;stored&quot;: true,
+    &quot;phase&quot;: &quot;souls&quot;
+  }
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-vs-bracket-current">
+<summary><h3><code>GET /api/public/vs-bracket/current</code></h3> <span class="fold-hint">Current VS tournament bracket · Example response</span></summary>
+<p>now and bracket: cycle, phase, round, roundCount, entrants, drawn, finished, startsAt, signupEndsAt, endsAt, champion and rounds[].</p>
+<pre><code>{
+  &quot;now&quot;: &quot;2026-12-12T00:23:52.566831024Z&quot;,
+  &quot;bracket&quot;: {
+    &quot;cycle&quot;: 2,
+    &quot;phase&quot;: &quot;upcoming&quot;,
+    &quot;round&quot;: 0,
+    &quot;roundCount&quot;: 0,
+    &quot;entrants&quot;: 0,
+    &quot;drawn&quot;: false,
+    &quot;finished&quot;: false,
+    &quot;startsAt&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+    &quot;signupEndsAt&quot;: &quot;2026-12-20T15:00:00Z&quot;,
+    &quot;endsAt&quot;: &quot;2026-12-31T15:00:00Z&quot;,
+    &quot;champion&quot;: null,
+    &quot;rounds&quot;: []
+  }
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-tournament-standings">
+<summary><h3><code>GET /api/public/tournament/standings</code></h3> <span class="fold-hint">Tournament cup standings · Example response</span></summary>
+<p>now, current (the cup now running: cycle, phase, quest, dates and classes[], one per weapon class with its entries) and last (the cup before it).</p>
+<pre><code>{
+  &quot;now&quot;: &quot;2026-12-12T00:23:54.124936274Z&quot;,
+  &quot;current&quot;: {
+    &quot;cycle&quot;: 3,
+    &quot;phase&quot;: &quot;open&quot;,
+    &quot;quest&quot;: &quot;Speedrun Cup: Zenith★4 Gravios (solo and group)&quot;,
+    &quot;startsAt&quot;: &quot;2026-12-10T15:00:00Z&quot;,
+    &quot;openEndsAt&quot;: &quot;2026-12-16T15:00:00Z&quot;,
+    &quot;endsAt&quot;: &quot;2026-12-17T15:00:00Z&quot;,
+    &quot;classes&quot;: [
+      {
+        &quot;eventId&quot;: 100,
+        &quot;name&quot;: &quot;Great Sword&quot;,
+        &quot;total&quot;: 0,
+        &quot;entries&quot;: []
+      },
+      {
+        &quot;eventId&quot;: 101,
+        &quot;name&quot;: &quot;Heavy Bowgun&quot;,
+        &quot;total&quot;: 0,
+        &quot;entries&quot;: []
+      },
+      {
+        &quot;eventId&quot;: 102,
+        &quot;name&quot;: &quot;Hammer&quot;,
+        &quot;total&quot;: 0,
+        &quot;entries&quot;: []
+      }
+    ],
+    &quot;guild&quot;: {
+      &quot;eventId&quot;: 200,
+      &quot;name&quot;: &quot;Guild&quot;,
+      &quot;total&quot;: 0,
+      &quot;entries&quot;: []
+    },
+    &quot;quests&quot;: [
+      {
+        &quot;kind&quot;: &quot;solo&quot;,
+        &quot;questId&quot;: 64805,
+        &quot;name&quot;: &quot;Zenith★4 Gravios Solo&quot;,
+        &quot;maxPlayers&quot;: 1
+      },
+      {
+        &quot;kind&quot;: &quot;guild&quot;,
+        &quot;questId&quot;: 64825,
+        &quot;name&quot;: &quot;Zenith★4 Gravios Group&quot;,
+        &quot;maxPlayers&quot;: 4
+      }
+    ]
+  },
+  &quot;last&quot;: null
+}</code></pre>
+</details>
+<h4>Community</h4>
+<details class="fold api-example" id="ex-api-public-hunters-id-badges">
+<summary><h3><code>GET /api/public/hunters/{id}/badges</code></h3> <span class="fold-hint">A hunter&#x27;s achievements · Example response</span></summary>
+<p>characterId, shown[] (the badges the hunter shows), badges[] (all they have earned), count and total. 404 when the hunter does not exist or achievements are switched off.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code> (in the path)</td><td>integer (int32)</td><td>Character id.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;characterId&quot;: 18272,
+  &quot;shown&quot;: [
+    {
+      &quot;code&quot;: &quot;ms-hunts-1000&quot;,
+      &quot;name&quot;: &quot;Hunter of 1,000&quot;,
+      &quot;tier&quot;: 3,
+      &quot;tierName&quot;: &quot;Gold&quot;,
+      &quot;category&quot;: &quot;monsters&quot;,
+      &quot;art&quot;: null,
+      &quot;earnedAt&quot;: &quot;2026-12-11T21:14:59.914537Z&quot;,
+      &quot;catchUp&quot;: true,
+      &quot;shownSlot&quot;: null,
+      &quot;holders&quot;: 20
+    },
+    {
+      &quot;code&quot;: &quot;ms-gr900&quot;,
+      &quot;name&quot;: &quot;G Rank 900&quot;,
+      &quot;tier&quot;: 3,
+      &quot;tierName&quot;: &quot;Gold&quot;,
+      &quot;category&quot;: &quot;rank&quot;,
+      &quot;art&quot;: null,
+      &quot;earnedAt&quot;: &quot;2026-12-11T21:14:59.914537Z&quot;,
+      &quot;catchUp&quot;: true,
+      &quot;shownSlot&quot;: null,
+      &quot;holders&quot;: 25
+    },
+    {
+      &quot;code&quot;: &quot;ms-gr999&quot;,
+      &quot;name&quot;: &quot;G Rank 999&quot;,
+      &quot;tier&quot;: 3,
+      &quot;tierName&quot;: &quot;Gold&quot;,
+      &quot;category&quot;: &quot;rank&quot;,
+      &quot;art&quot;: null,
+      &quot;earnedAt&quot;: &quot;2026-12-11T21:14:59.914537Z&quot;,
+      &quot;catchUp&quot;: true,
+      &quot;shownSlot&quot;: null,
+      &quot;holders&quot;: 25
+    }
+  ],
+  &quot;badges&quot;: [
+    {
+      &quot;code&quot;: &quot;ms-hunts-1000&quot;,
+      &quot;name&quot;: &quot;Hunter of 1,000&quot;,
+      &quot;tier&quot;: 3,
+      &quot;tierName&quot;: &quot;Gold&quot;,
+      &quot;category&quot;: &quot;monsters&quot;,
+      &quot;art&quot;: null,
+      &quot;earnedAt&quot;: &quot;2026-12-11T21:14:59.914537Z&quot;,
+      &quot;catchUp&quot;: true,
+      &quot;shownSlot&quot;: null,
+      &quot;holders&quot;: 20
+    },
+    {
+      &quot;code&quot;: &quot;ms-gr900&quot;,
+      &quot;name&quot;: &quot;G Rank 900&quot;,
+      &quot;tier&quot;: 3,
+      &quot;tierName&quot;: &quot;Gold&quot;,
+      &quot;category&quot;: &quot;rank&quot;,
+      &quot;art&quot;: null,
+      &quot;earnedAt&quot;: &quot;2026-12-11T21:14:59.914537Z&quot;,
+      &quot;catchUp&quot;: true,
+      &quot;shownSlot&quot;: null,
+      &quot;holders&quot;: 25
+    },
+    {
+      &quot;code&quot;: &quot;ms-gr999&quot;,
+      &quot;name&quot;: &quot;G Rank 999&quot;,
+      &quot;tier&quot;: 3,
+      &quot;tierName&quot;: &quot;Gold&quot;,
+      &quot;category&quot;: &quot;rank&quot;,
+      &quot;art&quot;: null,
+      &quot;earnedAt&quot;: &quot;2026-12-11T21:14:59.914537Z&quot;,
+      &quot;catchUp&quot;: true,
+      &quot;shownSlot&quot;: null,
+      &quot;holders&quot;: 25
+    }
+  ],
+  &quot;count&quot;: 17,
+  &quot;total&quot;: 37
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-armor-sets-options">
+<summary><h3><code>GET /api/public/armor-sets/options</code></h3> <span class="fold-hint">Community sets: the filter choices · Example response</span></summary>
+<p>The HR/GR bands and stages a set can be filed under, the limits for a set&#x27;s title and notes, and the data version the sets are written for.</p>
+<pre><code>{
+  &quot;bands&quot;: [
+    {
+      &quot;key&quot;: &quot;hr1&quot;,
+      &quot;label&quot;: &quot;HR1 (HR 1-29)&quot;
+    },
+    {
+      &quot;key&quot;: &quot;hr2&quot;,
+      &quot;label&quot;: &quot;HR2 (HR 30-49)&quot;
+    },
+    {
+      &quot;key&quot;: &quot;hr3&quot;,
+      &quot;label&quot;: &quot;HR3 (HR 50-98)&quot;
+    }
+  ],
+  &quot;stages&quot;: [
+    {
+      &quot;key&quot;: &quot;&quot;,
+      &quot;label&quot;: &quot;Any&quot;
+    },
+    {
+      &quot;key&quot;: &quot;zenith&quot;,
+      &quot;label&quot;: &quot;Zenith&quot;
+    },
+    {
+      &quot;key&quot;: &quot;tower&quot;,
+      &quot;label&quot;: &quot;Tower&quot;
+    }
+  ],
+  &quot;data&quot;: &quot;v1.29&quot;,
+  &quot;maxTitle&quot;: 60,
+  &quot;maxNotes&quot;: 1000,
+  &quot;maxReason&quot;: 300
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-armor-sets">
+<summary><h3><code>GET /api/public/armor-sets</code></h3> <span class="fold-hint">Community armour sets · Example response</span></summary>
+<p>Sets shared by hunters, filtered and paged. A set&#x27;s <code>set</code> object is the Set builder&#x27;s save format.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>band</code></td><td>string</td><td>Exactly this band. one of hr1, hr2, hr3, hr4, hr5, hr6, gr1, gr50, gr100.</td></tr><tr><td><code>upTo</code></td><td>string</td><td>Every band up to this one (a hunter&#x27;s own rank). one of hr1, hr2, hr3, hr4, hr5, hr6, gr1, gr50, gr100.</td></tr><tr><td><code>stage</code></td><td>string</td><td>Endgame content the set is made for. Empty: any. one of empty, zenith, tower, road.</td></tr><tr><td><code>weapon</code></td><td>integer</td><td>Weapon class, 0 to 13. 0 to 13.</td></tr><tr><td><code>skill</code></td><td>array</td><td>Skill ids to look for, repeated (skill=1&amp;skill=2), at most 10.</td></tr><tr><td><code>match</code></td><td>string</td><td>A set must have any or all of the skills. default &quot;any&quot;; one of any, all.</td></tr><tr><td><code>sort</code></td><td>string</td><td>top: votes, then newest. new: newest. default &quot;top&quot;; one of top, new.</td></tr><tr><td><code>page</code></td><td>integer</td><td>Page number, 0-based. default 0; 0 to 10000.</td></tr><tr><td><code>size</code></td><td>integer</td><td>Sets per page. Out of range is refused with 400. default 20; 1 to 50.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;total&quot;: 2,
+  &quot;page&quot;: 0,
+  &quot;size&quot;: 2,
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: 2,
+      &quot;title&quot;: &quot;Lance Reflect Set (Road Progression)&quot;,
+      &quot;notes&quot;: &quot;No Ravi decos. Requires reaching floor 11 in Hunting Road. The entire set can be obtained from Zenith monsters, and the weapon can be swapped with any lance that has Skill Slots Up (REQUIRED). Focus on guarding with a few pokes here and there while maintaining the red and yellow phial buffs. Make sure to equip the Perfect Guard Caravan Skill for more Reflect damage. You can also add another Z skill cuff to your Poogie. Watch as monsters flinch and die upon hitting your shield!&quot;,
+      &quot;set&quot;: {
+        &quot;v&quot;: 1,
+        &quot;data&quot;: &quot;v1.29&quot;,
+        &quot;cuffs&quot;: [
+          16222
+        ],
+        &quot;armour&quot;: [
+          [
+            &quot;head&quot;,
+            14084,
+            7
+          ],
+          [
+            &quot;chest&quot;,
+            11001,
+            7
+          ],
+          [
+            &quot;arms&quot;,
+            12956,
+            7
+          ]
+        ],
+        &quot;weapon&quot;: [
+          3,
+          17541,
+          []
+        ]
+      },
+      &quot;data&quot;: &quot;v1.29&quot;,
+      &quot;weaponClass&quot;: 3,
+      &quot;weaponId&quot;: 17541,
+      &quot;band&quot;: &quot;gr100&quot;,
+      &quot;stage&quot;: &quot;road&quot;,
+      &quot;skills&quot;: [
+        329,
+        404,
+        412
+      ],
+      &quot;votes&quot;: 1,
+      &quot;author&quot;: &quot;Khayle&quot;,
+      &quot;createdAt&quot;: &quot;2026-11-30T07:17:34.217569Z&quot;,
+      &quot;updatedAt&quot;: &quot;2026-11-30T07:17:34.217569Z&quot;,
+      &quot;voted&quot;: false,
+      &quot;mine&quot;: false,
+      &quot;hidden&quot;: false,
+      &quot;hiddenReason&quot;: null,
+      &quot;showAuthor&quot;: false,
+      &quot;charId&quot;: null
+    },
+    {
+      &quot;id&quot;: 1,
+      &quot;title&quot;: &quot;Road Comfort&quot;,
+      &quot;notes&quot;: &quot;Missing: S. Assault Up PZ4 Cuff. If u have that, u can harass zenith monster comfortably in road since it have +21 element resistance. No need to eat for Guild Resistance Food&quot;,
+      &quot;set&quot;: {
+        &quot;v&quot;: 1,
+        &quot;data&quot;: &quot;v1.29&quot;,
+        &quot;cuffs&quot;: [
+          16252,
+          15639
+        ],
+        &quot;armour&quot;: [
+          [
+            &quot;head&quot;,
+            13513,
+            1
+          ],
+          [
+            &quot;chest&quot;,
+            13179,
+            7
+          ],
+          [
+            &quot;arms&quot;,
+            12096,
+            7
+          ]
+        ],
+        &quot;weapon&quot;: [
+          11,
+          17147,
+          []
+        ]
+      },
+      &quot;data&quot;: &quot;v1.29&quot;,
+      &quot;weaponClass&quot;: 11,
+      &quot;weaponId&quot;: 17147,
+      &quot;band&quot;: &quot;gr100&quot;,
+      &quot;stage&quot;: &quot;road&quot;,
+      &quot;skills&quot;: [
+        461,
+        466,
+        480
+      ],
+      &quot;votes&quot;: 1,
+      &quot;author&quot;: &quot;Shiro&quot;,
+      &quot;createdAt&quot;: &quot;2026-11-21T15:08:19.445006Z&quot;,
+      &quot;updatedAt&quot;: &quot;2026-12-09T16:06:57.095789Z&quot;,
+      &quot;voted&quot;: false,
+      &quot;mine&quot;: false,
+      &quot;hidden&quot;: false,
+      &quot;hiddenReason&quot;: null,
+      &quot;showAuthor&quot;: false,
+      &quot;charId&quot;: null
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-armor-sets-id">
+<summary><h3><code>GET /api/public/armor-sets/{id}</code></h3> <span class="fold-hint">One community armour set · Example response</span></summary>
+<p>One set with its title, notes, votes and the set itself.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code> (in the path)</td><td>integer (int64)</td><td>Set id.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;id&quot;: 2,
+  &quot;title&quot;: &quot;Lance Reflect Set (Road Progression)&quot;,
+  &quot;notes&quot;: &quot;No Ravi decos. Requires reaching floor 11 in Hunting Road. The entire set can be obtained from Zenith monsters, and the weapon can be swapped with any lance that has Skill Slots Up (REQUIRED). Focus on guarding with a few pokes here and there while maintaining the red and yellow phial buffs. Make sure to equip the Perfect Guard Caravan Skill for more Reflect damage. You can also add another Z skill cuff to your Poogie. Watch as monsters flinch and die upon hitting your shield!&quot;,
+  &quot;set&quot;: {
+    &quot;v&quot;: 1,
+    &quot;data&quot;: &quot;v1.29&quot;,
+    &quot;cuffs&quot;: [
+      16222
+    ],
+    &quot;armour&quot;: [
+      [
+        &quot;head&quot;,
+        14084,
+        7
+      ],
+      [
+        &quot;chest&quot;,
+        11001,
+        7
+      ],
+      [
+        &quot;arms&quot;,
+        12956,
+        7
+      ]
+    ],
+    &quot;weapon&quot;: [
+      3,
+      17541,
+      []
+    ]
+  },
+  &quot;data&quot;: &quot;v1.29&quot;,
+  &quot;weaponClass&quot;: 3,
+  &quot;weaponId&quot;: 17541,
+  &quot;band&quot;: &quot;gr100&quot;,
+  &quot;stage&quot;: &quot;road&quot;,
+  &quot;skills&quot;: [
+    329,
+    404,
+    412
+  ],
+  &quot;votes&quot;: 1,
+  &quot;author&quot;: &quot;Khayle&quot;,
+  &quot;createdAt&quot;: &quot;2026-11-30T07:17:34.217569Z&quot;,
+  &quot;updatedAt&quot;: &quot;2026-11-30T07:17:34.217569Z&quot;,
+  &quot;voted&quot;: false,
+  &quot;mine&quot;: false,
+  &quot;hidden&quot;: false,
+  &quot;hiddenReason&quot;: null,
+  &quot;showAuthor&quot;: false,
+  &quot;charId&quot;: null
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-achievements">
+<summary><h3><code>GET /api/public/achievements</code></h3> <span class="fold-hint">All achievements (badges) · Example response</span></summary>
+<p>Every badge (badges[]) with how to earn it (howTo), its tier, how many hunters hold it and its first earners, plus totals and top. Cut to 3 items per list in the example.</p>
+<pre><code>{
+  &quot;badges&quot;: [
+    {
+      &quot;code&quot;: &quot;ms-hr2&quot;,
+      &quot;name&quot;: &quot;Hunter Rank 2&quot;,
+      &quot;tier&quot;: 1,
+      &quot;tierName&quot;: &quot;Bronze&quot;,
+      &quot;category&quot;: &quot;rank&quot;,
+      &quot;howTo&quot;: &quot;Clear the HR 1 Urgent Quest (the HR 2-30 band).&quot;,
+      &quot;art&quot;: null,
+      &quot;secret&quot;: false,
+      &quot;holders&quot;: 63,
+      &quot;rarity&quot;: 10.1,
+      &quot;firstEarners&quot;: [
+        {
+          &quot;characterId&quot;: 2,
+          &quot;name&quot;: &quot;Eclipse&quot;,
+          &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+          &quot;catchUp&quot;: true
+        },
+        {
+          &quot;characterId&quot;: 31,
+          &quot;name&quot;: &quot;Luna&quot;,
+          &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+          &quot;catchUp&quot;: true
+        },
+        {
+          &quot;characterId&quot;: 42,
+          &quot;name&quot;: &quot;Ze&quot;,
+          &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+          &quot;catchUp&quot;: true
+        }
+      ]
+    },
+    {
+      &quot;code&quot;: &quot;ms-hr3&quot;,
+      &quot;name&quot;: &quot;HR cap 50&quot;,
+      &quot;tier&quot;: 1,
+      &quot;tierName&quot;: &quot;Bronze&quot;,
+      &quot;category&quot;: &quot;rank&quot;,
+      &quot;howTo&quot;: &quot;Raise your HR cap to 50 (the HR 31-50 band).&quot;,
+      &quot;art&quot;: null,
+      &quot;secret&quot;: false,
+      &quot;holders&quot;: 51,
+      &quot;rarity&quot;: 8.1,
+      &quot;firstEarners&quot;: [
+        {
+          &quot;characterId&quot;: 2,
+          &quot;name&quot;: &quot;Eclipse&quot;,
+          &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+          &quot;catchUp&quot;: true
+        },
+        {
+          &quot;characterId&quot;: 31,
+          &quot;name&quot;: &quot;Luna&quot;,
+          &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+          &quot;catchUp&quot;: true
+        },
+        {
+          &quot;characterId&quot;: 42,
+          &quot;name&quot;: &quot;Ze&quot;,
+          &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+          &quot;catchUp&quot;: true
+        }
+      ]
+    },
+    {
+      &quot;code&quot;: &quot;ms-hr4&quot;,
+      &quot;name&quot;: &quot;HR cap 99&quot;,
+      &quot;tier&quot;: 1,
+      &quot;tierName&quot;: &quot;Bronze&quot;,
+      &quot;category&quot;: &quot;rank&quot;,
+      &quot;howTo&quot;: &quot;Raise your HR cap to 99 (the HR 51-99 band).&quot;,
+      &quot;art&quot;: null,
+      &quot;secret&quot;: false,
+      &quot;holders&quot;: 47,
+      &quot;rarity&quot;: 7.5,
+      &quot;firstEarners&quot;: [
+        {
+          &quot;characterId&quot;: 2,
+          &quot;name&quot;: &quot;Eclipse&quot;,
+          &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+          &quot;catchUp&quot;: true
+        },
+        {
+          &quot;characterId&quot;: 31,
+          &quot;name&quot;: &quot;Luna&quot;,
+          &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+          &quot;catchUp&quot;: true
+        },
+        {
+          &quot;characterId&quot;: 42,
+          &quot;name&quot;: &quot;Ze&quot;,
+          &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+          &quot;catchUp&quot;: true
+        }
+      ]
+    }
+  ],
+  &quot;totals&quot;: {
+    &quot;badges&quot;: 37,
+    &quot;earnedThisWeek&quot;: 18,
+    &quot;activeHunters&quot;: 626
+  },
+  &quot;top&quot;: [
+    {
+      &quot;characterId&quot;: 14194,
+      &quot;name&quot;: &quot;Kxwal&quot;,
+      &quot;count&quot;: 23
+    },
+    {
+      &quot;characterId&quot;: 9985,
+      &quot;name&quot;: &quot;Gavan&quot;,
+      &quot;count&quot;: 23
+    },
+    {
+      &quot;characterId&quot;: 119,
+      &quot;name&quot;: &quot;Lex&quot;,
+      &quot;count&quot;: 22
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-achievements-recent">
+<summary><h3><code>GET /api/public/achievements/recent</code></h3> <span class="fold-hint">Recent badge awards · Example response</span></summary>
+<p>Badge awards, oldest first (the Discord bot&#x27;s badge feed). Answers {awards: [...], latestId}. Pass latestId back as <code>since</code> to get only newer ones.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>since</code></td><td>integer (int64)</td><td>Only awards newer than this award id. Left out: the newest <code>limit</code>.</td></tr><tr><td><code>minTier</code></td><td>integer</td><td>Lowest tier: 1 Bronze, 2 Silver, 3 Gold, 4 Frontier. default 1; 1 to 4.</td></tr><tr><td><code>limit</code></td><td>integer</td><td>How many. Out of range values are clamped. default 20; 1 to 100.</td></tr><tr><td><code>catchUp</code></td><td>boolean</td><td>true: only catch-up awards (earned before badges began); false: only the others. Left out: both.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;awards&quot;: [
+    {
+      &quot;id&quot;: 698,
+      &quot;characterId&quot;: 18272,
+      &quot;characterName&quot;: &quot;Klaudia&quot;,
+      &quot;code&quot;: &quot;ms-hunts-100&quot;,
+      &quot;name&quot;: &quot;Hunter of 100&quot;,
+      &quot;tier&quot;: 1,
+      &quot;tierName&quot;: &quot;Bronze&quot;,
+      &quot;category&quot;: &quot;monsters&quot;,
+      &quot;art&quot;: null,
+      &quot;step&quot;: null,
+      &quot;earnedAt&quot;: &quot;2026-12-11T21:14:59.914537Z&quot;,
+      &quot;catchUp&quot;: true
+    },
+    {
+      &quot;id&quot;: 699,
+      &quot;characterId&quot;: 18272,
+      &quot;characterName&quot;: &quot;Klaudia&quot;,
+      &quot;code&quot;: &quot;ms-hunts-500&quot;,
+      &quot;name&quot;: &quot;Hunter of 500&quot;,
+      &quot;tier&quot;: 2,
+      &quot;tierName&quot;: &quot;Silver&quot;,
+      &quot;category&quot;: &quot;monsters&quot;,
+      &quot;art&quot;: null,
+      &quot;step&quot;: null,
+      &quot;earnedAt&quot;: &quot;2026-12-11T21:14:59.914537Z&quot;,
+      &quot;catchUp&quot;: true
+    },
+    {
+      &quot;id&quot;: 700,
+      &quot;characterId&quot;: 18272,
+      &quot;characterName&quot;: &quot;Klaudia&quot;,
+      &quot;code&quot;: &quot;ms-hunts-1000&quot;,
+      &quot;name&quot;: &quot;Hunter of 1,000&quot;,
+      &quot;tier&quot;: 3,
+      &quot;tierName&quot;: &quot;Gold&quot;,
+      &quot;category&quot;: &quot;monsters&quot;,
+      &quot;art&quot;: null,
+      &quot;step&quot;: null,
+      &quot;earnedAt&quot;: &quot;2026-12-11T21:14:59.914537Z&quot;,
+      &quot;catchUp&quot;: true
+    }
+  ],
+  &quot;latestId&quot;: 700
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-achievements-code">
+<summary><h3><code>GET /api/public/achievements/{code}</code></h3> <span class="fold-hint">One achievement (badge) · Example response</span></summary>
+<p>One badge with how to earn it, its tier, holders, rarity and first earners. 404 when there is no such badge or achievements are switched off.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>code</code> (in the path)</td><td>string</td><td>Badge code, e.g. ms-hunts-100.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;code&quot;: &quot;ms-hunts-100&quot;,
+  &quot;name&quot;: &quot;Hunter of 100&quot;,
+  &quot;tier&quot;: 1,
+  &quot;tierName&quot;: &quot;Bronze&quot;,
+  &quot;category&quot;: &quot;monsters&quot;,
+  &quot;howTo&quot;: &quot;Hunt 100 large monsters (the Monster List counts).&quot;,
+  &quot;art&quot;: null,
+  &quot;secret&quot;: false,
+  &quot;holders&quot;: 41,
+  &quot;rarity&quot;: 6.5,
+  &quot;firstEarners&quot;: [
+    {
+      &quot;characterId&quot;: 2,
+      &quot;name&quot;: &quot;Eclipse&quot;,
+      &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+      &quot;catchUp&quot;: true
+    },
+    {
+      &quot;characterId&quot;: 31,
+      &quot;name&quot;: &quot;Luna&quot;,
+      &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+      &quot;catchUp&quot;: true
+    },
+    {
+      &quot;characterId&quot;: 42,
+      &quot;name&quot;: &quot;Ze&quot;,
+      &quot;earnedAt&quot;: &quot;2026-11-28T23:23:16.253525Z&quot;,
+      &quot;catchUp&quot;: true
+    }
+  ],
+  &quot;earners&quot;: [
+    {
+      &quot;characterId&quot;: 18272,
+      &quot;name&quot;: &quot;Klaudia&quot;,
+      &quot;earnedAt&quot;: &quot;2026-12-11T21:14:59.914537Z&quot;
+    },
+    {
+      &quot;characterId&quot;: 6746,
+      &quot;name&quot;: &quot;Onyx&quot;,
+      &quot;earnedAt&quot;: &quot;2026-12-11T11:13:34.176007Z&quot;
+    },
+    {
+      &quot;characterId&quot;: 2622,
+      &quot;name&quot;: &quot;Archie&quot;,
+      &quot;earnedAt&quot;: &quot;2026-12-08T06:42:26.899936Z&quot;
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-balance">
+<summary><h3><code>GET /api/public/balance</code></h3> <span class="fold-hint">Balance changes · Example response</span></summary>
+<p>The published balance changes: version, publishedAt, note, rows[] (the changes) and versions[] (every published version).</p>
+<pre><code>{
+  &quot;version&quot;: 1,
+  &quot;publishedAt&quot;: &quot;2026-11-10T20:53:14.700568Z&quot;,
+  &quot;note&quot;: &quot;Vanilla: the game&#x27;s own values&quot;,
+  &quot;rows&quot;: [],
+  &quot;versions&quot;: [
+    {
+      &quot;version&quot;: 1,
+      &quot;publishedAt&quot;: &quot;2026-11-10T20:53:14.700568Z&quot;,
+      &quot;note&quot;: &quot;Vanilla: the game&#x27;s own values&quot;,
+      &quot;rowCount&quot;: 0,
+      &quot;rollbackOf&quot;: null
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-discord-counts">
+<summary><h3><code>GET /api/public/discord/counts</code></h3> <span class="fold-hint">Discord member counts · Example response</span></summary>
+<p>The Discord servers&#x27; sizes: ours (Hunsterverse Z) and main (the main Hunsterverse Discord), each with name, invite, members, online, joinedWeek and stale; and hunters. stale is true when the last count is old.</p>
+<pre><code>{
+  &quot;checkedAt&quot;: &quot;2026-12-12T00:20:55.691068459Z&quot;,
+  &quot;stale&quot;: false,
+  &quot;ours&quot;: {
+    &quot;name&quot;: &quot;Hunsterverse Z&quot;,
+    &quot;invite&quot;: &quot;https://discord.gg/NQrvRdRwU8&quot;,
+    &quot;members&quot;: 159,
+    &quot;online&quot;: 55,
+    &quot;updatedAt&quot;: &quot;2026-12-12T00:20:55.691068459Z&quot;,
+    &quot;stale&quot;: false,
+    &quot;joinedWeek&quot;: null
+  },
+  &quot;main&quot;: {
+    &quot;name&quot;: &quot;Hunsterverse&quot;,
+    &quot;invite&quot;: null,
+    &quot;members&quot;: 143440,
+    &quot;online&quot;: 14327,
+    &quot;updatedAt&quot;: &quot;2026-12-12T00:20:55.691068459Z&quot;,
+    &quot;stale&quot;: false,
+    &quot;joinedWeek&quot;: null
+  },
+  &quot;hunters&quot;: {
+    &quot;newWeek&quot;: 14,
+    &quot;newToday&quot;: 0,
+    &quot;since&quot;: &quot;2026-12-05T00:20:55.691068459Z&quot;,
+    &quot;updatedAt&quot;: &quot;2026-12-12T00:20:55.691068459Z&quot;
+  }
+}</code></pre>
+</details>
+<!-- openapi-examples:end -->
 </section>
 <section id="errors">
 <h2>Errors, limits and caching</h2>

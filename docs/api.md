@@ -1,6 +1,6 @@
 # Hunsterverse API
 
-The website and the Discord bot talk to one Spring Boot service. Base URL `https://api.hvmhfz.eclipseforge.xyz`; health at `/actuator/health`; times are ISO 8601 UTC.
+The website and the Discord bot talk to one Spring Boot service. Base URL `https://api.hvmhfz.eclipseforge.xyz`; health at `/actuator/health`; times are ISO 8601 UTC. Every public endpoint with parameters and an example answer is in the OpenAPI 3.1 file `https://frontier.hunsterverse.net/openapi.json` (import it into Postman, Insomnia, Bruno or Swagger); `https://frontier.hunsterverse.net/api-explorer.html` runs the calls.
 
 This document has a public half (sign-in and the public reads, safe to share) and a private half (account, admin, Road tools), shown on the site only to moderators and admins. The server checks the role regardless of this page.
 
@@ -61,7 +61,7 @@ No token, cached 30 seconds unless stated. Paged endpoints return {items, page, 
 
 | --- | --- | --- |
 
-| GET /api/public/summary | none | counts: hunters, guilds, characters, online players |
+| GET /api/public/summary | window (24h; new, from 12 Dec) | counts: hunters, guilds, characters, kills, online players; with window=24h also a last24h block (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours) |
 
 | GET /api/public/guilds | q (search, case-insensitive), sort (default rp), page (0), size (30, max 100) | paged guild summaries |
 
@@ -73,7 +73,7 @@ No token, cached 30 seconds unless stated. Paged endpoints return {items, page, 
 
 | GET /api/public/catalog/items | q, page, size (40, max 100) | paged items: id (hex), name, type, icon |
 
-| GET /api/public/catalog/equipment | slot (melee default, ranged, head, chest, arms, waist, legs), q, page, size (40) | paged equipment |
+| GET /api/public/catalog/equipment | slot (melee default, ranged, heads, chests, arms, waists, legs), q, page, size (40) | paged equipment |
 
 | GET /api/public/worlds | none | worlds: name, description, players, capacity |
 | GET /api/public/status | none | state (online: the sign and game ports answer; degraded: only some ports answer; offline: none), online, players (hunters on all worlds; null while offline or unknown), worldsOpen, checkedAt, ports[] (name, port, open), connect (host, launcherPort, signPort, gamePort, mode, fallbackMode, version). Checked at most every 30 s |
