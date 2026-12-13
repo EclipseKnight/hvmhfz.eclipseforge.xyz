@@ -725,7 +725,7 @@ API source has them), a response schema and a real example. Do not edit it by ha
 - `python3 dev/make-openapi.py` rebuilds `openapi.json` and the block between the `openapi-examples` comments of
   `api.html` (one `<details>` per endpoint, so the page works without JS). `dev/check-openapi.py` fails when either is stale.
 - `/api/public/summary?window=24h` (the `last24h` block): its example under `window24h` is kept in the source
-  (`examples_extra`, copied from a live answer on 12 Dec), because `--refresh-examples` captures only the plain call.
+  (`examples_extra`, copied from a live answer on 13 Dec, with the traffic fields), because `--refresh-examples` captures only the plain call.
 
 
 ## API

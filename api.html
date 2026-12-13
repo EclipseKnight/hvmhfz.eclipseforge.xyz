@@ -184,7 +184,7 @@
 <h2>Public endpoints</h2>
 <p>Every public endpoint with its parameters and an example answer is listed under <a href="#examples">Example responses</a> below, in <a href="/openapi.json">openapi.json</a> and in <a href="/api-explorer.html">the API explorer</a>, where you can try the calls. The table is a short overview.</p>
 <p>No token, cached 30 seconds unless stated. Paged endpoints return {items, page, size, total}; page starts at 0 and size is clamped to 1 to 100. Every other route, including the account and admin pages, needs an account token: sign in as described above and send it as a bearer token.</p>
-<div class="table-wrap"><table class="data-table"><thead><tr><th>Path</th><th>Parameters</th><th>Returns</th></tr></thead><tbody><tr><td>GET /api/public/summary</td><td>window (24h; new, from 12 Dec)</td><td>counts: hunters, guilds, characters, kills, online players; with window=24h also a last24h block (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours)</td></tr><tr><td>GET /api/public/guilds</td><td>q (search, case-insensitive), sort (default rp), page (0), size (30, max 100)</td><td>paged guild summaries</td></tr><tr><td>GET /api/public/guilds/{id}</td><td>id: guild id</td><td>one guild: name, rank, points, roster, board</td></tr><tr><td>GET /api/public/hunters</td><td>q, sort (hr default, name, gr, last), page, size (30, max 100)</td><td>paged hunter summaries</td></tr><tr><td>GET /api/public/hunters/{id}</td><td>id: character id</td><td>one hunter: name, HR, GR, weapon, guild, playtimeSeconds (the game&#x27;s own counter), online, hunts, top monsters, weaponTime[] (weaponType, weapon, seconds; most played first) and weaponTimeSince</td></tr><tr><td>GET /api/public/catalog/items</td><td>q, page, size (40, max 100)</td><td>paged items: id (hex), name, type, icon</td></tr><tr><td>GET /api/public/catalog/equipment</td><td>slot (melee default, ranged, heads, chests, arms, waists, legs), q, page, size (40)</td><td>paged equipment</td></tr><tr><td>GET /api/public/worlds</td><td>none</td><td>worlds: name, description, players, capacity</td></tr><tr><td>GET /api/public/status</td><td>none</td><td>state (online: the sign and game ports answer; degraded: only some ports answer; offline: none), online, players (hunters on all worlds; null while offline or unknown), worldsOpen, checkedAt, ports[] (name, port, open), connect (host, launcherPort, signPort, gamePort, mode, fallbackMode, version). Checked at most every 30 s</td></tr><tr><td>GET /api/public/weapons</td><td>none</td><td>hours played per weapon type by every hunter: since (when tracking began), seconds, hunters, weapons[] (all 14 types, most played first: weaponType, weapon, seconds, hunters)</td></tr><tr><td>GET /api/public/road/hunter/{id}</td><td>id: character id</td><td>one hunter&#x27;s place on the live Road&#x27;s and the Original Road&#x27;s boards at any rank: [{key, name, current, open, solo}], open/solo = {rank, of, floor, points, reachedAt}, rank null with no clear</td></tr><tr><td>GET /api/public/worlds/history</td><td>range (24h default, 7d, 30d, 90d, all)</td><td>players online over time (sampled every minute: points[] with average and peak per bucket), active hunters per hour/day/week from the hunt log (active[]), and the players seen in the range: name, HR, GR, playtimeSeconds, sessions, secondsInRange, lastSeen, online (newest 500)</td></tr><tr><td>GET /api/public/monsters</td><td>limit (300 default, 1 to 300)</td><td>monster kill totals</td></tr><tr><td>GET /api/public/leaderboards/hunts</td><td>period (week default, lastweek, month, lastmonth, all), limit (100 default, 1 to 100)</td><td>period, from, to, resetsAt, hunters[], guilds[], monsters[]</td></tr><tr><td>GET /api/public/road/leaderboard</td><td>rotation (current default, original, a cycle number, or for an installed Road that was never a rotation &quot;v&quot; and the first 12 hex digits of its sha256, as listed in rotations[]), mode (open default, solo), limit (100 default, 1 to 100)</td><td>rotation, rotations[], tracking, hunters, entries[]</td></tr><tr><td>GET /api/public/road/history</td><td>none</td><td>every Road that has gone live, newest first</td></tr><tr><td>GET /api/public/search</td><td>q (required in practice)</td><td>hunters, guilds and monsters matching q</td></tr><tr><td>GET /api/public/events</td><td>none</td><td>current and upcoming events</td></tr></tbody></table></div>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Path</th><th>Parameters</th><th>Returns</th></tr></thead><tbody><tr><td>GET /api/public/summary</td><td>window (24h; new, from 12 Dec)</td><td>counts: hunters, guilds, characters, kills, online players; with window=24h also a last24h block (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours, gamePackets, gameBytes, totalBytes)</td></tr><tr><td>GET /api/public/guilds</td><td>q (search, case-insensitive), sort (default rp), page (0), size (30, max 100)</td><td>paged guild summaries</td></tr><tr><td>GET /api/public/guilds/{id}</td><td>id: guild id</td><td>one guild: name, rank, points, roster, board</td></tr><tr><td>GET /api/public/hunters</td><td>q, sort (hr default, name, gr, last), page, size (30, max 100)</td><td>paged hunter summaries</td></tr><tr><td>GET /api/public/hunters/{id}</td><td>id: character id</td><td>one hunter: name, HR, GR, weapon, guild, playtimeSeconds (the game&#x27;s own counter), online, hunts, top monsters, weaponTime[] (weaponType, weapon, seconds; most played first) and weaponTimeSince</td></tr><tr><td>GET /api/public/catalog/items</td><td>q, page, size (40, max 100)</td><td>paged items: id (hex), name, type, icon</td></tr><tr><td>GET /api/public/catalog/equipment</td><td>slot (melee default, ranged, heads, chests, arms, waists, legs), q, page, size (40)</td><td>paged equipment</td></tr><tr><td>GET /api/public/worlds</td><td>none</td><td>worlds: name, description, players, capacity</td></tr><tr><td>GET /api/public/status</td><td>none</td><td>state (online: the sign and game ports answer; degraded: only some ports answer; offline: none), online, players (hunters on all worlds; null while offline or unknown), worldsOpen, checkedAt, ports[] (name, port, open), connect (host, launcherPort, signPort, gamePort, mode, fallbackMode, version). Checked at most every 30 s</td></tr><tr><td>GET /api/public/weapons</td><td>none</td><td>hours played per weapon type by every hunter: since (when tracking began), seconds, hunters, weapons[] (all 14 types, most played first: weaponType, weapon, seconds, hunters)</td></tr><tr><td>GET /api/public/road/hunter/{id}</td><td>id: character id</td><td>one hunter&#x27;s place on the live Road&#x27;s and the Original Road&#x27;s boards at any rank: [{key, name, current, open, solo}], open/solo = {rank, of, floor, points, reachedAt}, rank null with no clear</td></tr><tr><td>GET /api/public/worlds/history</td><td>range (24h default, 7d, 30d, 90d, all)</td><td>players online over time (sampled every minute: points[] with average and peak per bucket), active hunters per hour/day/week from the hunt log (active[]), and the players seen in the range: name, HR, GR, playtimeSeconds, sessions, secondsInRange, lastSeen, online (newest 500)</td></tr><tr><td>GET /api/public/network</td><td>days (7 default, 1 to 90)</td><td>the server&#x27;s network traffic per UTC day: from, to, updatedAt, stale, rows[] (day, categories: game, patch, erupe_api, total, each with rxBytes, txBytes, rxPackets, txPackets, hours sampled)</td></tr><tr><td>GET /api/public/monsters</td><td>limit (300 default, 1 to 300)</td><td>monster kill totals</td></tr><tr><td>GET /api/public/leaderboards/hunts</td><td>period (week default, lastweek, month, lastmonth, all), limit (100 default, 1 to 100)</td><td>period, from, to, resetsAt, hunters[], guilds[], monsters[]</td></tr><tr><td>GET /api/public/road/leaderboard</td><td>rotation (current default, original, a cycle number, or for an installed Road that was never a rotation &quot;v&quot; and the first 12 hex digits of its sha256, as listed in rotations[]), mode (open default, solo), limit (100 default, 1 to 100)</td><td>rotation, rotations[], tracking, hunters, entries[]</td></tr><tr><td>GET /api/public/road/history</td><td>none</td><td>every Road that has gone live, newest first</td></tr><tr><td>GET /api/public/search</td><td>q (required in practice)</td><td>hunters, guilds and monsters matching q</td></tr><tr><td>GET /api/public/events</td><td>none</td><td>current and upcoming events</td></tr></tbody></table></div>
 <p>The week and month hunt boards scan the whole kill log; <code>period=all</code> and the hunter, account and monster totals use the in-game Monster List counts (slain plus captured; a character without them falls back to its kill log). Boards are cached for 5 minutes per period and size. Weeks start Monday 00:00 UTC and months on the 1st, so week resets every Monday.</p>
 <h3>Road leaderboard entry fields</h3>
 <div class="table-wrap"><table class="data-table"><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>rank</td><td>1-based position on this board</td></tr><tr><td>characterId, name, guildName, gr</td><td>who reached the floor</td></tr><tr><td>floor</td><td>highest floor reached in one run during the rotation</td></tr><tr><td>reachedAt</td><td>when that floor was first reached (ISO 8601 UTC)</td></tr><tr><td>floorsClimbed</td><td>how many floors were recorded for that hunter in the rotation</td></tr><tr><td>points</td><td>Road point balance at that floor, or null when it was not recorded</td></tr></tbody></table></div>
@@ -243,37 +243,40 @@
 </details>
 <details class="fold api-example" id="ex-api-public-summary">
 <summary><h3><code>GET /api/public/summary</code></h3> <span class="fold-hint">Totals: hunters, guilds, characters, kills, online now · Example response</span></summary>
-<p>Counts for the whole server. <strong>New, from 12 Dec:</strong> <code>window=24h</code> adds a <code>last24h</code> block for the last 24 hours (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours; each a number, or null when it cannot be worked out). Without <code>window</code> the answer is as before.</p>
+<p>Counts for the whole server. <strong>New, from 12 Dec:</strong> <code>window=24h</code> adds a <code>last24h</code> block for the last 24 hours (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours, and the network traffic gamePackets, gameBytes, totalBytes; each a number, or null when it cannot be worked out). Without <code>window</code> the answer is as before.</p>
 <div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>window</code></td><td>string</td><td>New, from 12 Dec. 24h adds the last24h block. Left out: no block. one of 24h.</td></tr></tbody></table></div>
 <p><strong>Live answer</strong></p>
 <pre><code>{
-  &quot;hunters&quot;: 11356,
-  &quot;characters&quot;: 18094,
+  &quot;hunters&quot;: 11359,
+  &quot;characters&quot;: 18101,
   &quot;guilds&quot;: 542,
   &quot;monsters&quot;: 123,
-  &quot;kills&quot;: 1071326,
+  &quot;kills&quot;: 1071438,
   &quot;items&quot;: 16700,
-  &quot;online&quot;: 2
+  &quot;online&quot;: 1
 }</code></pre>
-<p><strong>With window=24h (live answer, 12 Dec)</strong></p>
+<p><strong>With window=24h (live answer, 13 Dec)</strong></p>
 <pre><code>{
-  &quot;hunters&quot;: 11356,
-  &quot;characters&quot;: 18094,
+  &quot;hunters&quot;: 11359,
+  &quot;characters&quot;: 18101,
   &quot;guilds&quot;: 542,
   &quot;monsters&quot;: 123,
-  &quot;kills&quot;: 1071326,
+  &quot;kills&quot;: 1071438,
   &quot;items&quot;: 16700,
-  &quot;online&quot;: 2,
+  &quot;online&quot;: 1,
   &quot;last24h&quot;: {
-    &quot;from&quot;: &quot;2026-12-11T01:02:25Z&quot;,
-    &quot;to&quot;: &quot;2026-12-12T01:02:25Z&quot;,
-    &quot;uniqueHunters&quot;: 13,
-    &quot;uniqueAccounts&quot;: 12,
-    &quot;peakOnline&quot;: 5,
-    &quot;newHunters&quot;: 1,
-    &quot;questsCleared&quot;: 99,
-    &quot;questsStarted&quot;: 142,
-    &quot;playHours&quot;: 43.9
+    &quot;from&quot;: &quot;2026-12-12T05:15:09.169234657Z&quot;,
+    &quot;to&quot;: &quot;2026-12-13T05:15:09.169234657Z&quot;,
+    &quot;uniqueHunters&quot;: 16,
+    &quot;uniqueAccounts&quot;: 16,
+    &quot;peakOnline&quot;: 4,
+    &quot;newHunters&quot;: 2,
+    &quot;questsCleared&quot;: 80,
+    &quot;questsStarted&quot;: 129,
+    &quot;playHours&quot;: 40.4,
+    &quot;gamePackets&quot;: 672511,
+    &quot;gameBytes&quot;: 209588551,
+    &quot;totalBytes&quot;: 3914208549
   }
 }</code></pre>
 </details>
@@ -386,6 +389,86 @@
       &quot;secondsInRange&quot;: 10654,
       &quot;lastSeen&quot;: &quot;2026-12-12T00:19:49.697411Z&quot;,
       &quot;online&quot;: false
+    }
+  ]
+}</code></pre>
+</details>
+<details class="fold api-example" id="ex-api-public-network">
+<summary><h3><code>GET /api/public/network</code></h3> <span class="fold-hint">Server network traffic per day · Example response</span></summary>
+<p>The game server&#x27;s network traffic per UTC day, for a chart. Each row (oldest first) is one day with its <code>categories</code>: <code>game</code> (the game ports), <code>patch</code> (patch downloads), <code>erupe_api</code> (the game server&#x27;s own API port) and <code>total</code> (the whole network card). Each category has rxBytes and txBytes (received and sent), rxPackets, txPackets and <code>hours</code> (how much of the day the samples cover, at most 24; less for today). Only days with samples are listed, so a row can be missing, and <code>days</code> can be longer than the rows. <code>from</code> and <code>to</code> are the first and last day asked for; <code>updatedAt</code> is when the numbers were read (kept about 5 minutes) and <code>stale</code> is true when the last read failed and the older answer is served again. Totals only, nothing about single players. Cut to 2 days in the example.</p>
+<div class="table-wrap"><table class="data-table"><thead><tr><th>Parameter</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>days</code></td><td>integer</td><td>How many UTC days back, today included. Out of range values are clamped to 1 to 90, not refused. default 7; 1 to 90.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;days&quot;: 2,
+  &quot;from&quot;: &quot;2026-12-12&quot;,
+  &quot;to&quot;: &quot;2026-12-13&quot;,
+  &quot;updatedAt&quot;: &quot;2026-12-13T05:15:09.311033845Z&quot;,
+  &quot;stale&quot;: false,
+  &quot;rows&quot;: [
+    {
+      &quot;day&quot;: &quot;2026-12-12&quot;,
+      &quot;categories&quot;: {
+        &quot;erupe_api&quot;: {
+          &quot;rxBytes&quot;: 0,
+          &quot;txBytes&quot;: 0,
+          &quot;rxPackets&quot;: 0,
+          &quot;txPackets&quot;: 0,
+          &quot;hours&quot;: 14.9
+        },
+        &quot;game&quot;: {
+          &quot;rxBytes&quot;: 38628289,
+          &quot;txBytes&quot;: 113432489,
+          &quot;rxPackets&quot;: 236790,
+          &quot;txPackets&quot;: 262442,
+          &quot;hours&quot;: 14.9
+        },
+        &quot;patch&quot;: {
+          &quot;rxBytes&quot;: 8157553,
+          &quot;txBytes&quot;: 1115385752,
+          &quot;rxPackets&quot;: 116968,
+          &quot;txPackets&quot;: 401159,
+          &quot;hours&quot;: 14.9
+        },
+        &quot;total&quot;: {
+          &quot;rxBytes&quot;: 834958026,
+          &quot;txBytes&quot;: 1551761358,
+          &quot;rxPackets&quot;: 696371,
+          &quot;txPackets&quot;: 1044542,
+          &quot;hours&quot;: 14.9
+        }
+      }
+    },
+    {
+      &quot;day&quot;: &quot;2026-12-13&quot;,
+      &quot;categories&quot;: {
+        &quot;erupe_api&quot;: {
+          &quot;rxBytes&quot;: 0,
+          &quot;txBytes&quot;: 0,
+          &quot;rxPackets&quot;: 0,
+          &quot;txPackets&quot;: 0,
+          &quot;hours&quot;: 5.3
+        },
+        &quot;game&quot;: {
+          &quot;rxBytes&quot;: 14452426,
+          &quot;txBytes&quot;: 43075347,
+          &quot;rxPackets&quot;: 81489,
+          &quot;txPackets&quot;: 91790,
+          &quot;hours&quot;: 5.3
+        },
+        &quot;patch&quot;: {
+          &quot;rxBytes&quot;: 14001136,
+          &quot;txBytes&quot;: 1272041806,
+          &quot;rxPackets&quot;: 241916,
+          &quot;txPackets&quot;: 291382,
+          &quot;hours&quot;: 5.3
+        },
+        &quot;total&quot;: {
+          &quot;rxBytes&quot;: 117232582,
+          &quot;txBytes&quot;: 1410256583,
+          &quot;rxPackets&quot;: 428069,
+          &quot;txPackets&quot;: 499981,
+          &quot;hours&quot;: 5.3
+        }
+      }
     }
   ]
 }</code></pre>

@@ -157,7 +157,7 @@
  "/api/public/summary": {
   "url": "/api/public/summary",
   "status": 200,
-  "capturedAt": "2026-12-12T00:23Z",
+  "capturedAt": "2026-12-13T05:16Z",
   "schema": {
    "type": "object",
    "properties": {
@@ -194,13 +194,13 @@
    ]
   },
   "example": {
-   "hunters": 11356,
-   "characters": 18094,
+   "hunters": 11359,
+   "characters": 18101,
    "guilds": 542,
    "monsters": 123,
-   "kills": 1071326,
+   "kills": 1071438,
    "items": 16700,
-   "online": 2
+   "online": 1
   }
  },
  "/api/public/worlds": {
@@ -7735,6 +7735,249 @@
     "since": "2026-12-05T00:20:55.691068459Z",
     "updatedAt": "2026-12-12T00:20:55.691068459Z"
    }
+  }
+ },
+ "/api/public/network": {
+  "url": "/api/public/network?days=2",
+  "status": 200,
+  "capturedAt": "2026-12-13T05:16Z",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "days": {
+     "type": "integer"
+    },
+    "from": {
+     "type": "string"
+    },
+    "to": {
+     "type": "string"
+    },
+    "updatedAt": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "stale": {
+     "type": "boolean"
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "day": {
+        "type": "string"
+       },
+       "categories": {
+        "type": "object",
+        "properties": {
+         "erupe_api": {
+          "type": "object",
+          "properties": {
+           "rxBytes": {
+            "type": "integer"
+           },
+           "txBytes": {
+            "type": "integer"
+           },
+           "rxPackets": {
+            "type": "integer"
+           },
+           "txPackets": {
+            "type": "integer"
+           },
+           "hours": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "rxBytes",
+           "txBytes",
+           "rxPackets",
+           "txPackets",
+           "hours"
+          ]
+         },
+         "game": {
+          "type": "object",
+          "properties": {
+           "rxBytes": {
+            "type": "integer"
+           },
+           "txBytes": {
+            "type": "integer"
+           },
+           "rxPackets": {
+            "type": "integer"
+           },
+           "txPackets": {
+            "type": "integer"
+           },
+           "hours": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "rxBytes",
+           "txBytes",
+           "rxPackets",
+           "txPackets",
+           "hours"
+          ]
+         },
+         "patch": {
+          "type": "object",
+          "properties": {
+           "rxBytes": {
+            "type": "integer"
+           },
+           "txBytes": {
+            "type": "integer"
+           },
+           "rxPackets": {
+            "type": "integer"
+           },
+           "txPackets": {
+            "type": "integer"
+           },
+           "hours": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "rxBytes",
+           "txBytes",
+           "rxPackets",
+           "txPackets",
+           "hours"
+          ]
+         },
+         "total": {
+          "type": "object",
+          "properties": {
+           "rxBytes": {
+            "type": "integer"
+           },
+           "txBytes": {
+            "type": "integer"
+           },
+           "rxPackets": {
+            "type": "integer"
+           },
+           "txPackets": {
+            "type": "integer"
+           },
+           "hours": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "rxBytes",
+           "txBytes",
+           "rxPackets",
+           "txPackets",
+           "hours"
+          ]
+         }
+        },
+        "required": [
+         "erupe_api",
+         "game",
+         "patch",
+         "total"
+        ]
+       }
+      },
+      "required": [
+       "day",
+       "categories"
+      ]
+     }
+    }
+   },
+   "required": [
+    "days",
+    "from",
+    "to",
+    "updatedAt",
+    "stale",
+    "rows"
+   ]
+  },
+  "example": {
+   "days": 2,
+   "from": "2026-12-12",
+   "to": "2026-12-13",
+   "updatedAt": "2026-12-13T05:15:09.311033845Z",
+   "stale": false,
+   "rows": [
+    {
+     "day": "2026-12-12",
+     "categories": {
+      "erupe_api": {
+       "rxBytes": 0,
+       "txBytes": 0,
+       "rxPackets": 0,
+       "txPackets": 0,
+       "hours": 14.9
+      },
+      "game": {
+       "rxBytes": 38628289,
+       "txBytes": 113432489,
+       "rxPackets": 236790,
+       "txPackets": 262442,
+       "hours": 14.9
+      },
+      "patch": {
+       "rxBytes": 8157553,
+       "txBytes": 1115385752,
+       "rxPackets": 116968,
+       "txPackets": 401159,
+       "hours": 14.9
+      },
+      "total": {
+       "rxBytes": 834958026,
+       "txBytes": 1551761358,
+       "rxPackets": 696371,
+       "txPackets": 1044542,
+       "hours": 14.9
+      }
+     }
+    },
+    {
+     "day": "2026-12-13",
+     "categories": {
+      "erupe_api": {
+       "rxBytes": 0,
+       "txBytes": 0,
+       "rxPackets": 0,
+       "txPackets": 0,
+       "hours": 5.3
+      },
+      "game": {
+       "rxBytes": 14452426,
+       "txBytes": 43075347,
+       "rxPackets": 81489,
+       "txPackets": 91790,
+       "hours": 5.3
+      },
+      "patch": {
+       "rxBytes": 14001136,
+       "txBytes": 1272041806,
+       "rxPackets": 241916,
+       "txPackets": 291382,
+       "hours": 5.3
+      },
+      "total": {
+       "rxBytes": 117232582,
+       "txBytes": 1410256583,
+       "rxPackets": 428069,
+       "txPackets": 499981,
+       "hours": 5.3
+      }
+     }
+    }
+   ]
   }
  }
 }

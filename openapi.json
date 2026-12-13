@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Hunsterverse public API",
-    "version": "2026-12-12",
+    "version": "2026-12-13",
     "description": "The public, read-only part of the Hunsterverse Monster Hunter Frontier Z server's API: everything the website and the Discord bot show without signing in. No token is needed. Times are ISO 8601 UTC. Errors are {\"message\": \"...\"}. Public reads are cached about 30 seconds (hunt boards 5 minutes) and rate limited per client: back off on 429. Paged endpoints return {items, page, size, total}; page starts at 0 and size is clamped to 1 to 100 unless stated. CORS is open for these routes, so a browser on any site may call them. Sign-in, account and admin routes are not part of this file (see https://frontier.hunsterverse.net/api.html). The examples are real answers from the live server, cut to the first 2 or 3 items of long lists; the numbers move all the time."
   },
   "servers": [
@@ -253,7 +253,7 @@
           "Server"
         ],
         "summary": "Totals: hunters, guilds, characters, kills, online now",
-        "description": "Counts for the whole server. **New, from 12 Dec:** `window=24h` adds a `last24h` block for the last 24 hours (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours; each a number, or null when it cannot be worked out). Without `window` the answer is as before.\n\nExample captured with `GET /api/public/summary` on 2026-12-12.",
+        "description": "Counts for the whole server. **New, from 12 Dec:** `window=24h` adds a `last24h` block for the last 24 hours (from, to, uniqueHunters, uniqueAccounts, peakOnline, newHunters, questsCleared, questsStarted, playHours, and the network traffic gamePackets, gameBytes, totalBytes; each a number, or null when it cannot be worked out). Without `window` the answer is as before.\n\nExample captured with `GET /api/public/summary` on 2026-12-13.",
         "operationId": "getSummary",
         "parameters": [
           {
@@ -358,6 +358,27 @@
                             "null"
                           ],
                           "description": "Hours played, all hunters together."
+                        },
+                        "gamePackets": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Packets on the game ports in the 24 hours, in and out together."
+                        },
+                        "gameBytes": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Bytes on the game ports in the 24 hours, in and out together."
+                        },
+                        "totalBytes": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "Bytes on the whole server's network card in the 24 hours, in and out together (game, patch downloads and everything else)."
                         }
                       }
                     }
@@ -376,35 +397,38 @@
                   "default": {
                     "summary": "Live answer",
                     "value": {
-                      "hunters": 11356,
-                      "characters": 18094,
+                      "hunters": 11359,
+                      "characters": 18101,
                       "guilds": 542,
                       "monsters": 123,
-                      "kills": 1071326,
+                      "kills": 1071438,
                       "items": 16700,
-                      "online": 2
+                      "online": 1
                     }
                   },
                   "window24h": {
-                    "summary": "With window=24h (live answer, 12 Dec)",
+                    "summary": "With window=24h (live answer, 13 Dec)",
                     "value": {
-                      "hunters": 11356,
-                      "characters": 18094,
+                      "hunters": 11359,
+                      "characters": 18101,
                       "guilds": 542,
                       "monsters": 123,
-                      "kills": 1071326,
+                      "kills": 1071438,
                       "items": 16700,
-                      "online": 2,
+                      "online": 1,
                       "last24h": {
-                        "from": "2026-12-11T01:02:25Z",
-                        "to": "2026-12-12T01:02:25Z",
-                        "uniqueHunters": 13,
-                        "uniqueAccounts": 12,
-                        "peakOnline": 5,
-                        "newHunters": 1,
-                        "questsCleared": 99,
-                        "questsStarted": 142,
-                        "playHours": 43.9
+                        "from": "2026-12-12T05:15:09.169234657Z",
+                        "to": "2026-12-13T05:15:09.169234657Z",
+                        "uniqueHunters": 16,
+                        "uniqueAccounts": 16,
+                        "peakOnline": 4,
+                        "newHunters": 2,
+                        "questsCleared": 80,
+                        "questsStarted": 129,
+                        "playHours": 40.4,
+                        "gamePackets": 672511,
+                        "gameBytes": 209588551,
+                        "totalBytes": 3914208549
                       }
                     }
                   }
@@ -759,6 +783,198 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/public/network": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Server network traffic per day",
+        "description": "The game server's network traffic per UTC day, for a chart. Each row (oldest first) is one day with its `categories`: `game` (the game ports), `patch` (patch downloads), `erupe_api` (the game server's own API port) and `total` (the whole network card). Each category has rxBytes and txBytes (received and sent), rxPackets, txPackets and `hours` (how much of the day the samples cover, at most 24; less for today). Only days with samples are listed, so a row can be missing, and `days` can be longer than the rows. `from` and `to` are the first and last day asked for; `updatedAt` is when the numbers were read (kept about 5 minutes) and `stale` is true when the last read failed and the older answer is served again. Totals only, nothing about single players. Cut to 2 days in the example.\n\nExample captured with `GET /api/public/network?days=2` on 2026-12-13.",
+        "operationId": "getNetwork",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "How many UTC days back, today included. Out of range values are clamped to 1 to 90, not refused.",
+            "schema": {
+              "type": "integer",
+              "default": 7,
+              "minimum": 1,
+              "maximum": 90
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "days": {
+                      "type": "integer"
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "stale": {
+                      "type": "boolean"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "categories": {
+                            "type": "object",
+                            "description": "Category name to its traffic: game, patch, erupe_api, total.",
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "rxBytes": {
+                                  "type": "integer",
+                                  "description": "Bytes received."
+                                },
+                                "txBytes": {
+                                  "type": "integer",
+                                  "description": "Bytes sent."
+                                },
+                                "rxPackets": {
+                                  "type": "integer",
+                                  "description": "Packets received."
+                                },
+                                "txPackets": {
+                                  "type": "integer",
+                                  "description": "Packets sent."
+                                },
+                                "hours": {
+                                  "type": "number",
+                                  "description": "How much of the day the samples cover, one decimal, at most 24. Under 24 for today, or for a day the collector was off part of."
+                                }
+                              },
+                              "required": [
+                                "rxBytes",
+                                "txBytes",
+                                "rxPackets",
+                                "txPackets",
+                                "hours"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "day",
+                          "categories"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "days",
+                    "from",
+                    "to",
+                    "updatedAt",
+                    "stale",
+                    "rows"
+                  ]
+                },
+                "example": {
+                  "days": 2,
+                  "from": "2026-12-12",
+                  "to": "2026-12-13",
+                  "updatedAt": "2026-12-13T05:15:09.311033845Z",
+                  "stale": false,
+                  "rows": [
+                    {
+                      "day": "2026-12-12",
+                      "categories": {
+                        "erupe_api": {
+                          "rxBytes": 0,
+                          "txBytes": 0,
+                          "rxPackets": 0,
+                          "txPackets": 0,
+                          "hours": 14.9
+                        },
+                        "game": {
+                          "rxBytes": 38628289,
+                          "txBytes": 113432489,
+                          "rxPackets": 236790,
+                          "txPackets": 262442,
+                          "hours": 14.9
+                        },
+                        "patch": {
+                          "rxBytes": 8157553,
+                          "txBytes": 1115385752,
+                          "rxPackets": 116968,
+                          "txPackets": 401159,
+                          "hours": 14.9
+                        },
+                        "total": {
+                          "rxBytes": 834958026,
+                          "txBytes": 1551761358,
+                          "rxPackets": 696371,
+                          "txPackets": 1044542,
+                          "hours": 14.9
+                        }
+                      }
+                    },
+                    {
+                      "day": "2026-12-13",
+                      "categories": {
+                        "erupe_api": {
+                          "rxBytes": 0,
+                          "txBytes": 0,
+                          "rxPackets": 0,
+                          "txPackets": 0,
+                          "hours": 5.3
+                        },
+                        "game": {
+                          "rxBytes": 14452426,
+                          "txBytes": 43075347,
+                          "rxPackets": 81489,
+                          "txPackets": 91790,
+                          "hours": 5.3
+                        },
+                        "patch": {
+                          "rxBytes": 14001136,
+                          "txBytes": 1272041806,
+                          "rxPackets": 241916,
+                          "txPackets": 291382,
+                          "hours": 5.3
+                        },
+                        "total": {
+                          "rxBytes": 117232582,
+                          "txBytes": 1410256583,
+                          "rxPackets": 428069,
+                          "txPackets": 499981,
+                          "hours": 5.3
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
