@@ -193,7 +193,9 @@ async function run(chromium) {
       check(matLinks.length > 0 && matLinks.every(function (h) { const m = /^\/item\.html\?id=(\d+)$/.exec(h); return m && items.has(Number(m[1])); }), V + ": materials link their items");
       check((await hrefs(".eq-line a")).length >= 1 && (await hrefs(".eq-into a")).length >= 1, V + ": the line and what it upgrades into");
       check((await hrefs("#equipment-view .page-sub a"))[0].indexOf("/weapons.html?type=") === 0, V + ": link to the Weapons page");
-      check(/Equipment|Items/.test(await pg.textContent(".breadcrumbs")) && (await pg.textContent(".breadcrumbs")).indexOf(melee[weapon][0]) !== -1, V + ": crumbs end with the name");
+      // Database > Weapons (its type on /weapons.html) > the weapon (js/equipment.js listCrumb)
+      check((await hrefs(".breadcrumbs a")).some(function (h) { return h.indexOf("/weapons.html?type=") === 0; }) &&
+        (await pg.textContent(".breadcrumbs li:last-child")).trim() === melee[weapon][0], V + ": crumbs: Weapons, then the name");
       await noSideways("equipment page");
       await shot("equipment-melee-" + weapon);
       await pg.goto(base + "/equipment.html?slot=head&id=999999", { waitUntil: "load" });

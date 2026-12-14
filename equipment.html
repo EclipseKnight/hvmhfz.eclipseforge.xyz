@@ -4,24 +4,25 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Equipment · Hunsterverse</title>
-    <meta name="description" content="One weapon or armour piece on the Hunsterverse Monster Hunter Frontier Z server: its upgrade line and the materials to make or upgrade it." />
+    <meta name="description" content="One weapon or armour piece on the Hunsterverse Monster Hunter Frontier Z server: its stats at each level, its whole upgrade tree with the stat changes, and the materials for every step." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Hunsterverse" />
     <meta property="og:title" content="Equipment · Hunsterverse" />
-    <meta property="og:description" content="One weapon or armour piece on the Hunsterverse Monster Hunter Frontier Z server: its upgrade line and the materials to make or upgrade it." />
+    <meta property="og:description" content="One weapon or armour piece on the Hunsterverse Monster Hunter Frontier Z server: its stats at each level, its whole upgrade tree with the stat changes, and the materials for every step." />
     <meta property="og:url" content="https://frontier.hunsterverse.net/equipment.html" />
     <meta property="og:image" content="https://frontier.hunsterverse.net/assets/og/item.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Equipment · Hunsterverse" />
-    <meta name="twitter:description" content="One weapon or armour piece on the Hunsterverse Monster Hunter Frontier Z server: its upgrade line and the materials to make or upgrade it." />
+    <meta name="twitter:description" content="One weapon or armour piece on the Hunsterverse Monster Hunter Frontier Z server: its stats at each level, its whole upgrade tree with the stat changes, and the materials for every step." />
     <meta name="twitter:image" content="https://frontier.hunsterverse.net/assets/og/item.png" />
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2" />
     <link rel="stylesheet" href="/css/styles.css?v=43" />
     <link rel="stylesheet" href="/css/hv-values.css?v=1" />
+    <link rel="stylesheet" href="/css/armor-db.css?v=2" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=7" defer></script>
     <script src="/js/background.js" defer></script>
@@ -30,7 +31,11 @@
     <script src="/js/equipment-materials.js?v=2" defer></script>
     <script src="/js/skill-links.js?v=2" defer></script>
     <script src="/js/hv-values.js?v=1" defer></script>
-    <script src="/js/equipment.js?v=4" defer></script>
+    <script src="/js/game-icons.js?v=2" defer></script>
+    <script src="/js/armor-rules.js?v=4" defer></script>
+    <script src="/js/armor-rank.js?v=4" defer></script>
+    <script src="/js/equipment-levels.js?v=2" defer></script>
+    <script src="/js/equipment.js?v=6" defer></script>
   </head>
 
   <body class="public-page">
@@ -80,12 +85,13 @@
               <a class="navlink" href="/database.html"><span class="ic ic-search" aria-hidden="true"></span>Search everything</a>
               <a class="navlink" href="/monsters.html"><img class="nav-gi" src="/assets/monsters/icons/rathalos.png" alt="" width="20" height="20" loading="lazy" decoding="async" />Monsters</a>
               <a class="navlink" href="/quests.html"><img class="nav-gi" src="/assets/icons/1x/item-37-0.png" srcset="/assets/icons/2x/item-37-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Quests</a>
+              <a class="navlink" href="/weapons.html"><img class="nav-gi" src="/assets/icons/1x/great-sword-0.png" srcset="/assets/icons/2x/great-sword-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Weapons</a>
+              <a class="navlink" href="/armor.html"><img class="nav-gi" src="/assets/icons/1x/chest-2.png" srcset="/assets/icons/2x/chest-2.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Armour</a>
               <a class="navlink" href="/items.html" aria-current="page"><img class="nav-gi" src="/assets/icons/1x/item-24-2.png" srcset="/assets/icons/2x/item-24-2.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Items</a>
               <a class="navlink" href="/sources.html"><span class="ic ic-store" aria-hidden="true"></span>Sources</a>
               <a class="navlink" href="/currencies.html"><img class="nav-gi" src="/assets/icons/1x/item-34-4.png" srcset="/assets/icons/2x/item-34-4.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Currencies</a>
               <a class="navlink" href="/skills.html"><img class="nav-gi" src="/assets/icons/1x/item-1-10.png" srcset="/assets/icons/2x/item-1-10.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Skills</a>
               <a class="navlink" href="/food.html"><img class="nav-gi" src="/assets/icons/1x/item-3-1.png" srcset="/assets/icons/2x/item-3-1.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Food and Bentos</a>
-              <a class="navlink" href="/weapons.html"><img class="nav-gi" src="/assets/icons/1x/great-sword-0.png" srcset="/assets/icons/2x/great-sword-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Weapons</a>
               <a class="navlink" href="/balance.html"><span class="ic ic-balance" aria-hidden="true"></span>Balance changes</a>
               <div class="nav-names" role="group" aria-label="Monster names">
                 <span class="nav-names-label">Monster names</span>
@@ -147,7 +153,7 @@
       <!-- /site-shell:crumbs -->
       <header class="page-head" id="equipment-head">
         <h1>Equipment</h1>
-        <p class="page-sub">One weapon or armour piece: its upgrade line and the materials to make or upgrade it.</p>
+        <p class="page-sub">One weapon or armour piece: its stats at each level, its upgrade tree and the materials for every step.</p>
       </header>
 
       <div id="equipment-view">

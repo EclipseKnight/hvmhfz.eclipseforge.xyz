@@ -78,6 +78,7 @@ PAGES = {
     "play": ("Start playing", "Install, make an account and log in: Windows, Linux, Steam Deck, Android"),
     "diagnostics-data": ("Live diagnostics", "Every field the game sends, who sees it, and how to turn it off"),
     "weapons": ("Weapon database", "Every weapon, its motion values and a damage calculator"),
+    "armor": ("Armour", "Every armour piece: defence by level, skills and upgrade trees"),
     "balance": ("Balance changes", "What the server changed in weapons and moves, and why"),
     "tournaments": ("Tournaments", "Speedrun Cup standings and the VS Bracket"),
     "sky-corridor": ("Sky Corridor", "Duremudira progress, Sky Corridor boards and guild missions"),

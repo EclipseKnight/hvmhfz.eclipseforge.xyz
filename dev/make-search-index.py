@@ -11,13 +11,19 @@ file (1.4 MB):
   data/weapons/<slug>.json (the order of data/weapons/index.json); type is a position in "types". Opens
   /weapons.html?type=<slug>&w=<id>.
 
+- data/search/armour.json: {"slots": [slot, ...], "armour": [[slot, id, name, rarity]]} from data/armor/<slot>.json
+  (dev/make-armor-data.py), only the pieces players can get (obtainable), slot as a position in "slots". Opens
+  /equipment.html?slot=<slot>&id=<id>. About 230 kB gzipped, so js/search.js loads it only on the Database page and
+  only once the query has 3 characters (kind "armour", lazy).
+
 - data/search/pages.json:   {"pages": [[file, title, description]], "sections": [[page, id, heading]]} from the public
   top-level pages (the pages dev/make-sitemap.py lists, so no noindex, admin, 404, forwarding or detail pages, and not
   the db/ static pages, which the monster kind covers): the <title> without " · Hunsterverse", the meta description,
   and every h2/h3 with an id (or in a section with one) (page is a position in "pages"). Pages open /<file>, a section /<file>#<id>.
   Sections are searched as "<heading> - <page title>" (js/search.js, kind "pages").
 
-Run it after data/quests.json, data/quest-gates.json or the weapon data change (make-quest-monsters.py, make-weapons-data.py):
+Run it after data/quests.json, data/quest-gates.json, the weapon or the armour data change (make-quest-monsters.py,
+make-weapons-data.py, make-armor-data.py):
   python3 dev/make-search-index.py
   python3 dev/make-search-index.py --check   # change nothing; exit 1 when data/search/ is out of date
                                              # (run by dev/check-db-search.js)
@@ -80,6 +86,23 @@ def weapons():
         "_about": "Weapon names for the site search, written by dev/make-search-index.py from data/weapons/<type>.json: "
                   "[type, id, name, rarity], type as a position in types.",
         "types": types, "weapons": rows})
+
+
+ARMOUR_SLOTS = ("head", "chest", "arms", "waist", "legs")
+
+
+def armour():
+    rows = []
+    for at, slot in enumerate(ARMOUR_SLOTS):
+        doc = json.loads((ROOT / "data" / "armor" / (slot + ".json")).read_text(encoding="utf-8"))
+        f = {name: doc["fields"].index(name) for name in ("id", "name", "rarity", "obtainable")}
+        for p in doc["pieces"]:
+            if p[f["obtainable"]]:
+                rows.append([at, p[f["id"]], p[f["name"]], p[f["rarity"]]])
+    return dump({
+        "_about": "Armour names for the site search, written by dev/make-search-index.py from data/armor/<slot>.json: "
+                  "[slot, id, name, rarity] of the pieces players can get, slot as a position in slots.",
+        "slots": list(ARMOUR_SLOTS), "armour": rows})
 
 
 class Outline(html.parser.HTMLParser):
@@ -149,7 +172,7 @@ def pages():
 
 
 def main(args):
-    want = {"quests.json": quests(), "weapons.json": weapons(), "pages.json": pages()}
+    want = {"quests.json": quests(), "weapons.json": weapons(), "armour.json": armour(), "pages.json": pages()}
     stale = [name for name, text in want.items()
              if not (OUT / name).exists() or (OUT / name).read_text(encoding="utf-8") != text]
     if "--check" in args:

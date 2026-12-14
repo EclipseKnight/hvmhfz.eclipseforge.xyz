@@ -1,7 +1,7 @@
-/* The Database page (database.html): one search box over monsters, quests, items, weapons, sources and skills, with the results
+/* The Database page (database.html): one search box over monsters, quests, items, weapons, armour (from 3 characters), sources and skills, with the results
    grouped by kind as you type, and the section tiles. The search itself is window.HvSearch (js/search.js), over
    the site's small indexes; nothing here loads data/quests.json or the weapon type files.
-   URL: ?q=<query> and ?kind=monsters|quests|items|weapons (one kind, up to 50 results) are kept with replaceState.
+   URL: ?q=<query> and ?kind=monsters|quests|items|weapons|armour|... (one kind, up to 50 results) are kept with replaceState.
    Keys: Down from the box moves into the results, Up/Down between them, Up from the first or Esc back to the box,
    Enter in the box opens the first result. */
 (function () {
@@ -10,7 +10,7 @@
   var ALL = 6, ONE = 50;
   var S, box, results, status, chips;
   var state = { q: "", kind: "" };
-  var loaded = {}, failed = {};
+  var loaded = {}, failed = {}, loading = {};
   var timer = null;
 
   function $(id) { return document.getElementById(id); }
@@ -39,8 +39,12 @@
       loadMonsterIcons().then(function () { if (!results.contains(document.activeElement)) render(); });
     }
     S.ORDER.forEach(function (kind) {
-      if (loaded[kind]) return;
+      if (loaded[kind] || loading[kind]) return;
+      // a lazy kind (armour, a big index) waits for a query as long as its minimum
+      if (S.KINDS[kind].lazy && S.norm(box.value).length < S.KINDS[kind].min) return;
+      loading[kind] = true;
       S.load(kind).then(function (ok) {
+        loading[kind] = false;
         loaded[kind] = ok;
         failed[kind] = !ok;
         if (ok) {
@@ -80,6 +84,7 @@
     var key = KIND_ICONS[kind], params = new URLSearchParams(row.href.split("?")[1] || "");
     if (kind === "monsters") key = monsterIcons[params.get("m")] || key;
     if (kind === "weapons") key = (WEAPON_ICON[params.get("type")] || params.get("type") || "unknown") + "-0";
+    if (kind === "armour") key = (params.get("slot") || "head") + "-0";
     if (!key) return null;
     var img = el("img", "db-hit-icon");
     if (key.charAt(0) === "/") img.src = key;
@@ -160,6 +165,7 @@
     var total = 0, waiting = false;
     S.ORDER.forEach(function (kind) {
       if (short && S.KINDS[kind].min > 1) return;
+      if (S.KINDS[kind].lazy && S.norm(q).length < S.KINDS[kind].min) return;
       var g = group(kind, q);
       counts[kind] = g.total;
       total += g.total;
@@ -225,6 +231,26 @@
     render();
   }
 
+  /* Armour (data/search/armour.json, dev/make-search-index.py: the pieces players can get) is searched here only, not in
+     the header search: its index is about 230 kB gzipped, so it is "lazy" and loads once a query has 3 characters. */
+  var ARMOUR_SLOTS = { head: "Head", chest: "Chest", arms: "Arms", waist: "Waist", legs: "Legs" };
+  function addArmour(S) {
+    if (S.KINDS.armour) return;
+    S.KINDS.armour = {
+      label: "Armour", url: "/data/search/armour.json", min: 3, lazy: true,
+      rows: function (data) {
+        var slots = data.slots || [];
+        return (data.armour || []).map(function (r) {
+          var slot = slots[r[0]] || "head";
+          return { name: r[2], extra: ARMOUR_SLOTS[slot], title: r[2], sub: ARMOUR_SLOTS[slot] + " · Rarity " + r[3],
+                   href: "/equipment.html?slot=" + slot + "&id=" + r[1] };
+        });
+      },
+      more: function (q) { return "/armor.html?slot=all&q=" + encodeURIComponent(q); }
+    };
+    S.ORDER.splice(S.ORDER.indexOf("weapons") + 1, 0, "armour");
+  }
+
   function init() {
     S = window.HvSearch;
     box = $("db-search");
@@ -232,6 +258,7 @@
     status = $("db-status");
     chips = $("db-kinds").querySelectorAll(".chip");
     if (!S || !box) return;
+    addArmour(S);
 
     var params = new URLSearchParams(location.search);
     state.q = (params.get("q") || "").trim();

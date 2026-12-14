@@ -2,7 +2,8 @@
 /* Checks the Database page (database.html, js/database.js) and the site search (js/search.js), which share one
    search engine (window.HvSearch):
    - data/search/ is what dev/make-search-index.py writes (--check), and the counts on the page's tiles are the
-     data's (data/monsters/index.json, data/quests.json, data/items/index.json without id 0, data/weapons/*.json);
+     data's (data/monsters/index.json, data/quests.json, data/items/index.json without id 0, data/weapons/*.json,
+     data/search/armour.json: the armour pieces players can get);
    - in headless Chromium at 375, 768 and 1280 px, with the API blocked: the crumbs read Home › Database; a search
      shows results grouped as Monsters, Quests, Items, Weapons, each hit linking its page (monster.html?m=,
      quest.html?id=, item.html?id=, weapons.html?type=&w=); a quest id finds that quest first; the query and the
@@ -60,7 +61,8 @@ function staticChecks() {
     weapons: json("data/weapons/index.json").types.reduce((n, t) => {
       const file = path.join(root, "data/weapons", t.slug + ".json");
       return n + (fs.existsSync(file) ? json("data/weapons/" + t.slug + ".json").weapons.length : 0);
-    }, 0)
+    }, 0),
+    armour: json("data/search/armour.json").armour.length
   };
   // data/search/pages.json: every page exists (and is not noindex/forwarding), every section's id is in its page,
   // no full body text (descriptions stay short), and it is small
@@ -132,7 +134,7 @@ async function main() {
 
     await search("rathalos");
     let got = await groups();
-    check(got.map((g) => g.label).join() === "Monsters,Quests,Items,Weapons" || got.map((g) => g.label).join() === "Monsters,Quests,Items",
+    check(["Monsters,Quests,Items,Weapons,Armour", "Monsters,Quests,Items,Armour"].indexOf(got.map((g) => g.label).join()) >= 0,
       tag + ": rathalos: groups " + got.map((g) => g.label).join());
     const mon = got.find((g) => g.label === "Monsters"), quests = got.find((g) => g.label === "Quests"), items = got.find((g) => g.label === "Items");
     check(mon && mon.titles[0] === "Rathalos" && mon.hrefs[0] === "/monster.html?m=rathalos", tag + ": rathalos: first monster " + (mon && mon.hrefs[0]));
@@ -182,6 +184,14 @@ async function main() {
     const weapons = got.find((g) => g.label === "Weapons");
     check(weapons && weapons.hrefs.length > 0 && weapons.hrefs.every((h) => /^\/weapons\.html\?type=[a-z-]+&w=\d+$/.test(h))
       && /iron sword/i.test(weapons.titles[0]), tag + ": iron sword: weapon hits " + (weapons ? weapons.hrefs[0] + " " + weapons.titles[0] : "none"));
+
+    // armour (lazy: loaded from 3 characters, Database page only)
+    await search("rathalos helm");
+    await page.waitForFunction(() => document.querySelector('#db-results .db-group[aria-label="Armour"] .db-hit'));
+    got = await groups();
+    const armour = got.find((g) => g.label === "Armour");
+    check(armour && armour.hrefs.length > 0 && armour.hrefs.every((h) => /^\/equipment\.html\?slot=(head|chest|arms|waist|legs)&id=\d+$/.test(h))
+      && /rathalos helm/i.test(armour.titles[0]), tag + ": rathalos helm: armour hits " + (armour ? armour.hrefs[0] + " " + armour.titles[0] : "none"));
 
     await search("zzzqqqxx");
     check(/^Nothing matches “zzzqqqxx”\./.test(await page.textContent("#db-status")) && (await groups()).length === 0, tag + ": no match says so");

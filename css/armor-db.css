@@ -1,0 +1,95 @@
+/* Armour page (armor.html, js/armor-db.js) and the levels and upgrade tree of a piece (equipment.html and the
+   Armour page's detail, js/equipment-levels.js). The list reuses the Weapons page's table classes (wp-table,
+   wp-sort, wp-pick, wp-id, sticky-first in css/styles.css). */
+
+/* ---------- the list ----------
+   The whole table fits 1280 px without a sideways scroll: tight cells, headers and names that wrap, skill points on
+   up to a few lines. Under 720 px only the phone columns stay (js/armor-db.js columns(): name, Def max, slots, skill
+   points; the others carry .ar-wide), so a phone never swipes the list sideways either. */
+.ar-table th,.ar-table td{padding:8px 6px}
+.ar-table th{white-space:normal;vertical-align:bottom;letter-spacing:.06em}
+.ar-table th:first-child,.ar-table td:first-child{padding-left:10px}
+.ar-table td{vertical-align:middle}
+.ar-table td:first-child{white-space:normal;min-width:11em}
+.ar-table .ar-res{white-space:nowrap}
+.ar-table .ar-neg{color:#8f2d1f}
+.ar-table .ar-skills{white-space:normal;min-width:12em;max-width:22em;font-size:.82rem;line-height:1.35}
+.ar-table .ar-skills > span{white-space:nowrap}
+.ar-table .ar-skills .ar-hit{font-weight:700}
+.ar-table td.ar-rank{cursor:help}
+.ar-table .ar-no{color:var(--ink-soft)}
+.ar-slot-inline{display:none}
+@media (max-width:720px){
+  .ar-table .ar-wide{display:none}
+  .ar-slot-inline{display:inline}
+  .ar-table td:first-child{min-width:0;width:40%}
+  .ar-table .ar-skills{min-width:0;max-width:none}
+  /* the name cell: the icon beside the name, the id link (its own page) under the name */
+  .ar-name{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;white-space:normal}
+  .ar-name .gi{grid-row:1 / span 2;margin-right:0}
+  .ar-name .wp-id{grid-column:2;justify-self:start;margin-left:0}
+}
+.ar-filters{align-items:flex-end}
+.ar-filters .check-label{display:inline-flex;align-items:center;gap:6px;padding-bottom:10px;font:600 .85rem var(--font-ui)}
+.ar-filters .check-label input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
+.ar-all-note{margin:-8px 0 14px}
+.ar-detail-links{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px}
+.ar-detail h2 .gi{width:32px;height:32px;margin-right:10px;vertical-align:middle}
+@media (pointer:coarse){
+  .armor-page .chip,.armor-page .ar-detail-links .ghost-btn{min-height:40px}
+  .ar-table th .wp-sort{display:inline-flex;align-items:center;min-height:40px}
+  .ar-table td .wp-pick{display:inline-flex;align-items:center;min-height:40px}
+  .ar-filters .check-label{min-height:40px}
+}
+
+/* ---------- per-level tables ---------- */
+.lv-table th[scope="row"]{white-space:nowrap}
+.lv-table td{vertical-align:middle}
+.lv-unknown,.lv-orig{color:var(--ink-soft)}
+.lv-note{margin:8px 0 0}
+.lv-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 0}
+.lv-foot .note-text{margin:0}
+.lv-facts{margin-bottom:6px}
+
+/* ---------- the upgrade tree: an indented list on a phone, the step beside the piece on a wide screen ---------- */
+.eq-tree{list-style:none;margin:0;padding:0 0 0 20px;border-left:2px solid rgba(183,138,51,.45)}
+.eq-tree-root{padding-left:0;border-left:0}
+.eq-node{position:relative;margin:8px 0}
+.eq-tree:not(.eq-tree-root) > .eq-node::before{content:"";position:absolute;left:-20px;top:20px;width:16px;border-top:2px solid rgba(183,138,51,.45)}
+.eq-node-card{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:rgba(255,250,235,.4)}
+.eq-node.is-here > .eq-node-card{border-color:var(--gold);box-shadow:0 0 0 2px rgba(183,138,51,.55);background:rgba(183,138,51,.2)}
+.eq-node-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.eq-node-head .gi{width:24px;height:24px}
+.eq-node-name{font-weight:700}
+.eq-node-meta{font:.78rem var(--font-ui);color:var(--ink-soft)}
+.eq-node-stats{margin:4px 0 0;font:.85rem/1.45 var(--font-ui)}
+.eq-node-step{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.eq-step-head{margin:0 0 4px;font:600 .82rem/1.4 var(--font-ui)}
+.eq-node-step .mat-list{gap:4px 14px}
+.eq-delta{margin:4px 0 0;font:600 .85rem/1.45 var(--font-ui);color:var(--teal)}
+.eq-node-step .note-text{margin:4px 0 0}
+.eq-node-again{margin:4px 0 0 20px}
+.eq-unfold{margin:6px 0 0 20px}
+@media (min-width:900px){
+  .eq-node-card{display:grid;grid-template-columns:minmax(240px,2fr) minmax(300px,3fr);gap:2px 18px}
+  .eq-node-head,.eq-node-stats{grid-column:1}
+  .eq-node-step{grid-column:2;grid-row:1 / span 2;margin-top:0;padding:0 0 0 14px;border-top:0;border-left:1px dashed var(--line)}
+}
+@media (max-width:640px){
+  .eq-tree{padding-left:12px}
+  .eq-tree:not(.eq-tree-root) > .eq-node::before{left:-12px;width:9px}
+  .eq-node-card{padding:8px}
+}
+@media (pointer:coarse){
+  .eq-node-name,.eq-node-step a{display:inline-flex;align-items:center;min-height:40px}
+  .eq-unfold{min-height:40px}
+}
+.lv-zenny-inline{display:none}
+@media (max-width:640px){
+  /* the level table fits a phone: tighter cells, the materials wrap, the zenny on a line under them */
+  .lv-table th,.lv-table td{padding:6px 8px}
+  .lv-table th,.lv-table td,.lv-table .src-mat{white-space:normal}
+  .lv-table .mat-list{gap:4px 10px}
+  .lv-table .lv-zcol{display:none}
+  .lv-table .lv-zenny-inline{display:block;margin-top:4px;font:600 .8rem/1.3 var(--font-ui);color:var(--ink-soft)}
+}

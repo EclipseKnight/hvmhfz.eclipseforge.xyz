@@ -75,12 +75,13 @@
               <a class="navlink" href="/database.html" aria-current="page"><span class="ic ic-search" aria-hidden="true"></span>Search everything</a>
               <a class="navlink" href="/monsters.html"><img class="nav-gi" src="/assets/monsters/icons/rathalos.png" alt="" width="20" height="20" loading="lazy" decoding="async" />Monsters</a>
               <a class="navlink" href="/quests.html"><img class="nav-gi" src="/assets/icons/1x/item-37-0.png" srcset="/assets/icons/2x/item-37-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Quests</a>
+              <a class="navlink" href="/weapons.html"><img class="nav-gi" src="/assets/icons/1x/great-sword-0.png" srcset="/assets/icons/2x/great-sword-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Weapons</a>
+              <a class="navlink" href="/armor.html"><img class="nav-gi" src="/assets/icons/1x/chest-2.png" srcset="/assets/icons/2x/chest-2.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Armour</a>
               <a class="navlink" href="/items.html"><img class="nav-gi" src="/assets/icons/1x/item-24-2.png" srcset="/assets/icons/2x/item-24-2.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Items</a>
               <a class="navlink" href="/sources.html"><span class="ic ic-store" aria-hidden="true"></span>Sources</a>
               <a class="navlink" href="/currencies.html"><img class="nav-gi" src="/assets/icons/1x/item-34-4.png" srcset="/assets/icons/2x/item-34-4.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Currencies</a>
               <a class="navlink" href="/skills.html"><img class="nav-gi" src="/assets/icons/1x/item-1-10.png" srcset="/assets/icons/2x/item-1-10.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Skills</a>
               <a class="navlink" href="/food.html"><img class="nav-gi" src="/assets/icons/1x/item-3-1.png" srcset="/assets/icons/2x/item-3-1.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Food and Bentos</a>
-              <a class="navlink" href="/weapons.html"><img class="nav-gi" src="/assets/icons/1x/great-sword-0.png" srcset="/assets/icons/2x/great-sword-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Weapons</a>
               <a class="navlink" href="/balance.html"><span class="ic ic-balance" aria-hidden="true"></span>Balance changes</a>
               <div class="nav-names" role="group" aria-label="Monster names">
                 <span class="nav-names-label">Monster names</span>
@@ -142,7 +143,7 @@
       <!-- /site-shell:crumbs -->
       <header class="page-head">
         <h1>Database</h1>
-        <p class="page-sub">Monsters, quests, items and weapons of Monster Hunter Frontier Z, straight from the game's data. Search them all at once, or open a section.</p>
+        <p class="page-sub">Weapons, armour, items, monsters and quests of Monster Hunter Frontier Z, straight from the game's data. Search them all at once, or open a section.</p>
       </header>
 
       <section class="panel db-find" aria-labelledby="db-find-h">
@@ -160,6 +161,7 @@
           <button type="button" class="chip" data-kind="quests" aria-pressed="false">Quests</button>
           <button type="button" class="chip" data-kind="items" aria-pressed="false">Items</button>
           <button type="button" class="chip" data-kind="weapons" aria-pressed="false">Weapons</button>
+          <button type="button" class="chip" data-kind="armour" aria-pressed="false">Armour</button>
           <button type="button" class="chip" data-kind="sources" aria-pressed="false">Sources</button>
           <button type="button" class="chip" data-kind="currencies" aria-pressed="false">Currencies</button>
           <button type="button" class="chip" data-kind="skills" aria-pressed="false">Skills</button>
@@ -170,13 +172,20 @@
         <div class="db-results" id="db-results"></div>
       </section>
 
+      <section class="db-sections" aria-labelledby="db-gear-h">
+        <h2 id="db-gear-h">Weapons, armour and items</h2>
+        <div class="db-tiles">
+          <a class="tile route-tile" href="/weapons.html"><img src="/assets/guide/weapons/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Weapons</strong><span class="tile-meta"><span data-db-count="weapons">16,206</span> weapons: attack, sharpness, moves and motion values, and every upgrade path.</span></span></a>
+          <a class="tile route-tile" href="/armor.html"><img src="/assets/guide/armour/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Armour</strong><span class="tile-meta"><span data-db-count="armour">38,300</span> armour pieces players can get (67,905 in the game): defence at each level, slots, resistances, skills and every upgrade path.</span></span></a>
+          <a class="tile route-tile" href="/items.html"><img src="/assets/guide/items/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Items</strong><span class="tile-meta"><span data-db-count="items">16,700</span> items: who drops them, which quests reward them and what they make.</span></span></a>
+        </div>
+      </section>
+
       <section class="db-sections" aria-labelledby="db-sections-h">
-        <h2 id="db-sections-h">Sections</h2>
+        <h2 id="db-sections-h">More sections</h2>
         <div class="db-tiles">
           <a class="tile route-tile route-tile-icon" href="/monsters.html"><img src="/assets/monsters/icons/tigrex.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Monsters</strong><span class="tile-meta"><span data-db-count="monsters">166</span> monsters: hitzones, HP, status, drops and maps.</span></span></a>
           <a class="tile route-tile" href="/quests.html"><img src="/assets/guide/quests-food/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Quests</strong><span class="tile-meta"><span data-db-count="quests">9,152</span> quests: objective, monsters and rewards.</span></span></a>
-          <a class="tile route-tile" href="/items.html"><img src="/assets/guide/items/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Items</strong><span class="tile-meta"><span data-db-count="items">16,700</span> items and the equipment lists: who drops them, which quests reward them.</span></span></a>
-          <a class="tile route-tile" href="/weapons.html"><img src="/assets/guide/weapons/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Weapons</strong><span class="tile-meta"><span data-db-count="weapons">16,206</span> weapons with their moves and motion values.</span></span></a>
           <a class="tile route-tile" href="/sources.html"><img src="/assets/guide/item-box/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Sources</strong><span class="tile-meta"><span data-db-count="sources">64</span> shops, gacha, events, Sky Corridor tables and recipes, each with every item it gives.</span></span></a>
           <a class="tile route-tile" href="/currencies.html"><img src="/assets/guide/menus/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Currencies</strong><span class="tile-meta">Zenny, GCP, Frontier Points, coins and every other point type: what each buys and how to earn it here.</span></span></a>
           <a class="tile route-tile" href="/skills.html"><img src="/assets/guide/armour/card.webp" alt="" width="64" height="64" loading="lazy" decoding="async" /><span><strong>Skills</strong><span class="tile-meta"><span data-db-count="skills">304</span> skills: what each level does and every armour piece, decoration and Road gem that gives it.</span></span></a>
@@ -242,6 +251,6 @@
 
     <script src="/js/search.js?v=12" defer></script>
     <script src="/js/game-icons.js?v=2" defer></script>
-    <script src="/js/database.js?v=4" defer></script>
+    <script src="/js/database.js?v=5" defer></script>
   </body>
 </html>

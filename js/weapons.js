@@ -410,7 +410,8 @@
   }
 
   /* The weapon's materials: every way to make it and the step before it (js/equipment-materials.js,
-     data/equipment/ from dev/make-use-data.py), the whole line on /equipment.html. */
+     data/equipment/ from dev/make-use-data.py); the whole upgrade tree with each step's stat changes, and an
+     evolution weapon's levels, on /equipment.html. */
   function renderMaterials(w) {
     var box = $("wp-materials");
     box.textContent = "";
@@ -422,7 +423,7 @@
       box.appendChild(el("h3", "wp-sub", "Materials"));
       box.appendChild(window.HvMaterials.list(data, slot, wid));
       var more = el("p", "wp-help");
-      var a = el("a", null, "Upgrade line and what it upgrades into");
+      var a = el("a", null, "Upgrade tree: every step's materials and stat changes (and the levels of an evolution weapon)");
       a.href = "/equipment.html?slot=" + slot + "&id=" + wid;
       more.appendChild(a);
       box.appendChild(more);

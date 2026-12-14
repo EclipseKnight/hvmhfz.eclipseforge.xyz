@@ -67,6 +67,7 @@
   {"page": "road-vote.html", "group": "Hunting Road", "label": "Rotation and vote", "title": "Hunting Road rotation and vote · Hunsterverse", "current": "/road-vote.html"},
   {"page": "road.html", "group": "Hunting Road", "label": "Road builder", "title": "Road builder · Hunsterverse", "current": "/road.html"},
   {"page": "weapons.html", "group": "Database", "label": "Weapons", "title": "Weapons · Hunsterverse", "current": "/weapons.html"},
+  {"page": "armor.html", "group": "Database", "label": "Armour", "title": "Armour · Hunsterverse", "current": "/armor.html"},
   {"page": "balance.html", "group": "Database", "label": "Balance changes", "title": "Balance changes · Hunsterverse", "current": "/balance.html"},
   {"page": "set-builder.html", "group": "Tools", "label": "Set builder", "title": "Set builder · Hunsterverse", "current": "/set-builder.html"},
   {"page": "community-sets.html", "group": "Tools", "label": "Community sets", "title": "Community sets · Hunsterverse", "current": "/community-sets.html"},
