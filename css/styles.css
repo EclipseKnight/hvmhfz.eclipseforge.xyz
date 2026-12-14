@@ -24,7 +24,7 @@
   --font-body:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
   --font-ui:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --wrap:1120px; --wrap-wide:1760px; --nav-h:64px;
+  --wrap:1120px; --wrap-wide:1760px; --nav-h:76px;
 
   /* link and focus colours flip on parchment surfaces (see .on-parchment below) */
   --link:var(--gold-bright); --link-hover:var(--gold-pale); --focus:var(--gold-bright);
@@ -74,7 +74,9 @@ code{background:#241811;color:#f5e9cb;border:1px solid #4a3722;border-radius:2px
 }
 .site-nav .wrap{height:var(--nav-h);display:flex;align-items:center;gap:16px}
 .brand{display:flex;align-items:center;flex:none;border:0}
-.brand-logo{display:block;height:44px;width:auto;mix-blend-mode:screen}
+/* The logo is a picture with its own dark strokes, so no blend mode (the old banner used screen). 64 px tall in a 76 px bar; the
+   size is set again at the phone widths below. Its 2x file (181 x 128) is sharp on high-density screens. */
+.brand-logo{display:block;height:64px;width:auto}
 .site-nav nav{margin-left:auto;display:flex;align-items:center;gap:2px}
 .navlink{color:var(--text-light);font:600 .74rem/1 var(--font-ui);letter-spacing:.13em;text-transform:uppercase;
   padding:10px 11px;border:1px solid transparent;border-radius:3px;white-space:nowrap}
@@ -473,6 +475,17 @@ input.is-searching{padding-right:34px}
 .home .hero > .hero-pitch{grid-column:1 / -1;grid-row:7}
 .home .hero > .kicker{grid-row:1}.home .hero > h1{grid-row:2}.home .hero > .hero-lead{grid-row:3}
 .home .hero > .hero-actions{grid-row:4}.home .hero > .hero-status{grid-row:5}.home .hero > .hero-discord{grid-row:6}
+/* The big logo (js-free, an animated WebP that loops): above the heading on phones and tablets; on desktop in the right column,
+   over the sign-in box, which moves down by the logo's height so the left column (title, Play) keeps its place. */
+.hero-logo{display:block;width:min(100%,320px);height:auto;aspect-ratio:560/397;margin:0 0 14px}
+@media (min-width:1161px){
+  .home .hero{--hero-logo-w:380px}
+  .home .hero > .hero-logo{grid-column:2;grid-row:1 / 7;align-self:start;justify-self:center;width:var(--hero-logo-w);margin:0}
+  .home .hero > .login-box{margin-top:calc(var(--hero-logo-w) * 397 / 560 + 14px)}
+}
+@media (max-width:720px){
+  .hero-logo{width:min(100%,280px);margin:0 auto 6px}
+}
 .hero .login-box{padding:30px 28px 26px}
 .hero .login-box h2{font-size:1.6rem}
 .hero .login-box .login-sub{margin:12px 0 18px;font-size:.92rem}
@@ -744,9 +757,9 @@ main.sheet footer::before{content:"MHFZ";display:inline-grid;place-items:center;
   .mbox-side{order:-1}
 }
 @media (max-width:720px){
-  :root{--nav-h:56px}
+  :root{--nav-h:60px}
   body{font-size:16px}
-  .brand-logo{height:34px}
+  .brand-logo{height:46px}
   .page.wrap,.account-wrap{padding-top:28px}
   .page-head h1,.account-head h1{font-size:1.85rem}
   .panel{--pad-y:16px;--pad-x:16px}
@@ -1067,7 +1080,6 @@ h2.panel-head::before{content:"\25C6";color:var(--gold);font-size:.7em}
   .login-box{padding:26px 14px 22px}
   /* the logo and the Menu button share the bar */
   .site-nav .wrap{gap:10px}
-  .brand-logo{height:30px}
   .nav-toggle{padding:8px 10px}
 }
 
@@ -1517,7 +1529,6 @@ a.char-chip:hover{border-color:#8a6a24;background:rgba(183,138,51,.18)}
   .page-head h1,.account-head h1{font-size:1.55rem}
   .kicker{font-size:.62rem}
   .data-table th,.data-table td{padding:8px 8px}
-  .brand-logo{height:30px}
 }
 
 /* swipe hint for wide tables on small screens (js/tablesort.js) */
@@ -2111,10 +2122,10 @@ main.sheet > .breadcrumbs [aria-current]{color:var(--ink)}
   .site-nav .wrap{gap:10px}
   .nav-status-toggle{padding:8px 9px;letter-spacing:.04em}
 }
-/* Phones: a smaller logo, and below 400px the Menu button keeps only its icon (its name stays for screen readers). */
+/* Phones: a logo of 44 px (the 720px rule above sets 46), and below 400px the Menu button keeps only its icon (its name stays for screen readers). */
 @media (max-width:480px){
   .site-nav .wrap{gap:10px;padding-left:12px;padding-right:12px}
-  .brand-logo{height:28px}
+  .brand-logo{height:44px}
   .nav-status-toggle{padding:7px 9px;letter-spacing:.04em}
   .nav-toggle{padding:9px 11px}
 }
@@ -2133,7 +2144,7 @@ main.sheet > .breadcrumbs [aria-current]{color:var(--ink)}
   .nav-toggle::before{margin:5px 0}
 }
 @media (max-width:350px){
-  .brand-logo{height:24px}
+  .brand-logo{height:40px}
 }
 
 /* Discord button in the bar, every page (dev/shell/nav.html; js/nav.js "Discord counts" fills the number): beside
@@ -2749,7 +2760,7 @@ tr.mv-unused{opacity:.65}
 /* the keyboard tip is for keyboards */
 @media (hover:none){.db-help{display:none}}
 /* Full bar just above the fold (1161-1400px): six menus, Search and Sign in. Tighter letters and padding, the
-   "/" hint dropped and, up to 1280px, a smaller logo keep it on one line. */
+   "/" hint dropped keep it on one line. The logo is 64 px tall and only 90 wide, so it needs no smaller size here. */
 @media (min-width:1161px) and (max-width:1400px){
   .site-nav .navlink{padding:10px 6px;letter-spacing:.07em}
   .site-nav .nav-cta{margin-left:2px}
@@ -2757,7 +2768,6 @@ tr.mv-unused{opacity:.65}
   .nav-search::after{display:none}
 }
 @media (min-width:1161px) and (max-width:1280px){
-  .site-nav .brand-logo{height:34px}
   .site-nav .navlink{padding:10px 5px;letter-spacing:.05em}
 }
 

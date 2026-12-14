@@ -545,6 +545,29 @@ script never writes over. `python3 dev/make-badges.py --sheet` also draws `dev/b
 at every tier, labelled. `python3 dev/check-badges.py` checks every badge of both lists has its files at each
 tier, every file in `assets/badges/` belongs to a badge, the `ART` table, and that a fresh run gives the same bytes.
 
+## Logo
+
+The new Hunsterverse Z logo (owner, 14 Dec 2026) is in `assets/brand/`, named like the files it replaced:
+
+| File | Size | Used by |
+|---|---|---|
+| `hunsterverse.webp` | 181 x 128, animated, loops forever | the bar's logo on every page (`dev/shell/nav.html`, shown 64 px tall: this is the 2x file), so also all of `db/` |
+| `hunsterverse-hero.webp` | 560 x 397, animated, loops forever | the big logo in the home page's hero (`img.hero-logo` in `index.html`, 380 px wide on desktop, up to 320 / 280 px on tablets / phones) |
+| `hunsterverse-static.png` | 560 x 397, the first frame | the hunter card (`js/hunters.js`), the Open Graph cards (`dev/make-og.py`), the JSON-LD `logo` |
+
+The source is a transparent animated WebP (88 frames, about 3.9 s) with soft edges, which a GIF cannot keep, so the
+animation is WebP. Frames were resized with Pillow and written with `img2webp -lossy -q 80` (bar) and `-q 75` (hero). The logo has
+its own black strokes, so it is drawn with normal blending (no `mix-blend-mode:screen`, no `"screen"` on the card's canvas).
+The bar's height is `--nav-h` (76 px; 60 px up to 720 px wide); the logo is 64 px tall (46 px up to 720 px, 44 px up to 480 px,
+40 px up to 350 px). The Open Graph cards in `assets/og/` still carry the old banner until `python3 dev/make-og.py` is run.
+
+**Swapping back to the old logo** (kept in `assets/brand/old/`: `hunsterverse.gif`, a 969 x 158 banner, and `hunsterverse-static.png`):
+in `dev/shell/nav.html` change `hunsterverse.webp` to `old/hunsterverse.gif` and drop the `width`/`height`; in `js/hunters.js`
+load `/assets/brand/old/hunsterverse-static.png` and draw it at height 54 at (60, 52) with `globalCompositeOperation = "screen"`;
+in `css/styles.css` put `--nav-h` back to 64 px (56 px up to 720 px) and the logo to 44 / 34 / 30 / 28 / 24 px and `mix-blend-mode:screen`
+(git history: the commit before this one); remove the `img.hero-logo` from `index.html`. Then `python3 dev/site-shell.py`,
+`python3 dev/make-db-pages.py`, and bump `?v=` on `css/styles.css` and `js/hunters.js`.
+
 ## Site shell
 
 The skip link, header nav, breadcrumbs and footer come from one source in `dev/shell/`; `dev/site-shell.py`

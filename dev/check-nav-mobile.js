@@ -184,8 +184,8 @@ async function main() {
     }));
     check(bar.sideways <= 0, `${tag} ("${bar.label}"): page scrolls ${bar.sideways}px sideways`);
     check(bar.menuRight <= w, `${tag} ("${bar.label}"): the Menu button ends at ${Math.round(bar.menuRight)}px`);
-    check(bar.barBottom <= 60, `${tag} ("${bar.label}"): the bar is ${Math.round(bar.barBottom)}px tall`);
-    check(bar.logo >= 100, `${tag} ("${bar.label}"): the logo is only ${Math.round(bar.logo)}px wide`);
+    check(bar.barBottom <= 62, `${tag} ("${bar.label}"): the bar is ${Math.round(bar.barBottom)}px tall`);
+    check(bar.logo >= 56, `${tag} ("${bar.label}"): the logo is only ${Math.round(bar.logo)}px wide`);
     await ctx.close();
   }
   await browser.close();

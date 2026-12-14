@@ -8,7 +8,7 @@
    - nothing: neither answers: the button and card without numbers, the link still there.
    At 320, 360, 390x844, 414, 768, 1161, 1280, 1366x800, 1599, 1600, 1700, 1759, 1760 and 1920 wide (the full bar
    signed out and in): the button shows in the bar (not in the
-   folded Menu), nothing overlaps it, the bar keeps its height and the menus stay inside it, the logo stays 100px wide or more, the page does not
+   folded Menu), nothing overlaps it, the bar keeps its height and the menus stay inside it, the logo stays 55px wide or more, the page does not
    scroll sideways. The numbers arrive late (the fake answers wait until the page is measured without them) without moving the card or the bar; a second
    page in the same tab asks nobody (sessionStorage). Needs Playwright with Chromium:
 
@@ -194,8 +194,8 @@ async function main() {
       check(after.link.r <= w && after.link.l >= 0, `${tag}: the button is off the screen`);
       check(!after.overlaps.length, `${tag}: the button overlaps ${after.overlaps.join(", ")}`);
       check(after.sideways <= 0, `${tag}: the page scrolls ${after.sideways}px sideways`);
-      check(after.bar.h <= (w <= 720 ? 57 : 65), `${tag}: the bar is ${Math.round(after.bar.h)}px tall`);
-      check(after.logo.w >= 100, `${tag}: the logo is only ${Math.round(after.logo.w)}px wide`);
+      check(after.bar.h <= (w <= 720 ? 62 : 78), `${tag}: the bar is ${Math.round(after.bar.h)}px tall`);
+      check(after.logo.w >= 55, `${tag}: the logo is only ${Math.round(after.logo.w)}px wide`);
       check(/Discord/.test(after.label), `${tag}: the button's name "${after.label}" does not say Discord`);
       if (w < 360) check(after.text === "", `${tag}: the button shows "${after.text}"`);
       check(after.navOverflow <= 1, `${tag}: the menus run ${Math.round(after.navOverflow)}px past the bar`);
@@ -275,8 +275,8 @@ async function main() {
         check(!a.overlaps.length, `${tag}: the button overlaps ${a.overlaps.join(", ")}`);
         check(a.sideways <= 0, `${tag}: the page scrolls ${a.sideways}px sideways`);
         check(a.link.r <= w && a.link.l >= 0, `${tag}: the button is off the screen`);
-        check(a.bar.h <= (w <= 720 ? 57 : 65), `${tag}: the bar is ${Math.round(a.bar.h)}px tall`);
-        check(a.logo.w >= 100, `${tag}: the logo is only ${Math.round(a.logo.w)}px wide`);
+        check(a.bar.h <= (w <= 720 ? 62 : 78), `${tag}: the bar is ${Math.round(a.bar.h)}px tall`);
+        check(a.logo.w >= 55, `${tag}: the logo is only ${Math.round(a.logo.w)}px wide`);
         check(a.navOverflow <= 1, `${tag}: the menus run ${Math.round(a.navOverflow)}px past the bar`);
         check(a.cardTitle === "Join 155 hunters on our Discord (45 online)", `${tag}: card title "${a.cardTitle}"`);
         if (!want.bar && w >= 360) check(a.text.replace(/\s/g, "") === (w >= 1760 ? "Discord·155" : "155"), `${tag}: the button reads "${a.text}"`);

@@ -355,11 +355,9 @@
     f.border(ctx, W, H);
 
     if (logo) {
-      var lh = 54, lw = logo.width * (lh / logo.height);
-      ctx.save();
-      ctx.globalCompositeOperation = "screen";
-      ctx.drawImage(logo, 60, 52, lw, lh);
-      ctx.restore();
+      // the logo's own dark strokes need normal blending (the old banner was drawn with "screen")
+      var lh = 96, lw = logo.width * (lh / logo.height);
+      ctx.drawImage(logo, 60, 38, lw, lh);
     } else {
       ctx.fillStyle = f.heading;
       ctx.font = "700 30px " + serif;
@@ -630,7 +628,7 @@
 
     redraw();
     var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-    ready.then(function () { return loadImage("/assets/brand/hunsterverse.gif"); })
+    ready.then(function () { return loadImage("/assets/brand/hunsterverse-static.png"); })
       .then(function (img) { logo = img; redraw(); return roadStandings(hunter.id); })
       .then(function (standings) { road = standings; redraw(); });
     cardExtras(hunter, function (key, value) { extras[key] = value; redraw(); });
