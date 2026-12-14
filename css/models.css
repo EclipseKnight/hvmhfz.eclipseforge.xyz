@@ -1,0 +1,69 @@
+/* Model pictures and the 3D viewer window (js/models.js, window.HvModels). The pictures are the models site's
+   256 px WebP files with a transparent background, drawn for a dark page: each sits on a small leather plate, at a
+   fixed size so nothing moves when it loads. */
+.hvm-pic{position:relative;flex:none;display:inline-grid;place-items:center;width:48px;height:48px;margin:0;padding:0;overflow:hidden;
+  vertical-align:middle;border:1px solid var(--frame-2);border-radius:5px;color:var(--text-faint);font:inherit;
+  background:radial-gradient(circle at 50% 40%,#3a2717,#1a110a 75%)}
+button.hvm-pic{cursor:zoom-in}
+button.hvm-pic:hover,button.hvm-pic:focus-visible{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+button.hvm-pic:disabled{cursor:default;box-shadow:none;border-color:var(--frame-2)}
+.hvm-pic img{display:block;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .2s}
+.hvm-pic.is-in img{opacity:1}
+/* no model: a quiet empty plate */
+.hvm-pic.is-none{background:rgba(43,33,24,.08);border-style:dashed;border-color:rgba(109,79,43,.45)}
+.hvm-pic-tree{width:32px;height:32px;border-radius:4px}
+.hvm-pic-big{width:256px;height:256px;max-width:100%;border-radius:8px}
+@media (prefers-reduced-motion:reduce){.hvm-pic img{transition:none}}
+
+/* in the Weapons and Armour lists: before the name */
+.wp-table td .hvm-pic{margin-right:8px}
+.wp-name{display:flex;align-items:center}
+.wp-name-text{min-width:0}
+@media (max-width:720px){
+  /* a phone: the picture takes the game icon's place */
+  .ar-name .hvm-pic{grid-row:1 / span 2;margin-right:0}
+  .wp-name-text .gi,.ar-name .hvm-pic ~ .gi{display:none}
+}
+/* in an upgrade tree's line */
+.eq-n-toggle .hvm-pic{margin-right:2px}
+
+/* the big picture at the top of a piece's detail and its own page */
+.hvm-figure{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 16px}
+.hvm-figure-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;margin:0;
+  font:600 .8rem/1.4 var(--font-ui)}
+.hvm-figure-actions .ghost-btn{min-height:40px}
+.hvm-none-note{color:var(--ink-soft)}
+.item-hero .hvm-figure{flex:none;margin:0}
+.item-hero .hvm-figure-actions{--link:var(--gold-bright);--link-hover:var(--gold-pale)}
+.item-hero .hvm-none-note{color:var(--text-dim)}
+.item-hero.has-model{flex-wrap:wrap;align-items:center}
+@media (max-width:640px){
+  .item-hero.has-model{flex-direction:column;align-items:flex-start}
+  .item-hero.has-model .hvm-figure{align-self:center}
+}
+
+/* the 3D viewer window (the shared modal, js/modal.js) */
+.hvm-modal .hv-modal-body{display:flex;flex-direction:column;gap:10px}
+.hvm-view{position:relative;flex:1 1 auto;height:min(68vh,620px);min-height:260px;border:1px solid var(--frame);border-radius:6px;
+  overflow:hidden;background:#1b130d}
+.hvm-stage{position:absolute;inset:0;touch-action:none}
+.hvm-stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.hvm-msg{position:absolute;left:10px;right:10px;bottom:8px;margin:0;color:var(--text-dim);font:.82rem/1.4 var(--font-ui);
+  pointer-events:none;text-shadow:0 1px 2px #000}
+.hvm-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hvm-genders{display:inline-flex;gap:6px}
+.hvm-tools .ghost-btn{min-height:40px}
+.hvm-tools .hvm-g[aria-pressed="true"],.hvm-tools .hvm-g[aria-pressed="true"]:hover{background:linear-gradient(#2c1c11,#1a110a);border-color:var(--frame);color:var(--gold-bright)}
+.hvm-site{margin-left:auto}
+.hvm-help{margin:0;color:var(--ink-soft);font:.8rem/1.45 var(--font-ui)}
+@media (max-width:640px){
+  .hvm-view{height:auto;min-height:0;flex:1 1 0}
+  .hvm-site{margin-left:0}
+}
+
+/* the Set builder: a piece card's picture, the pickers' rows, "View set in 3D" */
+.sb-card-top .hvm-pic{width:56px;height:56px}
+.sb-pick .hvm-pic{width:40px;height:40px;margin-right:6px}
+.sb-3d-line{margin:0}
+.sb-detail-head .hvm-pic{width:72px;height:72px}
+.sb-slots > .sb-3d-line{grid-column:1/-1}

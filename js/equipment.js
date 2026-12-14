@@ -70,6 +70,11 @@
     view.textContent = "";
 
     var head = el("header", "item-hero");
+    // the model's big picture, "View in 3D" and "Open on the models site" (js/models.js)
+    if (window.HvModels) {
+      head.classList.add("has-model");
+      head.appendChild(window.HvModels.figure(slot, id, name));
+    }
     var info = el("div", "item-hero-info");
     info.appendChild(el("p", "kicker", type ? title(type) : SLOTS[slot]));
     info.appendChild(el("h1", null, name));

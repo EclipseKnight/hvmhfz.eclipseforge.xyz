@@ -674,6 +674,35 @@
     return { box: box, top: top, main: main };
   }
 
+  /** "melee" or "ranged": the game's weapon table of a class (bowguns and bows share the ranged one). */
+  function weaponTable(cls) {
+    var list = data.weapons[cls];
+    if (list) return list.kind === "melee" ? "melee" : "ranged";
+    var type = typeOf(cls);
+    return type && data.rules.weaponKind(cls) !== "gunner" ? "melee" : "ranged";
+  }
+
+  /** A filled card shows the model's picture (js/models.js) in place of its icon; a tap opens it in 3D. */
+  function modelPicture(c, slot, id, name) {
+    if (!window.HvModels) return;
+    var pic = window.HvModels.picture(slot, id, { name: name });
+    pic.setAttribute("data-focus", "card|3d|" + slot);
+    c.top.replaceChild(pic, c.top.firstChild);
+  }
+
+  /** "View set in 3D" under the cards (js/models.js: the five pieces on one hunter, the weapon beside them). */
+  function setModelLine() {
+    var p = el("p", "sb-3d-line");
+    var set = { gender: state.gender === "female" ? "f" : "m" }, any = false;
+    state.set.armour.forEach(function (a) { if (a[1]) { set[a[0]] = a[1]; any = true; } });
+    if (state.set.weapon[0] >= 0 && state.set.weapon[1]) { set.weapon = [weaponTable(state.set.weapon[0]), state.set.weapon[1]]; any = true; }
+    if (!any || !window.HvModels) return null;
+    p.appendChild(actButton("ghost-btn small sb-3d", "View set in 3D", "main|3d", "View the set in 3D", function () {
+      window.HvModels.open({ set: set }, { gender: set.gender });
+    }));
+    return p;
+  }
+
   function clearButton(focusKey, label, onClick) {
     var b = actButton("sb-card-clear", "×", focusKey, label, onClick);
     b.title = label;
@@ -729,6 +758,7 @@
     var w = result.weapon;
     var c = card("weapon", "Weapon", cls >= 0 ? weaponIcon(cls, w) : UI.PLACEHOLDER);
     c.box.classList.add("sb-weapon");
+    if (w) modelPicture(c, weaponTable(cls), w.id, w.name);
     if (!w) c.box.classList.add("is-empty");
     var kind = el("div", "sb-card-kind");
     kind.appendChild(el("span", null, "Weapon"));
@@ -799,6 +829,7 @@
     var piece = info && info.piece;
     var c = card(slot, SLOT_NAMES[slot], pieceIcon(slot, piece));
     c.box.classList.add("sb-slot");
+    if (piece) modelPicture(c, slot, piece.id, piece.name);
     if (!piece) c.box.classList.add("is-empty");
     var kind = el("div", "sb-card-kind");
     kind.appendChild(el("span", null, SLOT_NAMES[slot]));
@@ -1288,6 +1319,9 @@
     thead.appendChild(tr);
     table.appendChild(thead);
     var tbody = el("tbody");
+    // the model's picture in the piece and weapon lists (js/models.js); the row's details show it in 3D
+    var picSlot = !window.HvModels ? null : model.kind === "piece" ? state.edit.slot
+      : model.kind === "weapon" ? weaponTable(state.set.weapon[0]) : null;
     f.rows.slice(0, state.list.limit).forEach(function (r) {
       var row = el("tr", (r.id === model.current ? "is-current" : "") + (r.blocked ? " is-blocked" : "") || null);
       row.setAttribute("data-id", String(r.id));
@@ -1301,6 +1335,7 @@
           b.setAttribute("aria-haspopup", "dialog");
           b.title = "Details of " + r.name;
           if (r.id === model.current) b.setAttribute("aria-current", "true");
+          if (picSlot) b.appendChild(window.HvModels.picture(picSlot, r.id, { open: false }));
           b.appendChild(icon(r.icon, "sb-row-icon"));
           b.appendChild(el("span", "sb-row-name", r.name));
           td.appendChild(b);
@@ -1589,7 +1624,7 @@
       var def1 = data.rules.defenceAt(row, 1), defN = data.rules.defenceAt(row, lv);
       var sl1 = data.rules.slotsAt(row, 1), slN = data.rules.slotsAt(row, lv);
       return {
-        name: p.name, icon: pieceIcon(slot, p), rarity: p.rarity, obtainable: p.obtainable,
+        name: p.name, icon: pieceIcon(slot, p), model: [slot, id], rarity: p.rarity, obtainable: p.obtainable,
         owned: mine && mine.loaded() ? mine.ownedLevel(slot, id) : -1,
         facts: [["Defence", lv > 1 ? def1 + " at Lv 1, " + defN + " at Lv " + lv : String(defN)],
                 ["Slots", lv > 1 && sl1 !== slN ? sl1 + " at Lv 1, " + slN + " at Lv " + lv : slotWord(slN)],
@@ -1607,7 +1642,7 @@
       if (!w) return null;
       var wslot = data.weapons[cls].kind === "melee" ? "melee" : "ranged";
       return {
-        name: w.name, icon: weaponIcon(cls, w), rarity: w.rarity, obtainable: true,
+        name: w.name, icon: weaponIcon(cls, w), model: [wslot, id], rarity: w.rarity, obtainable: true,
         owned: mine && mine.loaded() ? (mine.ownsWeapon(cls, id) ? 1 : 0) : -1,
         facts: [["Class", typeOf(cls).name + " (" + kindLabel(cls) + ")"],
                 [w.tower ? "Places" : "Slots", w.tower ? w.slots + " sigil places, the rest Road gems (3 in all)" : slotWord(w.slots)],
@@ -1639,7 +1674,9 @@
   /** The head of a detail or piece view: icon, name, rarity and badges. */
   function aboutHead(a) {
     var head = el("div", "sb-detail-head");
-    head.appendChild(icon(a.icon, "sb-detail-icon"));
+    // a piece or weapon: the model's picture (js/models.js), a tap opens it in 3D over this window
+    if (a.model && window.HvModels) head.appendChild(window.HvModels.picture(a.model[0], a.model[1], { name: a.name }));
+    else head.appendChild(icon(a.icon, "sb-detail-icon"));
     var t = el("div", "sb-detail-title");
     t.appendChild(el("h3", "sb-detail-name", a.name));
     var tags = el("p", "sb-detail-tags");
@@ -2269,6 +2306,8 @@
     editor.appendChild(weaponCard(result));
     state.set.armour.forEach(function (_a, i) { editor.appendChild(slotCard(i, result)); });
     editor.appendChild(cuffCard());
+    var line3d = setModelLine();
+    if (line3d) editor.appendChild(line3d);
     editor.appendChild(filtersLine());
     summary.textContent = "";
     summary.appendChild(summaryView(result));

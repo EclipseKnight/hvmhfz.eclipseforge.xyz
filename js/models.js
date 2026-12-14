@@ -1,0 +1,265 @@
+/* Model pictures and the 3D viewer of a weapon or armour piece (window.HvModels), from the models site
+   (EclipseKnight/hv-models: a glb file and a 256 px WebP picture of every model, manifests that map the game's
+   ids to them). BASE below is the one place that names the models site.
+
+     HvModels.picture(slot, id, { name, size: "list" | "tree" | "big", open: true })
+         -> a fixed-size box (nothing moves when it fills) holding the model's picture, lazy-loaded; with open (the
+            default) a button that opens the 3D viewer. A quiet placeholder when the piece has no model.
+     HvModels.figure(slot, id, name)       -> the big picture with "View in 3D" and "Open on the models site" under it
+     HvModels.viewButton(slot, id, name)   -> a "View in 3D" button
+     HvModels.open({ slot, id } | { set: { gender, head, chest, arms, waist, legs, weapon: [kind, id] } }, { title, gender })
+         -> the 3D viewer in the shared modal (js/modal.js, stacked over an open one): orbit, wheel or pinch zoom,
+            Male / Female for armour, Reset view, "Open on the models site"; three.js loads on the first open only
+     HvModels.siteUrl(spec, gender)        -> that piece, weapon or set on the models site
+
+   slot: head, chest, arms, waist, legs (armour) or melee, ranged (weapons); id: the game's id, as on
+   /equipment.html?slot=&id=. The manifests (about 20 KB gzipped each) load once per page, when the first picture of
+   their kind is asked for. An armour picture shows the male model, or the female one when only female hunters can
+   wear the piece (the models site draws one per gender). Styles: css/models.css. */
+(function () {
+  "use strict";
+
+  var BASE = window.HV_MODELS_BASE || "https://eclipseknight.github.io/hv-models/";   // the models site; ends with /
+  var VIEWER = "viewer/viewer.js?v=1";   // the models site's viewer module (ES module, three.js r170 beside it)
+  var ARMOUR = { head: 1, chest: 1, arms: 1, waist: 1, legs: 1 };
+  var manifests = {};    // manifest name -> Promise of its JSON (null when it cannot be loaded)
+  var viewerModule = null;
+  var modal = null, viewer = null, current = null, returnTo = null;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  function manifest(slot) {
+    var name = ARMOUR[slot] ? "armour-" + slot : "weapon";
+    if (!manifests[name]) {
+      manifests[name] = fetch(BASE + "manifest/" + name + ".json").then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      }).catch(function () { return null; });
+    }
+    return manifests[name];
+  }
+
+  /* The model file of an item: { path, gender } (armour: the male model, the female one when only female hunters
+     can wear it), or null. The same rule as the models site's viewer.js armourPath / weaponPath. */
+  function modelOf(man, slot, id, gender) {
+    if (!man) return null;
+    var model, path;
+    if (ARMOUR[slot]) {
+      var g = gender || (man.m[id] != null ? "m" : "f");
+      model = (man[g] || [])[id];
+      if (model == null) return null;
+      path = man.path.replace("{g}", g).replace("{model}", model);
+      return { path: man.alias[path] || path, gender: g };
+    }
+    model = (man[slot] || [])[id];
+    if (model == null) return null;
+    path = "weapon/w" + String.fromCharCode(101 + Math.floor(model / 1000)) + ("00" + (model % 1000)).slice(-3) + ".glb";
+    return { path: man.alias[path] || path, gender: null };
+  }
+
+  /** Promise of { src, gender } of the item's picture, or null when it has no model. */
+  function thumb(slot, id) {
+    return manifest(slot).then(function (man) {
+      var m = modelOf(man, slot, Number(id));
+      return m ? { src: BASE + "thumb/" + m.path.replace(/\.glb$/, ".webp"), gender: m.gender } : null;
+    });
+  }
+
+  var SIZES = { list: 48, tree: 32, big: 256 };
+
+  function picture(slot, id, opts) {
+    opts = opts || {};
+    var size = SIZES[opts.size] ? opts.size : "list";
+    var px = SIZES[size];
+    var name = opts.name || "";
+    var open = opts.open !== false;
+    var box = el(open ? "button" : "span", "hvm-pic hvm-pic-" + size + " is-loading");
+    if (open) {
+      box.type = "button";
+      box.setAttribute("aria-label", "View " + (name || "it") + " in 3D");
+      box.title = "View in 3D";
+    }
+    box.dataset.slot = slot;
+    box.dataset.id = String(id);
+    thumb(slot, id).then(function (t) {
+      box.classList.remove("is-loading");
+      if (!t) {
+        box.classList.add("is-none");
+        box.title = "No 3D model";
+        if (open) { box.disabled = true; box.setAttribute("aria-label", "No 3D model of " + (name || "it")); }
+        return;
+      }
+      var img = el("img");
+      // the name is beside a list picture (and a button's label says it); the big one names the piece
+      img.alt = size === "big" ? (name ? name + ", the model" : "The model") : "";
+      img.width = px;
+      img.height = px;
+      img.decoding = "async";
+      if (size !== "big") img.loading = "lazy";
+      img.addEventListener("load", function () { box.classList.add("is-in"); });
+      img.addEventListener("error", function () { box.classList.add("is-none"); img.remove(); });
+      img.src = t.src;
+      box.appendChild(img);
+      box.dataset.gender = t.gender || "";
+    });
+    if (open) {
+      box.addEventListener("click", function (e) {
+        e.stopPropagation();
+        HvModelsOpen({ slot: slot, id: Number(id) }, { title: name, gender: box.dataset.gender || null });
+      });
+    }
+    return box;
+  }
+
+  function viewButton(slot, id, name) {
+    var b = el("button", "ghost-btn small hvm-view-btn", "View in 3D");
+    b.type = "button";
+    b.addEventListener("click", function () {
+      thumb(slot, id).then(function (t) {
+        HvModelsOpen({ slot: slot, id: Number(id) }, { title: name, gender: t && t.gender });
+      });
+    });
+    return b;
+  }
+
+  /** The big picture with "View in 3D" and "Open on the models site" under it, for the top of a piece's detail or page. */
+  function figure(slot, id, name) {
+    var box = el("div", "hvm-figure");
+    box.appendChild(picture(slot, id, { name: name, size: "big" }));
+    var actions = box.appendChild(el("p", "hvm-figure-actions"));
+    actions.appendChild(viewButton(slot, id, name));
+    thumb(slot, id).then(function (t) {
+      if (!t) {
+        actions.textContent = "";
+        actions.appendChild(el("span", "hvm-none-note", "No 3D model of this piece."));
+        return;
+      }
+      var a = actions.appendChild(el("a", "hvm-site-link", "Open on the models site"));
+      a.href = siteUrl({ slot: slot, id: Number(id) }, t.gender);
+      a.target = "_blank";
+      a.rel = "noopener";
+    });
+    return box;
+  }
+
+  /** The address of a piece, weapon or set on the models site (its index.html reads ?slot=&id=&g=). */
+  function siteUrl(spec, gender) {
+    var q = new URLSearchParams();
+    if (spec.set) {
+      q.set("slot", "set");
+      ["head", "chest", "arms", "waist", "legs"].forEach(function (s) { if (spec.set[s]) q.set(s, String(spec.set[s])); });
+      if (spec.set.weapon) q.set(spec.set.weapon[0], String(spec.set.weapon[1]));
+      q.set("g", gender || spec.set.gender || "m");
+    } else {
+      q.set("slot", spec.slot);
+      q.set("id", String(spec.id));
+      if (ARMOUR[spec.slot]) q.set("g", gender || "m");
+    }
+    return BASE + "?" + q.toString();
+  }
+
+  function loadViewer() {
+    if (!viewerModule) viewerModule = import(BASE + VIEWER).catch(function (e) { viewerModule = null; throw e; });
+    return viewerModule;
+  }
+
+  // the modal's parts, made once
+  var ui = null;
+  function build() {
+    modal = window.HvModal.create({ id: "hvm-modal", wide: true, stack: true, className: "hvm-modal", onClose: function () {
+      if (viewer) { viewer.dispose(); viewer = null; }
+      current = null;
+      ui.stage.textContent = "";
+      var back = returnTo;
+      returnTo = null;
+      if (back && back.isConnected && typeof back.focus === "function") back.focus({ preventScroll: true });
+    } });
+    ui = {};
+    var body = modal.body;
+    var view = body.appendChild(el("div", "hvm-view"));
+    ui.stage = view.appendChild(el("div", "hvm-stage"));
+    ui.msg = view.appendChild(el("p", "hvm-msg"));
+    ui.msg.setAttribute("role", "status");
+    var tools = body.appendChild(el("div", "hvm-tools"));
+    ui.genders = tools.appendChild(el("span", "hvm-genders"));
+    ui.genders.setAttribute("role", "group");
+    ui.genders.setAttribute("aria-label", "Hunter");
+    ui.g = {};
+    [["m", "Male"], ["f", "Female"]].forEach(function (g) {
+      var b = ui.genders.appendChild(el("button", "ghost-btn small hvm-g", g[1]));
+      b.type = "button";
+      b.dataset.g = g[0];
+      b.addEventListener("click", function () { setGender(g[0]); });
+      ui.g[g[0]] = b;
+    });
+    ui.reset = tools.appendChild(el("button", "ghost-btn small hvm-reset", "Reset view"));
+    ui.reset.type = "button";
+    ui.reset.setAttribute("data-modal-focus", "");
+    ui.reset.addEventListener("click", function () { if (viewer) viewer.resetView(); });
+    ui.site = tools.appendChild(el("a", "ghost-btn small hvm-site", "Open on the models site"));
+    ui.site.target = "_blank";
+    ui.site.rel = "noopener";
+    body.appendChild(el("p", "hvm-help", "Drag to turn it, the mouse wheel or a pinch to zoom. Models and textures from the game (© CAPCOM)."));
+  }
+
+  function report(r) {
+    if (!r || r.message === "superseded") return;
+    var g = viewer ? viewer.gender : "m";
+    ui.msg.textContent = r.ok ? (r.message ? "Not shown: " + r.message + "." : "") : "No 3D model: " + r.message + ".";
+    ui.msg.hidden = !ui.msg.textContent;
+    ui.g.m.setAttribute("aria-pressed", String(g === "m"));
+    ui.g.f.setAttribute("aria-pressed", String(g === "f"));
+    ui.site.href = siteUrl(current, current.slot && !ARMOUR[current.slot] ? null : g);
+    modal.dialog.dataset.ready = r.ok ? "ok" : "none";
+  }
+
+  function setGender(g) {
+    if (!viewer || !current) return;
+    ui.msg.hidden = false;
+    ui.msg.textContent = "Loading the model…";
+    viewer.setGender(g).then(report, failed);
+  }
+
+  function failed(e) {
+    ui.msg.hidden = false;
+    ui.msg.textContent = "The 3D model could not be loaded (" + (e && e.message ? e.message : "no answer") + ").";
+    if (modal) modal.dialog.dataset.ready = "error";
+  }
+
+  function HvModelsOpen(spec, opts) {
+    opts = opts || {};
+    if (!window.HvModal) return;
+    if (!modal) build();
+    returnTo = document.activeElement;
+    current = spec;
+    var armour = !!(spec.set || ARMOUR[spec.slot]);
+    var g = opts.gender || (spec.set && spec.set.gender) || "m";
+    modal.setTitle(opts.title ? opts.title + " in 3D" : spec.set ? "Your set in 3D" : "View in 3D");
+    ui.genders.hidden = !armour;
+    ui.g.m.setAttribute("aria-pressed", String(g === "m"));
+    ui.g.f.setAttribute("aria-pressed", String(g === "f"));
+    ui.site.href = siteUrl(spec, armour ? g : null);
+    ui.msg.hidden = false;
+    ui.msg.textContent = "Loading the 3D viewer…";
+    delete modal.dialog.dataset.ready;
+    modal.open();
+    loadViewer().then(function (m) {
+      if (current !== spec || !modal.isOpen()) return;
+      if (!viewer) viewer = m.createViewer(ui.stage, { base: BASE, gender: g, background: 0x1b130d });
+      ui.msg.textContent = "Loading the model…";
+      var p = spec.set ? viewer.showSet(Object.assign({}, spec.set, { gender: g }))
+        : armour ? viewer.showPiece(spec.slot, spec.id, g) : viewer.showWeapon(spec.slot, spec.id);
+      return p.then(function (r) { if (current === spec) report(r); });
+    }).catch(failed);
+  }
+
+  window.HvModels = {
+    base: BASE, picture: picture, figure: figure, viewButton: viewButton, open: HvModelsOpen, siteUrl: siteUrl, thumb: thumb,
+    viewer: function () { return viewer; }
+  };
+})();

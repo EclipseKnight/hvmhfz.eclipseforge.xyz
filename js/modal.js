@@ -18,12 +18,16 @@
    Classes: .hv-modal (the dialog), .hv-modal.is-wide (a wider window for tables), .hv-modal-head, .hv-modal-title,
    .hv-modal-back, .hv-modal-x, .hv-modal-body (scrolls on its own). <html> gets .hv-modal-open while one is open
    (the page behind does not scroll). The "Report a problem" form (js/page-report.js) predates this and keeps its
-   own dialog. */
+   own dialog.
+
+   { stack: true }: this modal opens over one already open instead of closing it (the 3D model viewer, js/models.js,
+   over the Weapons and Armour pages' detail sheet or a Set builder list); closing it, or Back, returns to that one. */
 (function (root) {
   "use strict";
 
   var doc = root.document;
-  var openOne = null;          // the modal on screen (one at a time)
+  var openOne = null;          // the modal on top (the only one, unless a { stack: true } modal opened over another)
+  var under = [];              // the modals a stacked one opened over, the most recent last
   var backPending = false;     // we asked the history to go back over our entry; its popstate is ours
   var afterBack = [];          // work that waits for that popstate (opening another modal, onClose)
   var seq = 0;
@@ -77,7 +81,7 @@
     var backFn = null;
     var m = {
       dialog: dialog, body: body, head: head, _pushed: false,
-      isOpen: function () { return openOne === m; },
+      isOpen: function () { return openOne === m || under.indexOf(m) >= 0; },   // also when a stacked one covers it
       setTitle: function (text) { title.textContent = text; },
       setBack: function (fn, label) {
         backFn = fn || null;
@@ -86,8 +90,9 @@
         back.title = label ? "Back to " + label : "Back";
       },
       open: function () {
-        if (openOne === m) return;
-        if (openOne) openOne._finish("code", true);
+        if (openOne === m || under.indexOf(m) >= 0) return;
+        if (openOne && opts.stack) under.push(openOne);
+        else if (openOne) openOne._finish("code", true);
         openOne = m;
         if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
         doc.documentElement.classList.add("hv-modal-open");
@@ -105,20 +110,34 @@
         (first && !first.disabled ? first : x).focus({ preventScroll: true });
       },
       close: function () { m._finish("code", true); },
-      /* how: why it closes; goBack: whether our history entry is still there to go back over */
+      /* how: why it closes; goBack: whether our history entry is still there to go back over. Stacked modals that
+         cover this one (closed by code under them) close with it, the history going back over their entries too. */
       _finish: function (how, goBack) {
-        if (openOne !== m) return;
-        openOne = null;
+        var at = under.indexOf(m);
+        if (openOne !== m && at < 0) return;
+        var shut = [];
+        if (openOne !== m) {
+          shut = under.splice(at + 1).concat([openOne]).reverse().map(function (c) { return c._shut("code"); });
+          under.pop();
+        }
+        openOne = under.pop() || null;
+        shut.push(m._shut(how));
+        if (!openOne) doc.documentElement.classList.remove("hv-modal-open");
+        var steps = 0;
+        shut.forEach(function (r) { if (r.pushed) steps++; });
+        var jobs = shut.map(function (r) { return r.done; });
+        if (steps && goBack) {
+          backPending = true;
+          afterBack.push.apply(afterBack, jobs);
+          if (steps === 1) root.history.back(); else root.history.go(-steps);
+        } else jobs.forEach(function (job) { job(); });
+      },
+      /* closes the dialog; { pushed: whether its history entry was there, done: its onClose } */
+      _shut: function (how) {
         if (dialog.open) { if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open"); }
-        doc.documentElement.classList.remove("hv-modal-open");
         var pushed = m._pushed;
         m._pushed = false;
-        var done = function () { if (opts.onClose) opts.onClose(how); };
-        if (pushed && goBack) {
-          backPending = true;
-          afterBack.push(done);
-          root.history.back();
-        } else done();
+        return { pushed: pushed, done: function () { if (opts.onClose) opts.onClose(how); } };
       }
     };
 

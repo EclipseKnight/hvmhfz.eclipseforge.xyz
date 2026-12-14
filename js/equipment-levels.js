@@ -606,6 +606,8 @@
       t.type = "button";
       t.setAttribute("aria-expanded", String(!!ui.expanded[n + ":" + parent]));
       t.setAttribute("aria-controls", detailId);
+      // the model's small picture (js/models.js; part of the toggle, so a tap opens the step as before)
+      if (window.HvModels) t.appendChild(window.HvModels.picture(slot, n, { size: "tree", open: false }));
       if (window.HvGameIcons) t.appendChild(window.HvGameIcons.equipmentIcon(iconData, isArmour(slot) ? { id: n, slot: slot } : { id: n, kind: slot }, "gi-small"));
       t.appendChild(el("span", "eq-n-name", nameOf(n)));
       var stats = info[n].stats, e = info[n].data.names[n];

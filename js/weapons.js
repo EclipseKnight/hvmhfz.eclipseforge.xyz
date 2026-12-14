@@ -157,13 +157,20 @@
       cols.forEach(function (c) {
         var td = el("td", colClass(c));
         if (c.key === "name") {
+          // the model's picture (js/models.js; a tap opens it in 3D), then the icon, the name and the id
+          var cell = td;
+          if (window.HvModels) {
+            var box = td.appendChild(el("div", "wp-name"));
+            box.appendChild(window.HvModels.picture(isMelee() ? "melee" : "ranged", field(w, "id"), { name: field(w, "name") }));
+            cell = box.appendChild(el("span", "wp-name-text"));
+          }
           var ic = weaponIcon(w, "gi-small");
-          if (ic) td.appendChild(ic);
+          if (ic) cell.appendChild(ic);
           var b = el("button", "wp-pick", field(w, "name"));
           b.type = "button";
           b.addEventListener("click", function () { pick(w, b); });
-          td.appendChild(b);
-          td.appendChild(el("span", "wp-id", "#" + field(w, "id")));
+          cell.appendChild(b);
+          cell.appendChild(el("span", "wp-id", "#" + field(w, "id")));
         } else if (c.key === "sharpness") {
           td.appendChild(sharpBar(doc.bars[field(w, "sharpness")]));
         } else if (c.key === "element" || c.key === "status") {
@@ -379,6 +386,8 @@
     if (big) head.insertBefore(big, head.firstChild);
     var body = $("wp-detail-body");
     body.textContent = "";
+    // the model's big picture, "View in 3D" and "Open on the models site" (js/models.js)
+    if (window.HvModels) body.appendChild(window.HvModels.figure(slot, wid, field(w, "name")));
     movesUi = null;
     var spot = fromTree ? fromTree.getBoundingClientRect().top : null;
     var done = window.HvEquipDetail.render(body, { slot: slot, id: wid, mode: "panel", stats: buildStats,

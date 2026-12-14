@@ -196,6 +196,8 @@
         if (c.key === "name") {
           td = el("td");
           var cell = td.appendChild(el("div", "ar-name"));
+          // the model's picture (js/models.js): a tap opens it in 3D
+          if (window.HvModels) cell.appendChild(window.HvModels.picture(r.slot, r.id, { name: r.name }));
           if (Icons) cell.appendChild(Icons.equipmentIcon(iconData, { id: r.id, slot: r.slot }, "gi-small"));
           var b = el("button", "wp-pick", r.name);
           b.type = "button";
@@ -316,6 +318,8 @@
     $("ar-full").href = "/equipment.html?slot=" + r.slot + "&id=" + r.id;
     var body = $("ar-detail-body");
     body.textContent = "";
+    // the model's big picture, "View in 3D" and "Open on the models site" (js/models.js)
+    if (window.HvModels) body.appendChild(window.HvModels.figure(r.slot, r.id, r.name));
     var spot = fromTree ? fromTree.getBoundingClientRect().top : null;
     split.show(fromTree ? null : anchor, r.name);
     var done = window.HvEquipDetail.render(body, { slot: r.slot, id: r.id, mode: "panel", piece: r.piece, onOpen: function (id, from) {

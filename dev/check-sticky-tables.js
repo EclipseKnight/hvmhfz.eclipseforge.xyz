@@ -223,7 +223,7 @@ async function detail(browser, width) {
   await page.goto(base + "/weapons.html", { waitUntil: "load" });
   await page.waitForSelector("table.data-table tbody tr", { timeout: 8000 });
   await page.waitForTimeout(300);
-  await page.click("table.data-table tbody tr:nth-child(3) button", { timeout: 4000 }).catch(() => {});
+  await page.click("table.data-table tbody tr:nth-child(3) button.wp-pick", { timeout: 4000 }).catch(() => {});
   await page.waitForTimeout(800);
   const panel = await page.evaluate(() => {
     const p = document.querySelector(".db-detail, .hv-modal-body");
