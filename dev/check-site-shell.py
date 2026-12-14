@@ -106,6 +106,7 @@ with tempfile.TemporaryDirectory() as tmp:
                                         'aria-controls="nav-a"><span class="ic ic-a" aria-hidden="true"></span>A<'))
            == {"/a.html": "A", "/one.html": "A", "/two.html": None})
     expect("search script added once", sub.count("/js/search.js") == 1)
+    expect("sticky tables script added once", sub.count("/js/sticky-tables.js") == 1)
     expect("sub page has Home > A (linking its hub, a.html) > One > its item stand-in",
            '<ol><li><a href="/">Home</a></li><li><a href="/a.html">A</a></li><li><a href="/one.html">One</a></li>'
            '<li aria-current="page" data-crumb-item>Sub</li></ol>' in sub)

@@ -385,6 +385,7 @@ def monster_page(entry, shell, assets):
 
 {footer}
     {site_shell.SEARCH}
+    {site_shell.STICKY}
   </body>
 </html>
 """
@@ -458,6 +459,7 @@ def static_page(kind, key, made, shell, assets):
 
 {footer}
     {site_shell.SEARCH}
+    {site_shell.STICKY}
   </body>
 </html>
 """

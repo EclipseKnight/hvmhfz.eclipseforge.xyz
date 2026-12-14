@@ -6,7 +6,7 @@ dev/shell/ (nav.html, footer.html, pages.json). For every *.html page in the sit
   - the page is in dev/shell/pages.json, and its shell is exactly what dev/site-shell.py would write
     (same nav, the right link marked aria-current, same footer); every Frontier guide page marks the
     "Frontier guide" link;
-  - the page has the skip link, a main#content, styles.css, nav.js, background.js, consent.js and search.js;
+  - the page has the skip link, a main#content, styles.css, nav.js, background.js, consent.js, search.js and sticky-tables.js;
   - the footer links the privacy policy;
   - every local href/src points at a file that exists, and so does every picture in js/background.js;
   - every { in css/*.css is closed;
@@ -97,7 +97,7 @@ def check(root):
         # "?v=N" is allowed: the CDN and browsers keep the stylesheet for hours, so a release bumps it on every page.
         if not any(re.fullmatch(r"/css/styles\.css(\?v=\d+)?", h or "") for h in page.stylesheets):
             problems.append(f"{name}: does not load /css/styles.css")
-        for script in ("/js/nav.js", "/js/background.js", "/js/consent.js", "/js/search.js"):
+        for script in ("/js/nav.js", "/js/background.js", "/js/consent.js", "/js/search.js", "/js/sticky-tables.js"):
             if script not in page.scripts:
                 problems.append(f"{name}: does not load {script}")
         for ref in page.local_refs:

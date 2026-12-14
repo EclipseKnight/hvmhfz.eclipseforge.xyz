@@ -23,7 +23,7 @@ its <footer class="site-foot">. The breadcrumbs (Home › group › trail › pa
 replacing, on a page without those markers, its <nav class="breadcrumbs"> line, else written as the
 first thing in its <main id="content">; the old "Hunsterverse · X" kicker line is removed. In the header, the page's `current` link gets aria-current="page"
 and the button of the menu holding it the class is-current. A page that does not load
-/js/search.js gets it before </body>. The header block starts with /js/names.js (the monster names switch). An indexable page gets <link rel="canonical"> with its own
+/js/search.js gets it before </body>, and so does one that does not load /js/sticky-tables.js (sticky table headers). The header block starts with /js/names.js (the monster names switch). An indexable page gets <link rel="canonical"> with its own
 address after its meta description (not noindex pages, forwarding notices or detail pages, see
 canonical_for). Everything else on the page (head, main, scripts) is kept.
 
@@ -41,6 +41,7 @@ SHELL = ROOT / "dev" / "shell"
 SITE = "https://frontier.hunsterverse.net"
 INDENT = "    "  # the shell sits directly in <body>
 SEARCH = '<script src="/js/search.js?v=12" defer></script>'  # bump ?v= on every page when js/search.js changes
+STICKY = '<script src="/js/sticky-tables.js?v=1" defer></script>'  # sticky table headers; bump ?v= on every page when it changes
 # Monster names: Current / Official (js/names.js): first in the header block, not deferred, so HvNames is there
 # before any page script prints a name; bump ?v= here when js/names.js changes
 NAMES = '<script src="/js/names.js?v=1"></script>'
@@ -277,6 +278,10 @@ def render(text, name, shell):
         if text.count("</body>") != 1:
             raise ShellError(f"{name}: no single </body> to add the search script before")
         text = text.replace("</body>", f"{INDENT}{SEARCH}\n  </body>", 1)
+    if "/js/sticky-tables.js" not in text:
+        if text.count("</body>") != 1:
+            raise ShellError(f"{name}: no single </body> to add the sticky tables script before")
+        text = text.replace("</body>", f"{INDENT}{STICKY}\n  </body>", 1)
     return text
 
 

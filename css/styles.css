@@ -1497,6 +1497,17 @@ a.char-chip:hover{border-color:#8a6a24;background:rgba(183,138,51,.18)}
 .ops-log-actions{display:flex;gap:6px}
 .ops-log{margin:0 0 18px;padding:12px 14px;max-height:340px;overflow:auto;background:#1b130d;color:#e6d8b8;border:1px solid var(--frame);border-radius:8px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
 
+/* ===== sticky table headers (js/sticky-tables.js) =====
+   One fixed bar under the site bar (and any sticky bar below it) shows a copy of the header of the table being read;
+   the script sets its top, left, width and height. Under the page nav (40), sub-tabs (20) and char bar (19), over the page. */
+.hv-sticky-head{position:fixed;z-index:18;overflow:hidden;margin:0;padding:0;border-bottom:1px solid var(--frame-2);
+  box-shadow:0 7px 8px -6px rgba(43,33,24,.55)}
+.hv-sticky-head[hidden]{display:none}
+.hv-sticky-clip{overflow:hidden;width:100%;height:100%}
+.hv-sticky-head table{margin:0;width:auto;max-width:none;border:0;background:none}
+.hv-sticky-head th{box-shadow:none}
+@media print{.hv-sticky-head{display:none !important}}
+
 /* ===== sortable tables (js/tablesort.js) ===== */
 .data-table th[role="button"]{cursor:pointer;user-select:none;padding-right:20px;position:relative}
 .data-table th[role="button"]:hover{color:var(--gold-pale)}
