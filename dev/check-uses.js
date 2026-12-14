@@ -10,8 +10,8 @@
    says "Unreleased content"; an item shows its description and facts (Type, Rarity, Carry limit, Sell) and an
    item pouch item its "What it does" line with the effect lines under it (and a charm its carried line and
    lines); the Items list's "No known use" filter shows only items with that
-   badge (data/uses/status.json) and keeps ?only= in the address; the equipment page of an upgraded piece shows its line,
-   what it upgrades into and the materials of each way to make it, linked; a weapon on the Weapons page lists its
+   badge (data/uses/status.json) and keeps ?only= in the address; the equipment page of an upgraded piece shows where
+   it comes from and what it upgrades into (its tree) and the materials of each way to make it, linked; a weapon on the Weapons page lists its
    materials; an unknown piece says so; no sideways scrolling and no script errors. SHOTS=<dir> saves screenshots.
 
      NODE_PATH=/root/work/pw-tools/node_modules [SHOTS=dir] node dev/check-uses.js
@@ -191,7 +191,9 @@ async function run(chromium) {
       check(/Upgrade from/.test(await pg.textContent("#materials")), V + ": upgrade step shown");
       const matLinks = await hrefs("#materials .mat-list a");
       check(matLinks.length > 0 && matLinks.every(function (h) { const m = /^\/item\.html\?id=(\d+)$/.exec(h); return m && items.has(Number(m[1])); }), V + ": materials link their items");
-      check((await hrefs(".eq-line a")).length >= 1 && (await hrefs(".eq-into a")).length >= 1, V + ": the line and what it upgrades into");
+      await pg.waitForSelector("#tree .eq-grid");
+      check((await hrefs("#tree .eq-from .eq-line a")).length >= 1 && (await pg.$$("#tree .eq-n")).length >= 2,
+        V + ": the tree shows where it comes from (linked) and what it upgrades into");
       check((await hrefs("#equipment-view .page-sub a"))[0].indexOf("/weapons.html?type=") === 0, V + ": link to the Weapons page");
       // Database > Weapons (its type on /weapons.html) > the weapon (js/equipment.js listCrumb)
       check((await hrefs(".breadcrumbs a")).some(function (h) { return h.indexOf("/weapons.html?type=") === 0; }) &&
@@ -205,8 +207,8 @@ async function run(chromium) {
       /* Weapons page */
       const type = wtypes.types[wtypes.melee.charCodeAt(weapon) - 97];
       await pg.goto(base + "/weapons.html?type=" + type + "&w=" + weapon, { waitUntil: "load" });
-      await pg.waitForSelector("#wp-materials .mat-way");
-      check((await hrefs("#wp-materials .mat-list a")).length > 0 && (await hrefs("#wp-materials a")).indexOf("/equipment.html?slot=melee&id=" + weapon) !== -1, V + ": weapon detail lists the materials and links the equipment page");
+      await pg.waitForSelector("#pd-materials .mat-way");
+      check((await hrefs("#pd-materials .mat-list a")).length > 0 && (await hrefs("#wp-detail a#wp-full")).indexOf("/equipment.html?slot=melee&id=" + weapon) !== -1, V + ": weapon detail lists the materials and links the equipment page");
       await noSideways("weapons page");
       if (shots) await (await pg.$("#wp-detail")).screenshot({ path: path.join(shots, "weapon-detail-" + V + ".png") });
 

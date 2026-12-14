@@ -1,6 +1,9 @@
 /* Armour page (armor.html): every armour piece of a slot (or all five) in a sortable, searchable, paged table with
-   its stats, and a piece's levels in the detail panel; its own page (/equipment.html?slot=&id=) has the upgrade
-   tree and the materials.
+   its stats; a picked piece opens beside the list (js/db-split.js: a sticky panel from 1200 px, the list keeping its
+   place and its main columns; a sheet over it on a phone) with its stats, levels, upgrade tree and materials
+   (js/equipment-detail.js, the same sections as its own page /equipment.html?slot=&id=). A piece tapped in the tree
+   ("Show this piece") opens in the same panel, the tree kept where it was. Back from a piece's own page returns to the
+   same list, filters and scroll position (js/db-split.js keepY).
 
    Data: data/armor/<slot>.json and data/armor/rules.json (the Set builder's, dev/make-armor-data.py), defence and
    slots by level from js/armor-rules.js (the game's growth tables), the smithy's rank from js/armor-rank.js,
@@ -93,9 +96,11 @@
     return c;
   }
 
+  // beside an open piece (from 1200 px) the list keeps the phone columns plus slot, rarity and rank
+  var SPLIT_KEEP = { slot: 1, rarity: 1, rankOrder: 1 };
   function colClass(c, base) {
     var out = (base || "").split(" ").filter(Boolean);
-    [c.num ? "num" : "", c.phone ? "" : "ar-wide"].forEach(function (k) { if (k && out.indexOf(k) < 0) out.push(k); });
+    [c.num ? "num" : "", c.phone ? "" : "ar-wide", c.phone || SPLIT_KEEP[c.key] ? "" : "db-split-hide"].forEach(function (k) { if (k && out.indexOf(k) < 0) out.push(k); });
     return out.join(" ");
   }
 
@@ -184,6 +189,7 @@
     }
     rows.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE).forEach(function (r) {
       var tr = el("tr");
+      tr.dataset.key = r.slot + "-" + r.id;
       if (state.open && state.open.slot === r.slot && state.open.id === r.id) tr.className = "is-picked";
       cols.forEach(function (c) {
         var td;
@@ -193,7 +199,7 @@
           if (Icons) cell.appendChild(Icons.equipmentIcon(iconData, { id: r.id, slot: r.slot }, "gi-small"));
           var b = el("button", "wp-pick", r.name);
           b.type = "button";
-          b.addEventListener("click", function () { openPiece(r, true); });
+          b.addEventListener("click", function () { openPiece(r, b); });
           cell.appendChild(b);
           var a = el("a", "wp-id ar-open", "#" + r.id);
           a.href = "/equipment.html?slot=" + r.slot + "&id=" + r.id;
@@ -247,7 +253,7 @@
     put("dir", state.dir < 0 ? "desc" : "");
     put("page", state.page > 0 ? String(state.page + 1) : "");
     put("a", state.open ? (state.slot === "all" ? state.open.slot + "-" + state.open.id : String(state.open.id)) : "");
-    history.replaceState(null, "", u);
+    history.replaceState(history.state, "", u);
   }
 
   function applyUrlState(params) {
@@ -291,35 +297,41 @@
 
   /* ---------- the detail panel ---------- */
 
-  function openPiece(r, scroll) {
+  var split = null;   // js/db-split.js, made in init
+
+  function markPicked() {
+    var key = state.open ? state.open.slot + "-" + state.open.id : "";
+    Array.prototype.forEach.call($("ar-body").rows, function (tr) { tr.classList.toggle("is-picked", tr.dataset.key === key); });
+  }
+
+  /* Opens piece r beside the list (or in the sheet). anchor: the name button of the list row it was picked from (kept in place), or a
+     piece of the open tree (the tree is kept where it was in the panel). Nothing in the list moves. */
+  function openPiece(r, anchor, fromTree) {
     state.open = r ? { slot: r.slot, id: r.id } : null;
-    var panel = $("ar-detail");
-    if (!r) { panel.hidden = true; syncUrl(); return; }
-    panel.hidden = false;
+    if (!r) { split.hide(); markPicked(); syncUrl(); return; }
     var h = $("ar-detail-h");
     h.textContent = r.name;
     if (Icons) h.insertBefore(Icons.equipmentIcon(iconData, { id: r.id, slot: r.slot }, "gi-large"), h.firstChild);
-    $("ar-detail-slot").textContent = SLOT_NAME[r.slot] + " · id " + r.id;
+    $("ar-detail-slot").textContent = SLOT_NAME[r.slot] + " · rarity " + r.rarity + " · id " + r.id;
     $("ar-full").href = "/equipment.html?slot=" + r.slot + "&id=" + r.id;
-    var facts = $("ar-facts"), lv = $("ar-levels");
-    facts.textContent = "";
-    lv.textContent = "";
-    facts.appendChild(L.armourFacts(R, r.piece, index && index.bands));
-    lv.appendChild(el("p", "skeleton-line w60"));
-    var key = r.slot + "-" + r.id;
-    panel.dataset.key = key;
-    L.armourSteps(r.slot, r.id, r.piece.maxLevel).then(function (s) {
-      if (panel.dataset.key !== key) return;
-      lv.textContent = "";
-      lv.appendChild(L.levelTable(R, r.piece, s.steps, s.items, s.zenny));
-    }).catch(function () {
-      if (panel.dataset.key !== key) return;
-      lv.textContent = "";
-      lv.appendChild(el("p", "note-text", "The level-up materials could not be loaded."));
-    });
-    Array.prototype.forEach.call($("ar-body").rows, function (tr) { tr.classList.remove("is-picked"); });
-    renderList();
-    if (scroll) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    var body = $("ar-detail-body");
+    body.textContent = "";
+    var spot = fromTree ? fromTree.getBoundingClientRect().top : null;
+    split.show(fromTree ? null : anchor, r.name);
+    var done = window.HvEquipDetail.render(body, { slot: r.slot, id: r.id, mode: "panel", piece: r.piece, onOpen: function (id, from) {
+      var next = state.all.filter(function (x) { return x.slot === r.slot && x.id === id; })[0];
+      if (next) openPiece(next, null, from);
+      else location.href = "/equipment.html?slot=" + r.slot + "&id=" + id;
+    } });
+    if (spot !== null) {
+      // the tree: put the newly opened piece where the tapped one was
+      done.then(function () {
+        var sc = split.scroller(), here = sc && sc.querySelector(".eq-n-card.is-here");
+        if (here) sc.scrollTop += here.getBoundingClientRect().top - spot;
+      });
+    }
+    markPicked();
+    syncUrl();
   }
 
   function findOpen(param) {
@@ -340,8 +352,7 @@
       b.setAttribute("aria-pressed", String(state.slot === s[0]));
       b.addEventListener("click", function () {
         if (state.slot === s[0]) return;
-        state.open = null;
-        $("ar-detail").hidden = true;
+        if (state.open) openPiece(null);
         state.page = 0;
         openSlot(s[0], null);
       });
@@ -367,8 +378,11 @@
       renderList();
       if (params && params.get("a")) {
         var r = findOpen(params.get("a"));
-        if (r) openPiece(r, false);
+        if (r) openPiece(r, null);
       }
+      // Back from a piece's own page: the list where it was (the browser cannot restore it: the rows come later)
+      if (!restored) window.HvDbSplit.restoreY(backY);
+      restored = true;
     }).catch(function () {
       if (mine !== loadSeq) return;
       body.textContent = "";
@@ -381,8 +395,16 @@
     });
   }
 
+  var restored = false, backY = null;   // backY: the list position to go back to (js/db-split.js keepY)
+
   function init() {
     var params = new URLSearchParams(location.search);
+    split = window.HvDbSplit.create({ split: $("ar-split"), detail: $("ar-detail"), onClose: function () {
+      state.open = null;
+      markPicked();
+      syncUrl();
+    }, onSync: function () { syncUrl(); } });
+    backY = window.HvDbSplit.keepY();
     var slot = params.get("slot");
     if (!SLOTS.some(function (s) { return s[0] === slot; })) slot = "head";
     renderSlotChips();

@@ -56,7 +56,8 @@
    Skill Slots Up+2 gives cards where the calculator lights it. The skill limit (hvmhfz_re part 361): the head counts
    normal skills ("N of 19", 20 with a Weapon Tech skill) and Zenith levels ("Zenith N of 6 (+1 from a Zenith
    weapon)", 7 with one kept) apart; the player's reported Zenith list is refused pick by pick with the reason (7
-   levels, the 7th the weapon's); a kept Zenith weapon (Stormedge) puts its Zenith skill in the wanted list, "from the
+   levels, the 7th the weapon's); a Long Sword (Stormedge) on the weapon card has a Damage button to /damage.html with
+   the weapon and the set (the calculator side: dev/check-damage.js); a kept Zenith weapon (Stormedge) puts its Zenith skill in the wanted list, "from the
    weapon", counted in "Zenith N of 7" with a note; 15 skills with a Tech skill say what they need (5 G-rank or Zenith
    pieces, Skill Slots Up+2) and give cards the calculator confirms, each showing its own limit. The player's Zenith
    report of 10 Dec: no weapon kept, Skill Slots Up+6 fills 6 of 6 boxes and Vampirism Up+1 is refused; Apophis
@@ -1429,6 +1430,13 @@ async function realSearch(browser, base, view, shots) {
       armour: [["head", 0, 1, []], ["chest", 0, 1, []], ["arms", 0, 1, []], ["waist", 0, 1, []], ["legs", 0, 1, []]], cuffs: [] });
   }, STORMEDGE);
   await pg.waitForFunction(function () { return /Stormedge/.test(document.body.textContent); });
+  // the weapon card's Damage button: the Damage calculator with this Long Sword, the set's modelled skills and the set
+  // itself for "Back to your set" (js/damage-skills.js; the page it opens: dev/check-damage.js)
+  const dmgHref = await pg.$eval('.sb-card[data-slot="weapon"] .sb-damage', function (a) { return a.getAttribute("href"); }).catch(function () { return ""; });
+  const dmgQ = new URL(dmgHref || "/", base).searchParams;
+  check(/^\/damage\.html\?/.test(dmgHref) && dmgQ.get("type") === "long-sword" && dmgQ.get("w") === String(STORMEDGE)
+        && "#s=" + dmgQ.get("set") === await pg.evaluate(function () { return location.hash; }),
+        V + " the weapon card's Damage button opens the calculator with the weapon and the set: " + dmgHref.slice(0, 90));
   if (!(await pg.isVisible("#sb-find-q"))) await pg.click("#sb-tab-find");
   await pg.click('[data-focus="find|keep|weapon"]');
   await pg.waitForSelector("#sb-find-weapon-zenith");

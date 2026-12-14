@@ -18,14 +18,18 @@
  * 3. Usage tab (js/weapons-usage.js): HvWeaponsUsage.view() on a stubbed /api/public/weapons/usage answer
  *    (order, shares, band filter, played before tracking began).
  * 4. Page (when Playwright is found): loads, lists Great Swords, an icon on every row of every type's first page
- *    (the same src the Items page gives for the same ids, with the API answer stubbed), in the detail and the
- *    calculator line, picks one ("Find in Items" opens the Items page's section searched by the API's
- *    byte-swapped hex id; the menu's Damage calculator link, /weapons.html#calc, lands on the calculator after the
- *    list has filled in; on the phone the list's first column is sticky, on the desktop static), the calculator shows the
- *    numbers HvWeaponsCalc gives for it, the move names (name, badge, id, tap detail, legend; "unnamed" for an
- *    unknown move) in the move list and the calculator, a gunner type hides the form, no script errors, and no sideways
- *    scrolling at 375 px. The Usage tab with the stubbed answer (routed in Chromium): 14 bars, 7/30 days,
- *    band filter, style bars; and its message when the API answers 404 or not at all.
+ *    (the same src the Items page gives for the same ids, with the API answer stubbed) and in the detail; the old
+ *    /weapons.html#calc forwards to /damage.html with the weapon (the calculator itself: dev/check-damage.js); ?w=1
+ *    opens Iron Sword in a sticky panel beside the list on the desktop and in the modal sheet on the phone, with jump
+ *    links (Stats, Upgrade tree, Materials, Moves), "Open in damage calculator" (the style chip goes into it), its own
+ *    page and "Find in Items" (the Items page's section searched by the API's byte-swapped hex id); "Show this piece"
+ *    in the tree opens Iron Sword+ in the same detail; × (desktop) or Back (phone) closes it and drops w; picking a
+ *    row far down never moves the list; Back from a weapon's own page restores the list position; the move names
+ *    (name, badge, id, tap detail, legend; "unnamed" for an unknown move); the list's search, sort, filters and page in
+ *    the address; on the phone the list's first column is sticky, on the desktop static; with a weapon open every
+ *    type's list fits beside it; no script errors, and no sideways scrolling at 375 px. The Usage tab with the stubbed
+ *    answer (routed in Chromium): 14 bars, 7/30 days, band filter, style bars; and its message when the API answers
+ *    404 or not at all.
  *    SHOTS also gets usage-desktop.png and usage-phone.png.
  */
 "use strict";
@@ -374,31 +378,38 @@ async function page() {
       await pg.route(/api\.hvmhfz\.eclipseforge\.xyz/, function (r) { r.abort(); });
       // A saved cookie choice, so the banner does not cover the screenshots.
       await pg.addInitScript(function () { localStorage.setItem("hvmhfz.consent", JSON.stringify({ choice: "declined", at: new Date().toISOString() })); });
-      // The menu's Damage calculator link: the calculator's heading ends up at the top of the screen.
-      await pg.goto(base + "/weapons.html#calc", { waitUntil: "load" });
-      await pg.waitForSelector("#wp-body .wp-pick");
-      await pg.waitForTimeout(1700);
-      const calcTop = await pg.$eval("#calc", function (n) { return n.getBoundingClientRect().top; });
-      check(calcTop >= -2 && calcTop < 160, view.name + ": /weapons.html#calc lands on the calculator (its top at " + Math.round(calcTop) + " px)");
+      const wide = view.width >= 1200;   // js/db-split.js WIDE
+      // The old menu link /weapons.html#calc (and bookmarks of it) forward to the calculator's own page, keeping the weapon.
+      await pg.goto(base + "/weapons.html?type=long-sword&w=372#calc", { waitUntil: "load" });
+      await pg.waitForURL(/\/damage\.html/);
+      check(/\/damage\.html\?type=long-sword&w=372/.test(pg.url()), view.name + ": /weapons.html#calc forwards to /damage.html with the weapon: " + pg.url());
       await pg.goto(base + "/weapons.html?type=great-sword&w=1", { waitUntil: "load" });
       await pg.waitForSelector("#wp-body .wp-pick");
+      await pg.waitForSelector("#wp-detail-body .eq-tree-box");
       const rows = await pg.$$eval("#wp-body tr", function (t) { return t.length; });
       check(rows === 100, view.name + ": first page lists 100 Great Swords, got " + rows);
       check(await pg.textContent("#wp-detail-h") === "Iron Sword", view.name + ": ?w=1 opens Iron Sword");
-      // The icons: on every row, in the weapon's heading, and on the calculator's weapon line.
+      // The detail: a panel beside the list on a wide screen, the shared modal (a sheet) on a narrow one.
+      const where = await pg.evaluate(function () {
+        const d = document.getElementById("wp-detail"), l = document.querySelector("#wp-split > .db-split-list");
+        return { inModal: !!d.closest("dialog[open]"), split: document.getElementById("wp-split").classList.contains("has-detail"),
+          besides: d.getBoundingClientRect().left >= l.getBoundingClientRect().right - 1, pos: getComputedStyle(d).position };
+      });
+      if (wide) check(where.split && where.besides && !where.inModal && where.pos === "sticky", view.name + ": the weapon opens in a sticky panel beside the list: " + JSON.stringify(where));
+      else check(where.inModal && !where.split, view.name + ": the weapon opens in the modal sheet: " + JSON.stringify(where));
+      // Jump links to every section at the top of the detail; the tree and materials come before the moves.
+      const jumps = await pg.$$eval("#wp-detail .eq-jump li:not([hidden])", function (l) { return l.map(function (x) { return x.textContent; }); });
+      check(JSON.stringify(jumps) === JSON.stringify(["Stats", "Upgrade tree", "Materials", "Moves"]), view.name + ": jump links " + jumps);
+      check(await pg.getAttribute("#wp-to-calc", "href") === "/damage.html?type=great-sword&w=1" && await pg.isVisible("#wp-to-calc"),
+        view.name + ": Open in damage calculator links the weapon: " + await pg.getAttribute("#wp-to-calc", "href"));
+      check(await pg.getAttribute("#wp-full", "href") === "/equipment.html?slot=melee&id=1", view.name + ": the weapon's own page is linked");
+      // The icons: on every row and in the weapon's heading.
       const NOICON = "no-icon.svg";
       check(await pg.$$eval("#wp-body tr", function (t, no) { return t.every(function (r) { const i = r.querySelector(".gi img"); return i && i.src.indexOf(no) < 0; }); }, NOICON),
         view.name + ": every listed Great Sword has its icon");
       check(await pg.$eval("#wp-detail-h .gi img", function (i, no) { return i.src.indexOf(no) < 0 && /great-sword-0\.png$/.test(i.src); }, NOICON),
         view.name + ": Iron Sword's heading shows the great-sword icon in the first colour");
-      check(await pg.$eval("#calc-weapon-note .gi img", function (i, no) { return i.src.indexOf(no) < 0; }, NOICON), view.name + ": the calculator's weapon line has the icon");
-      // The calculator's first move row must be what HvWeaponsCalc gives for the same inputs.
-      const fromPage = await pg.evaluate(function () {
-        const first = document.querySelector("#calc-body tr");
-        return first ? first.children[4].textContent.replace(/,/g, "") : null;
-      });
-      check(fromPage !== null && Number(fromPage) > 0, view.name + ": calculator shows damage, got " + fromPage);
-      // Move names: the name first with its badge and id, a tap detail, unknown = id + "unnamed"; also in the calculator.
+      // Move names: the name first with its badge and id, a tap detail, unknown = id + "unnamed".
       const mv = await pg.$$eval("#wp-moves-body tr", function (trs) {
         return trs.map(function (tr) {
           const c = tr.cells[0], q = function (s) { const n = c.querySelector(s); return n ? n.textContent : ""; };
@@ -412,9 +423,58 @@ async function page() {
       await pg.click("#wp-moves-body tr:nth-child(2) details.mv-more summary");
       check(await pg.$eval("#wp-moves-body tr:nth-child(2) details.mv-more", function (d) { return d.open && /Sweeping slash/.test(d.textContent) && !!d.querySelector('a[href^="https://"]'); }),
         view.name + ": tapping a move shows what it is and a source link");
-      check((await pg.$$("#wp-moves-legend .mv-conf")).length === 4 && (await pg.$$("#calc-legend .mv-conf")).length === 4, view.name + ": the badges' legend above both tables");
-      check(await pg.$$eval("#calc-body tr", function (t) { return t.length > 0 && t.every(function (r) { return r.cells[0].querySelector(".mv-name") && r.cells[0].querySelector(".mv-conf"); }); }),
-        view.name + ": every calculator row has the move's name and badge");
+      check((await pg.$$("#wp-moves-legend .mv-conf")).length === 4, view.name + ": the badges' legend above the moves");
+      // A style chip goes into the calculator's link.
+      await pg.click("#wp-styles .chip:nth-child(3)");
+      check(await pg.getAttribute("#wp-to-calc", "href") === "/damage.html?type=great-sword&w=1&style=H", view.name + ": the Heaven chip goes into the calculator's link");
+      // Back to the Items page: game id 1 is "0100" there (byte-swapped hex).
+      check(await pg.getAttribute("#wp-to-catalog", "href") === "/items.html?slot=melee&q=0100" && await pg.textContent("#wp-to-catalog") === "Find in Items",
+        view.name + ": Find in Items links " + await pg.getAttribute("#wp-to-catalog", "href"));
+      // A piece of the tree opens in the same panel, the address follows.
+      await pg.click("#wp-detail .eq-n:not(:has(.is-here)) .eq-n-toggle");
+      await pg.click("#wp-detail .eq-n-open");
+      await pg.waitForFunction(function () { return new URLSearchParams(location.search).get("w") !== "1"; });
+      await pg.waitForSelector("#wp-detail-body .eq-tree-box");
+      const nextW = new URL(pg.url()).searchParams.get("w");
+      check(nextW === "2" && await pg.textContent("#wp-detail-h") === "Iron Sword+" && await pg.$eval("#wp-detail .eq-n-card.is-here .eq-n-name", function (n) { return n.textContent; }) === "Iron Sword+",
+        view.name + ": Show this piece in the tree opens Iron Sword+ in the same detail: w=" + nextW);
+      // Closing the detail (the panel's ×, or the sheet's Back) drops w and keeps the list.
+      if (wide) await pg.click("#wp-detail .db-detail-x");
+      else await pg.goBack();
+      await pg.waitForFunction(function () { return !new URLSearchParams(location.search).has("w") && !document.querySelector("dialog[open]"); });
+      check(await pg.isHidden("#wp-detail") && !(await pg.$eval("#wp-split", function (s) { return s.classList.contains("has-detail"); })),
+        view.name + ": closing the weapon (" + (wide ? "×" : "Back") + ") hides it and drops w: " + pg.url());
+      // Picking a weapon far down the list never moves the list: the row stays where it was on the screen.
+      const far = pg.locator("#wp-body .wp-pick").nth(40);
+      await far.scrollIntoViewIfNeeded();
+      const before = await far.evaluate(function (b) { return { top: Math.round(b.getBoundingClientRect().top), y: Math.round(scrollY) }; });
+      await far.click();
+      await pg.waitForSelector("#wp-detail-body .eq-tree-box");
+      const after = await pg.$eval("#wp-body tr.is-picked .wp-pick", function (b) { return { top: Math.round(b.getBoundingClientRect().top), y: Math.round(scrollY) }; });
+      check(Math.abs(after.top - before.top) <= 3 && (wide || after.y === before.y), view.name + ": picking row 41 keeps it in place: " + JSON.stringify(before) + " -> " + JSON.stringify(after));
+      if (!wide) {
+        // the sheet's Back: the sheet closes, the list is where it was
+        await pg.goBack();
+        await pg.waitForFunction(function () { return !document.querySelector("dialog[open]"); });
+        check(Math.round(await pg.evaluate(function () { return scrollY; })) === before.y, view.name + ": Back closes the sheet, the list stays at " + before.y);
+      }
+      if (wide) await pg.click("#wp-detail .db-detail-x");
+      // Back from a weapon's own page returns to the same list position.
+      await pg.evaluate(function () { window.scrollTo(0, 2400); });
+      // let the layout settle (a closed panel widens the list): the position kept is the one the page ends at
+      await pg.waitForFunction(function () { const y = scrollY, w = window.__lastY; window.__lastY = y; return w === y; }, null, { polling: 400, timeout: 5000 }).catch(function () {});
+      const listY = Math.round(await pg.evaluate(function () { return scrollY; }));
+      const rowAt = function () { return pg.evaluate(function () { const n = document.elementFromPoint(innerWidth / 2, 300), tr = n && n.closest("#wp-body tr"); return tr ? tr.querySelector(".wp-pick").textContent : null; }); };
+      const rowBefore = await rowAt();
+      await pg.goto(base + "/equipment.html?slot=melee&id=1", { waitUntil: "load" });
+      await pg.goBack({ waitUntil: "load" });
+      await pg.waitForSelector("#wp-body .wp-pick");
+      await pg.waitForFunction(function (y) { return Math.abs(scrollY - y) < 4; }, listY, { timeout: 5000 }).catch(function () {});
+      await pg.waitForTimeout(4200);   // and it stays there once the late layout is done
+      const rowBack = await rowAt();
+      check(listY > 1000 && rowBefore && rowBack === rowBefore && Math.abs(await pg.evaluate(function () { return scrollY; }) - listY) < 40,
+        view.name + ": Back from a weapon's page shows the list where it was (" + rowBefore + " at the same place, y " + listY + "): " + rowBack + ", y " + await pg.evaluate(function () { return scrollY; }));
+      await pg.evaluate(function () { window.scrollTo(0, 0); });
       // Search, then a sort by true attack.
       await pg.fill("#wp-search", "Iron Sword");
       check((await pg.$$eval("#wp-body .wp-pick", function (b) { return b.map(function (x) { return x.textContent; }); })).every(function (t) { return /Iron Sword/.test(t); }), view.name + ": search filters");
@@ -422,9 +482,9 @@ async function page() {
       await pg.click("#wp-head th:nth-child(4) .wp-sort");
       const top = await pg.$$eval("#wp-body tr", function (t) { return t.slice(0, 3).map(function (r) { return Number(r.children[3].textContent); }); });
       check(top[0] >= top[1] && top[1] >= top[2], view.name + ": sort by true attack, highest first: " + top);
-      // The list's state is in the address next to type and w (defaults left out), and a reload restores it.
+      // The list's state is in the address (defaults left out), and a reload restores it.
       const q1 = new URL(pg.url()).searchParams;
-      check(q1.get("type") === "great-sword" && q1.get("w") === "1" && q1.get("sort") === "attack" && q1.get("dir") === "desc" && !q1.has("q") && !q1.has("page"),
+      check(q1.get("type") === "great-sword" && q1.get("sort") === "attack" && q1.get("dir") === "desc" && !q1.has("q") && !q1.has("page"),
         view.name + ": URL after sorting by true attack: " + pg.url());
       await pg.click("#wp-next");
       await pg.selectOption("#wp-rarity", { index: 2 });
@@ -441,7 +501,7 @@ async function page() {
       await pg.reload({ waitUntil: "load" });
       await pg.waitForSelector("#wp-body .wp-pick");
       check(/^Page 2 of/.test(await pg.textContent("#wp-page-note")) && await pg.getAttribute("#wp-head th:nth-child(4)", "aria-sort") === "descending"
-        && await pg.textContent("#wp-detail-h") === "Iron Sword" && pg.url() === keep, view.name + ": reload restores page 2, the sort and the weapon: " + pg.url());
+        && pg.url() === keep, view.name + ": reload restores page 2 and the sort: " + pg.url());
       await pg.goto(base + "/weapons.html?type=great-sword&q=iron&rarity=1&sort=nonsense&page=999&elem=zzz", { waitUntil: "load" });
       await pg.waitForSelector("#wp-body tr");
       check(await pg.inputValue("#wp-search") === "iron" && await pg.inputValue("#wp-elem") === "" && /^Page 1 of/.test(await pg.textContent("#wp-page-note")) || await pg.isHidden("#wp-pager"),
@@ -450,73 +510,41 @@ async function page() {
       await pg.waitForFunction(function () { return /type=hammer/.test(location.search); });
       const q2 = new URL(pg.url()).searchParams;
       check(!q2.has("sort") && !q2.has("page") && !q2.has("rarity") && !q2.has("w"), view.name + ": switching type drops sort, page, filters and the weapon: " + pg.url());
-      await pg.goto(base + "/weapons.html?type=great-sword&w=1", { waitUntil: "load" });
+      await pg.goto(base + "/weapons.html?type=great-sword", { waitUntil: "load" });
       await pg.waitForSelector("#wp-body .wp-pick");
-      // Back to the Items page: game id 1 is "0100" there (byte-swapped hex).
-      check(await pg.isVisible("#wp-to-catalog") && await pg.getAttribute("#wp-to-catalog", "href") === "/items.html?slot=melee&q=0100"
-        && await pg.textContent("#wp-to-catalog") === "Find in Items",
-        view.name + ": Find in Items links " + await pg.getAttribute("#wp-to-catalog", "href"));
       const pos = await pg.$eval("#wp-body tr td", function (td) { return getComputedStyle(td).position; });
       check(pos === (view.name === "phone" ? "sticky" : "static"), view.name + ": the list's first column is " + pos);
-      // Open in calculator: scrolls to #calc and focuses its first field; a style chip sets the calculator's style.
-      await pg.click("#wp-styles .chip:nth-child(3)");
-      check(await pg.inputValue("#c-style") === "H", view.name + ": the Heaven chip sets the calculator's style");
-      await pg.click("#wp-to-calc");
-      await pg.waitForFunction(function () { var r = document.getElementById("calc").getBoundingClientRect(); return r.top < innerHeight * 0.5 && r.bottom > 0; });
-      check(await pg.evaluate(function () { return document.activeElement && document.activeElement.id; }) === "c-attack", view.name + ": Open in calculator focuses the first field");
-      // Red sharpness: no crits.
-      await pg.selectOption("#c-sharp", "0");
-      await pg.fill("#c-affinity", "100");
-      check(/no crits below green/.test(await pg.textContent("#calc-summary")), view.name + ": red sharpness says no crits");
-      // Monster presets: the game's hitzones (data/monsters/game/1.json) per rank and part; Rathian opens on its
-      // highest rank (G rank: head cut 50), Low rank's head is 70; a monster without game data says "community".
-      const gameRathian = JSON.parse(fs.readFileSync(path.join(ROOT, "data/monsters/game/1.json"), "utf8"));
-      await pg.waitForFunction(function () { return !!document.querySelector('#c-monster option[value="g:1"]'); });
-      await pg.selectOption("#c-monster", "g:1");
-      await pg.waitForFunction(function () { return !document.getElementById("c-part-wrap").hidden; });
-      const groups = await pg.$$eval("#c-part optgroup", function (g) { return g.map(function (x) { return x.label; }); });
-      check(JSON.stringify(groups) === JSON.stringify(gameRathian.ranks.map(function (r) { return r.label; })),
-        view.name + ": Rathian's parts grouped by the game data's ranks: " + groups);
-      check(await pg.inputValue("#c-zone") === "50" && /game's data: Rathian, G rank/.test(await pg.textContent("#c-zone-note")),
-        view.name + ": Rathian preset starts on G rank head, cut 50, from the game's data: " + await pg.inputValue("#c-zone"));
-      await pg.selectOption("#c-part", { label: "Head" }); // the first "Head" is Low rank's
-      check(await pg.inputValue("#c-zone") === "70", view.name + ": Low rank head cut 70, got " + await pg.inputValue("#c-zone"));
-      const zinState = await pg.evaluate(function () {
-        return Array.prototype.some.call(document.querySelectorAll("#c-monster option"), function (o) { return /\(community\)$/.test(o.textContent) && o.value.indexOf("c:") === 0; })
-          || Array.prototype.every.call(document.querySelectorAll("#c-monster option"), function (o) { return !o.value || o.value.indexOf("g:") === 0; });
-      });
-      check(zinState, view.name + ": monsters without game hitzones are labelled community, or every preset is the game's");
-      await pg.selectOption("#c-monster", "");
       // The page's own content (the site header's Menu button is checked by check-nav-mobile.js).
-      const overflow = await pg.evaluate(function () {
-        const m = document.querySelector("main");
-        return Math.max(m.scrollWidth - m.clientWidth, Math.ceil(m.getBoundingClientRect().right - document.documentElement.clientWidth));
-      });
-      check(overflow <= 0, view.name + ": no sideways scrolling in the page (" + overflow + " px)");
-      await pg.selectOption("#c-sharp", "5");
-      await pg.fill("#c-affinity", "20");
+      const overflowOf = function () {
+        return pg.evaluate(function () {
+          const m = document.querySelector("main");
+          return Math.max(m.scrollWidth - m.clientWidth, Math.ceil(m.getBoundingClientRect().right - document.documentElement.clientWidth));
+        });
+      };
+      check(await overflowOf() <= 0, view.name + ": no sideways scrolling in the page (" + await overflowOf() + " px)");
       if (shots) {
         fs.mkdirSync(shots, { recursive: true });
-        await pg.evaluate(function () { window.scrollTo(0, 0); });
         await pg.screenshot({ path: path.join(shots, view.name + "-list.png"), fullPage: false });
-        await pg.addStyleTag({ content: ".site-nav{position:static}" }); // the sticky bar would sit over element shots
-        await pg.locator("#wp-detail").screenshot({ path: path.join(shots, view.name + "-detail.png") });
-        await pg.locator("#calc").screenshot({ path: path.join(shots, view.name + "-calc.png") });
       }
-      // Every type: the first page of its list has an icon on each row, of the type's sprite.
+      // Every type: the first page of its list has an icon on each row, of the type's sprite; with a weapon open beside
+      // it (wide screens) the list still fits without a sideways scroll.
       for (let i = 0; i < index.types.length; i++) {
         const t = index.types[i];
         await pg.locator("#wp-types .chip").nth(i).click();
-        await pg.waitForFunction(function (n) { return document.getElementById("wp-detail-type").textContent === n; }, t.name);
+        await pg.waitForFunction(function (slug) { return new URLSearchParams(location.search).get("type") === slug && !!document.querySelector("#wp-body .wp-pick"); }, t.slug);
         const sprite = SPRITE[t.slug] || t.slug;
         const got = await pg.$$eval("#wp-body tr", function (rs) { return rs.map(function (r) { const i = r.querySelector(".gi img"); return i ? i.src : ""; }); });
         const bad = got.filter(function (src) { return src.indexOf("/assets/icons/1x/" + sprite + "-") < 0; }).length;
         check(got.length > 0 && bad === 0, view.name + " " + t.slug + ": " + bad + " of " + got.length + " listed rows without a " + sprite + " icon");
+        if (wide) {
+          await pg.locator("#wp-body .wp-pick").nth(5).click();
+          await pg.waitForSelector("#wp-detail-body .eq-jump");
+          const fit = await pg.$eval("#wp-split .wp-table", function (tb) { return tb.scrollWidth - tb.parentNode.clientWidth; });
+          check(fit <= 1, view.name + " " + t.slug + ": the list fits beside the open weapon (" + fit + " px over)");
+          check(await pg.isHidden("#wp-to-calc") === (t.kind !== "melee"), view.name + " " + t.slug + ": Open in damage calculator only for blademaster weapons");
+          if (shots && t.slug === "long-sword") await pg.screenshot({ path: path.join(shots, view.name + "-list-detail.png"), fullPage: false });
+        }
       }
-      // A gunner type: list works, calculator form hidden.
-      await pg.click("#wp-types .chip:has-text('Heavy Bowgun')");
-      await pg.waitForFunction(function () { return !document.getElementById("calc-gunner").hidden; });
-      check(await pg.isHidden("#calc-form"), view.name + ": gunner type hides the calculator form");
       check(errors.length === 0, view.name + ": no script errors: " + errors.join(" | "));
       await ctx.close();
 
@@ -536,7 +564,7 @@ async function page() {
       }
 
       // How each move is used (Tonfa: never-used and later-hit moves): a line under every move, never-used moves left
-      // out until "Show unused and unknown moves" is on (written to the URL and localStorage, both tables follow),
+      // out until "Show unused and unknown moves" is on (written to the URL and localStorage),
       // later hits folded under their parent behind "+N later hits".
       {
         const mctx = await browser.newContext({ viewport: { width: view.width, height: view.height }, deviceScaleFactor: view.name === "phone" ? 2 : 1 });
@@ -568,8 +596,8 @@ async function page() {
         await mp.check("#wp-moves-legend .mv-toggle input");
         r = await rowsOf();
         check(r.length === to.length && r.filter(function (x) { return x.unused; }).length === nHide, view.name + ": toggle on: all " + to.length + " moves, " + nHide + " dimmed as never used");
-        check(new URL(mp.url()).searchParams.get("unused") === "1" && await mp.evaluate(function () { return localStorage.getItem("hv-moves-unused"); }) === "1"
-          && await mp.isChecked("#calc-legend .mv-toggle input"), view.name + ": the toggle writes ?unused=1 and localStorage, the calculator's toggle follows");
+        check(new URL(mp.url()).searchParams.get("unused") === "1" && await mp.evaluate(function () { return localStorage.getItem("hv-moves-unused"); }) === "1",
+          view.name + ": the toggle writes ?unused=1 and localStorage");
         if (shots) await mp.locator("#wp-detail").screenshot({ path: path.join(shots, "moves-on-" + view.name + ".png") });
         await mp.goto(base + "/weapons.html?type=tonfa", { waitUntil: "load" });
         await mp.waitForSelector("#wp-body .wp-pick");

@@ -1,0 +1,173 @@
+{
+ "_about": "Damage the old calculator on weapons.html showed (origin/main c4f43aff4, 14 Dec 2026) for three weapons with these inputs, read from the page in headless Chromium before the calculator moved to damage.html. dev/check-damage.js sets the same inputs on /damage.html and expects the same numbers (No crit, Crit, Expected per move record).",
+ "cases": [
+  {
+   "type": "long-sword",
+   "w": 372,
+   "style": "S",
+   "critEye": "30",
+   "ceaseless": "0",
+   "charge": "0",
+   "tech": "3",
+   "mult": "1",
+   "wolf": true,
+   "fencing": true,
+   "monster": "g:1",
+   "part": "21",
+   "damageType": "cut",
+   "zone": "50",
+   "ezone": "20",
+   "sharp": "5",
+   "attack": "160",
+   "affinity": "10",
+   "element": "0",
+   "summary": "True attack 176 · affinity 40%: 40% crit chance (MV × 1.35) · White sharpness (raw ×1.6) · Storm style, 25 moves.",
+   "rows": [
+    {
+     "move": "k0 #57",
+     "nonCrit": "56",
+     "crit": "76",
+     "expected": "64.0"
+    },
+    {
+     "move": "k0 #58",
+     "nonCrit": "46",
+     "crit": "61",
+     "expected": "52.0"
+    },
+    {
+     "move": "k0 #59",
+     "nonCrit": "50",
+     "crit": "67",
+     "expected": "56.8"
+    },
+    {
+     "move": "k0 #69",
+     "nonCrit": "52",
+     "crit": "68",
+     "expected": "58.4"
+    },
+    {
+     "move": "k0 #71",
+     "nonCrit": "35",
+     "crit": "46",
+     "expected": "39.4"
+    },
+    {
+     "move": "k0 #72",
+     "nonCrit": "35",
+     "crit": "46",
+     "expected": "39.4"
+    }
+   ]
+  },
+  {
+   "type": "great-sword",
+   "w": 1,
+   "style": "E",
+   "critEye": "0",
+   "ceaseless": "0",
+   "charge": "2",
+   "tech": "0",
+   "mult": "1",
+   "wolf": false,
+   "fencing": false,
+   "monster": "g:1",
+   "part": "0",
+   "damageType": "cut",
+   "zone": "70",
+   "ezone": "20",
+   "sharp": "5",
+   "attack": "60",
+   "affinity": "0",
+   "element": "0",
+   "summary": "True attack 60 · affinity 0%: no crits · White sharpness (raw ×1.6) · Earth style, 12 moves.",
+   "rows": [
+    {
+     "move": "k0 #1",
+     "nonCrit": "38",
+     "crit": "48",
+     "expected": "38.0"
+    },
+    {
+     "move": "k0 #2",
+     "nonCrit": "30",
+     "crit": "38",
+     "expected": "30.0"
+    },
+    {
+     "move": "k0 #3",
+     "nonCrit": "40",
+     "crit": "50",
+     "expected": "40.0"
+    },
+    {
+     "move": "k0 #4",
+     "nonCrit": "1",
+     "crit": "1",
+     "expected": "1.0"
+    }
+   ]
+  },
+  {
+   "type": "tonfa",
+   "w": 11597,
+   "style": "X",
+   "critEye": "50",
+   "ceaseless": "0",
+   "charge": "0",
+   "tech": "4",
+   "mult": "1.5",
+   "wolf": false,
+   "fencing": true,
+   "monster": "",
+   "part": "",
+   "damageType": "impact",
+   "zone": "45",
+   "ezone": "20",
+   "sharp": "7",
+   "attack": "330",
+   "affinity": "0",
+   "element": "21",
+   "summary": "True attack 594 · affinity 50%: 50% crit chance (MV × 1.25) · Sky sharpness (raw ×1.8) · Extreme style, 88 moves.",
+   "rows": [
+    {
+     "move": "k100 #1",
+     "nonCrit": "141",
+     "crit": "175",
+     "expected": "158.0"
+    },
+    {
+     "move": "k100 #2",
+     "nonCrit": "59",
+     "crit": "69",
+     "expected": "64.0"
+    },
+    {
+     "move": "k100 #6",
+     "nonCrit": "64",
+     "crit": "79",
+     "expected": "71.5"
+    },
+    {
+     "move": "k100 #32",
+     "nonCrit": "31",
+     "crit": "35",
+     "expected": "33.0"
+    },
+    {
+     "move": "k100 #34",
+     "nonCrit": "31",
+     "crit": "35",
+     "expected": "33.0"
+    },
+    {
+     "move": "k100 #36",
+     "nonCrit": "74",
+     "crit": "88",
+     "expected": "81.0"
+    }
+   ]
+  }
+ ]
+}

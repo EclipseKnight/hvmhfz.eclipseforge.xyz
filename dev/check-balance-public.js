@@ -245,7 +245,7 @@ async function weaponsLink(browser, base) {
   await page.route("https://api.hvmhfz.eclipseforge.xyz/**", (route) => route.abort());
   await page.goto(base + "/weapons.html");
   check("weapons page links here", (await page.$$("main a[href='/balance.html']")).length === 1);
-  check("nav: next to Weapons", (await page.$$eval("#nav-database a", (as) => as.map((a) => a.getAttribute("href")))).join(",").indexOf("/weapons.html,/balance.html") !== -1);
+  check("nav: Armour next to Weapons, Balance changes in the same menu", (await page.$$eval("#nav-database a", (as) => as.map((a) => a.getAttribute("href")))).join(",").indexOf("/weapons.html,/armor.html") !== -1 && (await page.$$("#nav-database a[href='/balance.html']")).length === 1);
   await page.close();
 }
 

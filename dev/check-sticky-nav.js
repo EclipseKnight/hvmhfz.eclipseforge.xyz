@@ -64,8 +64,8 @@ const HASHES = [
   { page: "guide-frontier-zenith.html", hash: "zenith-skills", widths: [1024] },
   { page: "guide-frontier-hunsterverse.html", hash: "zenith", widths: [1280, 375] },
   { page: "privacy.html", hash: "cookies", widths: [1280, 375] },
-  { page: "changelog.html", hash: "known", widths: [375] },
-  { page: "weapons.html", hash: "calc", widths: [1280] }
+  { page: "changelog.html", hash: "known", widths: [375] }
+  // weapons.html#calc forwards to /damage.html since 14 Dec 2026 (dev/check-weapons.js checks the forward)
 ];
 
 function navSelector(page, width) {

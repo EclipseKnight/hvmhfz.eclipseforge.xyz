@@ -64,6 +64,8 @@ main.page.wrap.wide.sb-page{max-width:1600px}
   background:var(--parchment-3);color:var(--ink-soft);font-size:1.05rem;line-height:1;cursor:pointer}
 .sb-card-clear:hover{color:var(--wax);border-color:var(--wax)}
 .sb-card-facts{margin:2px 0 0;font:.76rem/1.4 var(--font-ui);color:var(--ink-soft)}
+.sb-card-actions{margin:6px 0 0}
+.sb-card-actions .sb-damage{padding:6px 12px}
 .sb-card-facts .badge{margin-left:4px}
 .sb-card-hint{margin:4px 0 0;font:.74rem/1.4 var(--font-ui);color:var(--ink-soft)}
 .sb-levels{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 4px}

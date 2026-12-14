@@ -254,7 +254,8 @@
                             defense: w[f.defense] || 0, auto: auto[w[f.id]] || 0, zenith: x[0], tower: !!x[1],
                             craft: craft[w[f.id]] || 0 };
         });
-        data.weapons[cls] = { list: json.weapons, byId: byId, fields: f, kind: json.kind };
+        // tech: the type's weapon techniques, for the Damage calculator's link (damageHref)
+        data.weapons[cls] = { list: json.weapons, byId: byId, fields: f, kind: json.kind, tech: json.tech || [] };
         return data.weapons[cls];
       });
     }
@@ -746,12 +747,43 @@
       var facts = el("p", "sb-card-facts", weaponFacts(w) + " ");
       if (mine && mine.loaded()) facts.appendChild(ownBadge(mine.ownsWeapon(cls, w.id) ? "yours" : "", mine.ownsWeapon(cls, w.id) ? 1 : 0));
       c.main.appendChild(facts);
+      var dmg = damageHref(result);
+      if (dmg) {
+        var go = el("a", "ghost-btn small sb-damage", "Damage");
+        go.href = dmg;
+        go.title = "Open the Damage calculator with this weapon and the set's skills";
+        c.main.appendChild(el("p", "sb-card-actions")).appendChild(go);
+      }
       c.box.appendChild(sockets("weapon", state.set.weapon[3], w.tower ? Calc.MAX_DECOS : w.slots, w.tower, w.name, "weapon"));
     } else {
       c.main.appendChild(el("p", "sb-card-facts", kindLabel(cls) + (mine && mine.loaded() ? " · yours: " + mine.weaponCount(cls) : "") +
         " · skills that do nothing with it are marked"));
     }
     return c.box;
+  }
+
+  /** The Damage calculator (/damage.html, js/damage.js) with the set's weapon and the active skills it models
+      (js/damage-skills.js): the skills that do something with this weapon, lit Zenith skills too; what it does not
+      model is listed there as "not counted yet", and its "Back to your set" returns here (set=). null for a gunner
+      weapon (the calculator covers blademasters) or when the type's data is not loaded. */
+  function damageHref(result) {
+    var cls = state.set.weapon[0], type = typeOf(cls), w = result.weapon, list = data.weapons[cls];
+    if (!w || !type || !list || list.kind !== "melee" || !window.HvDamageSkills) return null;
+    var names = [];
+    result.active.forEach(function (s) { if (!s.dropped && s.works && names.indexOf(s.name) < 0) names.push(s.name); });
+    (result.zenith || []).forEach(function (z) { if (z.lit && names.indexOf(z.name) < 0) names.push(z.name); });
+    var r = window.HvDamageSkills.fromSkills(names, list.tech);
+    var q = new URLSearchParams();
+    q.set("type", type.slug);
+    q.set("w", String(w.id));
+    var sk = window.HvDamageSkills.query(r);
+    var extra = new URLSearchParams(sk);
+    extra.forEach(function (v, k) { q.set(k, v); });
+    q.set("set", Calc.encode(state.set));
+    if (r.counted.length) q.set("sk", r.counted.join(","));
+    if (r.byHand.length) q.set("hand", r.byHand.join(","));
+    if (r.notCounted.length) q.set("nc", r.notCounted.join(","));
+    return "/damage.html?" + q.toString();
   }
 
   function ownBadge(text, have) {

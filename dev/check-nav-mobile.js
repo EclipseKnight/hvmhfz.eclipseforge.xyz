@@ -30,7 +30,7 @@ const shots = process.env.SHOTS;
 // every entry the folded menu must reach (dev/shell/nav.html)
 const expected = ["/play.html", "/guide-frontier.html",
   "/database.html", "/monsters.html", "/quests.html", "/items.html", "/weapons.html", "/balance.html",
-  "/set-builder.html", "/quest-editor.html", "/weapons.html#calc",
+  "/set-builder.html", "/quest-editor.html", "/damage.html",
   "/road-vote.html", "/road.html", "/road-history.html", "/road-data.html", "/guide-roads.html",
   "/hunters.html", "/guilds.html", "/leaderboards.html", "https://discord.gg/NQrvRdRwU8",
   "/worlds.html", "/events.html", "/changelog.html", "/report.html"];

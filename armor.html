@@ -22,7 +22,8 @@
     <link rel="icon" href="/assets/favicon.png?v=3" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" />
     <link rel="stylesheet" href="/css/styles.css?v=44" />
-    <link rel="stylesheet" href="/css/armor-db.css?v=2" />
+    <link rel="stylesheet" href="/css/modal.css?v=1" />
+    <link rel="stylesheet" href="/css/armor-db.css?v=3" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=7" defer></script>
     <script src="/js/background.js" defer></script>
@@ -96,7 +97,7 @@
               <a class="navlink" href="/set-builder.html"><img class="nav-gi" src="/assets/icons/1x/head-0.png" srcset="/assets/icons/2x/head-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Set builder</a>
               <a class="navlink" href="/community-sets.html"><img class="nav-gi" src="/assets/icons/1x/chest-0.png" srcset="/assets/icons/2x/chest-0.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Community sets</a>
               <a class="navlink" href="/quest-editor.html"><span class="ic ic-build" aria-hidden="true"></span>Quest builder</a>
-              <a class="navlink" href="/weapons.html#calc"><span class="ic ic-calculator" aria-hidden="true"></span>Damage calculator</a>
+              <a class="navlink" href="/damage.html"><span class="ic ic-calculator" aria-hidden="true"></span>Damage calculator</a>
             </div>
           </div>
           <div class="nav-group">
@@ -144,11 +145,12 @@
       <!-- /site-shell:crumbs -->
       <header class="page-head">
         <h1>Armour</h1>
-        <p class="page-sub">Every armour piece in the game: defence at level 1 and at its top level, slots, resistances, skill points, the smithy's rank and who wears it. Read from the game's own data files (<span id="ar-source">client patch</span>), our server's values. Pick a slot, then a piece for its levels; its own page has the whole upgrade tree with the materials and stat changes of every step.</p>
+        <p class="page-sub">Every armour piece in the game: defence at level 1 and at its top level, slots, resistances, skill points, the smithy's rank and who wears it. Read from the game's own data files (<span id="ar-source">client patch</span>), our server's values. Pick a slot, then a piece: its stats, levels, upgrade tree and materials open beside the list (on a phone, over it), and each piece has its own page to share.</p>
         <p class="page-sub">Weapons are on the <a href="/weapons.html">Weapons</a> page, materials and everything else on <a href="/items.html">Items</a>; the <a href="/set-builder.html">Set builder</a> puts pieces together.</p>
       </header>
 
-      <section class="panel" aria-labelledby="ar-list-h">
+      <div class="db-split" id="ar-split">
+      <section class="panel db-split-list" aria-labelledby="ar-list-h">
         <div class="panel-head"><h2 id="ar-list-h">Armour list</h2><span class="panel-note" id="ar-count"></span></div>
         <div class="chips" id="ar-slots" role="group" aria-label="Slot"></div>
         <p class="note-text ar-all-note" id="ar-all-note" hidden>All five slots load about 1 MB of data (once; it stays in the browser's cache).</p>
@@ -190,13 +192,18 @@
         <p class="wp-help">Defence and slots at the top level follow the game's growth tables (the same rule as the Set builder). Resistances and skill points do not change with the level. Rank: where the smithy lists the piece (HR band, G Rank, Zenith); "Not at the smithy" pieces come from events, gacha or transmogs, or are unused. "Players can get it": the piece, or the materials to make it, has a source on this server.</p>
       </section>
 
-      <section class="panel ar-detail" id="ar-detail" aria-labelledby="ar-detail-h" hidden>
-        <div class="panel-head"><h2 id="ar-detail-h">Piece</h2><span class="panel-note" id="ar-detail-slot"></span></div>
-        <p class="ar-detail-links"><a class="ghost-btn small" id="ar-full" href="/equipment.html">Upgrade tree and materials</a></p>
-        <div id="ar-facts"></div>
-        <h3 class="wp-sub">Levels</h3>
-        <div id="ar-levels"></div>
+      <section class="panel db-detail ar-detail" id="ar-detail" aria-labelledby="ar-detail-h" hidden>
+        <div class="db-detail-head">
+          <div>
+            <h2 id="ar-detail-h">Piece</h2>
+            <p class="db-detail-meta" id="ar-detail-slot"></p>
+          </div>
+          <button type="button" class="db-detail-x" aria-label="Close the piece" title="Close">×</button>
+        </div>
+        <p class="db-detail-actions"><a class="ghost-btn small" id="ar-full" href="/equipment.html">Its own page</a></p>
+        <div id="ar-detail-body"></div>
       </section>
+      </div>
     </main>
 
     <!-- site-shell:footer: edit dev/shell/footer.html, then run python3 dev/site-shell.py -->
@@ -248,8 +255,11 @@
     <script src="/js/equipment-materials.js?v=2"></script>
     <script src="/js/armor-rules.js?v=4"></script>
     <script src="/js/armor-rank.js?v=4"></script>
-    <script src="/js/equipment-levels.js?v=2"></script>
-    <script src="/js/armor-db.js?v=2"></script>
+    <script src="/js/equipment-levels.js?v=3"></script>
+    <script src="/js/equipment-detail.js?v=1"></script>
+    <script src="/js/modal.js?v=1"></script>
+    <script src="/js/db-split.js?v=1"></script>
+    <script src="/js/armor-db.js?v=3"></script>
     <script src="/js/share.js?v=5" defer></script>
     <script src="/js/page-report.js?v=2" defer></script>
     <script src="/js/search.js?v=12" defer></script>

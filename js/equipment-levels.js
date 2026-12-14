@@ -1,5 +1,5 @@
-/* Per-level stats and the full upgrade tree of an armour piece or a weapon, for /equipment.html (js/equipment.js)
-   and the Armour page's detail panel (js/armor-db.js).
+/* Per-level stats and the upgrade tree of an armour piece or a weapon, for a piece's sections (js/equipment-detail.js:
+   /equipment.html and the Weapons and Armour pages' detail).
 
    Data:
    - data/armor/<slot>.json and data/armor/rules.json (the Set builder's, dev/make-armor-data.py): a piece's stats;
@@ -19,7 +19,9 @@
      armourPiece(row, fields) -> {id, name, ...}      levels(R, piece) -> [{level, defence, slots}]
      armourSteps(slot, id, maxLevel) -> Promise {steps: [[[item, qty]] per level-up] | null, items, zenny: [z per level-up] | null}
      levelTable(R, piece, steps, items, zenny) -> <div> armourFacts(R, piece, bands) -> <dl>
-     tree(slot, id) -> Promise <div> (the whole family from its first made piece, the current one marked)
+     tree(slot, id, {onOpen, whole}) -> Promise <div> (where it comes from, then its branches; the whole family on
+                                         request; onOpen(id, link): show that piece in place instead of its page)
+     badgeText(R, a, b) -> "+23 def", "+40 atk" (the key change from piece a to piece b; R null for weapons)
      evoLevels(slot, id, weapon) -> Promise <div> | null (an evolution weapon's 100 levels)
    Everything is drawn with textContent: no game text is read as HTML. */
 (function () {
@@ -27,7 +29,6 @@
 
   var ARMOUR = ["head", "chest", "arms", "waist", "legs"];
   var RES = ["Fire", "Water", "Thunder", "Dragon", "Ice"];   // record order +0x14..+0x18 (data/armor/index.json res)
-  var FOLD_OVER = 24;      // a tree with more pieces folds the branches that do not hold the current piece
   var EVO_FIRST = 10;      // evolution levels shown before "Show all 100 levels"
   var cache = {};
 
@@ -400,22 +401,34 @@
     return box;
   }
 
-  /* ---------- the upgrade tree ---------- */
+  /* ---------- the upgrade tree ----------
+     Drawn around the piece shown: the pieces it comes from as a short path on top, then the piece and the branches it
+     can go into, 3 steps deep (a deeper branch behind "+N" on its last piece), each piece a compact line (icon, name,
+     rarity, the key stat change from the piece before it as a badge: "+40 atk", "+23 def"); a tap on a piece opens its
+     stats, the step's materials, zenny and every stat change, and "Show this piece". "Show the whole family" draws
+     every piece from the first made one. On a wide box (css/armor-db.css, a container query) the tree runs left to
+     right, one column per step, a piece's first upgrade on its own row; on a narrow one it is an indented list. */
+
+  var FOCUS_DEPTH = 3;     // steps below the piece shown before a branch folds behind "+N"
+  var PATH_SHORT = 4;      // a longer "comes from" path shows its first piece, "…" and its last two
 
   /* names: data/equipment/<slot>/names.json "names"; extra: upgrades.json extra[slot] ({piece: [more parents]}). */
   function family(names, extra, id) {
-    var kids = {};
-    names.forEach(function (n, i) { if (n && n[2]) (kids[n[2]] = kids[n[2]] || []).push(i); });
+    var kids = {}, parents = {};
+    names.forEach(function (n, i) { if (n && n[2]) { (kids[n[2]] = kids[n[2]] || []).push(i); (parents[i] = parents[i] || []).push(n[2]); } });
     Object.keys(extra || {}).forEach(function (c) {
-      extra[c].forEach(function (p) { (kids[p] = kids[p] || []).push(Number(c)); });
+      extra[c].forEach(function (p) {
+        (kids[p] = kids[p] || []).push(Number(c));
+        (parents[c] = parents[c] || []).push(p);
+      });
     });
-    var root = id, seen = {};
+    var root = id, seen = {}, up = [];
     seen[id] = true;
     while (names[root] && names[root][2] && !seen[names[root][2]] && names[names[root][2]]) {
       root = names[root][2];
       seen[root] = true;
+      up.unshift(root);
     }
-    var path = seen;   // the current piece and its first parents up to the root
     var nodes = {}, order = [];
     (function walk(n, depth) {
       if (nodes[n] || depth > 60) return;
@@ -423,7 +436,8 @@
       order.push(n);
       (kids[n] || []).forEach(function (c) { walk(c, depth + 1); });
     })(root, 0);
-    return { root: root, kids: kids, nodes: order, path: path };
+    // path: the current piece and its first parents up to the root (a set); up: those parents, first made first
+    return { root: root, kids: kids, parents: parents, nodes: order, path: seen, up: up };
   }
 
   function chunkOf(slot, id) { return window.HvMaterials.load(slot, id); }
@@ -432,7 +446,9 @@
     return ((entry && entry.make) || []).filter(function (m) { return m[0] === "u" && m[1] === parent; })[0] || null;
   }
 
-  function tree(slot, id) {
+  /* opts: {onOpen(id): show that piece in place (else the pieces link to /equipment.html), whole: start with the
+     whole family}. Resolves to the tree's <div class="eq-tree-box">. */
+  function tree(slot, id, opts) {
     var M = window.HvMaterials;
     var armour = isArmour(slot);
     return Promise.all([M.load(slot, id), json("/data/levels/upgrades.json").catch(function () { return { extra: {} }; }),
@@ -446,114 +462,262 @@
       })).then(function (per) {
         var info = {};
         fam.nodes.forEach(function (n, i) { info[n] = { data: per[i][0], stats: per[i][1] }; });
-        return draw(slot, id, fam, info, armour ? res[3][1] : null, iconData);
+        return draw(slot, id, fam, info, armour ? res[3][1] : null, iconData, opts || {});
       });
     });
   }
 
-  function draw(slot, id, fam, info, R, iconData) {
+  /* The key change from piece a to piece b in a few characters: armour its defence at the top level ("+23 def"),
+     else slots or the first other change; a weapon its attack as shown ("+40 atk"), else element, affinity, slots. */
+  function badgeText(R, a, b) {
+    if (!a || !b) return "";
+    if (R) {
+      var la = levels(R, a), lb = levels(R, b);
+      var dm = lb[lb.length - 1].defence - la[la.length - 1].defence;
+      if (dm) return signed(dm) + " def";
+      var sm = lb[lb.length - 1].slots - la[la.length - 1].slots;
+      if (sm) return signed(sm) + (Math.abs(sm) === 1 ? " slot" : " slots");
+      var d = armourDiff(R, a, b);
+      return d.length ? d[0] : "";
+    }
+    if (b.shown !== a.shown) return signed(b.shown - a.shown) + " atk";
+    var ek = b.element ? "element" : b.status ? "status" : "";
+    if (ek && a[ek] === b[ek] && b[ek + "Value"] !== a[ek + "Value"]) return b[ek] + " " + signed((b[ek + "Value"] - a[ek + "Value"]) * 10);
+    if (ek && a[ek] !== b[ek]) return b[ek];
+    if (b.affinity !== a.affinity) return signed(b.affinity - a.affinity) + "% aff";
+    if (b.slots !== a.slots) return signed(b.slots - a.slots) + " slot";
+    var w = weaponDiff(a, b);
+    return w.length ? w[0] : "";
+  }
+
+  function draw(slot, id, fam, info, R, iconData, opts) {
     var M = window.HvMaterials;
     var box = el("div", "eq-tree-box");
     var count = fam.nodes.length;
-    var fold = count > FOLD_OVER;
-    var drawn = {};
+    var ui = { whole: !!opts.whole, open: {}, expanded: {}, pathOpen: false };
     function nameOf(n) {
-      var e = info[n].data.names[n];
-      return e ? e[0] : info[n].stats ? info[n].stats.name : "Piece " + n;
+      var e = info[n] && info[n].data.names[n];
+      return e ? e[0] : info[n] && info[n].stats ? info[n].stats.name : "Piece " + n;
     }
+    function kidsOf(n) { return (fam.kids[n] || []).filter(function (c) { return info[c]; }); }
+    function below(n) {
+      var seen = {}, k = 0;
+      (function walk(list) {
+        list.forEach(function (c) { if (seen[c] || !info[c]) return; seen[c] = true; k++; walk(fam.kids[c] || []); });
+      })(kidsOf(n));
+      return k;
+    }
+    // open: the pieces whose upgrades are shown. Focus: the piece shown and its branches FOCUS_DEPTH steps deep;
+    // whole family: every piece.
+    function openFrom(n, steps) {
+      var seen = {};
+      (function walk(x, d) {
+        if (seen[x] || d >= steps) return;
+        seen[x] = true;
+        ui.open[x] = true;
+        kidsOf(x).forEach(function (c) { walk(c, d + 1); });
+      })(n, 0);
+    }
+    function resetOpen() {
+      ui.open = {};
+      if (ui.whole) fam.nodes.forEach(function (n) { ui.open[n] = true; });
+      else openFrom(id, FOCUS_DEPTH);
+    }
+    resetOpen();
+
+    // a piece's own link (its page); with opts.onOpen a plain click shows it in place instead (a middle click, or a
+    // click with a modifier key, still opens the page)
+    function openControl(n, cls, text) {
+      var a = el("a", cls, text);
+      a.href = "/equipment.html?slot=" + slot + "&id=" + n;
+      if (opts.onOpen) {
+        a.addEventListener("click", function (e) {
+          if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          opts.onOpen(n, a);
+        });
+      }
+      return a;
+    }
+
     if (count === 1) {
       box.appendChild(el("p", "note-text", "Nothing is upgraded into this piece and it upgrades into nothing: it is the whole line."));
     }
 
-    function node(n, parent) {
-      var li = el("li", "eq-node" + (n === id ? " is-here" : ""));
-      var card = li.appendChild(el("div", "eq-node-card"));
-      var head = card.appendChild(el("div", "eq-node-head"));
-      if (window.HvGameIcons) head.appendChild(window.HvGameIcons.equipmentIcon(iconData, isArmour(slot) ? { id: n, slot: slot } : { id: n, kind: slot }, "gi-small"));
-      var name = nameOf(n);
-      if (n === id) head.appendChild(el("strong", "eq-node-name", name));
-      else {
-        var a = head.appendChild(el("a", "eq-node-name", name));
-        a.href = "/equipment.html?slot=" + slot + "&id=" + n;
+    // "Comes from": the first parents, first made first (a long path folds its middle behind "…"), and other parents
+    var from = el("div", "eq-from");
+    function drawFrom() {
+      from.textContent = "";
+      from.hidden = ui.whole || !fam.up.length;
+      if (from.hidden) return;
+      from.appendChild(el("span", "eq-from-label", "Comes from"));
+      var ol = from.appendChild(el("ol", "eq-line"));
+      var list = fam.up.slice(), short = !ui.pathOpen && list.length > PATH_SHORT;
+      list.forEach(function (p, i) {
+        if (short && i > 0 && i < list.length - 2) {
+          if (i === 1) {
+            var more = el("button", "eq-from-more", "… " + (list.length - 3) + " more");
+            more.type = "button";
+            more.title = "Show every step";
+            more.addEventListener("click", function () { ui.pathOpen = true; drawFrom(); });
+            ol.appendChild(el("li")).appendChild(more);
+          }
+          return;
+        }
+        ol.appendChild(el("li")).appendChild(openControl(p, "eq-from-piece", nameOf(p)));
+      });
+      ol.appendChild(el("li", "eq-line-here", nameOf(id)));
+      var others = (fam.parents[id] || []).filter(function (p) { return fam.up[fam.up.length - 1] !== p && info[p]; });
+      if (others.length) {
+        var also = from.appendChild(el("p", "note-text eq-from-also"));
+        also.appendChild(document.createTextNode("Also upgraded from "));
+        others.forEach(function (p, i) {
+          if (i) also.appendChild(document.createTextNode(", "));
+          also.appendChild(openControl(p, "eq-from-piece", nameOf(p)));
+        });
       }
-      var e = info[n].data.names[n];
+    }
+    box.appendChild(from);
+
+    var bar = el("div", "eq-tree-bar");
+    var wholeBtn = el("button", "ghost-btn small eq-whole");
+    wholeBtn.type = "button";
+    wholeBtn.addEventListener("click", function () { ui.whole = !ui.whole; resetOpen(); redraw(); });
+    var summary = el("span", "note-text eq-tree-note");
+    bar.appendChild(summary);
+    bar.appendChild(wholeBtn);
+    if (count > 1) box.appendChild(bar);
+
+    var scroll = box.appendChild(el("div", "eq-scroll"));
+    var grid = scroll.appendChild(el("div", "eq-grid"));
+    grid.setAttribute("role", "tree");
+    grid.setAttribute("aria-label", "Upgrade tree");
+
+    // one compact piece; parent: the piece before it in this drawing (null for the top one); again: drawn elsewhere
+    function node(n, parent, depth, again) {
+      var cell = el("div", "eq-n");
+      cell.setAttribute("role", "treeitem");
+      cell.dataset.id = String(n);
+      cell.style.setProperty("--d", String(depth));
+      var card = cell.appendChild(el("div", "eq-n-card" + (n === id ? " is-here" : "")));
+      var row = card.appendChild(el("div", "eq-n-row"));
+      var detailId = "eq-d-" + slot + "-" + id + "-" + n + "-" + (parent === null ? "top" : parent);
+      var t = row.appendChild(el("button", "eq-n-toggle"));
+      t.type = "button";
+      t.setAttribute("aria-expanded", String(!!ui.expanded[n + ":" + parent]));
+      t.setAttribute("aria-controls", detailId);
+      if (window.HvGameIcons) t.appendChild(window.HvGameIcons.equipmentIcon(iconData, isArmour(slot) ? { id: n, slot: slot } : { id: n, kind: slot }, "gi-small"));
+      t.appendChild(el("span", "eq-n-name", nameOf(n)));
+      var stats = info[n].stats, e = info[n].data.names[n];
+      t.appendChild(el("span", "eq-n-rar", "R" + (stats ? stats.rarity : e ? e[1] : "?")));
+      var ps = parent !== null && info[parent] ? info[parent].stats : null;
+      var badge = badgeText(R, ps, stats);
+      if (badge) t.appendChild(el("span", "eq-badge" + (/^[−-]/.test(badge) ? " is-down" : ""), badge));
+      if (n === id) t.appendChild(el("span", "eq-here-tag", "this piece"));
+      var kids = again ? [] : kidsOf(n);
+      if (kids.length && !ui.open[n]) {
+        var k = below(n);
+        var more = row.appendChild(el("button", "eq-n-more", "+" + k));
+        more.type = "button";
+        more.title = "Show the " + k + (k === 1 ? " upgrade" : " upgrades") + " after " + nameOf(n);
+        more.setAttribute("aria-label", more.title);
+        more.addEventListener("click", function () { openFrom(n, FOCUS_DEPTH); redraw(n); });
+      }
+      var detail = card.appendChild(el("div", "eq-n-detail"));
+      detail.id = detailId;
+      detail.hidden = !ui.expanded[n + ":" + parent];
+      t.addEventListener("click", function () {
+        var open = detail.hidden;
+        if (open && !detail.firstChild) fillDetail(detail, n, parent);
+        detail.hidden = !open;
+        ui.expanded[n + ":" + parent] = open;
+        t.setAttribute("aria-expanded", String(open));
+      });
+      if (!detail.hidden) fillDetail(detail, n, parent);
+      if (again) card.appendChild(el("p", "note-text eq-node-again", "Its upgrades are shown under its other parent."));
+      return cell;
+    }
+
+    function fillDetail(box2, n, parent) {
       var stats = info[n].stats;
-      var meta = "Rarity " + (stats ? stats.rarity : e ? e[1] : "?");
-      if (stats && R) meta += " · Lv1-" + Math.max(1, stats.maxLevel);
-      if (n === id) meta += " · this piece";
-      head.appendChild(el("span", "eq-node-meta", meta));
-      card.appendChild(el("p", "eq-node-stats", stats ? (R ? armourSummary(R, stats) : weaponSummary(stats)) : "Stats unknown"));
-      if (parent !== null) {
-        var step = card.appendChild(el("div", "eq-node-step"));
-        var row = stepOf(info[n].data.entry, parent);
+      box2.appendChild(el("p", "eq-node-stats", stats ? (R ? armourSummary(R, stats) : weaponSummary(stats)) : "Stats unknown"));
+      var from2 = parent !== null ? parent : n === id && fam.up.length ? fam.up[fam.up.length - 1] : null;
+      if (from2 !== null && info[from2]) {
+        var step = box2.appendChild(el("div", "eq-node-step"));
+        var row = stepOf(info[n].data.entry, from2);
         var label = step.appendChild(el("p", "eq-step-head"));
-        label.appendChild(document.createTextNode("Upgrade from " + nameOf(parent)));
+        label.appendChild(document.createTextNode("Upgrade from " + nameOf(from2)));
         if (row && row[3] !== null && row[3] !== undefined) label.appendChild(el("span", "where-facts", " · " + num(row[3]) + " zenny"));
         if (row) step.appendChild(M.mats(info[n].data, row[2]));
         else step.appendChild(el("p", "note-text", "Materials unknown"));
-        var ps = info[parent].stats;
+        var ps = info[from2].stats;
         if (stats && ps) {
           var diff = R ? armourDiff(R, ps, stats) : weaponDiff(ps, stats);
           step.appendChild(el("p", "eq-delta", diff.length ? diff.join(", ") : "No stat changes"));
         }
-        var others = ((info[n].data.entry && info[n].data.entry.make) || []).filter(function (m) { return m[0] === "u" && m[1] !== parent; });
-        if (others.length) {
-          var also = step.appendChild(el("p", "note-text"));
-          also.appendChild(document.createTextNode("Also upgraded from: "));
-          others.forEach(function (m, i) {
-            if (i) also.appendChild(document.createTextNode(", "));
-            also.appendChild(M.pieceLink(info[n].data, slot, m[1]));
-          });
-        }
+      } else if (info[n].data.entry && info[n].data.entry.make && info[n].data.entry.make.length) {
+        box2.appendChild(el("p", "note-text", "Made at the smithy (its materials are under Materials on its page)."));
       }
-      if (drawn[n]) {   // a piece with two parents in this family: drawn in full once
-        li.appendChild(el("p", "note-text eq-node-again", "Its upgrades are shown under its other parent."));
-        return li;
+      if (n !== id) {
+        var act = box2.appendChild(el("p", "eq-n-actions"));
+        act.appendChild(openControl(n, "ghost-btn small eq-n-open", opts.onOpen ? "Show this piece" : "Open its page"));
       }
-      drawn[n] = true;
-      var kids = (fam.kids[n] || []).filter(function (c) { return info[c]; });
-      if (kids.length) {
-        var ul = el("ul", "eq-tree");
-        kids.forEach(function (c) { ul.appendChild(node(c, n)); });
-        var below = countBelow(kids);
-        if (fold && !fam.path[n] && !holds(n)) {
-          ul.hidden = true;
-          var b = el("button", "ghost-btn small eq-unfold", "Show " + below + (below === 1 ? " upgrade" : " upgrades"));
-          b.type = "button";
-          b.setAttribute("aria-expanded", "false");
-          b.addEventListener("click", function () {
-            ul.hidden = !ul.hidden;
-            b.setAttribute("aria-expanded", String(!ul.hidden));
-            b.textContent = (ul.hidden ? "Show " : "Hide ") + below + (below === 1 ? " upgrade" : " upgrades");
-          });
-          li.appendChild(b);
-        }
-        li.appendChild(ul);
-      }
-      return li;
     }
 
-    function countBelow(kids) {
-      var seen = {}, n = 0;
-      (function walk(list) {
-        list.forEach(function (c) { if (seen[c] || !info[c]) return; seen[c] = true; n++; walk(fam.kids[c] || []); });
-      })(kids);
-      return n;
+    // places the visible pieces: a piece's first upgrade on its row in the next column, the others on new rows; the
+    // lines between a piece and its upgrades are the cells' borders (css: data-conn) and fillers in the empty rows
+    function redraw(keep) {
+      var keepTop = null;
+      if (keep !== undefined) {
+        var before = grid.querySelector('.eq-n[data-id="' + keep + '"]');
+        if (before) keepTop = before.getBoundingClientRect().top;
+      }
+      grid.textContent = "";
+      var drawn = {}, row = 0, cols = 1, fillers = [], shown = 0;
+      function place(n, parent, depth, conn) {
+        var again = !!drawn[n];
+        drawn[n] = true;
+        shown++;
+        var cell = node(n, parent, depth, again);
+        cell.style.gridRow = String(row + 1);
+        cell.style.gridColumn = String(depth + 1);
+        if (conn) cell.dataset.conn = conn;
+        cols = Math.max(cols, depth + 1);
+        grid.appendChild(cell);
+        if (again || !ui.open[n]) return;
+        var kids = kidsOf(n), kidRows = [];
+        kids.forEach(function (c, i) {
+          if (i) row++;
+          kidRows.push(row);
+          place(c, n, depth + 1, kids.length === 1 ? "only" : !i ? "first" : i === kids.length - 1 ? "last" : "mid");
+        });
+        for (var i = 1; i < kidRows.length; i++) {
+          for (var r = kidRows[i - 1] + 1; r < kidRows[i]; r++) fillers.push({ row: r, col: depth + 2 });
+        }
+      }
+      var top = ui.whole ? fam.root : id;
+      place(top, null, 0, "");
+      // fillers: the rows between two upgrades of one piece carry the line down their column
+      fillers.forEach(function (f) {
+        var v = el("div", "eq-fill");
+        v.setAttribute("aria-hidden", "true");
+        v.style.gridRow = String(f.row + 1);
+        v.style.gridColumn = String(f.col);
+        grid.appendChild(v);
+      });
+      grid.style.setProperty("--cols", String(cols));
+      summary.textContent = ui.whole ? "The whole family: " + count + " pieces." :
+        shown < count ? "This piece and what it upgrades into (" + shown + " of " + count + " pieces in its family)." : "";
+      wholeBtn.textContent = ui.whole ? "Only this piece's upgrades" : "Show the whole family (" + count + ")";
+      wholeBtn.hidden = !ui.whole && shown >= count && !fam.up.length;
+      wholeBtn.setAttribute("aria-pressed", String(ui.whole));
+      drawFrom();
+      if (keepTop !== null) {
+        var after = grid.querySelector('.eq-n[data-id="' + keep + '"]');
+        if (after) window.scrollBy({ top: after.getBoundingClientRect().top - keepTop, behavior: "instant" });
+      }
     }
-    // does the subtree of n hold the current piece (through a second parent)?
-    function holds(n) {
-      var seen = {};
-      return (function walk(x) {
-        if (x === id) return true;
-        if (seen[x]) return false;
-        seen[x] = true;
-        return (fam.kids[x] || []).some(walk);
-      })(n);
-    }
-
-    var ul = el("ul", "eq-tree eq-tree-root");
-    ul.appendChild(node(fam.root, null));
-    box.appendChild(ul);
+    redraw();
     return box;
   }
 
@@ -562,6 +726,6 @@
     armourSteps: armourSteps, levelTable: levelTable, levelUpZenny: levelUpZenny, armourFacts: armourFacts, armourDiff: armourDiff,
     armourSummary: armourSummary, rankText: rankText, kindText: kindText, skillText: skillText, RES: RES,
     weapon: weapon, weaponDiff: weaponDiff, weaponSummary: weaponSummary, evoLevels: evoLevels,
-    family: family, tree: tree, isArmour: isArmour
+    family: family, tree: tree, badgeText: badgeText, isArmour: isArmour
   };
 })();
