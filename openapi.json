@@ -3,7 +3,7 @@
   "info": {
     "title": "Hunsterverse public API",
     "version": "2026-12-13",
-    "description": "The public, read-only part of the Hunsterverse Monster Hunter Frontier Z server's API: everything the website and the Discord bot show without signing in. No token is needed. Times are ISO 8601 UTC. Errors are {\"message\": \"...\"}. Public reads are cached about 30 seconds (hunt boards 5 minutes) and rate limited per client: back off on 429. Paged endpoints return {items, page, size, total}; page starts at 0 and size is clamped to 1 to 100 unless stated. CORS is open for these routes, so a browser on any site may call them. Sign-in, account and admin routes are not part of this file (see https://frontier.hunsterverse.net/api.html). The examples are real answers from the live server, cut to the first 2 or 3 items of long lists; the numbers move all the time."
+    "description": "The public, read-only part of the Hunsterverse Monster Hunter Frontier ZZ server's API: everything the website and the Discord bot show without signing in. No token is needed. Times are ISO 8601 UTC. Errors are {\"message\": \"...\"}. Public reads are cached about 30 seconds (hunt boards 5 minutes) and rate limited per client: back off on 429. Paged endpoints return {items, page, size, total}; page starts at 0 and size is clamped to 1 to 100 unless stated. CORS is open for these routes, so a browser on any site may call them. Sign-in, account and admin routes are not part of this file (see https://frontier.hunsterverse.net/api.html). The examples are real answers from the live server, cut to the first 2 or 3 items of long lists; the numbers move all the time."
   },
   "servers": [
     {

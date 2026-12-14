@@ -4,7 +4,7 @@
 
    1. Files (no browser):
       - db/item, db/quest and db/skill hold pages (at least 4,000 items, 1,500 quests and 150 skills): every one
-        with its own title ("<name> – where to get it, uses · MHF-Z · Hunsterverse" and the like), a description,
+        with its own title ("<name> – where to get it, uses · MHF-ZZ · Hunsterverse" and the like), a description,
         a self-canonical, no noindex, one h1, the site header and footer, and no "undefined", "NaN" or "[object";
         every one is in sitemap.xml;
       - the pages are the records the rules pick: items that players can get on our server and are not a
@@ -42,8 +42,8 @@ const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
 /* ---------- 1. files ---------- */
 const sitemap = read("sitemap.xml");
 const inSitemap = new Set((sitemap.match(/<loc>[^<]*<\/loc>/g) || []).map((l) => l.slice(5, -6)));
-const TITLES = { item: / – where to get it, uses · MHF-Z · Hunsterverse$/, quest: / – quest rewards, monsters · MHF-Z · Hunsterverse$/,
-  skill: / skill – levels, decorations, armour · MHF-Z · Hunsterverse$/ };
+const TITLES = { item: / – where to get it, uses · MHF-ZZ · Hunsterverse$/, quest: / – quest rewards, monsters · MHF-ZZ · Hunsterverse$/,
+  skill: / skill – levels, decorations, armour · MHF-ZZ · Hunsterverse$/ };
 const MIN = { item: 4000, quest: 1500, skill: 150 };
 const made = {};
 for (const kind of Object.keys(TITLES)) {

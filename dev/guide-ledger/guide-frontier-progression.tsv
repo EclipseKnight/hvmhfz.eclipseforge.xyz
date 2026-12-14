@@ -1,6 +1,6 @@
 line	claim	kind	verdict	evidence	action
 192	Account page Characters tab and Discord /next show the next step	other	TRUE	dev/check-next-step.js + dev/next-step-fixtures.json (API NextStepPlanner)	kept
-193	Server runs the last JP Frontier Z client with an English patch	rule	TRUE	/root/mhfz/AGENTS.md (client patch v1.30, ZZ client)	kept
+193	Server runs the last JP Frontier ZZ client with an English patch	rule	TRUE	/root/mhfz/AGENTS.md (client patch v1.30, ZZ client)	kept
 200	Path table: first-stage gear "The starter weapon"	rule	OPINION	basics: new hunters start with basic weapons (commit d573b904c); table cell is a stage label	kept
 201	Stage ends: HR1-HR4 Urgent (HR 99), HR5 Urgent (HR 299), HR6/7 -> GR 1	rule	TRUE	data/quest-gates.json bands 1-5 unlocksHr; hvmhfz_re docs/progression.md section 1	kept
 202	Gear plan per stage (Zerureusu weapon, Gou, Heavenly Storm, Newbie/Furogada/Samurai, GX, Zenith Z to ZX)	other	OPINION	the guide's advice (Fist), not a rule	kept

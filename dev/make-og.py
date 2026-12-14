@@ -43,9 +43,9 @@ SERIF_BOLD = font_file("DejaVuSerifCondensed-Bold.ttf")
 SANS = font_file("DejaVuSansCondensed.ttf")
 
 PAGES = {
-    "index": ("Hunsterverse", "Monster Hunter Frontier Z private server in English"),
+    "index": ("Hunsterverse", "Monster Hunter Frontier ZZ private server in English"),
     "faq": ("Questions and answers", "Cost, systems, the client patch, backups, Japanese mode"),
-    "monster-hunter-frontier-english": ("Frontier Z in English", "What is translated, and what is still Japanese"),
+    "monster-hunter-frontier-english": ("Frontier ZZ in English", "What is translated, and what is still Japanese"),
     "diva-defense-guide": ("Diva Defense", "How the event works on Hunsterverse"),
     "about": ("About Hunsterverse", "Who runs it, backups, privacy and rules"),
     "hunters": ("Hunters", "Profiles, playtime, weapons and Road placings"),
@@ -69,7 +69,7 @@ PAGES = {
     "set-builder": ("Set builder", "Plan an armour set and its skills"),
     "changelog": ("Changelog", "Every server and site update, dated"),
     "api": ("API", "Public endpoints and the private docs"),
-    "guide-frontier": ("Frontier handbook", "Frontier Z from first hunt to Zenith, for this server"),
+    "guide-frontier": ("Frontier handbook", "Frontier ZZ from first hunt to Zenith, for this server"),
     "guide-frontier-basics": ("Getting started", "Ranks, styles, G Rank and Zenith"),
     "guide-frontier-equipment": ("Gear and skills", "Fourteen weapons, sigils, armour and Transcend"),
     "guide-frontier-activities": ("What there is to do", "Quests, festivals, Road, Caravan, Raviente"),
@@ -165,7 +165,7 @@ def build(slug, title, subtitle, icon=None, extra=None, out=None, small=False):
     small = ImageFont.truetype(SANS, 24)
     draw.text((80, H - 96), "frontier.hunsterverse.net", font=small, fill=SOFT)
     # right-aligned and measured, so the label never crosses the frame
-    label = "MONSTER HUNTER FRONTIER Z"
+    label = "MONSTER HUNTER FRONTIER ZZ"
     label_font = ImageFont.truetype(SANS, 22)
     label_w = draw.textlength(label, font=label_font)
     draw.text((W - 80 - label_w, H - 94), label, font=label_font, fill=(120, 98, 52))

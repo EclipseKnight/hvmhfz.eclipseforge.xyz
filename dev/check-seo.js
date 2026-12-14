@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Checks, in headless Chromium, what the search-engine work changed on the pages (README "Search engines"):
 
-   - the home page, at 1280 and 375 px: the title and H1 say "Monster Hunter Frontier Z private server ...
+   - the home page, at 1280 and 375 px: the title and H1 say "Monster Hunter Frontier ZZ private server ...
      in English", the Play button links /play.html and shows in the first screen, the six pitch lines say
      nothing about the Steam Deck, Android or how many play, the sign-in form is in the Account row; the status
      line under the Play button says "Server online" (no hunter count) for an online answer, "Server offline"
@@ -79,9 +79,9 @@ async function main() {
     const { page, context, errors } = await open("/", width, "online");
     const tag = "home " + width + " px: ";
     await page.waitForFunction(() => !document.querySelector("[data-hero-status]").hidden, null, { timeout: 5000 }).catch(() => {});
-    check(tag + "title", (await page.title()) === "Monster Hunter Frontier Z Private Server in English · Hunsterverse", await page.title());
+    check(tag + "title", (await page.title()) === "Monster Hunter Frontier ZZ Private Server in English · Hunsterverse", await page.title());
     const h1 = (await page.textContent("h1")).trim();
-    check(tag + "H1", /^Monster Hunter Frontier Z private server, in English$/.test(h1), h1);
+    check(tag + "H1", /^Monster Hunter Frontier ZZ private server, in English$/.test(h1), h1);
     const play = page.locator(".hero .btn-play");
     check(tag + "one Play button to /play.html", (await play.count()) === 1 && (await play.getAttribute("href")) === "/play.html");
     const box = await play.boundingBox();
@@ -140,7 +140,7 @@ async function main() {
   }
   {
     const { page, context, errors } = await open("/db/monster/rathian.html", 375, "down");
-    check("static monster page: title", (await page.title()) === "Rathian hitzones, HP and drops · MHF-Z · Hunsterverse", await page.title());
+    check("static monster page: title", (await page.title()) === "Rathian hitzones, HP and drops · MHF-ZZ · Hunsterverse", await page.title());
     check("static monster page: hitzone tables", (await page.locator("#hitzones table.hitzone-table").count()) >= 1);
     check("static monster page: links the interactive page", (await page.locator('a[href="/monster.html?m=rathian"]').count()) >= 1);
     check("static monster page: Monsters marked in the menu", (await page.locator('a.navlink[href="/monsters.html"][aria-current="page"]').count()) === 1);

@@ -24,7 +24,7 @@ DROP_TOP = 12        # monster drop rows
 REWARD_TOP = 15      # quests that reward the item
 USE_TOP = 8          # use lines per group
 SKILL_ARMOUR_TOP = 30
-TITLE_TAIL = " · MHF-Z"
+TITLE_TAIL = " · MHF-ZZ"
 
 GROUP_NAMES = {"shop": "Shops", "gacha": "Gacha", "event": "Events and gifts", "sky": "Sky Corridor",
                "craft": "Crafting", "exchange": "Exchanges and other rewards", "monster": "Monsters",
@@ -504,7 +504,7 @@ class Kinds:
         if d.get("gather"):
             bits.append(f"gathered in {self.plural(len(d['gather']), 'quest')}")
         uses = self.uses(iid)
-        desc = self.clip(f"{name}" + (f" ({kind.lower()})" if kind else "") + " in Monster Hunter Frontier Z on Hunsterverse: "
+        desc = self.clip(f"{name}" + (f" ({kind.lower()})" if kind else "") + " in Monster Hunter Frontier ZZ on Hunsterverse: "
                          + ("; ".join(bits) if bits else "where to get it") + "."
                          + (f" Used in {self.plural(len(uses), 'recipe or exchange', 'recipes and exchanges')}." if uses else ""))
         icon = (f'<div class="item-hero-art"><img src="/assets/icons/1x/{e(row[2])}.png" srcset="/assets/icons/1x/{e(row[2])}.png 32w, '
@@ -565,7 +565,7 @@ class Kinds:
             desc_bits.append(f"{details['minutes']} min")
         if details.get("rewardMoney"):
             desc_bits.append(f"{details['rewardMoney']:,}z reward")
-        desc = self.clip(f"{name}, a Monster Hunter Frontier Z quest on Hunsterverse: " + " · ".join(desc_bits)
+        desc = self.clip(f"{name}, a Monster Hunter Frontier ZZ quest on Hunsterverse: " + " · ".join(desc_bits)
                          + ". Where to take it, the rewards and the monsters' HP.")
         sub = [self.link(f"/quests.html?q={quote(q.get('category') or '')}", q.get("category") or "Quest")]
         if q.get("area"):
@@ -674,7 +674,7 @@ class Kinds:
             gives.append(self.plural(len(got_decos), "decoration"))
         if got_gems:
             gives.append(self.plural(len(got_gems), "Road gem"))
-        desc = self.clip(f"{name}, a {category.lower()} skill in Monster Hunter Frontier Z: "
+        desc = self.clip(f"{name}, a {category.lower()} skill in Monster Hunter Frontier ZZ: "
                          + ", ".join(("%+d" % lv[0]) + " " + lv[2] for lv in levels)
                          + ". Given by " + ", ".join(gives) + " on Hunsterverse; what each level does.")
         hero = (f'<header class="page-head"><p class="kicker">{e(category)}</p><h1>{e(name)}</h1>'

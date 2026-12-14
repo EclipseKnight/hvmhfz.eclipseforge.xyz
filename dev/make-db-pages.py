@@ -10,7 +10,7 @@ quest a counter offers and skill tree (dev/db-pages-kinds.py: which records, and
 
 Why: monster.html builds everything with JavaScript under one title ("Monster · Hunsterverse"), and the share
 pages (s/, dev/make-share-pages.py) only forward to it, so a search engine saw one page for 166 monsters.
-db/monster/<slug>.html has its own title ("<Monster> hitzones, HP and drops · MHF-Z · Hunsterverse"), a
+db/monster/<slug>.html has its own title ("<Monster> hitzones, HP and drops · MHF-ZZ · Hunsterverse"), a
 self-canonical link, the site's header, breadcrumbs and footer (dev/shell/, through dev/site-shell.py's own
 functions), and the tables:
   - with the game's own data (data/monsters/game/<id>.json, as js/monster-game.js shows it): key stats, the
@@ -312,12 +312,12 @@ def monster_page(entry, shell, assets):
     subtitle, extra, _ = make_og.monster_summary(entry)
     rel = f"db/monster/{slug}.html"
     url = f"{BASE}/{rel}"
-    title = f"{name} hitzones, HP and drops · MHF-Z"
+    title = f"{name} hitzones, HP and drops · MHF-ZZ"
     # the indexed text keeps the current name; the official one (js/names.js, data/monster-names.json) is named too,
     # so a search for either finds the page
     official = official_name(name)
     also = f" (officially {official})" if official else ""
-    desc = clip(f"{name}{also} in Monster Hunter Frontier Z: {subtitle[0].lower() + subtitle[1:]}"
+    desc = clip(f"{name}{also} in Monster Hunter Frontier ZZ: {subtitle[0].lower() + subtitle[1:]}"
                            + (f". {extra}" if extra else "") + ". "
                            + ("Hitzones of every rank, status, drops and HP from the game's data."
                               if game else "Hitzones, status, HP by level, stagger limits and drops."))

@@ -541,7 +541,7 @@
     ctx.font = "500 17px " + sans;
     ctx.fillText("frontier.hunsterverse.net/hunters.html?id=" + hunter.id, 60, H - 62);
     ctx.textAlign = "right";
-    ctx.fillText("Monster Hunter Frontier Z · Hunsterverse", W - 60, H - 62);
+    ctx.fillText("Monster Hunter Frontier ZZ · Hunsterverse", W - 60, H - 62);
     ctx.textAlign = "left";
     return canvas;
   }
