@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.46",
+      "published": "2026-12-14T05:55Z",
+      "sha256": "d2d87176305ddde6c547167e8792c97719cb1c7500947bbe52d46a76d86046aa",
+      "size": 154662200,
+      "files": 147,
+      "changes": "Sky Corridor names: the Road NPC, SC Rank and SC Points, and the Sky Corridor's weapons, armour, sigils, decorations and items; the Elixir of Peace at the Sky Corridor's Felyne merchant.",
+      "changelog": "/changelog.html#d-2026-12-14-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.46/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.45",
       "published": "2026-12-12T21:45Z",
       "sha256": "691a32b6f67551a048e7d887169749dd637d7d98e6f63d35bde89005dec898a2",
@@ -11,7 +22,7 @@
       "changes": "Official monster names as a choice, a first-time setup with much less Japanese, a Game options button, Power Sword, Sky Corridor 3rd and 4th District Road points, and the mouse wheel on the bounty menu.",
       "changelog": "/changelog.html#d-2026-12-12-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.45/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.44",
