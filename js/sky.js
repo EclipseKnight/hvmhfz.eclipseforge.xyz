@@ -17,7 +17,7 @@
     antiques: "Antiques collected",
     chests: "Treasure chests opened",
     cats: "Cats saved",
-    trp: "Tower points (TRP)",
+    trp: "Sky Corridor Points",
     slays: "Monsters slain"
   };
 
@@ -127,7 +127,7 @@
   // district: the in-game "Early Reward" tab, one per district, threshold = the district).
   function milestone(kind, threshold) {
     if (kind === "district") return "First Duremudira kill in " + districtName(threshold);
-    if (kind === "clears") return num(threshold) + (threshold === 1 ? " tower clear" : " tower clears");
+    if (kind === "clears") return num(threshold) + (threshold === 1 ? " Sky Corridor clear" : " Sky Corridor clears");
     return num(threshold) + (threshold === 1 ? " floor" : " floors");
   }
 
@@ -269,18 +269,18 @@
 
     var grid = el("div", "stat-grid");
     if (!opts.hideScore) {
-      grid.appendChild(statCard("Tower Rank", num(rank)));
-      grid.appendChild(statCard("Tower Points", num(trp)));
+      grid.appendChild(statCard("Sky Corridor Rank", num(rank)));
+      grid.appendChild(statCard("Sky Corridor Points", num(trp)));
     }
     var nextAt = towerNextAt(rank);
-    grid.appendChild(statCard("Next rank at", nextAt === null ? "Top rank" : num(nextAt) + " TRP"));
+    grid.appendChild(statCard("Next rank at", nextAt === null ? "Top rank" : num(nextAt) + " SC Points"));
     grid.appendChild(statCard("Districts open", open.length + " of 4"));
     section.appendChild(grid);
 
     if (nextGate) {
       var toGo = nextGate.gatePoints - trp;
-      section.appendChild(el("p", "note-text sky-next-gate", districtName(nextGate.district) + " opens at Tower Rank "
-        + num(nextGate.gate) + " (" + num(nextGate.gatePoints) + " TRP" + (toGo > 0 ? ", " + num(toGo) + " to go" : "") + ")"
+      section.appendChild(el("p", "note-text sky-next-gate", districtName(nextGate.district) + " opens at Sky Corridor Rank "
+        + num(nextGate.gate) + " (" + num(nextGate.gatePoints) + " SC Points" + (toGo > 0 ? ", " + num(toGo) + " to go" : "") + ")"
         + (nextGate.grGate ? " or at G Rank " + num(nextGate.grGate) : "") + "."));
     }
 
@@ -295,7 +295,7 @@
     if (withKills) heads.push(["Duremudira kills", "num"]);
     section.appendChild(table(heads, districts.map(function (d) {
       var row = [link(districtName(d.district), "/sky-corridor.html#district-" + d.district),
-        d.gate ? "Tower Rank " + num(d.gate) + (d.grGate ? " or GR " + num(d.grGate) : "") : "Open to all",
+        d.gate ? "Sky Corridor Rank " + num(d.gate) + (d.grGate ? " or GR " + num(d.grGate) : "") : "Open to all",
         d.open ? "Open" : "Locked"];
       if (withRecords) row.push(num((mine[d.district] || {}).record || 0));
       if (withKills) row.push(num((mine[d.district] || {}).kills || 0));
@@ -303,8 +303,8 @@
     }), ""));
 
     var gates = districts.slice(1).map(function (d) { return num(d.gate); });
-    section.appendChild(el("p", "note-text", "Tower Rank and tower points as the game's Status page shows them. "
-      + "Districts 2, 3 and 4 open at Tower Rank " + gates[0] + ", " + gates[1] + " and " + gates[2]
+    section.appendChild(el("p", "note-text", "Sky Corridor Rank and Sky Corridor points as the game's Status page shows them. "
+      + "Districts 2, 3 and 4 open at Sky Corridor Rank " + gates[0] + ", " + gates[1] + " and " + gates[2]
       + (districts[1].grGate ? ", and District 2 also at G Rank " + num(districts[1].grGate) : "")
       + " (client patch v1.32 or later)." + (withRecords ? recordResetText(h.recordPeriod) : "")));
     return section;
@@ -327,13 +327,13 @@
     var grid = el("div", "stat-grid");
     var hasKills = h.kills !== undefined && h.kills !== null;
     if (hasKills) grid.appendChild(statCard("Duremudira kills", num(h.kills)));
-    grid.appendChild(statCard("Tower clears", num(h.clears)));
+    grid.appendChild(statCard("Sky Corridor clears", num(h.clears)));
     grid.appendChild(statCard("Floors climbed", num(h.floors)));
     if (hasKills) grid.appendChild(statCard("Kills board", h.killsRank ? "#" + num(h.killsRank) : "-"));
     grid.appendChild(statCard("Clears board", h.clearsRank ? "#" + num(h.clearsRank) : "-"));
     grid.appendChild(statCard("Floors board", h.floorsRank ? "#" + num(h.floorsRank) : "-"));
-    if (h.tr !== null && h.tr !== undefined) grid.appendChild(statCard("Tower Rank", num(h.tr)));
-    if (h.trp !== null && h.trp !== undefined) grid.appendChild(statCard("Tower Points", num(h.trp)));
+    if (h.tr !== null && h.tr !== undefined) grid.appendChild(statCard("Sky Corridor Rank", num(h.tr)));
+    if (h.trp !== null && h.trp !== undefined) grid.appendChild(statCard("Sky Corridor Points", num(h.trp)));
     grid.appendChild(statCard("Last clear", when(h.lastAt)));
     summary.appendChild(grid);
     var districtKills = hasKills && (h.districts || []).every(function (d) { return d.kills !== undefined && d.kills !== null; });
@@ -341,7 +341,7 @@
     var districtRanks = (h.districts || []).some(function (d) { return "floorsRank" in d; });
     var districtHeads = [["District"]];
     if (districtKills) districtHeads.push(["Duremudira kills", "num"]);
-    districtHeads.push(["Tower clears", "num"], ["Floors", "num"]);
+    districtHeads.push(["Sky Corridor clears", "num"], ["Floors", "num"]);
     if (districtRanks) districtHeads.push(["Rank in the district"]);
     districtHeads.push(["Last clear"]);
     summary.appendChild(table(districtHeads,
@@ -353,11 +353,11 @@
         return row.concat([when(d.lastAt)]);
       }), "No district progress yet."));
     summary.appendChild(el("p", "note-text", "The ranks above are on the all-district, all-time boards; each district's rank is on "
-      + "that district's all-time boards. A cleared tower quest counts only for hunters in a guild: the game reports it only for them."));
+      + "that district's all-time boards. A cleared Sky Corridor quest counts only for hunters in a guild: the game reports it only for them."));
     box.appendChild(summary);
 
     var rewards = el("section", "panel");
-    rewards.appendChild(panelHead("Present box", "rewards for floors, tower clears and each district's first Duremudira kill"));
+    rewards.appendChild(panelHead("Present box", "rewards for floors, Sky Corridor clears and each district's first Duremudira kill"));
     rewards.appendChild(table([["Milestone"], ["Reward"], ["Reached"], ["Received"]],
       (h.rewards || []).map(function (r) {
         return [milestone(r.kind, r.threshold), (r.itemName || "Item " + r.itemId) + " x" + num(r.quantity),

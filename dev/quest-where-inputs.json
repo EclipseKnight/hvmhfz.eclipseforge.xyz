@@ -2058,8 +2058,8 @@
     {
      "counter": "H.Road/Sky Corridor",
      "path": [
-      "Tower",
-      "Tower Quests"
+      "Sky Corridor",
+      "Sky Corridor Quests"
      ],
      "row": 153,
      "ids": [
@@ -2070,7 +2070,7 @@
      ],
      "maybe": [],
      "types": [],
-     "note": "2nd-4th District need Tower Rank 51, 100, 200 (the 2nd also GR 500)"
+     "note": "2nd-4th District need Sky Corridor Rank 51, 100, 200 (the 2nd also GR 500)"
     },
     {
      "counter": "Caravan Quest Counter",
@@ -6840,8 +6840,8 @@
     {
      "counter": "H.Road/Sky Corridor",
      "path": [
-      "Tower",
-      "Tower Quests"
+      "Sky Corridor",
+      "Sky Corridor Quests"
      ],
      "row": 153,
      "ids": [
@@ -6852,7 +6852,7 @@
      ],
      "maybe": [],
      "types": [],
-     "note": "2nd-4th District need Tower Rank 51, 100, 200 (the 2nd also GR 500)"
+     "note": "2nd-4th District need Sky Corridor Rank 51, 100, 200 (the 2nd also GR 500)"
     },
     {
      "counter": "Caravan Quest Counter",

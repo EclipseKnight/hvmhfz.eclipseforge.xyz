@@ -260,8 +260,8 @@
     view.appendChild(levelsPanel(t));
     if (decos.length) view.appendChild(decoPanel("Decorations", decos, "decorations"));
     if (gems.length) {
-      var gp = decoPanel("Road gems (Tower Decos)", gems, "gems");
-      gp.insertBefore(el("p", "note-text", "Gems for the slots of Tower weapons; they work in any quest."), gp.children[1]);
+      var gp = decoPanel("Road gems (Sky Corridor Decos)", gems, "gems");
+      gp.insertBefore(el("p", "note-text", "Gems for the slots of Sky Corridor weapons; they work in any quest."), gp.children[1]);
       view.appendChild(gp);
     }
     if (t.automatic.length) view.appendChild(autoPanel(t.automatic, t));
@@ -287,7 +287,7 @@
   }
 
   function renderSigil(s) {
-    hero("Tower sigil", s[1], s[3]);
+    hero("Sky Corridor sigil", s[1], s[3]);
     var p = section("Effect");
     p.appendChild(el("p", null, s[4]));
     var a = el("p", "note-text");
@@ -311,7 +311,7 @@
     var list = road !== null ? index.road : index.sigils;
     var key = road !== null ? road : sigil;
     var row = (list || []).filter(function (r) { return r[0] === key; })[0];
-    if (!row) { fail(road !== null ? "No Road skill " + road + "." : "No Tower sigil with item id " + sigil + "."); return; }
+    if (!row) { fail(road !== null ? "No Road skill " + road + "." : "No Sky Corridor sigil with item id " + sigil + "."); return; }
     if (road !== null) renderRoad(row); else renderSigil(row);
   }).catch(function () { fail("The list of skills could not be loaded."); });
 })();

@@ -368,11 +368,11 @@ async function sharpControlChecks(page, base, tag, touch) {
 
 function pageChecks() {
   const nav = read("dev/shell/nav.html");
-  check(/<a class="navlink" href="\/sky-corridor.html">Sky Corridor<\/a>\s*<a class="navlink" href="\/tower-weapons.html">Tower weapons<\/a>/.test(nav),
+  check(/<a class="navlink" href="\/sky-corridor.html">Sky Corridor<\/a>\s*<a class="navlink" href="\/tower-weapons.html">Sky Corridor weapons<\/a>/.test(nav),
     "page: not in the Hunting Road menu after Sky Corridor");
   check(json("dev/shell/pages.json").some((p) => p.page === "tower-weapons.html" && p.group === "Hunting Road"), "page: not in pages.json");
   check(read("sitemap.xml").includes("/tower-weapons.html</loc>"), "page: not in the sitemap");
-  check(read("sky-corridor.html").includes('href="/tower-weapons.html">Tower weapons</a> page'), "page: the Sky Corridor page does not link it");
+  check(read("sky-corridor.html").includes('href="/tower-weapons.html">Sky Corridor weapons</a> page'), "page: the Sky Corridor page does not link it");
   const html = read("tower-weapons.html");
   check(html.includes('href="https://tenrouz.github.io/">tenrouz\'s tool</a>'), "page: no credit line to tenrouz's tool");
   check(!/Test land|pre-release|not on the live server/i.test(html), "page: still calls the v1.32 changes Test land only");

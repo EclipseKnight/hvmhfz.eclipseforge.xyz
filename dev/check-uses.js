@@ -59,7 +59,7 @@ const weapon = melee.findIndex(function (n, i) {
 });
 check(big && needs && none && unused && pouch && carried && weapon > 0, "found test items in the data (" + [big, needs, none, unused, pouch, carried, weapon] + ")");
 check((infoOf(pouch).fx || []).length > 0, "the pouch test item " + pouch + " has effect lines");
-const GROUPS = ["What it does", "Crafting", "Weapons", "Armour", "Decorations", "Tower", "Exchanges", "Trade-ins and gacha", "Quests"];
+const GROUPS = ["What it does", "Crafting", "Weapons", "Armour", "Decorations", "Sky Corridor", "Exchanges", "Trade-ins and gacha", "Quests"];
 
 function serve() {
   const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",

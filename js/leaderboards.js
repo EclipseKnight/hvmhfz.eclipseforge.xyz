@@ -103,16 +103,16 @@
     },
     tower: {
       title: "Sky Corridor",
-      note: "tower points from cleared tower quests",
+      note: "Sky Corridor points from cleared Sky Corridor quests",
       path: "/api/public/sky/tower-points?limit=" + TOP,
-      empty: "No tower points yet. They count from cleared tower quests once the server turns them on.",
+      empty: "No Sky Corridor points yet. They count from cleared Sky Corridor quests once the server turns them on.",
       rows: function (data) { return data.tracking ? (data.entries || []) : []; },
       score: function (e) { return [e.towerPoints]; },
       columns: [
         ["Hunter", towerHunterLink],
         ["Guild", function (e) { return e.guildName || "-"; }],
-        ["Tower Rank", function (e) { return num(e.towerRank); }, "num"],
-        ["Tower Points", function (e) { return num(e.towerPoints); }, "num"]
+        ["Sky Corridor Rank", function (e) { return num(e.towerRank); }, "num"],
+        ["Sky Corridor Points", function (e) { return num(e.towerPoints); }, "num"]
       ]
     },
     road: {
@@ -147,7 +147,7 @@
 
   // The Sky Corridor board: tower points (#tower), or a hunter board of /api/public/sky/leaderboard for all
   // districts or one: #tower-kills-all, #tower-floors-3, #tower-clears-1 (all time).
-  var SKY_BOARDS = { points: "Tower points", kills: "Duremudira kills", floors: "Floors climbed", clears: "Tower clears" };
+  var SKY_BOARDS = { points: "Sky Corridor points", kills: "Duremudira kills", floors: "Floors climbed", clears: "Sky Corridor clears" };
   var SKY_DISTRICTS = { all: "all districts", 1: "District 1", 2: "District 2", 3: "District 3", 4: "District 4" };
 
   function skyBoard(kind, district) {
@@ -157,10 +157,10 @@
       title: "Sky Corridor",
       sky: true,
       note: kind === "kills" ? "the hunter's own Duremudira kills, all time"
-        : kind === "floors" ? "floors climbed in tower quests, all time" : "cleared tower quests, all time",
+        : kind === "floors" ? "floors climbed in Sky Corridor quests, all time" : "cleared Sky Corridor quests, all time",
       path: "/api/public/sky/leaderboard?board=" + kind + "&district=" + district + "&period=all&limit=" + TOP,
       empty: kind === "kills" ? "Nobody has killed Duremudira" + here + " yet."
-        : "Nobody has cleared a tower quest" + here + " yet.",
+        : "Nobody has cleared a Sky Corridor quest" + here + " yet.",
       rows: function (data) { return data.tracking ? (data.entries || []) : []; },
       // the API breaks ties (the other numbers, then who got there first): keep its order and ranks
       score: function (e) { return [e.rank]; },
@@ -168,7 +168,7 @@
         ["Hunter", towerHunterLink],
         ["Guild", function (e) { return e.guildName || "-"; }],
         ["Duremudira kills", function (e) { return num(e.kills); }, "num"],
-        ["Tower clears", function (e) { return num(e.clears); }, "num"],
+        ["Sky Corridor clears", function (e) { return num(e.clears); }, "num"],
         ["Floors", function (e) { return num(e.floors); }, "num"]
       ]
     };

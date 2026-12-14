@@ -74,7 +74,7 @@
         list(p, "Skills", pointsLinks(data.d && data.d[id], n));
         var s = data.s && data.s[id];
         if (s !== undefined && index.sigils[s]) {
-          list(p, "Tower sigil", [link(index.sigils[s][4] || index.sigils[s][1], "/skill.html?sigil=" + id)]);
+          list(p, "Sky Corridor sigil", [link(index.sigils[s][4] || index.sigils[s][1], "/skill.html?sigil=" + id)]);
         }
       });
     return p;

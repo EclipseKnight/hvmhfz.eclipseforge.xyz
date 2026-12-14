@@ -22,7 +22,7 @@
   var Owned = window.ArmorOwned;
   var Api = window.CommunityApi;
   var SLOT_NAMES = { melee: "Weapon", ranged: "Weapon", head: "Head", chest: "Chest", arms: "Arms", waist: "Waist", legs: "Legs" };
-  var KIND_NAMES = { decoration: "Decoration", sigil: "Sigil", towerDeco: "Tower Deco", cuff: "Cuff" };
+  var KIND_NAMES = { decoration: "Decoration", sigil: "Sigil", towerDeco: "Sky Corridor Deco", cuff: "Cuff" };
 
   function el(tag, cls, text) { return UI.el(tag, cls, text); }
 

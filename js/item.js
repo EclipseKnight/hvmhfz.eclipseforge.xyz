@@ -361,7 +361,7 @@
      (data/uses/<id>.json, dev/make-use-data.py). Equipment rows are [slot, id, qty, kind], named from
      data/equipment/<slot>/names.json ([name, rarity, parent id] by id) and linked to /equipment.html. */
   var USE_GROUPS = [["use", "What it does"], ["craft", "Crafting"], ["weapon", "Weapons"], ["armour", "Armour"],
-                    ["deco", "Decorations"], ["tower", "Tower"], ["exchange", "Exchanges"],
+                    ["deco", "Decorations"], ["tower", "Sky Corridor"], ["exchange", "Exchanges"],
                     ["trade", "Trade-ins and gacha"], ["quest", "Quests"]];
   /* The "What it does" lines (hvmhfz_re item_info.py): [title, what to do with it]. Items whose effect the
      client's item-use code shows (hvmhfz_re item_effects.py, info "fx") list it under the pouch line instead
@@ -373,13 +373,13 @@
                    crystal: ["S.Crystal", "load it into a weapon that takes S.Crystals (the description above says which)"],
                    cooking: ["Cooking ingredient", "the game marks it as a cooking item"],
                    deco: ["Decoration", "set it into a decoration slot for the skill points above"],
-                   gem: ["Road gem (Tower Deco)", "set it into a Tower weapon for the skill points above"],
+                   gem: ["Road gem (Sky Corridor Deco)", "set it into a Sky Corridor weapon for the skill points above"],
                    jewel: ["Partnya decoration", "set it into your Partnya's (partner Felyne's) gear"],
                    sigil: ["Sigil", "gives a weapon a special effect (the description above says which)"] };
   var USE_SYS = { combining: ["Item combining", "combining"], combiner: ["Combiner", "combiner"],
                   deco: ["Smithy decoration", "smithy-decorations"], cuff: ["Skill cuff workshop", "cuff-workshop"],
-                  tower: ["Tower smithy", "tower-smithy"], "tower-gem": ["Tower Decos", "tower-gems"],
-                  "gem-mixer": ["Gem mixer", "gem-mixer"], "tower-up": ["Tower weapon upgrade", null],
+                  tower: ["Sky Corridor smithy", "tower-smithy"], "tower-gem": ["Sky Corridor Decos", "tower-gems"],
+                  "gem-mixer": ["Gem mixer", "gem-mixer"], "tower-up": ["Sky Corridor weapon upgrade", null],
                   series: ["Series Quests exchange", "series-exchange"] };
   var SLOT_NAMES = { head: "Head", chest: "Chest", arms: "Arms", waist: "Waist", legs: "Legs", melee: "Melee", ranged: "Ranged" };
   var USE_TOP = 8, USE_PAGE = 200;
@@ -439,7 +439,7 @@
       facts.push("gacha cost: x" + num(r.qty) + " for " + num(r.rolls) + (r.rolls === 1 ? " draw" : " draws"));
       text = (r.name || "") + " gacha";
     } else if (r.s === "gem-mixer") {
-      head.appendChild(el("span", null, "Any " + r.any + "+ Tower gems"));
+      head.appendChild(el("span", null, "Any " + r.any + "+ Sky Corridor gems"));
       facts.push("a random gem, " + r.made.length + (r.made.length === 1 ? " possible result" : " possible results"));
       text = "gem mixer";
     } else {
@@ -530,7 +530,7 @@
     }
     var sell = info && info.sell ? "sells for " + num(info.sell) + " z" : info ? "it can't be sold for zenny" : "";
     return "No known use" + (sell ? ": " + sell + "." : ".") +
-      " No recipe, piece of equipment, Tower upgrade, exchange, trade-in or quest takes it, and its game data marks no other use.";
+      " No recipe, piece of equipment, Sky Corridor upgrade, exchange, trade-in or quest takes it, and its game data marks no other use.";
   }
 
   function usesPanel(uses, needs, ctx) {
@@ -712,7 +712,7 @@
   }
 
   var KINDS = { material: "Material", consumable: "Consumable", tool: "Tool", ammo: "Ammo", book: "Book",
-                "ticket-proof": "Ticket or proof", coin: "Coin", decoration: "Decoration", "road-gem": "Road gem (Tower Deco)",
+                "ticket-proof": "Ticket or proof", coin: "Coin", decoration: "Decoration", "road-gem": "Road gem (Sky Corridor Deco)",
                 "felyne-jewel": "Partnya jewel", "skill-scroll": "Sigil", sigil: "Sigil", "armor-sphere": "Armour sphere",
                 "special-material": "Special material", poogie: "Poogie item", house: "House item", pot: "Pot", song: "Song",
                 placeholder: "Unused slot" };

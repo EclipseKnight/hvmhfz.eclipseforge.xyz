@@ -371,24 +371,25 @@
         },
         {
           "how": "Sky Corridor quests",
-          "amount": "A tower quest ends with the same settlement, so it pays RdP too.",
+          "amount": "A Sky Corridor quest ends with the same settlement, so it pays RdP too.",
           "link": [
             "Sky Corridor",
             "/sky-corridor.html"
           ],
-          "basis": "hvmhfz_re docs/hunting-road.md: the settlement runs at the end of Road quests and tower quests (0x10aff970)"
+          "basis": "hvmhfz_re docs/hunting-road.md: the settlement runs at the end of Road quests and Sky Corridor quests (0x10aff970)"
         }
       ],
       "settings": []
     },
     {
       "id": "tower-medal",
-      "name": "Tower Medal",
+      "name": "Sky Corridor Medal",
       "also": [
-        "Guild Medals"
+        "Guild Medals",
+        "Tower Medal"
       ],
       "group": "road",
-      "what": "An item used as money at the Guild Medal Exchange, in the Tower menu of the Hunting Road / Sky Corridor counter.",
+      "what": "An item used as money at the Guild Medal Exchange, in the Sky Corridor menu of the Hunting Road / Sky Corridor counter.",
       "spend": [
         [
           "What the exchange sold in the original game",
@@ -402,7 +403,7 @@
       "ways": [
         {
           "how": "Sky Corridor daily rewards",
-          "amount": "5 Tower Medals a day, claimed in the counter's Tower menu under Daily Rewards.",
+          "amount": "5 Sky Corridor Medals a day, claimed in the counter's Sky Corridor menu under Daily Rewards.",
           "limit": "Once a day; the day starts at 00:00 UTC.",
           "basis": "live config SkyCorridor.DailyRewards true, DailyRewardItems unset -> sys_tower_daily.go towerDailyDefault 11167 x5; client menu fixed in v1.32 (stable 28 Nov; notes-1.32-pre2: Contribution Rewards and Daily Rewards each open Check / Claim)"
         },
@@ -415,7 +416,7 @@
         {
           "how": "Sky Corridor present box",
           "amount": "One-time presents: 10, 15, 25 and 40 medals at 1, 5, 20 and 50 floors climbed; 10 and 25 at 1 and 5 Duremudira clears; 10, 15, 20 and 25 for the first clear of the 1st to 4th District. 195 medals in all.",
-          "limit": "Each present once per character. Claimed in the Tower menu under Contribution Rewards.",
+          "limit": "Each present once per character. Claimed in the Sky Corridor menu under Contribution Rewards.",
           "link": [
             "Present box",
             "/source.html?id=sky-present-box"
@@ -430,7 +431,7 @@
         },
         {
           "how": "Gacha prizes",
-          "amount": "Tower Medals are prizes in the gachas.",
+          "amount": "Sky Corridor Medals are prizes in the gachas.",
           "link": [
             "Gacha sources",
             "/sources.html?q=gacha"

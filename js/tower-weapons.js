@@ -527,7 +527,7 @@
       (b.points < b.budget ? " (" + fmt(b.budget - b.points) + " left)" : "");
     var warn = $("tw-warn");
     warn.hidden = b.sigilLines <= w.sigils;
-    warn.textContent = "This build needs " + b.sigilLines + " Tower Sigils (Affinity, Element and Status each need " +
+    warn.textContent = "This build needs " + b.sigilLines + " Sky Corridor Sigils (Affinity, Element and Status each need " +
       "their own), but " + w.name + " has " + w.sigils + " sigil slot" + (w.sigils === 1 ? "" : "s") + ".";
 
     drawStats(b, w.base, t);
@@ -544,15 +544,15 @@
     var wl = el("a", null, t.name);
     wl.href = "/weapons.html?type=" + w.type + "&w=" + w.id;
     facts.appendChild(wl);
-    facts.appendChild(document.createTextNode(" · Rarity " + w.rarity + " · " + w.sigils + " Tower Sigil slot" +
-      (w.sigils === 1 ? "" : "s") + ", " + w.decos + " Tower Decoration slot" + (w.decos === 1 ? "" : "s") +
+    facts.appendChild(document.createTextNode(" · Rarity " + w.rarity + " · " + w.sigils + " Sky Corridor Sigil slot" +
+      (w.sigils === 1 ? "" : "s") + ", " + w.decos + " Sky Corridor Decoration slot" + (w.decos === 1 ? "" : "s") +
       " · budget " + w.budget + " points · "));
     var ml = el("a", null, "materials and upgrade line");
     ml.href = "/equipment.html?slot=" + w.kind + "&id=" + w.id;
     facts.appendChild(ml);
     head.appendChild(facts);
     var made = el("p", "tw-facts");
-    made.appendChild(document.createTextNode("Made at the Tower smithy (Tower Weapons, 0 zenny) from "));
+    made.appendChild(document.createTextNode("Made at the Sky Corridor smithy (Sky Corridor Weapons, 0 zenny) from "));
     w.craft.forEach(function (m, i) {
       if (i) made.appendChild(document.createTextNode(" and "));
       made.appendChild(itemLink(m[0], m[1]));
@@ -649,7 +649,7 @@
       box.appendChild(el("h3", "tw-h3", "Where to get the gems"));
       box.appendChild(sky);
       var dr = data.sky.draws;
-      box.appendChild(el("p", "note-text", "Courage / Glittering / Divine Gems a tower clear pays on average, from this " +
+      box.appendChild(el("p", "note-text", "Courage / Glittering / Divine Gems a Sky Corridor clear pays on average, from this " +
         "server's reward tables for client patch " + data.sky.since + " (no shop sells them since then): about " +
         Math.round(dr.kill) + " reward draws with a Duremudira kill plus about " + Math.round(dr.extraKill) +
         " from the kill's extra table, " + Math.round(dr.noKillRange[0]) + " to " + Math.round(dr.noKillRange[1]) +
@@ -761,6 +761,6 @@
     $("tw-app").hidden = false;
     start();
   }).catch(function () {
-    $("tw-loading").textContent = "The Tower weapon data did not load. Reload the page to try again.";
+    $("tw-loading").textContent = "The Sky Corridor weapon data did not load. Reload the page to try again.";
   });
 })(typeof window !== "undefined" ? window : this);

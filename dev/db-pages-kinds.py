@@ -32,11 +32,11 @@ GROUP_NAMES = {"shop": "Shops", "gacha": "Gacha", "event": "Events and gifts", "
 GROUP_ORDER = ["shop", "gacha", "event", "sky", "craft", "exchange", "monster", "quest"]
 KINDS = {"material": "Material", "consumable": "Consumable", "tool": "Tool", "ammo": "Ammo", "book": "Book",
          "ticket-proof": "Ticket or proof", "coin": "Coin", "decoration": "Decoration",
-         "road-gem": "Road gem (Tower Deco)", "felyne-jewel": "Partnya jewel", "skill-scroll": "Sigil",
+         "road-gem": "Road gem (Sky Corridor Deco)", "felyne-jewel": "Partnya jewel", "skill-scroll": "Sigil",
          "sigil": "Sigil", "armor-sphere": "Armour sphere", "special-material": "Special material",
          "poogie": "Poogie item", "house": "House item", "pot": "Pot", "song": "Song"}
 USE_GROUPS = [("use", "What it does"), ("craft", "Crafting"), ("weapon", "Weapons"), ("armour", "Armour"),
-              ("deco", "Decorations"), ("tower", "Tower"), ("exchange", "Exchanges"),
+              ("deco", "Decorations"), ("tower", "Sky Corridor"), ("exchange", "Exchanges"),
               ("trade", "Trade-ins and gacha"), ("quest", "Quests")]
 OWN_USES = {"pouch": ("Item pouch", "use it from the item pouch during a quest"),
             "carry": ("Item pouch", "works while it is in your item pouch"),
@@ -45,13 +45,13 @@ OWN_USES = {"pouch": ("Item pouch", "use it from the item pouch during a quest")
             "crystal": ("S.Crystal", "load it into a weapon that takes S.Crystals"),
             "cooking": ("Cooking ingredient", "the game marks it as a cooking item"),
             "deco": ("Decoration", "set it into a decoration slot"),
-            "gem": ("Road gem (Tower Deco)", "set it into a Tower weapon"),
+            "gem": ("Road gem (Sky Corridor Deco)", "set it into a Sky Corridor weapon"),
             "jewel": ("Partnya decoration", "set it into your Partnya's gear"),
             "sigil": ("Sigil", "gives a weapon a special effect")}
 USE_SYS = {"combining": ("Item combining", "combining"), "combiner": ("Combiner", "combiner"),
            "deco": ("Smithy decoration", "smithy-decorations"), "cuff": ("Skill cuff workshop", "cuff-workshop"),
-           "tower": ("Tower smithy", "tower-smithy"), "tower-gem": ("Tower Decos", "tower-gems"),
-           "gem-mixer": ("Gem mixer", "gem-mixer"), "tower-up": ("Tower weapon upgrade", None),
+           "tower": ("Sky Corridor smithy", "tower-smithy"), "tower-gem": ("Sky Corridor Decos", "tower-gems"),
+           "gem-mixer": ("Gem mixer", "gem-mixer"), "tower-up": ("Sky Corridor weapon upgrade", None),
            "series": ("Series Quests exchange", "series-exchange")}
 SLOT_NAMES = {"head": "Head", "chest": "Chest", "arms": "Arms", "waist": "Waist", "legs": "Legs",
               "melee": "Melee", "ranged": "Ranged"}
@@ -368,7 +368,7 @@ class Kinds:
             head = self.link(f"/source.html?id={quote(sid)}", name) if sid in self.sources else e(name)
             facts.append(f"gacha cost: x{self.num(r['qty'])} for {self.plural(r['rolls'], 'draw')}")
         elif r.get("s") == "gem-mixer":
-            head = e(f"Any {r['any']}+ Tower gems")
+            head = e(f"Any {r['any']}+ Sky Corridor gems")
             facts.append(f"a random gem, {self.plural(len(r['made']), 'possible result')}")
         else:
             head = self.item_link(r["item"], r["n"] if (r.get("n") or 0) > 1 else 0)
@@ -402,7 +402,7 @@ class Kinds:
         if not total:
             sell = f"sells for {self.num(info['sell'])} z" if info.get("sell") else "it can't be sold for zenny" if info else ""
             return self.section("uses", "Used for", '<p class="empty-state">' + e(
-                "No known use" + (f": {sell}." if sell else ".") + " No recipe, piece of equipment, Tower upgrade, exchange, "
+                "No known use" + (f": {sell}." if sell else ".") + " No recipe, piece of equipment, Sky Corridor upgrade, exchange, "
                 "trade-in or quest takes it, and its game data marks no other use.") + "</p>")
         blocks = []
         for key, title in USE_GROUPS:
@@ -701,7 +701,7 @@ class Kinds:
                                      "Verified: the effect and its numbers are read from the game's own code on our server's "
                                      "client.</p>" + self.table(["Points", "Skill", "What it does"], rows, "skill-levels"),
                                      self.plural(len(t["levels"]), "level")))
-        for sid, label, rows_, what in (("decorations", "Decorations", decos, "decoration"), ("gems", "Road gems (Tower Decos)", gems, "gem")):
+        for sid, label, rows_, what in (("decorations", "Decorations", decos, "decoration"), ("gems", "Road gems (Sky Corridor Decos)", gems, "gem")):
             if not rows_:
                 continue
             got = [r for r in rows_ if r[5]]

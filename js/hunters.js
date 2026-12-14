@@ -499,7 +499,7 @@
     var used = (hunter.weaponTime || []).filter(function (w) { return w.seconds > 0; });
     var band = [
       // the Tower Rank in the label: the note line is already full
-      [hunter.towerRank ? "SKY CORRIDOR · TR " + num(hunter.towerRank) : "SKY CORRIDOR",
+      [hunter.towerRank ? "SKY CORRIDOR · RANK " + num(hunter.towerRank) : "SKY CORRIDOR",
         sky === undefined ? "..." : sky && (sky.floors || sky.clears || sky.kills) ? num(sky.floors) + (sky.floors === 1 ? " floor" : " floors") : "-",
         sky === undefined ? "loading" : sky && (sky.floors || sky.clears || sky.kills)
           ? (sky.floorsRank ? "#" + num(sky.floorsRank) + " · " : "") + num(sky.clears) + " clears · " + num(sky.kills) + " Duremudira kills"
@@ -851,8 +851,8 @@
      ["Titles", num(hunter.titles)], ["Hunts logged", num(hunter.totalKills)],
      ["Last seen", dateValue(hunter.lastLogin)],
      ["Guild joined", hunter.guildJoined ? dateValue(hunter.guildJoined) : "-"]]
-      .concat(hunter.towerRank === null || hunter.towerRank === undefined ? [] : [["Tower Rank", num(hunter.towerRank)]])
-      .concat(hunter.towerPoints === null || hunter.towerPoints === undefined ? [] : [["Tower Points", num(hunter.towerPoints)]])
+      .concat(hunter.towerRank === null || hunter.towerRank === undefined ? [] : [["Sky Corridor Rank", num(hunter.towerRank)]])
+      .concat(hunter.towerPoints === null || hunter.towerPoints === undefined ? [] : [["Sky Corridor Points", num(hunter.towerPoints)]])
       .forEach(function (row) {
         var item = el("div", "guild-stat");
         item.appendChild(el("dt", null, row[0]));

@@ -106,7 +106,7 @@
     return [
       { key: "raviente", name: "Raviente", badge: "Live", text: "Open all the time: a server-wide hunt, no set start. Join at Kieru in the Caravan area." },
       { key: "caravan_rankings", name: "Caravan rankings", badge: "Live", text: "Merit points from caravan quests rank hunters and guilds each week. Look for the boards in the Caravan area." },
-      { key: "sky_corridor", name: "Sky Corridor", badge: "Live", text: "The Tower is open: climb floors, clear Duremudira and fill the town's goals.", href: "/sky-corridor.html", linkText: "Sky Corridor" },
+      { key: "sky_corridor", name: "Sky Corridor", badge: "Live", text: "The Sky Corridor is open: climb floors, clear Duremudira and fill the town's goals.", href: "/sky-corridor.html", linkText: "Sky Corridor" },
       { key: "road_vote", name: "Hunting Road vote", badge: "Live", text: "Players design the next Road: submit, vote, and the winner goes live. A new rotation every two weeks.", href: "/road-vote.html", linkText: "Rotation and vote" },
       { key: "event_quests", name: "Event quests", badge: "Live", text: "The event quest list is always full: every loaded quest is listed. See the pool below.", href: "#event-quests", linkText: "Event quest pool" }
     ];

@@ -56,12 +56,12 @@ const T = "2026-11-03T12:00:00Z";
 const MISSIONS = Array.from({ length: 33 }, (_, i) => ({ page: Math.floor(i / 3) + 1, slot: (i % 3) + 1,
   block: (i % 2) + 1, type: (i % 6) + 1, typeName: ["floors", "antiques", "chests", "cats", "trp", "slays"][i % 6], goal: 10 + i }));
 const REWARDS = [
-  { id: 1, kind: "floors", threshold: 1, presentType: 7201, itemId: 11167, itemName: "Tower Medal", quantity: 10, reached: 5, claimed: 1 },
-  { id: 11, kind: "clears", threshold: 1, presentType: 7201, itemId: 11167, itemName: "Tower Medal", quantity: 10, reached: 3, claimed: 2 },
+  { id: 1, kind: "floors", threshold: 1, presentType: 7201, itemId: 11167, itemName: "Sky Corridor Medal", quantity: 10, reached: 5, claimed: 1 },
+  { id: 11, kind: "clears", threshold: 1, presentType: 7201, itemId: 11167, itemName: "Sky Corridor Medal", quantity: 10, reached: 3, claimed: 2 },
   { id: 3, kind: "floors", threshold: 10, presentType: 7201, itemId: 11163, itemName: "Ancient Gold Debris", quantity: 1, reached: 2, claimed: 0 },
   // the Early Reward tab: kind district, threshold = the district, reached by a Duremudira kill there
-  { id: 25, kind: "district", threshold: 3, presentType: 7201, itemId: 11167, itemName: "Tower Medal", quantity: 20, reached: 0, claimed: 0 },
-  { id: 21, kind: "district", threshold: 1, presentType: 7201, itemId: 11167, itemName: "Tower Medal", quantity: 10, reached: 3, claimed: 1 }
+  { id: 25, kind: "district", threshold: 3, presentType: 7201, itemId: 11167, itemName: "Sky Corridor Medal", quantity: 20, reached: 0, claimed: 0 },
+  { id: 21, kind: "district", threshold: 1, presentType: 7201, itemId: 11167, itemName: "Sky Corridor Medal", quantity: 10, reached: 3, claimed: 1 }
 ];
 // Kills are a share of the clears: 1 in 3 (rounded down) with goal 25, as the API's killsPercent.
 const district = (n, c, f, p) => {
@@ -115,9 +115,9 @@ function sample(p, q) {
     clears: 5, kills: 3, floors: 20, lastAt: T, floorsRank: 2, clearsRank: 1, killsRank: 4, tr: null, trp: null,
     districts: [1, 2, 3, 4].map((d) => ({ district: d, kills: d === 1 ? 2 : d === 2 ? 1 : 0, clears: d === 1 ? 3 : d === 2 ? 2 : 0, floors: d === 1 ? 12 : d === 2 ? 8 : 0, lastAt: d <= 2 ? T : null,
       floorsRank: d === 1 ? 2 : d === 2 ? 1 : null, clearsRank: d === 1 ? 1 : d === 2 ? 3 : null, killsRank: d === 1 ? 1 : d === 2 ? 2 : null })),
-    rewards: [{ id: 1, kind: "floors", threshold: 1, itemId: 11167, itemName: "Tower Medal", quantity: 10, reached: true, claimedAt: T },
-      { id: 21, kind: "district", threshold: 1, itemId: 11167, itemName: "Tower Medal", quantity: 10, reached: true, claimedAt: null },
-      { id: 2, kind: "floors", threshold: 50, itemId: 11167, itemName: "Tower Medal", quantity: 40, reached: false, claimedAt: null }],
+    rewards: [{ id: 1, kind: "floors", threshold: 1, itemId: 11167, itemName: "Sky Corridor Medal", quantity: 10, reached: true, claimedAt: T },
+      { id: 21, kind: "district", threshold: 1, itemId: 11167, itemName: "Sky Corridor Medal", quantity: 10, reached: true, claimedAt: null },
+      { id: 2, kind: "floors", threshold: 50, itemId: 11167, itemName: "Sky Corridor Medal", quantity: 40, reached: false, claimedAt: null }],
     guildMissions: { guildId: 100, guildName: "Sky Guild", page: 2,
       missions: [{ slot: 1, block: 1, type: 4, typeName: "cats", goal: 6, guildCurrent: 10, mine: 4 }] } };
   return undefined;
@@ -182,14 +182,14 @@ async function samplePage(browser, base) {
   check("sample: bar widths", widths.join() === "72%,100%,12%,60%,4%,48%,0%,0%", widths.join());
   const bars = await text(page, "#sky-districts .sky-district:nth-child(1) .sky-bars");
   check("sample: kills bar", bars.includes("Duremudira kills") && bars.includes("18 / 25") && !bars.includes("clears"), bars);
-  check("sample: kill stat cards", (await text(page, "#sky-totals")).includes("Duremudira kills22") && (await text(page, "#sky-totals")).includes("Tower clears69"), await text(page, "#sky-totals"));
+  check("sample: kill stat cards", (await text(page, "#sky-totals")).includes("Duremudira kills22") && (await text(page, "#sky-totals")).includes("Sky Corridor clears69"), await text(page, "#sky-totals"));
   check("sample: goals note", (await text(page, "#sky-goals-note")) === "goals per district: 25 Duremudira kills, 100 floors", await text(page, "#sky-goals-note"));
   check("sample: kills chip shown", !(await hidden(page, '#sky-board-chips [data-board="kills"]')));
   check("sample: floors board second column is kills", (await text(page, "#sky-board thead th:nth-child(4)")) === "Duremudira kills"
     && (await text(page, "#sky-board tbody tr:nth-child(1) td:nth-child(4)")) === "2");
   check("sample: district 3 on District Progress", (await text(page, "#sky-districts .sky-district:nth-child(3)")).includes("On District Progress"));
   const card3 = await text(page, "#sky-districts .sky-district:nth-child(3)");
-  check("sample: district 3 runs and clears", card3.includes("1 hunter · 5 party runs · 5 tower clears · last clear"), card3);
+  check("sample: district 3 runs and clears", card3.includes("1 hunter · 5 party runs · 5 Sky Corridor clears · last clear"), card3);
   check("sample: district 3 board link", (await page.getAttribute("#sky-districts .sky-district:nth-child(3) a", "href")) === "#district-3");
   check("sample: totals", (await text(page, "#sky-totals")).includes("650"));
   check("sample: soon hidden", await hidden(page, "#sky-soon"));
@@ -217,8 +217,8 @@ async function samplePage(browser, base) {
   const last = r.asked.filter((a) => a.startsWith("/api/public/sky/leaderboard")).pop();
   check("sample: board request", last === "/api/public/sky/leaderboard?board=clears&district=2&period=week&limit=50", last);
   check("sample: week caveat shown", !(await hidden(page, "#sky-week-rule")));
-  check("sample: board title", (await text(page, "#sky-board-title")) === "Tower clears, District 2, this week", await text(page, "#sky-board-title"));
-  check("sample: clears column first", (await text(page, "#sky-board thead th:nth-child(3)")) === "Tower clears"
+  check("sample: board title", (await text(page, "#sky-board-title")) === "Sky Corridor clears, District 2, this week", await text(page, "#sky-board-title"));
+  check("sample: clears column first", (await text(page, "#sky-board thead th:nth-child(3)")) === "Sky Corridor clears"
     && (await text(page, "#sky-board thead th:nth-child(4)")) === "Floors climbed");
 
   check("sample: 11 mission pages", (await page.$$("#sky-page-chips .chip")).length === 11);
@@ -229,7 +229,7 @@ async function samplePage(browser, base) {
   check("sample: guild missions", guild.includes("Cats saved (District 1) 10 / 6 · 100%") && guild.includes("5,000 / 20,000 · 25%"), guild);
   const rewards = await page.$$eval("#sky-rewards tbody tr", (rows) => rows.map((x) => x.textContent));
   check("sample: rewards order", rewards.length === 5 && rewards[0].startsWith("1 floor") && rewards[1].startsWith("10 floors")
-    && rewards[2].startsWith("1 tower clear") && rewards[3].startsWith("First Duremudira kill in District 1")
+    && rewards[2].startsWith("1 Sky Corridor clear") && rewards[3].startsWith("First Duremudira kill in District 1")
     && rewards[4].startsWith("First Duremudira kill in District 3"), rewards.join(" | "));
   check("sample: early reward counts", rewards[3].endsWith("31") && rewards[4].endsWith("00"), rewards.slice(3).join(" | "));
   check("sample: errors", r.errors.length === 0, r.errors.join("; "));
@@ -265,7 +265,7 @@ async function oldPage(browser, base) {
     check(L + "old stat card", (await text(r.page, "#sky-totals")).includes("Duremudira clears69") && !(await text(r.page, "#sky-totals")).includes("kills"), await text(r.page, "#sky-totals"));
     check(L + "old goals note", (await text(r.page, "#sky-goals-note")) === "goals per district: 25 clears, 100 floors", await text(r.page, "#sky-goals-note"));
     check(L + "kills chip hidden", await hidden(r.page, '#sky-board-chips [data-board="kills"]'));
-    check(L + "floors board second column is clears", (await text(r.page, "#sky-board thead th:nth-child(4)")) === "Tower clears"
+    check(L + "floors board second column is clears", (await text(r.page, "#sky-board thead th:nth-child(4)")) === "Sky Corridor clears"
       && (await text(r.page, "#sky-board tbody tr:nth-child(1) td:nth-child(4)")) === "4");
     check(L + "errors", r.errors.length === 0, r.errors.join("; "));
     if (label === "older API") await shot(r.page, "sky-old-1280.png");
@@ -274,7 +274,7 @@ async function oldPage(browser, base) {
   const h = await open(browser, base + "/hunters.html?id=10#sky", old(sample));
   await h.page.waitForSelector("#tab-sky:not([hidden])", { timeout: 5000 });
   const sky = await text(h.page, "#panel-sky");
-  check("older API hunter: no kills card or column", !sky.includes("kills") && !sky.includes("Kills") && sky.includes("Tower clears"), sky.slice(0, 200));
+  check("older API hunter: no kills card or column", !sky.includes("kills") && !sky.includes("Kills") && sky.includes("Sky Corridor clears"), sky.slice(0, 200));
   check("older API hunter: no district rank column", !sky.includes("Rank in the district"), sky.slice(0, 400));
   check("older API hunter: errors", h.errors.length === 0, h.errors.join("; "));
   await h.page.close();
@@ -285,7 +285,7 @@ async function emptyPage(browser, base) {
     const r = await open(browser, base + "/sky-corridor.html", empty, width);
     await r.page.waitForSelector("#sky-board .empty-cell", { timeout: 5000 });
     await r.page.waitForSelector("#sky-guilds .empty-cell", { timeout: 5000 });
-    check("empty: board message", (await text(r.page, "#sky-board .empty-cell")).includes("Nobody has cleared a tower quest yet"));
+    check("empty: board message", (await text(r.page, "#sky-board .empty-cell")).includes("Nobody has cleared a Sky Corridor quest yet"));
     check("empty: guilds message", (await text(r.page, "#sky-guilds .empty-cell")).includes("No guild has started"));
     check("empty: last clear none", (await text(r.page, "#sky-totals")).includes("None yet"));
     check("empty: bars at 0", (await r.page.$$eval("#sky-districts .wb-fill", (f) => f.every((n) => n.style.width === "0%"))));
@@ -319,15 +319,15 @@ async function hunterTab(browser, base) {
   check("hunter: profile hidden", await hidden(r.page, "#panel-profile"));
   const sky = await text(r.page, "#panel-sky");
   check("hunter: ranks", sky.includes("#1") && sky.includes("#2"), sky.slice(0, 200));
-  check("hunter: kills card and board", sky.includes("Duremudira kills3") && sky.includes("Kills board#4") && sky.includes("Tower clears5"), sky.slice(0, 300));
+  check("hunter: kills card and board", sky.includes("Duremudira kills3") && sky.includes("Kills board#4") && sky.includes("Sky Corridor clears5"), sky.slice(0, 300));
   const heads = await r.page.$$eval("#panel-sky .sky-hunter > section:first-child table thead th", (ths) => ths.map((t) => t.textContent));
-  check("hunter: district table kills and rank columns", heads.join() === "District,Duremudira kills,Tower clears,Floors,Rank in the district,Last clear", heads.join());
+  check("hunter: district table kills and rank columns", heads.join() === "District,Duremudira kills,Sky Corridor clears,Floors,Rank in the district,Last clear", heads.join());
   const row1 = await r.page.$$eval("#panel-sky .sky-hunter > section:first-child table tbody tr:first-child td", (tds) => tds.map((t) => t.textContent));
   check("hunter: district 1 row", row1.slice(0, 5).join() === "District 1,2,3,12,#1 kills · #1 clears · #2 floors", row1.join());
   const row3 = await r.page.$$eval("#panel-sky .sky-hunter > section:first-child table tbody tr:nth-child(3) td", (tds) => tds.map((t) => t.textContent));
   check("hunter: district 3 row without progress", row3.slice(0, 5).join() === "District 3,0,0,0,-", row3.join());
   check("hunter: early reward", sky.includes("First Duremudira kill in District 1") && sky.includes("Waiting in the box"), sky);
-  check("hunter: reward received", sky.includes("Tower Medal x10") && sky.includes("Not yet"));
+  check("hunter: reward received", sky.includes("Sky Corridor Medal x10") && sky.includes("Not yet"));
   check("hunter: mission share", sky.includes("Cats saved") && sky.includes("40%"), sky);
   const g = await r.page.$$eval("#panel-sky a", (as) => as.map((a) => a.getAttribute("href")));
   check("hunter: links", g.includes("/guilds.html?id=100") && g.includes("/sky-corridor.html#leaderboard")
@@ -366,15 +366,15 @@ async function towerBlock(browser, base) {
   let r = await open(browser, base + "/hunters.html?id=10", climber);
   await r.page.waitForSelector(block, { timeout: 5000 });
   let t = await text(r.page, block);
-  check("tower block: rank, points, next", t.includes("Tower Rank57") && t.includes("Tower Points107,250") && t.includes("Next rank at109,000 TRP"), t.slice(0, 300));
+  check("tower block: rank, points, next", t.includes("Sky Corridor Rank57") && t.includes("Sky Corridor Points107,250") && t.includes("Next rank at109,000 SC Points"), t.slice(0, 300));
   check("tower block: districts open", t.includes("Districts open2 of 4"), t.slice(0, 300));
-  check("tower block: next gate", t.includes("District 3 opens at Tower Rank 100 (295,000 TRP, 187,750 to go)."), t);
+  check("tower block: next gate", t.includes("District 3 opens at Sky Corridor Rank 100 (295,000 SC Points, 187,750 to go)."), t);
   check("tower block: heads with records and kills", (await heads(r.page)) === "District|Opens at|Status|Floor record, November 2026|Duremudira kills", await heads(r.page));
   const climberRows = await rows(r.page);
-  check("tower block: rows", climberRows.join(" / ") === "District 1|Open to all|Open|34|2 / District 2|Tower Rank 51 or GR 500|Open|8|1 / "
-    + "District 3|Tower Rank 100|Locked|0|0 / District 4|Tower Rank 200|Locked|0|0", climberRows.join(" / "));
-  check("tower block: note names both ways", t.includes("Districts 2, 3 and 4 open at Tower Rank 51, 100 and 200, and District 2 also at G Rank 500"), t);
-  check("tower block: monthly reset note", t.includes("start again at floor 0 each month (UTC)") && t.includes("Tower Rank 51, 100 and 200"), t);
+  check("tower block: rows", climberRows.join(" / ") === "District 1|Open to all|Open|34|2 / District 2|Sky Corridor Rank 51 or GR 500|Open|8|1 / "
+    + "District 3|Sky Corridor Rank 100|Locked|0|0 / District 4|Sky Corridor Rank 200|Locked|0|0", climberRows.join(" / "));
+  check("tower block: note names both ways", t.includes("Districts 2, 3 and 4 open at Sky Corridor Rank 51, 100 and 200, and District 2 also at G Rank 500"), t);
+  check("tower block: monthly reset note", t.includes("start again at floor 0 each month (UTC)") && t.includes("Sky Corridor Rank 51, 100 and 200"), t);
   check("tower block: under Record", await r.page.$eval(block, (b) => b.parentElement.previousElementSibling.querySelector(".guild-stats") !== null));
   check("tower block: links the Sky Corridor tab", (await r.page.getAttribute(block + " .panel-head a", "href")) === "#sky");
   check("tower block: errors", r.errors.length === 0, r.errors.join("; "));
@@ -390,8 +390,8 @@ async function towerBlock(browser, base) {
   await r.page.waitForSelector(block, { timeout: 5000 });
   t = await text(r.page, block);
   const record = await r.page.$$eval("#panel-profile .guild-stats .guild-stat", (n) => n.map((x) => x.textContent));
-  check("tower block: score once", !t.includes("Tower Rank57") && t.includes("Next rank at109,000 TRP")
-    && record.includes("Tower Rank57") && record.includes("Tower Points107,250"), t.slice(0, 200) + " / " + record.join());
+  check("tower block: score once", !t.includes("Sky Corridor Rank57") && t.includes("Next rank at109,000 SC Points")
+    && record.includes("Sky Corridor Rank57") && record.includes("Sky Corridor Points107,250"), t.slice(0, 200) + " / " + record.join());
   await r.page.close();
   hunterExtra = {};
 
@@ -399,8 +399,8 @@ async function towerBlock(browser, base) {
   r = await open(browser, base + "/hunters.html?id=10", sample);
   await r.page.waitForSelector(block, { timeout: 5000 });
   t = await text(r.page, block);
-  check("tower block, no TRP: rank 1", t.includes("Tower Rank1") && t.includes("Tower Points0") && t.includes("Next rank at500 TRP") && t.includes("Districts open1 of 4"), t.slice(0, 300));
-  check("tower block, no TRP: first gate", t.includes("District 2 opens at Tower Rank 51 (88,000 TRP, 88,000 to go) or at G Rank 500."), t);
+  check("tower block, no SC Points: rank 1", t.includes("Sky Corridor Rank1") && t.includes("Sky Corridor Points0") && t.includes("Next rank at500 SC Points") && t.includes("Districts open1 of 4"), t.slice(0, 300));
+  check("tower block, no SC Points: first gate", t.includes("District 2 opens at Sky Corridor Rank 51 (88,000 SC Points, 88,000 to go) or at G Rank 500."), t);
   check("tower block, no records: no record column", (await heads(r.page)) === "District|Opens at|Status|Duremudira kills", await heads(r.page));
   check("tower block, no records: no reset note", !t.includes("start again"), t);
   await r.page.close();
@@ -413,10 +413,10 @@ async function towerBlock(browser, base) {
     t = await text(r.page, block);
     const rs = await rows(r.page);
     check(`tower block, GR ${gr} TR 1: District 2 ${d2}`, rs.map((x) => x.split("|").slice(0, 3).join("|")).join(" / ")
-      === `District 1|Open to all|Open / District 2|Tower Rank 51 or GR 500|${d2} / District 3|Tower Rank 100|Locked / District 4|Tower Rank 200|Locked`, rs.join(" / "));
+      === `District 1|Open to all|Open / District 2|Sky Corridor Rank 51 or GR 500|${d2} / District 3|Sky Corridor Rank 100|Locked / District 4|Sky Corridor Rank 200|Locked`, rs.join(" / "));
     check(`tower block, GR ${gr}: count and note`, t.includes(`Districts open${d2 === "Open" ? 2 : 1} of 4`)
-      && (d2 === "Open" ? t.includes("District 3 opens at Tower Rank 100 (295,000 TRP, 295,000 to go).") && !t.includes("District 2 opens at")
-        : t.includes("District 2 opens at Tower Rank 51 (88,000 TRP, 88,000 to go) or at G Rank 500.")), t.slice(0, 300));
+      && (d2 === "Open" ? t.includes("District 3 opens at Sky Corridor Rank 100 (295,000 SC Points, 295,000 to go).") && !t.includes("District 2 opens at")
+        : t.includes("District 2 opens at Sky Corridor Rank 51 (88,000 SC Points, 88,000 to go) or at G Rank 500.")), t.slice(0, 300));
     if (gr === 500) {
       await shot(r.page, "sky-tower-gr500-1280.png");
       await r.page.setViewportSize({ width: 375, height: 900 });
@@ -429,13 +429,13 @@ async function towerBlock(browser, base) {
 
   // the API sends the GR way (0 = off, another number wins) and a TR 57 hunter at GR 0 still has the Tower Rank way
   const grApi = (v) => (p, q) => (p === "/api/public/sky/hunter/10" ? Object.assign(climber(p, q), { secondDistrictGR: v, tr: 1, trp: 0 }) : sample(p, q));
-  for (const [v, gr, d2, opensText] of [[0, 600, "Locked", false], [100, 100, "Open", "Tower Rank 51 or GR 100"], [800, 600, "Locked", "Tower Rank 51 or GR 800"]]) {
+  for (const [v, gr, d2, opensText] of [[0, 600, "Locked", false], [100, 100, "Open", "Sky Corridor Rank 51 or GR 100"], [800, 600, "Locked", "Sky Corridor Rank 51 or GR 800"]]) {
     hunterExtra = { gr };
     r = await open(browser, base + "/hunters.html?id=10", grApi(v));
     await r.page.waitForSelector(block, { timeout: 5000 });
     const rs = await rows(r.page);
     check(`tower block, API GR ${v}, hunter GR ${gr}: District 2 ${d2}`, rs[1].split("|").slice(0, 3).join("|")
-      === `District 2|${opensText || "Tower Rank 51"}|${d2}`, rs[1]);
+      === `District 2|${opensText || "Sky Corridor Rank 51"}|${d2}`, rs[1]);
     await r.page.close();
   }
   hunterExtra = {};
@@ -445,7 +445,7 @@ async function towerBlock(browser, base) {
   r = await open(browser, base + "/hunters.html?id=10", gated);
   await r.page.waitForSelector(block, { timeout: 5000 });
   t = await text(r.page, block);
-  check("tower block, API gates: all open, no next gate", t.includes("Districts open4 of 4") && !t.includes("opens at Tower Rank") && t.includes("Tower Rank 10, 20 and 30"), t);
+  check("tower block, API gates: all open, no next gate", t.includes("Districts open4 of 4") && !t.includes("opens at Sky Corridor Rank") && t.includes("Sky Corridor Rank 10, 20 and 30"), t);
   await r.page.close();
 
   for (const [label, api] of [["404", missing], ["tracking false", untracked]]) {
@@ -461,7 +461,7 @@ async function towerBlock(browser, base) {
 function helpers() {
   // Tower Rank: Erupe's towerRankSteps (the client's table); TR 57 / 107,250 TRP shows (Next:109000) in game
   // (hvmhfz_re docs/tower.md 12.5.1)
-  check("tower points for rank", Sky.towerPointsForRank(1) === 0 && Sky.towerPointsForRank(2) === 500 && Sky.towerPointsForRank(9) === 4000
+  check("Sky Corridor points for rank", Sky.towerPointsForRank(1) === 0 && Sky.towerPointsForRank(2) === 500 && Sky.towerPointsForRank(9) === 4000
     && Sky.towerPointsForRank(10) === 5000 && Sky.towerPointsForRank(58) === 109000, String(Sky.towerPointsForRank(58)));
   check("gate points", Sky.towerPointsForRank(51) === 88000 && Sky.towerPointsForRank(100) === 295000 && Sky.towerPointsForRank(200) === 1195000);
   check("rank of points", Sky.towerRankOfPoints(0) === 1 && Sky.towerRankOfPoints(499) === 1 && Sky.towerRankOfPoints(500) === 2
@@ -481,8 +481,8 @@ function helpers() {
     && Sky.recordPeriodText("all") === "all time" && Sky.recordPeriodText(undefined) === "this month");
 
   check("percent caps", Sky.percent(54, 25) === 100 && Sky.percent(10, 25) === 40 && Sky.percent(1, 0) === 0);
-  check("milestone", Sky.milestone("floors", 1) === "1 floor" && Sky.milestone("clears", 25) === "25 tower clears"
-    && Sky.milestone("clears", 1) === "1 tower clear" && Sky.milestone("district", 4) === "First Duremudira kill in District 4");
+  check("milestone", Sky.milestone("floors", 1) === "1 floor" && Sky.milestone("clears", 25) === "25 Sky Corridor clears"
+    && Sky.milestone("clears", 1) === "1 Sky Corridor clear" && Sky.milestone("district", 4) === "First Duremudira kill in District 4");
   check("district rank", Sky.districtRank({ killsRank: 1, clearsRank: 2, floorsRank: 3 }, true) === "#1 kills · #2 clears · #3 floors"
     && Sky.districtRank({ killsRank: 1, clearsRank: 2, floorsRank: 3 }, false) === "#2 clears · #3 floors"
     && Sky.districtRank({ killsRank: null, clearsRank: null, floorsRank: null }, true) === "-");

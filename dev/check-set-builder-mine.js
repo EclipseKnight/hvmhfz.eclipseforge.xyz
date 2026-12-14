@@ -343,7 +343,7 @@ async function run(chromium) {
       opts = await optionsOf("weapon|deco|0");
       const names = opts.map((o) => o.name);
       // a Long Sword is not a Tower weapon: the owned sigil is not offered (Tower sigils go only on Tower weapons)
-      check(V + " owned decorations only, no sigils on a non-Tower weapon", same(names, ["Attack G", "G Trained・Attack"]), JSON.stringify(names));
+      check(V + " owned decorations only, no sigils on a non-Sky Corridor weapon", same(names, ["Attack G", "G Trained・Attack"]), JSON.stringify(names));
       const ag = opts.find((o) => o.name === "Attack G");
       check(V + " decoration counts with in-use", ag && /yours: 2 in boxes · 1 set in gear/.test(ag.hint), ag && ag.hint);
       // the list's Filters have the same "Only what I own"

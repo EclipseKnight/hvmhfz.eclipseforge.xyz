@@ -145,7 +145,7 @@ async function run(browser, base) {
     await page.reload();
     await page.waitForSelector(".guild-card .member-table tbody tr");
     const trHeads = await texts(page, ".guild-card .member-table thead th");
-    check("roster TR column", J(trHeads.slice(3, 7)) === J(["HR", "GR", "TR", "Weapon"]), J(trHeads));
+    check("roster TR column", J(trHeads.slice(3, 7)) === J(["HR", "GR", "SC Rank", "Weapon"]), J(trHeads));
     const trSecond = await texts(page, ".guild-card .member-table tbody tr:nth-child(2) td");
     const trFirst = await texts(page, ".guild-card .member-table tbody tr:nth-child(1) td");
     check("roster TR cells", trFirst[5] === "57" && trSecond[5] === "-" && trSecond[6] === "Lance", J(trFirst) + J(trSecond));

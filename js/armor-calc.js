@@ -414,8 +414,8 @@
         var d = itemOf(id, where);
         if (!d) return;
         if (d.kind === "c") { problems.push(d.name + " is a skill cuff: it goes in a cuff slot, not in " + holder); return; }
-        if (d.kind === "s") { problems.push(d.name + " is a Tower sigil: it goes only on a Tower weapon"); return; }
-        if (d.kind === "a" && !towerArmour) { problems.push(d.name + " goes only on Tower armour, not on " + holder); return; }
+        if (d.kind === "s") { problems.push(d.name + " is a Sky Corridor sigil: it goes only on a Sky Corridor weapon"); return; }
+        if (d.kind === "a" && !towerArmour) { problems.push(d.name + " goes only on Sky Corridor armour, not on " + holder); return; }
         used += d.slots;
         rows.push(d);
         (d.kind === "a" ? plates : kept).push(id);
@@ -433,8 +433,8 @@
         if (!d) return;
         if (d.kind === "s") { sigils.push(id); rows.push(d); }
         else if (d.kind === "g") { gems.push(id); rows.push(d); }
-        else problems.push(d.name + " cannot go on " + holder + ": a Tower weapon takes Tower sigils and Road gems" +
-                           (d.kind === "a" ? " (armour Tower Sigils go on Tower armour)" : ""));
+        else problems.push(d.name + " cannot go on " + holder + ": a Sky Corridor weapon takes Sky Corridor sigils and Road gems" +
+                           (d.kind === "a" ? " (armour Sky Corridor Sigils go on Sky Corridor armour)" : ""));
       });
       var gemPlaces = Math.max(0, MAX_DECOS - sigilPlaces);
       if (sigils.length > sigilPlaces) problems.push(holder + " has " + sigilPlaces + " sigil places, the set has " + sigils.length + " sigils");

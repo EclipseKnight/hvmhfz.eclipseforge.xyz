@@ -288,7 +288,7 @@ if (!reFiles.every(fs.existsSync)) {
       else {
         let decos = s.weapon.decos || [];
         if (w.tower) {
-          decos.forEach(function (x, k) {   // a Tower weapon's places go by position: the page holds them as they are
+          decos.forEach(function (x, k) {   // a Sky Corridor weapon's places go by position: the page holds them as they are
             const it = items[x];
             if (!it || it.kind !== (k < w.slots ? "s" : "g")) ok = false;
           });
@@ -472,7 +472,7 @@ check(r1.problems.some(function (p) { return /slots/.test(p); }), "level 1 has n
 const r2 = Calc.compute({ armour: [["head", helm[0], 7, [snsCuff[0], index.sigils[0][0]]]] }, ctxWith());
 check(r2.problems.length === 2, "a cuff and a sigil in an armour slot are refused");
 const r3 = Calc.compute({ weapon: [7, katana[0], [], [index.sigils[0][0]]] }, ctxWith());
-check(r3.problems.some(function (p) { return /Tower weapon/.test(p); }), "a sigil on a non-Tower weapon is refused");
+check(r3.problems.some(function (p) { return /Sky Corridor weapon/.test(p); }), "a sigil on a non-Sky Corridor weapon is refused");
 const maleOnly = pieces.head.pieces.find(function (p) { return (p[7] & 3) === 1; });
 check(Calc.compute({ armour: [["head", maleOnly[0], 1, []]] }, ctxWith("female")).problems.length === 1 &&
       Calc.compute({ armour: [["head", maleOnly[0], 1, []]] }, ctxWith("male")).problems.length === 0,
@@ -539,7 +539,7 @@ check(rules.weaponKind(10) === "gunner" && rules.weaponKind(7) === "blademaster"
   check(varusa.limit.limit === 10 && varusa.limit.notCounting.length === 5, "5 Varusa GX: limit 10, the five named as not counting");
   const GR_SIGIL = 11452, DEF_SIGIL = 11449;
   check(items[GR_SIGIL] && items[GR_SIGIL].kind === "a" && items[GR_SIGIL].slots === 2 && items[GR_SIGIL].firstTree === 10,
-        "GR Armor Sigil is an armour Tower Sigil of size 2, type 10");
+        "GR Armor Sigil is an armour Sky Corridor Sigil of size 2, type 10");
   [[2, 10], [3, 11], [5, 12]].forEach(function (t) {
     const a = series("Ranvuo GX");
     for (let i = 0; i < t[0]; i++) a[i][3] = [GR_SIGIL];
@@ -550,7 +550,7 @@ check(rules.weaponKind(10) === "gunner" && rules.weaponKind(7) === "blademaster"
   });
   const defSigils = series("Ranvuo GX");
   defSigils.forEach(function (a) { a[3] = [DEF_SIGIL]; });
-  check(lim({ armour: defSigils }).limit.limit === 10, "Defense UP Sigils on Tower armour add nothing to the limit");
+  check(lim({ armour: defSigils }).limit.limit === 10, "Defense UP Sigils on Sky Corridor armour add nothing to the limit");
   const tooBig = series("Ranvuo GX");
   tooBig[0][3] = [GR_SIGIL, attackG[0], attackG[0]];
   check(lim({ armour: tooBig }).problems.some(function (p) { return /need 4 slots, it has 3/.test(p); }),
@@ -558,8 +558,8 @@ check(rules.weaponKind(10) === "gunner" && rules.weaponKind(7) === "blademaster"
   const onPietra = series("Pietra GF");
   onPietra[0][3] = [GR_SIGIL];
   const rp = lim({ armour: onPietra });
-  check(rp.problems.some(function (p) { return /goes only on Tower armour/.test(p); }) && rp.limit.parts.tower_plates === 0,
-        "an armour Tower Sigil on other armour is refused: " + rp.problems.join("; "));
+  check(rp.problems.some(function (p) { return /goes only on Sky Corridor armour/.test(p); }) && rp.limit.parts.tower_plates === 0,
+        "an armour Sky Corridor Sigil on other armour is refused: " + rp.problems.join("; "));
   // five Z pieces with Skill Slots Up+1, a Skill Slots Up+1 weapon and Skill Slots Up SZ as the cuff: 12 + 7 = 19
   const z = SLOTS.map(function (slot) {
     const p = pieces[slot].pieces.find(function (r) { return r[15] === 1 && (r[14] & 2) && r[11]; });
@@ -601,7 +601,7 @@ const gem = index.decorations.find(function (d) {
   if (d[2] !== "g" || !d[4].length) return false;
   return rules.skillFor(d[4][0][0], d[4][0][1]) > 0;
 });
-check(towerW && gem, "found a Tower weapon and a Road gem that reaches a skill alone");
+check(towerW && gem, "found a Sky Corridor weapon and a Road gem that reaches a skill alone");
 if (towerW && gem) {
   const sigil = index.sigils.find(function (s) { return s[6] !== rulesJson.rules.tower_zenith_marker; });
   const rt = Calc.compute({ weapon: [towerCls, towerW.id, [], [gem[0], sigil[0]]] }, ctxWith());

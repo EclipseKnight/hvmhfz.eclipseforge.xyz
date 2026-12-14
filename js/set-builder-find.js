@@ -864,7 +864,7 @@
       opts.appendChild(check("Only what I own", f.ownedOnly && !!i, "find|owned", function (v) { f.ownedOnly = v; }, !i,
                              i ? "Only pieces and decorations " + i.name + " has" : "Load a character in Your character first"));
       opts.appendChild(check("Zenith pieces", f.allowZenith, "find|zenith", function (v) { f.allowZenith = v; }));
-      opts.appendChild(check("Tower decorations (Road gems)", f.allowTower, "find|tower", function (v) { f.allowTower = v; }));
+      opts.appendChild(check("Sky Corridor decorations (Road gems)", f.allowTower, "find|tower", function (v) { f.allowTower = v; }));
       box.appendChild(group("Allow", opts));
       details.appendChild(box);
       return details;

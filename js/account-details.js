@@ -961,7 +961,7 @@
     var ranks = [];
     if (hr !== undefined && hr !== null) ranks.push(hrText(hr));
     if (gr !== undefined && gr !== null) ranks.push("GR " + number(gr));
-    if (c && "towerRank" in c) ranks.push("TR " + number(c.towerRank));
+    if (c && "towerRank" in c) ranks.push("SC Rank " + number(c.towerRank));
     if (weapon) ranks.push(weapon);
     $("char-bar-ranks").textContent = ranks.join(" · ");
   }

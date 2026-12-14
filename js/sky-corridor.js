@@ -48,7 +48,7 @@
     clear(grid);
     if (tracked) {
       grid.appendChild(S.statCard("Duremudira kills", num(totals.kills)));
-      grid.appendChild(S.statCard("Tower clears", num(totals.clears)));
+      grid.appendChild(S.statCard("Sky Corridor clears", num(totals.clears)));
     } else {
       grid.appendChild(S.statCard("Duremudira clears", num(totals.clears)));
     }
@@ -85,7 +85,7 @@
       // party runs (a party of four is one run) and tower clears (once per hunter) of this district
       var counts = [num(d.players) + (d.players === 1 ? " hunter" : " hunters")];
       if (tracked && d.runs !== undefined) counts.push(num(d.runs) + (d.runs === 1 ? " party run" : " party runs"));
-      if (tracked) counts.push(num(d.clears) + (d.clears === 1 ? " tower clear" : " tower clears"));
+      if (tracked) counts.push(num(d.clears) + (d.clears === 1 ? " Sky Corridor clear" : " Sky Corridor clears"));
       card.appendChild(el("p", "note-text", counts.join(" · ")
         + " · last clear " + (d.lastActivity ? S.when(d.lastActivity) : "none yet")));
       var boardLink = S.link(S.districtName(d.district) + " board", "#district-" + d.district);
@@ -105,7 +105,7 @@
 
   /* ---- Leaderboard ---- */
 
-  var BOARDS = { floors: "Floors climbed", kills: "Duremudira kills", clears: "Tower clears" };
+  var BOARDS = { floors: "Floors climbed", kills: "Duremudira kills", clears: "Sky Corridor clears" };
   var state = { board: "floors", district: "all", period: "all" };
   var boardKey = "";
 
@@ -130,8 +130,8 @@
         return [String(e.rank), S.hunterLink(e.charId, e.name), num(e.value), num(e[other]),
           e.guildId ? S.guildLink(e.guildId, e.guildName) : (e.guildName || "-"), S.when(e.lastAt)];
       }),
-      state.period === "week" ? "Nobody has cleared a tower quest this week yet."
-        : "Nobody has cleared a tower quest yet. Be the first!"));
+      state.period === "week" ? "Nobody has cleared a Sky Corridor quest this week yet."
+        : "Nobody has cleared a Sky Corridor quest yet. Be the first!"));
   }
 
   function showBoard() {
@@ -221,7 +221,7 @@
         return [String(g.rank), S.guildLink(g.guildId, g.name), g.allDone ? num(g.page) + " (all done)" : num(g.page),
           missionCell(g.missions), num(g.members), num(g.contributors)];
       }),
-      "No guild has started the tower missions yet."));
+      "No guild has started the Sky Corridor missions yet."));
   }
 
   /* ---- Present box ---- */

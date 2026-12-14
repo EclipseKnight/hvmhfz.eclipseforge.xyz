@@ -148,7 +148,7 @@
     statsPanel.appendChild(el("div", "panel-head")).appendChild(el("h2", null, "Guild record"));
     var stats = el("div", "guild-stats");
     [["Guild RP", num(guild.rankRp)], ["Event RP", num(guild.eventRp)],
-     ["Tower RP", num(guild.towerRp)], ["Room RP", num(guild.roomRp)],
+     ["Sky Corridor RP", num(guild.towerRp)], ["Room RP", num(guild.roomRp)],
      ["Founded", dateValue(guild.createdAt)], ["Room expires", guild.roomExpiry ? dateValue(guild.roomExpiry) : "None"]]
       .forEach(function (row) {
         var item = el("div", "guild-stat");
@@ -171,10 +171,10 @@
     var headRow = el("tr");
     // Tower Rank column only once the API's roster sends towerRank (null shows "-").
     var showTr = guild.roster.some(function (m) { return "towerRank" in m; });
-    ["Hunter", "Rank", "HR", "GR"].concat(showTr ? ["TR"] : [], ["Weapon", "Joined", "RP today", "RP yesterday", "Last seen"])
+    ["Hunter", "Rank", "HR", "GR"].concat(showTr ? ["SC Rank"] : [], ["Weapon", "Joined", "RP today", "RP yesterday", "Last seen"])
       .forEach(function (label) {
         var th = el("th", null, label);
-        if (label === "TR") th.title = "Tower Rank";
+        if (label === "SC Rank") th.title = "Sky Corridor Rank";
         headRow.appendChild(th);
       });
     thead.appendChild(headRow);

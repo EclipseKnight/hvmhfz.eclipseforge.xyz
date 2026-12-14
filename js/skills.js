@@ -9,7 +9,7 @@
   var input = document.getElementById("skills-q");
   var count = document.getElementById("skills-count");
   var chips = document.getElementById("skills-cats");
-  var ROAD = "Road skills", SIGILS = "Tower sigils";
+  var ROAD = "Road skills", SIGILS = "Sky Corridor sigils";
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -64,7 +64,7 @@
     var tp = panel("trees", "Armour skills", num(trees.length) + " skill trees",
       "Add up a tree's points from armour, decorations and Road gems; at a level's points the skill turns on " +
       "(minus points turn on the bad one). Counts: armour pieces players can get, decorations, Road gems " +
-      "(Tower Decos) and equipment with it as an automatic skill.");
+      "(Sky Corridor Decos) and equipment with it as an automatic skill.");
     var t = table([["Skill tree"], ["Category"], ["Levels"], ["Armour", "num"], ["Decorations", "num"],
                    ["Road gems", "num"], ["Automatic", "num"]]);
     trees.forEach(function (r) {
@@ -105,7 +105,7 @@
 
     var sig = data.sigils || [];
     var sp = panel("sigils", SIGILS, num(sig.length) + " sigils",
-      "Tower sigils give a Tower weapon a special effect (weapon moves, element, status, shots).");
+      "Sky Corridor sigils give a Sky Corridor weapon a special effect (weapon moves, element, status, shots).");
     t = table([["Sigil"], ["Kind"], ["Effect"]]);
     sig.forEach(function (r) {
       var tr = el("tr");

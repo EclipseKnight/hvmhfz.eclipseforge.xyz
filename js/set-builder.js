@@ -388,7 +388,7 @@
       var owned = mine && mine.loaded() && mine.ownsWeapon(cls, id);
       if (own && !owned) return;
       if (!owned && !Rank.fits(item.craft, rank)) return;
-      var note = item.tower ? "Tower weapon, " + item.slots + " sigil place" + (item.slots === 1 ? "" : "s") : "";
+      var note = item.tower ? "Sky Corridor weapon, " + item.slots + " sigil place" + (item.slots === 1 ? "" : "s") : "";
       if (item.zenith) note += (note ? " · " : "") + data.rules.zenithName(item.zenith);
       if (item.auto) note += (note ? " · " : "") + "automatic " + data.rules.skillName(item.auto);
       rows.push({ id: id, name: item.name, icon: weaponIcon(cls, item), rarity: item.rarity, def: item.defense,
@@ -718,7 +718,7 @@
   }
 
   function weaponFacts(w) {
-    return "R" + w.rarity + " · " + (w.tower ? "Tower weapon" : slotWord(w.slots)) + (w.defense ? " · Def +" + w.defense : "") +
+    return "R" + w.rarity + " · " + (w.tower ? "Sky Corridor weapon" : slotWord(w.slots)) + (w.defense ? " · Def +" + w.defense : "") +
       (w.zenith ? " · " + data.rules.zenithName(w.zenith) : "") + (w.auto ? " · automatic " + data.rules.skillName(w.auto) : "");
   }
 
@@ -979,9 +979,9 @@
       if (room <= 0 && !cur) return { kind: "none", title: "Decorations for " + holder, text: "No free slots left." };
       return { kind: "deco", title: (h.tower ? "Sigils and Road gems for " : "Decorations for ") + holder + ", slot " + (Math.min(t.index, h.list.length) + 1),
                rows: decoRows(Math.max(1, room), h.tower, h.towerArmour), current: cur, clear: cur ? "Empty this slot" : "", what: "decoration",
-               sub: h.tower ? "A Tower weapon's places take one sigil or gem each."
+               sub: h.tower ? "A Sky Corridor weapon's places take one sigil or gem each."
                  : room + " slot" + (room === 1 ? "" : "s") + " free here" +
-                   (h.towerArmour ? ". Tower armour also takes armour Tower Sigils; each GR Armor Sigil counts like a G-rank piece for the skill limit." : "") };
+                   (h.towerArmour ? ". Sky Corridor armour also takes armour Sky Corridor Sigils; each GR Armor Sigil counts like a G-rank piece for the skill limit." : "") };
     }
     var curCuff = state.set.cuffs[t.index] || 0;
     var cuffs = cuffRows().map(function (r) {
@@ -998,7 +998,7 @@
       cols.push({ key: "rarity", label: "R", title: "Rarity", num: true, sort: function (r) { return r.rarity; }, cell: function (r) { return String(r.rarity); } });
       cols.push({ key: "def", label: "Def", title: kind === "piece" ? "Defence at the highest level" : "Defence bonus", num: true,
                   sort: function (r) { return r.def; }, cell: function (r) { return String(r.def || 0); } });
-      cols.push({ key: "slots", label: "Slots", title: kind === "piece" ? "Decoration slots at the highest level" : "Slots (sigil places on a Tower weapon)",
+      cols.push({ key: "slots", label: "Slots", title: kind === "piece" ? "Decoration slots at the highest level" : "Slots (sigil places on a Sky Corridor weapon)",
                   num: true, sort: function (r) { return r.slots; }, cell: function (r) { return slotDots(r.slots); } });
     }
     if (kind === "deco") {
@@ -1590,8 +1590,8 @@
     if (!d) return null;
     var kindText = d.kind === "c" ? (d.cuffKind === "H" ? "Hiden skill cuff (adds a skill slot while its Tech skill is on)"
         : (d.cuffKind === "P" ? "P skill cuff" : "S skill cuff") + (d.gCuff ? ", G cuff (from GR " + data.rules.gCuffGr + ")" : ""))
-      : d.kind === "g" ? "Road gem (Tower weapons)" : d.kind === "s" ? "Tower sigil (Tower weapons)"
-      : d.kind === "a" ? "Armour Tower Sigil (Tower armour)" : "Decoration";
+      : d.kind === "g" ? "Road gem (Sky Corridor weapons)" : d.kind === "s" ? "Sky Corridor sigil (Sky Corridor weapons)"
+      : d.kind === "a" ? "Armour Sky Corridor Sigil (Sky Corridor armour)" : "Decoration";
     return {
       name: d.name, icon: itemIcon(id), rarity: 0, obtainable: d.kind === "s" || d.obtainable,
       ownedText: mine && mine.loaded() ? mine.itemHint(id) : "",
@@ -1832,7 +1832,7 @@
     }
     if (lim.notCounting.length >= 3) {
       var nc = UI.note(lim.notCounting.join(", ") + ": these pieces do not raise the skill limit (in game neither). " +
-        "Only G-rank pieces of the plain G/GF/GS/GP series, Zenith pieces and GR Armor Sigils on Tower armour count.");
+        "Only G-rank pieces of the plain G/GF/GS/GP series, Zenith pieces and GR Armor Sigils on Sky Corridor armour count.");
       nc.id = "sb-limit-pieces";
       skills.appendChild(nc);
     }

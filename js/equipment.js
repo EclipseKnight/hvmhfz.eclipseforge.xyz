@@ -102,7 +102,7 @@
 
     var tower = (data.entry && data.entry.tower) || [];
     if (tower.length) {
-      var tp = section("Tower upgrades", "each stat to its maximum");
+      var tp = section("Sky Corridor upgrades", "each stat to its maximum");
       var table = el("table", "data-table");
       table.setAttribute("data-nosort", "");
       var tr = table.appendChild(el("thead")).appendChild(el("tr"));

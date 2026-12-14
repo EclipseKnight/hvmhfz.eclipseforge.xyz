@@ -76,8 +76,8 @@
         "Claim it. The items go into your item box."
       ],
       gets: [
-        "New & Returning Hunter Pack, once per character: Mega Potion x10, Max Potion x3, Ancient Potion x2, Mega Nutrients x5, Mega Demondrug x5, Mega Armorskin x5, Energy Drink x5, Lifepowder x5, Goushu Ticket x3, Guild Point Tkt x3, Sigil Mat Ticket x2, Tower Medal x3.",
-        "Weekly Supply Drop, every Monday: Mega Potion x5, Max Potion x1, Energy Drink x3, Mega Demondrug x2, Mega Armorskin x2, Lifepowder x2, Goushu Ticket x1, Guild Point Tkt x1, Tower Medal x1."
+        "New & Returning Hunter Pack, once per character: Mega Potion x10, Max Potion x3, Ancient Potion x2, Mega Nutrients x5, Mega Demondrug x5, Mega Armorskin x5, Energy Drink x5, Lifepowder x5, Goushu Ticket x3, Guild Point Tkt x3, Sigil Mat Ticket x2, Sky Corridor Medal x3.",
+        "Weekly Supply Drop, every Monday: Mega Potion x5, Max Potion x1, Energy Drink x3, Mega Demondrug x2, Mega Armorskin x2, Lifepowder x2, Goushu Ticket x1, Guild Point Tkt x1, Sky Corridor Medal x1."
       ],
       when: "Always open. The Weekly Supply Drop can be received again each week from " + at("2026-11-08T15:00Z", "JST", 9, { date: "weekday" }, "Monday 00:00 JST (Sunday 15:00 UTC)") + ".",
       tips: [
@@ -190,16 +190,16 @@
     },
 
     sky_corridor: {
-      what: "The Sky Corridor (the Tower): climb its floors, clear Duremudira quests and push the town's progress in each district. Open since 3 Nov.",
+      what: "The Sky Corridor: climb its floors, clear Duremudira quests and push the town's progress in each district. Open since 3 Nov.",
       steps: [
-        "From about Hunter Rank 31 a town event introduces the Tower. Take a tower quest at the tower counter.",
-        "Clear it. Each cleared tower quest counts as a tower clear in its district, plus the floors you climbed; killing Duremudira counts once per party toward the town's Duremudira goal.",
+        "From about Hunter Rank 31 a town event introduces the Sky Corridor. Take a Sky Corridor quest at the Sky Corridor counter.",
+        "Clear it. Each cleared Sky Corridor quest counts as a Sky Corridor clear in its district, plus the floors you climbed; killing Duremudira counts once per party toward the town's Duremudira goal.",
         "Check the town's progress, the boards, your guild's missions and the present box on the Sky Corridor page.",
         "Pick up the present box rewards from the present box in town."
       ],
       gets: [
-        "Treasure chests, Tower Medals and the materials for Tower weapons and armour.",
-        "Present box rewards, once per hunter, at milestones of floors or tower clears.",
+        "Treasure chests, Sky Corridor Medals and the materials for Sky Corridor weapons and armour.",
+        "Present box rewards, once per hunter, at milestones of floors or Sky Corridor clears.",
         "Guild missions in pages of three goals, at half the original goals."
       ],
       when: "Always open. The floors rotate each week.",
@@ -207,7 +207,7 @@
         "Clears of hunters without a guild count since the client patch of 4 Nov: download the patch again, or let the launcher fetch it.",
         "The game shows districts 1 and 2 in town; 3 and 4 are counted but not shown."
       ],
-      links: [["Sky Corridor", "/sky-corridor.html"], ["Guide: Tower Medals", "/guide-frontier-hunters-road.html#tower-medals"], ["Changelog, 3 Nov", "/changelog.html#d-2026-11-03-sky-corridor"]]
+      links: [["Sky Corridor", "/sky-corridor.html"], ["Guide: Sky Corridor Medals", "/guide-frontier-hunters-road.html#tower-medals"], ["Changelog, 3 Nov", "/changelog.html#d-2026-11-03-sky-corridor"]]
     },
 
     road_vote: {

@@ -133,7 +133,7 @@
           out.push({ name: r[1], extra: "road skill", title: r[1], sub: "Road skill · " + r[4], href: "/skill.html?road=" + r[0] });
         });
         (data.sigils || []).forEach(function (r) {
-          out.push({ name: r[1], extra: "tower sigil " + r[3], title: r[1], sub: "Tower sigil · " + r[3], href: "/skill.html?sigil=" + r[0] });
+          out.push({ name: r[1], extra: "sky corridor sigil tower sigil " + r[3], title: r[1], sub: "Sky Corridor sigil · " + r[3], href: "/skill.html?sigil=" + r[0] });
         });
         return out;
       },

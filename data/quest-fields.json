@@ -1746,7 +1746,7 @@
    "size": 4,
    "type": "bitfield",
    "bits": {
-    "0": "Tower (天廊武器)",
+    "0": "Sky Corridor (天廊武器)",
     "1": "Evolution (進化武器)",
     "2": "Master's (親方印武器)",
     "3": "HC (ＨＣ武器)",

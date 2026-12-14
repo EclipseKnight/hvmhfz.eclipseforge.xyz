@@ -184,7 +184,7 @@ function problemsOf(res, q, need) {
   if (new Set(res.set.cuffs).size !== res.set.cuffs.length) out.push("the same cuff twice");
   res.set.weapon[3].forEach(function (d) {
     const it = D.items[d];
-    if (it.kind === "g" && q.allowTowerDecos === false) out.push("Road gem though Tower decorations are off");
+    if (it.kind === "g" && q.allowTowerDecos === false) out.push("Road gem though Sky Corridor decorations are off");
   });
   return out;
 }
@@ -412,15 +412,15 @@ const COMMON = [
   ["no Zenith", { wanted: wanted(["Attack Up Large", "Speed Sharpening", "Evasion+2", "Guard+1"]), weaponClass: ls, gender: "male", allowZenith: false }],
   ["Bow, gunner, Tech", { wanted: wanted(["Attack Up Large", "Evasion+2", "Bow Tech (Expert)"]), weaponClass: 10, gender: "male", hunterType: "gunner" }],
   ["Gunlance, any kind", { wanted: wanted(["Artillery Expert", "Guard+2", "Attack Up Medium"]), weaponClass: 9, gender: "", hunterType: "any" }],
-  ["Tower weapon with Road gems", { wanted: wanted(["Attack Up Large", "Sharpness+1", "Evasion+2"]), weaponClass: ls, weaponId: towerLs, gender: "male" }],
-  ["Tower weapon, Road gems off", { wanted: wanted(["Attack Up Large", "Sharpness+1", "Evasion+2"]), weaponClass: ls, weaponId: towerLs, gender: "male", allowTowerDecos: false }],
+  ["Sky Corridor weapon with Road gems", { wanted: wanted(["Attack Up Large", "Sharpness+1", "Evasion+2"]), weaponClass: ls, weaponId: towerLs, gender: "male" }],
+  ["Sky Corridor weapon, Road gems off", { wanted: wanted(["Attack Up Large", "Sharpness+1", "Evasion+2"]), weaponClass: ls, weaponId: towerLs, gender: "male", allowTowerDecos: false }],
   ["weapon with 3 slots", { wanted: wanted(["Attack Up Large", "Sharpness+1", "Evasion+2", "Health+20"]), weaponClass: ls, weaponId: slotLs, gender: "male" }],
   ["fixed head, excluded pieces", { wanted: wanted(["Attack Up Large", "Sharpness+1"]), weaponClass: ls, gender: "male", fixed: { head: 1, legs: 0 }, exclude: ["chest:3592", 9229, "item:5803"], maxResults: 20 }]
 ];
 COMMON.forEach(function (c) {
   const out = run(c[0], c[1]);
   if (c[0].indexOf("Road gems off") !== -1) check(!out.stats.gems.length, c[0] + ": no Road gems");
-  if (c[0] === "Tower weapon with Road gems") {
+  if (c[0] === "Sky Corridor weapon with Road gems") {
     check(out.stats.gems.length > 0 && out.results.every(function (r) { return r.set.weapon[3].length > 0; }), c[0] + ": Road gems on the weapon");
   }
 });

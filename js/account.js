@@ -267,7 +267,7 @@
       .filter(Boolean).join(" ").toLowerCase();
     card.appendChild(el("span", "char-card-name", character.name || "Unnamed"));
     var ranks = [hrText(character.hr), "GR " + number(character.gr)];
-    if (showTr && character.towerRank !== null && character.towerRank !== undefined) ranks.push("TR " + number(character.towerRank));
+    if (showTr && character.towerRank !== null && character.towerRank !== undefined) ranks.push("SC Rank " + number(character.towerRank));
     card.appendChild(el("span", "char-card-ranks", ranks.join(" · ")));
     card.appendChild(el("span", "char-card-weapon", character.weaponType || "Unknown weapon"));
     var login = el("span", "char-card-login", "Last login ");
@@ -332,7 +332,7 @@
       var stats = el("div", "guild-stats");
       [["Rank RP", number(guild.rankRp)],
        ["Event RP", number(guild.eventRp)],
-       ["Tower RP", number(guild.towerRp)],
+       ["Sky Corridor RP", number(guild.towerRp)],
        ["Room RP", number(guild.roomRp)],
        ["Leader", guild.leaderName || "unknown"],
        ["Created", when(guild.createdAt)],
@@ -351,10 +351,10 @@
       var headRow = el("tr");
       // Tower Rank column only once the API's roster sends towerRank (null shows "-").
       var showTr = (guild.members || []).some(function (m) { return "towerRank" in m; });
-      ["Hunter", "Rank", "Manage right", "HR", "GR"].concat(showTr ? ["TR"] : [],
+      ["Hunter", "Rank", "Manage right", "HR", "GR"].concat(showTr ? ["SC Rank"] : [],
         ["Weapon", "Joined", "RP today", "RP yesterday", "Last login"]).forEach(function (label) {
         var th = el("th", null, label);
-        if (label === "TR") th.title = "Tower Rank";
+        if (label === "SC Rank") th.title = "Sky Corridor Rank";
         headRow.appendChild(th);
       });
       thead.appendChild(headRow);

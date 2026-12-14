@@ -295,16 +295,16 @@ async function run() {
     check("first visit: the first character opens", (await text(s.page, "#char-bar-name")) === "Aldra", await text(s.page, "#char-bar-name"));
     check("both load once", s.calls.slice().sort().join(",") === "details 10,storage 10", s.calls.join(","));
     check("the cards hide once a character is open", await s.page.$eval("#char-picker", (n) => n.hidden));
-    check("bar ranks", (await text(s.page, "#char-bar-ranks")) === "HR999 (HR7) · GR 120 · TR 57 · Long Sword", await text(s.page, "#char-bar-ranks"));
+    check("bar ranks", (await text(s.page, "#char-bar-ranks")) === "HR999 (HR7) · GR 120 · SC Rank 57 · Long Sword", await text(s.page, "#char-bar-ranks"));
     check("card link", (await s.page.$eval("#details-card-link", (a) => a.getAttribute("href"))) === "/hunters.html?id=10");
     await s.page.click("#char-switch");
     check("Switch shows the cards", !(await s.page.$eval("#char-picker", (n) => n.hidden))
       && (await s.page.$eval("#char-switch", (n) => n.getAttribute("aria-expanded"))) === "true");
     check("one card per character", (await count(s.page, "#characters-body .char-card[data-details-id]")) === 2);
     const cardTexts = await s.page.$$eval("#characters-body .char-card", (n) => n.map((c) => c.textContent));
-    check("card: name, ranks, TR, weapon, guild", cardTexts[0].includes("Aldra") && cardTexts[0].includes("HR999 (HR7) · GR 120 · TR 57")
+    check("card: name, ranks, TR, weapon, guild", cardTexts[0].includes("Aldra") && cardTexts[0].includes("HR999 (HR7) · GR 120 · SC Rank 57")
       && cardTexts[0].includes("Long Sword") && cardTexts[0].includes("Last login") && cardTexts[0].includes("Test Guild · Leader"), cardTexts[0]);
-    check("no TR on a card with towerRank null", cardTexts[1].includes("HR7 (HR1) · GR 0") && !cardTexts[1].includes("TR"), cardTexts[1]);
+    check("no TR on a card with towerRank null", cardTexts[1].includes("HR7 (HR1) · GR 0") && !cardTexts[1].includes("SC Rank"), cardTexts[1]);
     check("the open character's card is marked", (await s.page.$eval('#characters-body [data-details-id="10"]', (n) => n.getAttribute("aria-current"))) === "true");
     await s.page.click("#char-switch");
     check("Switch again hides the cards", await s.page.$eval("#char-picker", (n) => n.hidden));
@@ -338,9 +338,9 @@ async function run() {
     check("admin box hidden for players", await s.page.$eval("#details-admin", (n) => n.hidden));
     await s.page.waitForSelector("#details-body .sky-tower");
     const tower = await text(s.page, "#details-body .sky-tower");
-    check("overview Sky Corridor block", tower.includes("Tower Rank57") && tower.includes("Tower Points107,250")
-      && tower.includes("Next rank at109,000 TRP") && tower.includes("Districts open2 of 4")
-      && tower.includes("District 3 opens at Tower Rank 100") && tower.includes("Tower Rank 51 or GR 500"), tower.slice(0, 300));
+    check("overview Sky Corridor block", tower.includes("Sky Corridor Rank57") && tower.includes("Sky Corridor Points107,250")
+      && tower.includes("Next rank at109,000 SC Points") && tower.includes("Districts open2 of 4")
+      && tower.includes("District 3 opens at Sky Corridor Rank 100") && tower.includes("Sky Corridor Rank 51 or GR 500"), tower.slice(0, 300));
     check("overview Sky Corridor block after Character", await s.page.$eval("#details-body .sky-tower",
       (b) => /Character/.test(b.previousElementSibling.textContent)));
     await shot(s.page, "character-overview-1280.png");
@@ -500,8 +500,8 @@ async function run() {
     s = await open(browser, { noTower: true }, 1280, "#characters");
     await s.page.waitForSelector("#char-stats .stat-card");
     await s.page.waitForTimeout(300);
-    check("no TR without towerRank", !(await text(s.page, "#characters-body")).includes("TR")
-      && !(await text(s.page, "#char-bar-ranks")).includes("TR"), await text(s.page, "#char-bar-ranks"));
+    check("no TR without towerRank", !(await text(s.page, "#characters-body")).includes("SC Rank")
+      && !(await text(s.page, "#char-bar-ranks")).includes("SC Rank"), await text(s.page, "#char-bar-ranks"));
     check("no Sky Corridor block without the answer", (await count(s.page, "#details-body .sky-tower")) === 0);
     check("no TR: no page errors", s.errors.length === 0, s.errors.join("; "));
     await s.ctx.close();

@@ -113,13 +113,13 @@ async function main() {
   }
 
   const set = await record(1);
-  check("profile shows Tower Rank", set.text.some((t) => /^Tower Rank2$/.test(t)), JSON.stringify(set.text));
-  check("profile shows Tower Points", set.text.some((t) => /^Tower Points1,234$/.test(t)), JSON.stringify(set.text));
+  check("profile shows Sky Corridor Rank", set.text.some((t) => /^Sky Corridor Rank2$/.test(t)), JSON.stringify(set.text));
+  check("profile shows Sky Corridor Points", set.text.some((t) => /^Sky Corridor Points1,234$/.test(t)), JSON.stringify(set.text));
   await shot(set.page, "site-profile.png");
   await set.page.close();
   for (const id of [2, 3]) {
     const none = await record(id);
-    check("profile " + id + " hides tower stats", none.text.length > 0 && !none.text.some((t) => /Tower/.test(t)), JSON.stringify(none.text));
+    check("profile " + id + " hides tower stats", none.text.length > 0 && !none.text.some((t) => /Sky Corridor (Rank|Points)/.test(t)), JSON.stringify(none.text));
     await none.page.close();
   }
 
@@ -132,7 +132,7 @@ async function main() {
 
   let page = await board();
   const head = await page.$$eval("#board-head th", (ths) => ths.map((t) => t.textContent));
-  check("board header", JSON.stringify(head) === JSON.stringify(["#", "Hunter", "Guild", "Tower Rank", "Tower Points"]), JSON.stringify(head));
+  check("board header", JSON.stringify(head) === JSON.stringify(["#", "Hunter", "Guild", "Sky Corridor Rank", "Sky Corridor Points"]), JSON.stringify(head));
   const rows = await page.$$eval("#board-body tr", (trs) => trs.map((tr) =>
     Array.from(tr.cells).map((c) => c.textContent).concat(tr.querySelector("a") ? tr.querySelector("a").getAttribute("href") : "")));
   check("board rows", JSON.stringify(rows) === JSON.stringify([
@@ -142,9 +142,9 @@ async function main() {
   check("board chip pressed", await page.$eval('#board-chips [data-board="tower"]', (c) => c.getAttribute("aria-pressed")) === "true");
   check("board title", (await page.textContent("#board-title")) === "Sky Corridor");
   check("period chips hidden", await page.$eval("#period-chips", (e) => e.hidden));
-  check("sky board chips shown, tower points pressed", !(await page.$eval("#sky-board-chips", (e) => e.hidden))
+  check("sky board chips shown, Sky Corridor points pressed", !(await page.$eval("#sky-board-chips", (e) => e.hidden))
     && await page.$eval('#sky-board-chips [data-sky="points"]', (c) => c.getAttribute("aria-pressed")) === "true");
-  check("district chips hidden on tower points", await page.$eval("#sky-district-chips", (e) => e.hidden));
+  check("district chips hidden on Sky Corridor points", await page.$eval("#sky-district-chips", (e) => e.hidden));
   await shot(page, "site-leaderboard.png");
 
   // per district: Duremudira kills, then District 3, then floors in District 2
@@ -157,7 +157,7 @@ async function main() {
   check("kills board title", (await page.textContent("#board-title")) === "Sky Corridor, Duremudira kills, all districts", await page.textContent("#board-title"));
   check("district chips shown", !(await page.$eval("#sky-district-chips", (e) => e.hidden)));
   const kHead = await page.$$eval("#board-head th", (ths) => ths.map((t) => t.textContent));
-  check("kills board header", JSON.stringify(kHead) === JSON.stringify(["#", "Hunter", "Guild", "Duremudira kills", "Tower clears", "Floors"]), JSON.stringify(kHead));
+  check("kills board header", JSON.stringify(kHead) === JSON.stringify(["#", "Hunter", "Guild", "Duremudira kills", "Sky Corridor clears", "Floors"]), JSON.stringify(kHead));
   const kRows = await page.$$eval("#board-body tr", (trs) => trs.map((tr) =>
     Array.from(tr.cells).map((c) => c.textContent).concat(tr.querySelector("a") ? tr.querySelector("a").getAttribute("href") : "")));
   check("kills board rows", JSON.stringify(kRows) === JSON.stringify([
@@ -175,7 +175,7 @@ async function main() {
   await page.click('#sky-board-chips [data-sky="points"]');
   await page.waitForFunction(() => document.getElementById("board-title").textContent === "Sky Corridor", null, { timeout: 5000 });
   await settle();
-  check("back to tower points", (await page.textContent("#board-title")) === "Sky Corridor" && await page.$eval("#sky-district-chips", (e) => e.hidden));
+  check("back to Sky Corridor points", (await page.textContent("#board-title")) === "Sky Corridor" && await page.$eval("#sky-district-chips", (e) => e.hidden));
   await page.close();
 
   page = await context.newPage();
@@ -188,7 +188,7 @@ async function main() {
   await shot(page, "site-leaderboard-floors2.png");
   await page.close();
 
-  const EMPTY = "No tower points yet. They count from cleared tower quests once the server turns them on.";
+  const EMPTY = "No Sky Corridor points yet. They count from cleared Sky Corridor quests once the server turns them on.";
   for (const [label, answer] of [["no entries", { tracking: true, hunters: 0, entries: [] }],
     ["tracking off", { tracking: false, hunters: 0, entries: [] }]]) {
     towerAnswer = answer;
@@ -206,7 +206,7 @@ async function main() {
   // TR column: hunter list and guild roster, with and without towerRank in the API's rows
   const column = (pg, rowSel) => pg.$$eval(rowSel, (rows) => rows.map((r) => {
     const heads = Array.from(r.closest("table").querySelectorAll("thead th"));
-    const i = heads.findIndex((th) => th.textContent === "TR" && !th.hidden);
+    const i = heads.findIndex((th) => th.textContent === "SC Rank" && !th.hidden);
     return i < 0 ? "none" : r.cells[i].textContent + "/" + heads[i + 1].textContent + ":" + r.cells[i + 1].textContent;
   }));
   for (const tr of [true, false]) {
@@ -232,7 +232,7 @@ async function main() {
   page = await context.newPage();
   await page.goto(base + "/sky-corridor.html");
   const note = await page.$("#tower-points");
-  check("sky page has the tower points note", !!note);
+  check("sky page has the Sky Corridor points note", !!note);
   if (note) {
     const text = await page.evaluate(() => document.getElementById("tower-points").nextElementSibling.textContent);
     ["6", "9", "12", "10", "0.2", "Scale 100", "Head 500", "99,999,999", "999", "500 points", "100,000"].forEach((s) =>

@@ -146,7 +146,7 @@
   var CLASS_MASK = 0x1fff;   // word1 bits 0-12
   var NO_SPIKE = 0x40;       // body.flagsAtC0 bit 6
   var RARITY_MAX = 12;
-  var WEAPON_KINDS = [["Tower", "天廊武器"], ["Evolution", "進化武器"], ["Master's", "親方印武器"], ["HC", "ＨＣ武器"],
+  var WEAPON_KINDS = [["Sky Corridor", "天廊武器"], ["Evolution", "進化武器"], ["Master's", "親方印武器"], ["HC", "ＨＣ武器"],
     ["SP", "ＳＰ武器"], ["RN Gou", "剛猫武器"], ["Gou", "剛種武器"], ["Heaven", "天嵐武器"], ["Supremacy", "覇種武器"],
     ["G Supremacy", "Ｇ級覇種武器"], ["Burst", "烈種武器"], ["G Rank", "Ｇ級武器"], ["G Level", "Ｇ級技巧武器"],
     ["Origin", "始種武器"], ["Other", "その他の武器: none of the other kinds"], ["Exotic", "遷悠武器"], ["Prayer", "祈歌武器"],
