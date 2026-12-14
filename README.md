@@ -551,12 +551,15 @@ The new Hunsterverse Z logo (owner, 14 Dec 2026) is in `assets/brand/`, named li
 
 | File | Size | Used by |
 |---|---|---|
-| `hunsterverse.webp` | 181 x 128, animated, loops forever | the bar's logo on every page (`dev/shell/nav.html`, shown 64 px tall: this is the 2x file), so also all of `db/` |
-| `hunsterverse-hero.webp` | 560 x 397, animated, loops forever | the big logo in the home page's hero (`img.hero-logo` in `index.html`, 380 px wide on desktop, up to 320 / 280 px on tablets / phones) |
+| `hunsterverse.webp` | 181 x 128, animated, plays once like the source | the bar's logo on every page (`dev/shell/nav.html`, shown 64 px tall: this is the 2x file), so also all of `db/` |
+| `hunsterverse-hero.webp` | 560 x 397, animated, plays once like the source | the big logo in the home page's hero (`img.hero-logo` in `index.html`, 380 px wide on desktop, up to 320 / 280 px on tablets / phones) |
 | `hunsterverse-static.png` | 560 x 397, the first frame | the hunter card (`js/hunters.js`), the Open Graph cards (`dev/make-og.py`), the JSON-LD `logo` |
 
 The source is a transparent animated WebP (88 frames, about 3.9 s) with soft edges, which a GIF cannot keep, so the
-animation is WebP. Frames were resized with Pillow and written with `img2webp -lossy -q 80` (bar) and `-q 75` (hero). The logo has
+animation is WebP. The frames are the source's own, decoded with libwebp's `anim_dump` (Pillow's reader shifted the frame times by
+one), resized with Pillow and written with `img2webp -loop 1 -kmax 30`, each frame with the source's duration, `-lossy -q 85`
+(bar) and `-q 80` (hero). Loop count 1 = plays once, as the source does (14 Dec: looping showed a jump at every restart).
+Build: /root/work/new-logo/ on mhfz-dev (fix/durs.txt, fix/{hero,bar}/). The logo has
 its own black strokes, so it is drawn with normal blending (no `mix-blend-mode:screen`, no `"screen"` on the card's canvas).
 The bar's height is `--nav-h` (76 px; 60 px up to 720 px wide); the logo is 64 px tall (46 px up to 720 px, 44 px up to 480 px,
 40 px up to 350 px). The Open Graph cards in `assets/og/` still carry the old banner until `python3 dev/make-og.py` is run.
