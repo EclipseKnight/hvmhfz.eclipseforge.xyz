@@ -32,7 +32,7 @@
   var ARMOUR = { head: 1, chest: 1, arms: 1, waist: 1, legs: 1 };
   var manifests = {};    // manifest name -> Promise of its JSON (null when it cannot be loaded)
   var viewerModule = null;
-  var MONSTER_VIEWER = "js/monster-viewer.js?v=1";   // the models site's monster viewer (ES module; the same one its monsters.html uses)
+  var MONSTER_VIEWER = "js/monster-viewer.js?v=2";   // the models site's monster viewer (ES module; the same one its monsters.html uses)
   var monsterModule = null;
   var mModal = null, mUi = null, mViewer = null, mSession = null, mReturnTo = null;
   var modal = null, viewer = null, current = null, returnTo = null;
