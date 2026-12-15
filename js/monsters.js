@@ -81,6 +81,9 @@
       body.appendChild(chips);
     }
     link.appendChild(body);
+    // the model's picture (js/models.js, the models site); the card is one link, so the picture is not a button;
+    // nothing for a monster without a model
+    if (window.HvModels) link.appendChild(window.HvModels.monsterPicture(monster.slug, { open: false, name: shown(monster) }));
 
     tile.appendChild(link);
     if (isSmall(monster)) return tile;

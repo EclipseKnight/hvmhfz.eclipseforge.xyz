@@ -11,6 +11,11 @@
          -> the 3D viewer in the shared modal (js/modal.js, stacked over an open one): orbit, wheel or pinch zoom,
             Male / Female for armour, Reset view, "Open on the models site"; three.js loads on the first open only
      HvModels.siteUrl(spec, gender)        -> that piece, weapon or set on the models site
+     HvModels.monsterPicture(page, { name, size, open, zenith }) / monsterFigure(page, name, { zenith })
+         -> the same for a monster, by its page slug on the main site (/monster.html?m=): a picture, "View in 3D" and
+            "Open on the models site". The 3D window has the models site's hit parts (point or tap a part: its
+            hitzone values) and Animate (js/monster-3d.js, loaded on the first open). zenith: the Zenith model when the
+            models site has one for the monster. No model: the box stays hidden (no placeholder, no broken image).
 
    slot: head, chest, arms, waist, legs (armour) or melee, ranged (weapons); id: the game's id, as on
    /equipment.html?slot=&id=. The manifests (about 20 KB gzipped each) load once per page, when the first picture of
@@ -24,6 +29,8 @@
   var ARMOUR = { head: 1, chest: 1, arms: 1, waist: 1, legs: 1 };
   var manifests = {};    // manifest name -> Promise of its JSON (null when it cannot be loaded)
   var viewerModule = null;
+  var MONSTER3D = "/js/monster-3d.js?v=1";   // this site's monster window (imports three.js from the models site)
+  var monsterModule = null;
   var modal = null, viewer = null, current = null, returnTo = null;
 
   function el(tag, cls, text) {
@@ -34,7 +41,7 @@
   }
 
   function manifest(slot) {
-    var name = ARMOUR[slot] ? "armour-" + slot : "weapon";
+    var name = slot === "monster" ? "monsters" : ARMOUR[slot] ? "armour-" + slot : "weapon";
     if (!manifests[name]) {
       manifests[name] = fetch(BASE + "manifest/" + name + ".json").then(function (r) {
         if (!r.ok) throw new Error(r.status);
@@ -70,7 +77,7 @@
     });
   }
 
-  var SIZES = { list: 48, tree: 32, big: 256 };
+  var SIZES = { list: 48, tree: 32, hero: 132, big: 256 };
 
   function picture(slot, id, opts) {
     opts = opts || {};
@@ -144,6 +151,114 @@
       a.target = "_blank";
       a.rel = "noopener";
     });
+    return box;
+  }
+
+  /* ---- monsters ---- */
+
+  /* The manifest's entries of one main-site monster page: { normal, zenith, all } (null when it has none). A page that
+     has two plain models (Uruki and Costumed Uruki) shows the one with hit parts. */
+  function monsterEntries(man, page) {
+    if (!man || !page) return null;
+    var list = (man.monsters || []).filter(function (e) { return e.page === page; });
+    if (!list.length) return null;
+    function best(zenith) {
+      var c = list.filter(function (e) { return !!e.form === zenith; });
+      c.sort(function (a, b) { return (b.parts - a.parts) || (a.id - b.id); });
+      return c[0] || null;
+    }
+    var normal = best(false), zenith = best(true);
+    return { normal: normal, zenith: zenith, all: [normal, zenith].filter(Boolean) };
+  }
+
+  /** Promise of { entry, src, entries, zenith } for a monster page, or null when the models site has no model of it. */
+  function monsterThumb(page, wantZenith) {
+    return manifest("monster").then(function (man) {
+      var m = monsterEntries(man, page);
+      if (!m) return null;
+      var entry = (wantZenith && m.zenith) || m.normal || m.zenith;
+      return { entry: entry, entries: m.all, zenith: !!entry.form, hasZenith: !!m.zenith,
+        src: BASE + "thumb/monster/" + entry.key + ".webp" };
+    });
+  }
+
+  function monsterSiteUrl(key) { return BASE + "monsters.html?m=" + encodeURIComponent(key); }
+
+  function openMonster(t, title) {
+    if (!window.HvModal) return;
+    if (!monsterModule) monsterModule = import(MONSTER3D).catch(function (e) { monsterModule = null; throw e; });
+    monsterModule.then(function (m) {
+      return m.open({ base: BASE, Modal: window.HvModal, entries: t.entries, key: t.entry.key, title: title, siteUrl: monsterSiteUrl });
+    }).catch(function () { /* the window shows its own message once it is open; before that nothing to show */ });
+  }
+
+  /** A picture box of a monster (like picture()); it fills in later, and stays hidden when there is no model. */
+  function monsterPicture(page, opts) {
+    opts = opts || {};
+    var size = SIZES[opts.size] ? opts.size : "list";
+    var px = SIZES[size];
+    var name = opts.name || "";
+    var open = opts.open !== false;
+    var box = el(open ? "button" : "span", "hvm-pic hvm-pic-" + size + " is-loading");
+    box.hidden = true;   // nothing at all for a monster without a model
+    if (open) {
+      box.type = "button";
+      box.setAttribute("aria-label", "View " + (name || "it") + " in 3D");
+      box.title = "View in 3D";
+    }
+    box.dataset.page = page;
+    function fill(t) {
+      box.textContent = "";
+      box.classList.remove("is-in");
+      if (!t) { box.hidden = true; return; }
+      box.hidden = false;
+      box.classList.remove("is-loading");
+      box._thumb = t;
+      var img = el("img");
+      img.alt = size === "big" || size === "hero" ? (name ? name + ", the model" : "The model") : "";
+      img.width = px;
+      img.height = px;
+      img.decoding = "async";
+      if (size !== "big" && size !== "hero") img.loading = "lazy";
+      img.addEventListener("load", function () { box.classList.add("is-in"); });
+      img.addEventListener("error", function () { box.hidden = true; img.remove(); });
+      img.src = t.src;
+      box.appendChild(img);
+      box.dataset.key = t.entry.key;
+    }
+    box.setZenith = function (on) { return monsterThumb(page, on).then(fill); };
+    box.setZenith(!!opts.zenith);
+    if (open) {
+      box.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (box._thumb) openMonster(box._thumb, name);
+      });
+    }
+    return box;
+  }
+
+  /** The picture with "View in 3D" and "Open on the models site" under it, hidden until the manifest has answered and
+      for a monster with no model. figure.setZenith(bool) swaps the model. */
+  function monsterFigure(page, name, opts) {
+    opts = opts || {};
+    var box = el("div", "hvm-figure hvm-figure-monster");
+    box.hidden = true;
+    var pic = box.appendChild(monsterPicture(page, { name: name, size: "hero", zenith: opts.zenith }));
+    var actions = box.appendChild(el("p", "hvm-figure-actions"));
+    var view = actions.appendChild(el("button", "ghost-btn small hvm-view-btn", "View in 3D"));
+    view.type = "button";
+    var link = actions.appendChild(el("a", "hvm-site-link", "Open on the models site"));
+    link.target = "_blank";
+    link.rel = "noopener";
+    function sync(t) {
+      box.hidden = !t;
+      if (t) { link.href = monsterSiteUrl(t.entry.key); view._thumb = t; }
+    }
+    view.addEventListener("click", function () { if (view._thumb) openMonster(view._thumb, name); });
+    monsterThumb(page, !!opts.zenith).then(sync);
+    box.setZenith = function (on) {
+      return pic.setZenith(on).then(function () { return monsterThumb(page, on).then(sync); });
+    };
     return box;
   }
 
@@ -260,6 +375,7 @@
 
   window.HvModels = {
     base: BASE, picture: picture, figure: figure, viewButton: viewButton, open: HvModelsOpen, siteUrl: siteUrl, thumb: thumb,
+    monsterPicture: monsterPicture, monsterFigure: monsterFigure, monsterThumb: monsterThumb, monsterSiteUrl: monsterSiteUrl,
     viewer: function () { return viewer; }
   };
 })();

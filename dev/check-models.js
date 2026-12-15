@@ -20,6 +20,12 @@
  *   pictures, Open on the models site.
  *   Set builder: a set's cards show the pictures; "View set in 3D" opens the whole set (five pieces and the weapon),
  *   the link has slot=set and every part; the backdrop closes it.
+ *   Monsters: the field guide's cards have a plain 48 px picture of the monster's model (Rathalos: em011), none for a
+ *   monster with no model (Cactus); /monster.html?m=rathalos shows the figure (picture, View in 3D, Open on the models
+ *   site) with the Zenith model on the Zenith rank and the normal one on G rank; no glb before the first open; the 3D
+ *   window (js/monster-3d.js) opens on the Zenith model with the Form picker, a part under the pointer (a tap on the
+ *   phone) shows its hitzone values, Animate, the form picker swaps the model, Escape closes it; a monster with no
+ *   model shows no figure at all.
  *   The page does not scroll sideways, no script errors, three.js is not fetched before the first open.
  */
 "use strict";
@@ -310,6 +316,100 @@ async function run() {
         .catch(function () { check(false, V2 + " set builder: the backdrop (×) closes"); });
       await pg.waitForTimeout(300);
       check(/^#s=/.test(new URL(pg.url()).hash), V2 + " set builder: the set's address kept after closing");
+
+      /* ----- Monsters: the field guide's pictures, a monster page's figure and its 3D window ----- */
+      await pg.goto(SITE + "/monsters.html?q=rathalos", { waitUntil: "load" });
+      await pg.waitForSelector(".monster-tile");
+      await pg.waitForFunction(function () { return document.querySelector(".monster-tile .hvm-pic.is-in"); }, null, { timeout: 20000 })
+        .catch(function () { check(false, V2 + " monsters: the list picture loaded"); });
+      const ml = await pg.evaluate(function () {
+        var t = Array.from(document.querySelectorAll(".monster-tile")).find(function (x) { return /^Rathalos$/.test(x.querySelector(".monster-name").textContent); });
+        var p = t && t.querySelector(".hvm-pic"), i = p && p.querySelector("img"), b = p && p.getBoundingClientRect();
+        return { src: i && i.src, tag: p && p.tagName, size: b && [Math.round(b.width), Math.round(b.height)] };
+      });
+      check(ml.src === BASE + "thumb/monster/em011.webp" && ml.tag === "SPAN" && ml.size[0] === 48, V2 + " monsters: Rathalos' card has the plain 48 px picture of the normal model: " + JSON.stringify(ml));
+      await pg.goto(SITE + "/monsters.html?q=cactus", { waitUntil: "load" });
+      await pg.waitForSelector(".monster-tile");
+      await pg.waitForTimeout(800);
+      const nm = await pg.evaluate(function () {
+        var t = document.querySelector(".monster-tile"), p = t.querySelector(".hvm-pic");
+        var shown = Array.from(document.querySelectorAll(".monster-tile .hvm-pic")).filter(function (x) { return x.offsetWidth > 0; });
+        return { pic: !p || p.hidden, shown: shown.length, name: t.querySelector(".monster-name").textContent };
+      });
+      check(nm.name === "Cactus" && nm.pic && nm.shown === 0, V2 + " monsters: a monster with no model shows no picture: " + JSON.stringify(nm));
+      await pg.goto(SITE + "/monsters.html", { waitUntil: "load" });
+      await pg.waitForSelector(".monster-tile");
+      await pg.waitForTimeout(1500);
+      const broken = await pg.evaluate(function () {
+        return Array.from(document.querySelectorAll(".monster-tile .hvm-pic img")).filter(function (i) { return i.complete && i.naturalWidth === 0; }).length;
+      });
+      check(broken === 0, V2 + " monsters: no broken picture in the list: " + broken);
+      await shot(pg, ".monster-tile", "monsters-list-" + view.width + ".png");
+
+      await pg.goto(SITE + "/monster.html?m=rathalos", { waitUntil: "load" });
+      await pg.waitForSelector(".hvm-figure-monster:not([hidden]) img", { timeout: 20000 });
+      const mp = await pg.evaluate(function () {
+        var f = document.querySelector(".hvm-figure-monster");
+        return { src: f.querySelector("img").src, link: f.querySelector(".hvm-site-link").href, w: Math.round(f.querySelector(".hvm-pic").getBoundingClientRect().width) };
+      });
+      check(mp.src === BASE + "thumb/monster/em011_e.webp", V2 + " monster page: Rathalos opens on the Zenith rank, so its Zenith model: " + mp.src);
+      check(mp.link === BASE + "monsters.html?m=em011_e", V2 + " monster page: the link to the models site: " + mp.link);
+      await pg.click(".mg-ranks .chip:nth-child(4)");   // G rank
+      await pg.waitForFunction(function (u) { var i = document.querySelector(".hvm-figure-monster img"); return i && i.src === u; }, BASE + "thumb/monster/em011.webp", { timeout: 10000 })
+        .catch(function () { check(false, V2 + " monster page: the G rank shows the normal model's picture"); });
+      check(await pg.evaluate(function () { return document.querySelector(".hvm-site-link").href; }) === BASE + "monsters.html?m=em011", V2 + " monster page: the link follows the form");
+      await pg.click(".mg-ranks .chip:nth-child(5)");   // Zenith again
+      await pg.waitForFunction(function () { return /em011_e/.test((document.querySelector(".hvm-figure-monster img") || {}).src || ""); }, null, { timeout: 10000 });
+      await shot(pg, ".monster-hero", "monster-page-" + view.width + ".png");
+      check(!fetched.some(function (p) { return /monster\/.*\.glb$/.test(p); }), V2 + " monster page: no glb is fetched before the first open");
+      await pg.click(".hvm-figure-monster .hvm-view-btn");
+      try {
+        await pg.waitForFunction(function () { var d = document.getElementById("hvm-monster-modal"); return d && d.open && d.dataset.ready; }, null, { timeout: 40000 });
+      } catch (e) { check(false, V2 + " monster page: the 3D window never got ready"); }
+      check((await pg.evaluate(function () { var d = document.getElementById("hvm-monster-modal"); return d && d.dataset.ready; })) === "ok", V2 + " monster page: the 3D window is ready");
+      check(fetched.some(function (p) { return p === "/monster/em011_e.glb"; }) && fetched.some(function (p) { return p === "/monster/em011_e.json"; }), V2 + " monster page: the Zenith glb and its parts file came from the models site");
+      const mm = await pg.evaluate(function () {
+        var d = document.getElementById("hvm-monster-modal");
+        return { title: d.querySelector(".hv-modal-title").textContent, site: d.querySelector(".hvm-site").href, forms: d.querySelector("#hvm-m-form").options.length,
+          classes: d.querySelector("#hvm-m-cls").options.length, animate: !d.querySelector(".hvm-animate").hidden, canvas: !!d.querySelector(".hvm-stage canvas") };
+      });
+      check(mm.title === "Rathalos in 3D" && mm.canvas && mm.forms === 2 && mm.classes >= 1 && mm.animate, V2 + " monster page: the window: " + JSON.stringify(mm));
+      check(mm.site === BASE + "monsters.html?m=em011_e", V2 + " monster page: Open on the models site: " + mm.site);
+      // a part under the pointer (hover) or finger (tap) lights up and shows its hitzone values
+      const cv = await pg.locator("#hvm-monster-modal .hvm-stage canvas").boundingBox();
+      let card = "";
+      for (let k = 0; k < 40 && !/Cut/.test(card); k++) {
+        const x = cv.x + cv.width * (0.2 + 0.6 * (k % 8) / 7), y = cv.y + cv.height * (0.3 + 0.4 * Math.floor(k / 8) / 4);
+        if (phone) await pg.touchscreen.tap(x, y); else await pg.mouse.move(x, y);
+        await pg.waitForTimeout(60);
+        card = await pg.locator("#hvm-monster-modal .hvm-card").innerText();
+      }
+      check(/Cut/.test(card) && /Break|Stun/.test(card), V2 + " monster page: pointing at or tapping a part shows its hitzone values: " + card.replace(/\n/g, " ").slice(0, 80));
+      await pg.screenshot({ path: path.join(SHOTS, "monster-modal-" + view.width + ".png") });
+      await pg.click("#hvm-monster-modal .hvm-animate");
+      check((await pg.getAttribute("#hvm-monster-modal .hvm-animate", "aria-pressed")) === "true", V2 + " monster page: Animate on");
+      await pg.selectOption("#hvm-m-form", "em011");
+      await pg.waitForFunction(function () { return /em011$/.test(new URL(document.querySelector("#hvm-monster-modal .hvm-site").href).searchParams.get("m")) && !/Loading/.test(document.querySelector("#hvm-monster-modal .hvm-msg").textContent); }, null, { timeout: 30000 })
+        .catch(function () { check(false, V2 + " monster page: the form picker swaps the model"); });
+      check(fetched.indexOf("/monster/em011.glb") >= 0, V2 + " monster page: the normal form's glb loaded");
+      await pg.screenshot({ path: path.join(SHOTS, "monster-modal-normal-" + view.width + ".png") });
+      await pg.keyboard.press("Escape");
+      await pg.waitForFunction(function () { return !document.getElementById("hvm-monster-modal").open; }, null, { timeout: 5000 })
+        .catch(function () { check(false, V2 + " monster page: Escape closes the 3D window"); });
+      for (const slug of ["duremudira-1st", "kelbi"]) {
+        await pg.goto(SITE + "/monster.html?m=" + slug, { waitUntil: "load" });
+        await pg.waitForSelector(".hvm-figure-monster:not([hidden]) img", { timeout: 20000 })
+          .catch(function () { check(false, V2 + " monster page: " + slug + " has its figure"); });
+      }
+      await pg.goto(SITE + "/monster.html?m=cactus", { waitUntil: "load" });
+      await pg.waitForSelector(".monster-hero");
+      await pg.waitForTimeout(800);
+      const nof = await pg.evaluate(function () {
+        var f = document.querySelector(".hvm-figure-monster");
+        return { hidden: !f || f.offsetWidth === 0, imgs: document.querySelectorAll(".hvm-figure-monster img").length };
+      });
+      check(nof.hidden && nof.imgs === 0, V2 + " monster page: a monster with no model shows no figure: " + JSON.stringify(nof));
+      check(!(await pg.evaluate(function () { return document.documentElement.scrollWidth > innerWidth + 1; })), V2 + " monster page: no sideways scroll");
 
       check(!errors.length, V2 + ": no script errors: " + errors.slice(0, 3).join(" | "));
       await ctx.close();

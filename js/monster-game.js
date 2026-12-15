@@ -350,6 +350,8 @@
       rankBox.hidden = state.tab === "drops" || state.tab === "attacks" || !game.ranks.length;
       body.textContent = "";
       var rank = game.ranks[state.rank] || { hz: [], breaks: [], status: {}, mods: null, label: "" };
+      // the page's 3D model follows the rank (the Zenith model for the Zenith rank): js/monster.js
+      window.dispatchEvent(new CustomEvent("hv-monster-rank", { detail: { label: rank.label } }));
       if (state.tab === "hitzones") body.appendChild(hitzonesTab(rank));
       else if (state.tab === "status") body.appendChild(statusTab(rank));
       else if (state.tab === "drops") body.appendChild(dropsTab(game.drops));

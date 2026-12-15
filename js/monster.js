@@ -235,6 +235,18 @@
     }
     hero.appendChild(art);
 
+    /* The 3D model (js/models.js, from the models site) beside the icon; nothing when the monster has none. The
+       Zenith model shows while the Zenith rank is the one on show (js/monster-game.js tells the page). */
+    if (window.HvModels && slug) {
+      var fig = window.HvModels.monsterFigure(slug, name);
+      var figZenith = false;
+      window.addEventListener("hv-monster-rank", function (e) {
+        var on = /zenith/i.test((e.detail && e.detail.label) || "");
+        if (on !== figZenith) { figZenith = on; fig.setZenith(on); }
+      });
+      hero.appendChild(fig);
+    }
+
     var info = el("div", "monster-hero-info");
     info.appendChild(el("p", "kicker", detail.category || "Monster"));
     var title = el("h1", "monster-title");
