@@ -66,6 +66,11 @@
   var DIVA_START = Date.UTC(2026, 10, 2, 3, 0);          // Diva Defense cycle 1: Mon 2 Nov, 03:00 UTC
   var CUP_START = Date.UTC(2026, 10, 5, 15, 0);          // Speedrun Cup and VS Bracket: Fri 6 Nov 00:00 JST
   var NEXT_FESTIVAL = Date.UTC(2026, 10, 17, 15, 0);
+  // Pallone Fest: the first run (7 days of play, then 7 days of rewards; a new run every 4 weeks after it). The
+  // calendar API lists the runs; these two dates are only for the static card shown while the calendar cannot be read.
+  var PALLONE_START = Date.UTC(2026, 11, 17, 15, 0);
+  var PALLONE_FIRST_END = Date.UTC(2026, 11, 31, 15, 0);
+  var PALLONE_GUIDE = "/guide-frontier-events.html#pallone-fest";
 
   // In the visitor's time zone (js/time.js): "6 Nov, 01:00 CET".
   function shortDate(ms) {
@@ -112,10 +117,71 @@
     ];
   }
 
+  function palloneBase() {
+    return { key: "pallone", name: "Pallone Fest", href: PALLONE_GUIDE, linkText: "Guide: Pallone Fest", details: [] };
+  }
+
+  var PALLONE_HOW = "Clear Pallone Grand Voyage routes for a score (client patch v1.47 or later), from the Pallone Fest menu at the Route Quest Counter in Mezeporta.";
+
+  // The card of one calendar run (event = "pallone"; the API's phases are "event" and "rewards"; its start, core end
+  // and end are on the run itself), or null. Whether the run is on, and in which part, is decided from now.
+  function palloneRunCard(run, next, now) {
+    var start = ms(run.startsAt), coreEnd = ms(run.coreEndsAt), end = ms(run.endsAt);
+    if (start === null || end === null) return null;
+    if (coreEnd === null) coreEnd = end;
+    var card = palloneBase();
+    if (now < start) {
+      card.text = "Not started yet. " + PALLONE_HOW + endsText("It starts", run.startsAt);
+      card.badge = "From " + shortDate(start);
+    } else if (now < coreEnd) {
+      card.text = "Event period: " + PALLONE_HOW + endsText("Scores count until", run.coreEndsAt);
+      card.badge = "Live";
+    } else {
+      card.text = "Reward week: the final rankings are open. Take your prizes from the Pallone Fest menu at the Route Quest Counter." +
+        endsText("Prizes can be claimed until", run.endsAt);
+      card.badge = "Live";
+    }
+    var nextStart = next ? ms(next.startsAt) : null;
+    if (nextStart !== null) card.details.push("Next run: " + longDate(nextStart));
+    return card;
+  }
+
+  // Pallone Fest's card, from the first of these that has a run: the calendar's "pallone" (the run on now, in its event or
+  // reward period) with "palloneNext" after it, or "palloneNext" alone; else the "runs" list, the runs with event "pallone"
+  // (an API from before those two fields). If the calendar answered with neither, there is no card. Without a calendar
+  // (an error, an older API with no "runs") the first run's known dates give a static card until that run is over.
+  function palloneCard(calendar, now) {
+    if (calendar && typeof calendar === "object") {
+      var valid = function (r) { return r && r.event === "pallone" && ms(r.startsAt) !== null && ms(r.endsAt) !== null; };
+      var runs = Array.isArray(calendar.runs) ? calendar.runs.filter(valid)
+        .sort(function (a, b) { return ms(a.startsAt) - ms(b.startsAt); }) : null;
+      var upcoming = (runs || []).filter(function (r) { return ms(r.startsAt) > now; });
+      var cur = valid(calendar.pallone) && ms(calendar.pallone.endsAt) > now ? calendar.pallone : null;
+      var nxt = valid(calendar.palloneNext) && ms(calendar.palloneNext.startsAt) > now ? calendar.palloneNext : null;
+      if (cur || nxt) {
+        if (cur) return palloneRunCard(cur, nxt || upcoming.filter(function (r) { return ms(r.startsAt) >= ms(cur.endsAt); })[0] || null, now);
+        return palloneRunCard(nxt, upcoming.filter(function (r) { return ms(r.startsAt) > ms(nxt.startsAt); })[0] || null, now);
+      }
+      if (runs) {
+        var current = runs.filter(function (r) { return ms(r.startsAt) <= now && now < ms(r.endsAt); })[0];
+        var run = current || upcoming[0];
+        if (!run) return null;
+        return palloneRunCard(run, (current ? upcoming[0] : upcoming[1]) || null, now);
+      }
+    }
+    if (now >= PALLONE_FIRST_END) return null;
+    var card = palloneBase();
+    var live = now >= PALLONE_START;
+    card.badge = live ? "Live" : "From " + shortDate(PALLONE_START);
+    card.text = (live ? "The first run is on. " : "The first run starts " + shortDate(PALLONE_START) + ". ") + PALLONE_HOW +
+      " A new run every 4 weeks: 7 days of play, then 7 days to claim prizes.";
+    return card;
+  }
+
   // Today's static cards: what the page shows while /api/public/events/current is not there (an API
   // from before the schedules, or an error). Each card: name, badge, text, and optionally details
   // (extra lines), note (muted, e.g. a stale schedule) and href/linkText.
-  function staticCards(festa, now) {
+  function staticCards(festa, now, calendar) {
     var cup = weeklyCard("speedrun_cup", "Speedrun Cup", CUP_START, now, "Weekly timed clears of the event quest, no sign-up. Prizes in the gift box.");
     cup.href = TOURNAMENTS;
     cup.linkText = "Standings";
@@ -128,8 +194,9 @@
       { key: "campaigns", name: "Event campaigns", badge: "Live", text: "New & Returning Hunter Pack once per character; Weekly Supply Drop every Monday." },
       cup,
       vs,
-      festaCard(festa, now)
-    ].concat(alwaysCards());
+      festaCard(festa, now),
+      palloneCard(calendar, now)
+    ].filter(Boolean).concat(alwaysCards());
   }
 
   /* ---- cards from the API's schedule rows (/api/public/events/current) ---- */
@@ -226,9 +293,9 @@
 
   // All cards: from the API's rows when it answered with any, else the static ones. An event with no row is
   // off and leaves its card out; MezFes (no schedule) and the festival stay as they were.
-  function eventCards(current, festa, now, bracket) {
+  function eventCards(current, festa, now, bracket, calendar) {
     var rows = current && Array.isArray(current.events) ? current.events : [];
-    if (!rows.length) return staticCards(festa, now);
+    if (!rows.length) return staticCards(festa, now, calendar);
     var byEvent = {};
     rows.forEach(function (row) { byEvent[row.event] = row; });
     var cards = [];
@@ -236,6 +303,7 @@
     cards.push(MEZFES);
     ["campaigns", "speedrun_cup", "vs_bracket"].forEach(function (name) { push(cards, cardFromRow(byEvent[name], now, bracket)); });
     cards.push(festaCard(festa, now));
+    push(cards, palloneCard(calendar, now));
     return cards.concat(alwaysCards());
   }
 
@@ -268,8 +336,8 @@
     return calendar ? laneLine("Side event", calendar.sideCurrent, calendar.sideNext) : null;
   }
 
-  function runningEvents(festa, current, bracket) {
-    return eventCards(current, festa, Date.now(), bracket);
+  function runningEvents(festa, current, bracket, calendar) {
+    return eventCards(current, festa, Date.now(), bracket, calendar);
   }
 
   // One titled list or paragraph of the "how it works" part; nothing when the text has none.
@@ -405,7 +473,7 @@
       panel.appendChild(side);
     }
     var grid = el("div", "tile-grid event-grid");
-    runningEvents(festa, current, bracket).forEach(function (e) { grid.appendChild(eventCard(e)); });
+    runningEvents(festa, current, bracket, calendar).forEach(function (e) { grid.appendChild(eventCard(e)); });
     panel.appendChild(grid);
     root.appendChild(panel);
 
@@ -514,7 +582,7 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { staticCards: staticCards, eventCards: eventCards, cardFromRow: cardFromRow, shortDate: shortDate, info: INFO, calendarLine: calendarLine, sideLine: sideLine };
+    module.exports = { staticCards: staticCards, eventCards: eventCards, palloneCard: palloneCard, cardFromRow: cardFromRow, shortDate: shortDate, info: INFO, calendarLine: calendarLine, sideLine: sideLine };
   }
   if (typeof document === "undefined") return;
 

@@ -42,7 +42,7 @@ const server = http.createServer((req, res) => {
 const failures = [];
 const check = (label, ok, detail) => { if (!ok) failures.push(label + (detail ? ": " + detail : "")); };
 
-const KEYS = ["diva", "mezfes", "campaigns", "speedrun_cup", "vs_bracket", "festival", "raviente", "caravan_rankings", "sky_corridor",
+const KEYS = ["diva", "mezfes", "campaigns", "speedrun_cup", "vs_bracket", "festival", "pallone", "raviente", "caravan_rankings", "sky_corridor",
   "road_vote", "event_quests"];
 const SECTIONS = ["what", "how", "gets", "when", "tips", "links"];
 
@@ -60,11 +60,25 @@ const CURRENT = { now: NOW, festa: null, events: [
 const POOL = { questCount: 1, quests: [{ questId: 58043, questType: 48, maxPlayers: 4, startTime: "2024-03-08T00:00:00Z" }],
   prizes: [{ tier: 1, type: "Item", soulsReq: 100, itemName: "Potion", quantity: 2 }] };
 
-// api: { pool, current, festa } = bodies, undefined for a 404 (the default for what is not given).
+// Pallone Fest's card: from the calendar's runs, or (no calendar answer) a static card until its first run is over.
+const PALLONE_STATIC_UNTIL = Date.UTC(2026, 11, 31, 15, 0);
+const DAY = 86400000;
+const iso = (ms) => new Date(ms).toISOString();
+const palloneRun = (from, core, end) => ({ id: 1, event: "pallone", name: "Pallone Fest", lane: "background", laneName: "Transition",
+  startsAt: iso(from), coreEndsAt: iso(core), endsAt: iso(end), status: "planned", phases: null });
+// The calendar's answer with a run in its event period (a second run follows 4 weeks later).
+function calendarNow() {
+  const n = Date.now();
+  return { now: iso(n), current: null, next: null, sideCurrent: null, sideNext: null,
+    runs: [palloneRun(n - 2 * DAY, n + 5 * DAY, n + 12 * DAY), palloneRun(n + 26 * DAY, n + 33 * DAY, n + 40 * DAY)] };
+}
+
+// api: { pool, current, festa, calendar } = bodies, undefined for a 404 (the default for what is not given).
 function answer(api, p) {
   if (p === "/api/public/events") return api.pool;
   if (p === "/api/public/festa") return api.festa;
   if (p === "/api/public/events/current") return api.current;
+  if (p === "/api/public/events/calendar") return api.calendar;
   return undefined;
 }
 
@@ -93,9 +107,10 @@ const expanded = (button) => button.getAttribute("aria-expanded");
 const panelOf = (page, button) => button.getAttribute("aria-controls").then((id) => page.$("#" + id));
 
 /* Every card on the page: it opens with its sections, and closes again. */
-async function everyCardOpens(page, label) {
+async function everyCardOpens(page, label, pallone) {
   const buttons = await toggles(page);
-  check(`${label}: a button on every card`, buttons.length === KEYS.length, String(buttons.length));
+  const expected = KEYS.length - (pallone === false ? 1 : 0);
+  check(`${label}: a button on every card`, buttons.length === expected, String(buttons.length));
   for (const button of buttons) {
     const name = (await button.textContent()).trim();
     const where = `${label}: ${name}`;
@@ -118,8 +133,11 @@ async function everyCardOpens(page, label) {
 
 async function openCards(browser, base) {
   // Live schedules, the full API.
-  let r = await open(browser, base + "/events.html", { pool: POOL, current: CURRENT, festa: { festival: { phase: "souls" } } });
+  let r = await open(browser, base + "/events.html", { pool: POOL, current: CURRENT, festa: { festival: { phase: "souls" } }, calendar: calendarNow() });
   await everyCardOpens(r.page, "live");
+  const pallone = (await r.page.$$eval("#events-root .event-tile", (ns) => ns.map((n) => n.textContent))).find((t) => t.includes("Pallone Fest")) || "";
+  check("live: Pallone Fest card in its event period", pallone.includes("Event period") && pallone.includes("Route Quest Counter") && pallone.includes("Next run:") && pallone.includes("Live"), pallone);
+  check("live: Pallone Fest links to its guide", await r.page.$eval('#events-root .event-link a[href="/guide-frontier-events.html#pallone-fest"]', (a) => !!a).catch(() => false));
   const cup = (await r.page.$$eval("#events-root .event-tile", (ns) => ns.map((n) => n.textContent))).find((t) => t.includes("Speedrun Cup")) || "";
   check("live: cup card keeps its live text", cup.includes("Open: clear the quest") && cup.includes("Speedrun Cup: Espinas"));
   const cupButton = (await toggles(r.page))[4];
@@ -132,7 +150,7 @@ async function openCards(browser, base) {
   // No schedules: the static cards.
   for (const [label, current] of [["404", undefined], ["empty list", { now: NOW, festa: null, events: [] }]]) {
     r = await open(browser, base + "/events.html", { pool: POOL, current }, 1280);
-    await everyCardOpens(r.page, "schedules " + label);
+    await everyCardOpens(r.page, "schedules " + label, Date.now() < PALLONE_STATIC_UNTIL);
     check(`schedules ${label}: errors`, r.errors.length === 0, r.errors.join("; "));
     await r.page.context().close();
   }
@@ -141,7 +159,7 @@ async function openCards(browser, base) {
   for (const [label, api] of [["API missing", {}], ["API empty", { pool: {}, current: {}, festa: {} }],
     ["pool empty", { pool: { questCount: 0, quests: [], prizes: [] }, current: null }]]) {
     r = await open(browser, base + "/events.html", api, 1280);
-    await everyCardOpens(r.page, label);
+    await everyCardOpens(r.page, label, Date.now() < PALLONE_STATIC_UNTIL);
     check(`${label}: errors`, r.errors.length === 0, r.errors.join("; "));
     if (label === "API missing") {
       const notes = await r.page.$$eval("#events-root .panel-note", (ns) => ns.map((n) => n.textContent).join("|"));
@@ -243,13 +261,71 @@ async function mobile(browser, base) {
   await d.page.context().close();
 }
 
+/* ---- Pallone Fest's card from the calendar's runs (js/events.js palloneCard) ---- */
+
+function pallone() {
+  const N = Date.UTC(2026, 11, 20, 12, 0);
+  const text = (c) => (c ? c.text : null);
+  // Before the first run, in its event period, in its reward week.
+  const run = palloneRun(Date.UTC(2026, 11, 17, 15), Date.UTC(2026, 11, 24, 15), Date.UTC(2026, 11, 31, 15));
+  const next = palloneRun(Date.UTC(2027, 0, 14, 15), Date.UTC(2027, 0, 21, 15), Date.UTC(2027, 0, 28, 15));
+  const cal = { runs: [run, next] };
+  let c = Events.palloneCard(cal, Date.UTC(2026, 11, 15));
+  check("pallone: before the first run", c && c.badge.startsWith("From ") && /Not started yet/.test(c.text) && /It starts/.test(c.text), JSON.stringify(c));
+  c = Events.palloneCard(cal, N);
+  check("pallone: event period", c && c.badge === "Live" && /Event period/.test(c.text) && /Scores count until/.test(c.text), JSON.stringify(c));
+  check("pallone: event period names the next run", c && c.details.length === 1 && c.details[0].startsWith("Next run: "), JSON.stringify(c));
+  c = Events.palloneCard(cal, Date.UTC(2026, 11, 26));
+  check("pallone: reward week", c && c.badge === "Live" && /Reward week/.test(c.text) && /Pallone Fest menu/.test(c.text) && /claimed until/.test(c.text), text(c));
+  c = Events.palloneCard({ runs: [run] }, Date.UTC(2027, 0, 5));
+  check("pallone: run over, nothing planned: no card", c === null);
+  c = Events.palloneCard({ runs: [{ event: "diva", startsAt: run.startsAt, endsAt: run.endsAt }] }, N);
+  check("pallone: calendar without a Pallone run: no card", c === null);
+  c = Events.palloneCard({ runs: [{ event: "pallone", startsAt: "x", endsAt: null }] }, N);
+  check("pallone: a run with bad dates: no card", c === null);
+  check("pallone: run with no core end counts as an event period", /Event period/.test(text(Events.palloneCard({ runs: [Object.assign({}, run, { coreEndsAt: null })] }, N))));
+  // The API's own fields come first: "pallone" (on now, either period) and "palloneNext", then the runs list.
+  const nxtRun = Object.assign({}, next, { name: "Pallone Fest" });
+  const fields = { pallone: run, palloneNext: nxtRun, runs: [] };
+  c = Events.palloneCard(fields, N);
+  check("pallone field: event period, next run named", c && c.badge === "Live" && /Event period/.test(c.text) && c.details.length === 1 && c.details[0].startsWith("Next run: "), JSON.stringify(c));
+  const other = palloneRun(Date.UTC(2026, 11, 19, 15), Date.UTC(2026, 11, 26, 15), Date.UTC(2027, 0, 2, 15));
+  c = Events.palloneCard(Object.assign({}, fields, { runs: [other] }), N);
+  check("pallone field: wins over the runs list", c && c.text.includes(Events.shortDate(Date.UTC(2026, 11, 24, 15))) && !c.text.includes(Events.shortDate(Date.UTC(2026, 11, 26, 15))), text(c));
+  c = Events.palloneCard({ pallone: run, palloneNext: null, runs: [run, next] }, Date.UTC(2026, 11, 26));
+  check("pallone field: reward week, next run from the runs list", c && /Reward week/.test(c.text) && c.details.length === 1, JSON.stringify(c));
+  c = Events.palloneCard({ pallone: null, palloneNext: nxtRun, runs: [nxtRun] }, Date.UTC(2027, 0, 5));
+  check("pallone field: only palloneNext: a card from that start", c && c.badge.startsWith("From ") && /Not started yet/.test(c.text) && c.details.length === 0, JSON.stringify(c));
+  c = Events.palloneCard({ pallone: null, palloneNext: null, runs: [] }, N);
+  check("pallone field: both null and no runs: no card", c === null);
+  c = Events.palloneCard({ pallone: null, palloneNext: null }, N);
+  check("pallone field: both null, no runs list: static card", c && /first run is on/.test(c.text), text(c));
+  c = Events.palloneCard({ pallone: Object.assign({}, run, { endsAt: "2026-12-19T00:00:00Z" }), palloneNext: null, runs: [run] }, N);
+  check("pallone field: a stale pallone is ignored, the runs list is used", c && /Event period/.test(c.text), text(c));
+  c = Events.palloneCard({ pallone: { event: "pallone", startsAt: "x", endsAt: null }, palloneNext: null, runs: [run] }, N);
+  check("pallone field: bad dates fall back to the runs list", c && /Event period/.test(c.text), text(c));
+  // No calendar answer: the first run's static card, until that run is over.
+  c = Events.palloneCard(null, Date.UTC(2026, 11, 14));
+  check("pallone: no calendar, before the first run", c && c.badge.startsWith("From ") && /first run starts/.test(c.text) && /every 4 weeks/.test(c.text), text(c));
+  c = Events.palloneCard({}, Date.UTC(2026, 11, 18));
+  check("pallone: no calendar, first run on", c && c.badge === "Live" && /first run is on/.test(c.text), text(c));
+  check("pallone: no calendar, after the first run: no card", Events.palloneCard(null, Date.UTC(2027, 0, 1)) === null);
+  // In the card lists.
+  const keys = (cards) => cards.map((x) => x.key);
+  check("pallone: in the API-rows list", keys(Events.eventCards({ events: [{ event: "diva", phase: "personal", extra: {} }] }, null, N, null, cal)).includes("pallone"));
+  check("pallone: not in the API-rows list without a run", !keys(Events.eventCards({ events: [{ event: "diva", phase: "personal", extra: {} }] }, null, N, null, { runs: [] })).includes("pallone"));
+  check("pallone: in the static list from the calendar", keys(Events.staticCards(null, N, cal)).includes("pallone"));
+  check("pallone: the static list with an empty calendar has none", !keys(Events.staticCards(null, N, { runs: [] })).includes("pallone"));
+}
+
 /* ---- the text in js/event-info.js ---- */
 
 function info() {
   const INFO = Events.info;
   check("info: one entry per card key", KEYS.every((k) => INFO[k]) && Object.keys(INFO).length === KEYS.length, Object.keys(INFO).join());
-  const staticKeys = Events.staticCards(null, Date.now()).map((c) => c.key);
+  const staticKeys = Events.staticCards(null, Date.UTC(2026, 11, 14)).map((c) => c.key);
   check("info: static cards have the keys", staticKeys.join() === KEYS.join(), staticKeys.join());
+  pallone();
   const apiKeys = Events.eventCards({ events: [{ event: "diva", phase: "personal", extra: {} }] }, null, Date.now()).map((c) => c.key);
   check("info: every card of an API answer has a key with text", apiKeys.every((k) => INFO[k]), apiKeys.join());
   const internal = /0x[0-9a-f]{2,}|erupe|api\b|json|sql|\bid\b|_id|config|database|event_/i;

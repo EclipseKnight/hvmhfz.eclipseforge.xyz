@@ -38,6 +38,8 @@ const server = http.createServer((req, res) => {
   });
 });
 
+// Pallone Fest's static card (js/events.js) shows on the pages with the real clock until its first run is over.
+const PF = Date.now() < Date.UTC(2026, 11, 31, 15, 0) ? ",Pallone Fest" : "";
 const failures = [];
 const check = (label, ok, detail) => { if (!ok) failures.push(label + (detail ? ": " + detail : "")); };
 
@@ -130,7 +132,7 @@ async function eventsPage(browser, base) {
   let r = await open(browser, base + "/events.html", { current: CURRENT, bracket: BRACKET }, 1280);
   await r.page.waitForSelector("#events-root .event-tile", { timeout: 5000 });
   let list = await cards(r.page);
-  check("events live: card order", (await names(r.page)).join() === "Diva Defense,MezFes,Event campaigns,Speedrun Cup,VS Bracket,Hunter Festival,Raviente,Caravan rankings,Sky Corridor,Hunting Road vote,Event quests",
+  check("events live: card order", (await names(r.page)).join() === "Diva Defense,MezFes,Event campaigns,Speedrun Cup,VS Bracket,Hunter Festival" + PF + ",Raviente,Caravan rankings,Sky Corridor,Hunting Road vote,Event quests",
     (await names(r.page)).join());
   const find = (name) => list.find((t) => t.includes(name)) || "";
   check("events live: cup", find("Speedrun Cup").includes("Open: clear the quest") && find("Speedrun Cup").includes("Speedrun Cup: Espinas")
@@ -153,7 +155,7 @@ async function eventsPage(browser, base) {
 
   r = await open(browser, base + "/events.html", { current: PARTIAL }, 1280);
   await r.page.waitForSelector("#events-root .event-tile", { timeout: 5000 });
-  check("events partial: events without a row are left out", (await names(r.page)).join() === "Diva Defense,MezFes,Speedrun Cup,Hunter Festival,Raviente,Caravan rankings,Sky Corridor,Hunting Road vote,Event quests",
+  check("events partial: events without a row are left out", (await names(r.page)).join() === "Diva Defense,MezFes,Speedrun Cup,Hunter Festival" + PF + ",Raviente,Caravan rankings,Sky Corridor,Hunting Road vote,Event quests",
     (await names(r.page)).join());
   list = await cards(r.page);
   check("events partial: upcoming cup says From", /From /.test(list.find((t) => t.includes("Speedrun Cup")) || ""));
@@ -172,7 +174,7 @@ async function eventsPage(browser, base) {
   for (const [label, current] of [["404", undefined], ["empty list", { now: NOW, festa: null, events: [] }]]) {
     r = await open(browser, base + "/events.html", { current }, 1280);
     await r.page.waitForSelector("#events-root .event-tile", { timeout: 5000 });
-    check(`events ${label}: static cards`, (await names(r.page)).join() === "Diva Defense,MezFes,Event campaigns,Speedrun Cup,VS Bracket,Hunter Festival,Raviente,Caravan rankings,Sky Corridor,Hunting Road vote,Event quests");
+    check(`events ${label}: static cards`, (await names(r.page)).join() === "Diva Defense,MezFes,Event campaigns,Speedrun Cup,VS Bracket,Hunter Festival" + PF + ",Raviente,Caravan rankings,Sky Corridor,Hunting Road vote,Event quests");
     list = await cards(r.page);
     check(`events ${label}: static text`, list.some((t) => t.includes("Weekly timed clears of the event quest")) && list.some((t) => t.includes("New & Returning Hunter Pack")));
     check(`events ${label}: tournaments link in the note`, (await r.page.$$eval("#events-root .panel-note a", (as) => as.map((a) => a.getAttribute("href")))).includes("/tournaments.html"));
@@ -295,8 +297,8 @@ function helpers() {
   check("helper vs signup: until the date and !vs join in chat", vsSignup.text.startsWith("Sign-up open until ") && vsSignup.text.includes("type !vs join in chat"), vsSignup.text);
   check("helper campaigns none: no card", Events.cardFromRow(row("campaigns", "none", { campaigns: [] }), now) === null);
   check("helper unknown event: no card", Events.cardFromRow(row("other", "open", {}), now) === null);
-  check("helper eventCards: no answer is static", Events.eventCards(null, null, now).length === 11 && Events.eventCards({ events: [] }, null, now).length === 11);
-  check("helper eventCards: off events dropped", Events.eventCards(PARTIAL, null, now).map((c) => c.name).join() === "Diva Defense,MezFes,Speedrun Cup,Hunter Festival,Raviente,Caravan rankings,Sky Corridor,Hunting Road vote,Event quests");
+  check("helper eventCards: no answer is static", Events.eventCards(null, null, now).length === 12 && Events.eventCards({ events: [] }, null, now).length === 12);
+  check("helper eventCards: off events dropped", Events.eventCards(PARTIAL, null, now).map((c) => c.name).join() === "Diva Defense,MezFes,Speedrun Cup,Hunter Festival,Pallone Fest,Raviente,Caravan rankings,Sky Corridor,Hunting Road vote,Event quests");
 
   check("helper playerLabel", Tournaments.playerLabel("Al", false) === "Al" && Tournaments.playerLabel(null, true) === "Bye" && Tournaments.playerLabel(null, false) === "Hidden hunter");
   const rows = Tournaments.matchRows(BRACKET.bracket.rounds[0].matches[1]);

@@ -9,7 +9,7 @@
      tips   short tips and "new, not much played yet" notes
      links  [text, href] pairs: guide section, Tournaments, changelog
 
-   Keys: diva, mezfes, campaigns, speedrun_cup, vs_bracket, festival, raviente, caravan_rankings, sky_corridor,
+   Keys: diva, mezfes, campaigns, speedrun_cup, vs_bracket, festival, pallone, raviente, caravan_rankings, sky_corridor,
    road_vote, event_quests. Times are UTC; the game's own resets are on Japan time (JST = UTC+9). Fixed moments
    go through at() so the page shows them in the visitor's time too. */
 (function () {
@@ -151,6 +151,30 @@
         "The festival points exchange has no entries here; Secret Quests and Winners' Quests were not checked."
       ],
       links: [["Guide: Hunter Festival", GUIDE + "#festival-basics"], ["Festa prizes", "#festa-prizes"], CHANGELOG]
+    },
+
+    pallone: {
+      what: "Pallone Fest (the Pallone Grand Voyage): a timed ranking event on the Caravan's route quests. Clear routes, earn a score for each, and the best hunters and guilds win prizes. New on our server and not seen in game yet.",
+      steps: [
+        "The game may ask for a Caravan Gem (Hunter Jewel) to open the board; if it does, get one first.",
+        "Talk to the Route Quest Counter in Mezeporta and open the Pallone Fest menu and choose Pallone Grand Voyage (while the event period runs).",
+        "Pick the ★0, ★1 or ★2 tab, then a route. Its fee (400 to 600 z) is charged, and you clear its stages in order. A ★0 to ★2 stage cleared from the G★ Rank Quests board counts too.",
+        "Client patch v1.47 or later is needed for your score to count: each route keeps your best, and your total is the sum of your bests. On an older patch you can still clear routes and earn the participation and route-clear prizes, but the score shows 0 and you are not ranked.",
+        "Claim challenge prizes from the Pallone Fest menu at any time during the run. In the reward week, open the final ranking list and take your rank prize from the same menu. Guild ranking prizes go only to members who posted a score."
+      ],
+      gets: [
+        "Participation: Max Potion x3 for clearing a stage. Route clears: Mega Demondrug x2 for 3 and Goushu Ticket x2 for 10 (placeholders that may change).",
+        "Personal rank prizes for the top 100: Premium Sigil Tkts, Sigil Catalyst, Sigil Mat Tickets and Golden, Silver or Bronze Pawstamps.",
+        "Guild rank prizes for the top 10 guilds, for members who scored: Pawstamps and Sigil Mat Tickets."
+      ],
+      when: "A new run every 4 weeks: 7 days of play (the event period), then 7 days of reward week. The first run starts " +
+        at("2026-12-17T15:00Z", "UTC", 0, { weekday: true, year: true }, "Thu 17 Dec 2026 at 15:00 UTC") + ".",
+      tips: [
+        "Each prize can be claimed once per run, and only until the run ends. Rank prizes can be claimed only in the reward week.",
+        "While the event period runs, ★ Rank Quests are hidden at the Route Quest Counter. They are still at the Caravan Quest Counter in the Caravan area.",
+        "The ★3 to ★10 tabs and the guild's Hunter Jewel points are not built."
+      ],
+      links: [["Guide: Pallone Fest", GUIDE + "#pallone-fest"], ["Prizes", GUIDE + "#pallone-fest-prizes"]]
     },
 
     raviente: {
