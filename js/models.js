@@ -13,9 +13,12 @@
      HvModels.siteUrl(spec, gender)        -> that piece, weapon or set on the models site
      HvModels.monsterPicture(page, { name, size, open, zenith }) / monsterFigure(page, name, { zenith })
          -> the same for a monster, by its page slug on the main site (/monster.html?m=): a picture, "View in 3D" and
-            "Open on the models site". The 3D window has the models site's hit parts (point or tap a part: its
-            hitzone values) and Animate (js/monster-3d.js, loaded on the first open). zenith: the Zenith model when the
-            models site has one for the monster. No model: the box stays hidden (no placeholder, no broken image).
+            "Open on the models site". The 3D window is the models site's own monster viewer (its ES module
+            js/monster-viewer.js, imported from BASE on the first open: the same controls as its monsters.html: hit
+            parts with hitzone values, Quest, State, Colour by, hit capsules, the parts list, every motion with Play,
+            Loop, Follow, speed and a frame scrubber); its "Open on the models site" carries what is on show (form,
+            motion, colour, capsules). zenith: the Zenith model when the models site has one for the monster. No
+            model: the box stays hidden (no placeholder, no broken image).
 
    slot: head, chest, arms, waist, legs (armour) or melee, ranged (weapons); id: the game's id, as on
    /equipment.html?slot=&id=. The manifests (about 20 KB gzipped each) load once per page, when the first picture of
@@ -29,8 +32,9 @@
   var ARMOUR = { head: 1, chest: 1, arms: 1, waist: 1, legs: 1 };
   var manifests = {};    // manifest name -> Promise of its JSON (null when it cannot be loaded)
   var viewerModule = null;
-  var MONSTER3D = "/js/monster-3d.js?v=1";   // this site's monster window (imports three.js from the models site)
+  var MONSTER_VIEWER = "js/monster-viewer.js?v=1";   // the models site's monster viewer (ES module; the same one its monsters.html uses)
   var monsterModule = null;
+  var mModal = null, mUi = null, mViewer = null, mSession = null, mReturnTo = null;
   var modal = null, viewer = null, current = null, returnTo = null;
 
   function el(tag, cls, text) {
@@ -184,12 +188,57 @@
 
   function monsterSiteUrl(key) { return BASE + "monsters.html?m=" + encodeURIComponent(key); }
 
+  /* The monster's 3D window: the shared modal (stacked), the viewer mounted in it on each open and disposed on close. */
+  function buildMonsterModal() {
+    mModal = window.HvModal.create({ id: "hvm-monster-modal", wide: true, stack: true, className: "hvm-modal hvm-monster-modal", onClose: function () {
+      if (mViewer) { mViewer.dispose(); mViewer = null; }
+      mSession = null;
+      var back = mReturnTo;
+      mReturnTo = null;
+      if (back && back.isConnected && typeof back.focus === "function") back.focus({ preventScroll: true });
+    } });
+    mUi = {};
+    var body = mModal.body;
+    mUi.msg = body.appendChild(el("p", "hvm-msg hvm-m-msg"));
+    mUi.msg.setAttribute("role", "status");
+    mUi.mount = body.appendChild(el("div", "hvm-m-mount"));
+    var tools = body.appendChild(el("div", "hvm-tools"));
+    tools.appendChild(el("span", "hvm-help", "Models, textures and motions from the game (© CAPCOM)."));
+    mUi.site = tools.appendChild(el("a", "ghost-btn small hvm-site", "Open on the models site"));
+    mUi.site.target = "_blank";
+    mUi.site.rel = "noopener";
+  }
+
   function openMonster(t, title) {
     if (!window.HvModal) return;
-    if (!monsterModule) monsterModule = import(MONSTER3D).catch(function (e) { monsterModule = null; throw e; });
+    if (!mModal) buildMonsterModal();
+    if (mViewer) { mViewer.dispose(); mViewer = null; }
+    mReturnTo = document.activeElement;
+    var mine = {};
+    mSession = mine;
+    mModal.setTitle(title ? title + " in 3D" : "View in 3D");
+    mUi.msg.hidden = false;
+    mUi.msg.textContent = "Loading the 3D viewer…";
+    mUi.site.href = monsterSiteUrl(t.entry.key);
+    delete mModal.dialog.dataset.ready;
+    mModal.open();
+    if (!monsterModule) monsterModule = import(BASE + MONSTER_VIEWER).catch(function (e) { monsterModule = null; throw e; });
     monsterModule.then(function (m) {
-      return m.open({ base: BASE, Modal: window.HvModal, entries: t.entries, key: t.entry.key, title: title, siteUrl: monsterSiteUrl });
-    }).catch(function () { /* the window shows its own message once it is open; before that nothing to show */ });
+      if (mSession !== mine || !mModal.isOpen()) return;
+      mUi.msg.hidden = true;
+      mViewer = m.mountMonsterViewer(mUi.mount, {
+        entries: t.entries, key: t.entry.key, pickLabel: "Form", optionLabel: function (e) { return e.form || "Normal"; },
+        compact: true, idPrefix: "hvm-m-", status: mModal.dialog,
+        onChange: function (q) { mUi.site.href = BASE + "monsters.html?" + q.toString(); }
+      });
+      var reset = mViewer.root.querySelector(".mm-reset");
+      if (reset) reset.focus({ preventScroll: true });
+    }).catch(function (e) {
+      if (mSession !== mine) return;
+      mUi.msg.hidden = false;
+      mUi.msg.textContent = "The 3D viewer could not be loaded (" + (e && e.message ? e.message : "no answer") + ").";
+      mModal.dialog.dataset.ready = "error";
+    });
   }
 
   /** A picture box of a monster (like picture()); it fills in later, and stays hidden when there is no model. */
@@ -376,6 +425,6 @@
   window.HvModels = {
     base: BASE, picture: picture, figure: figure, viewButton: viewButton, open: HvModelsOpen, siteUrl: siteUrl, thumb: thumb,
     monsterPicture: monsterPicture, monsterFigure: monsterFigure, monsterThumb: monsterThumb, monsterSiteUrl: monsterSiteUrl,
-    viewer: function () { return viewer; }
+    viewer: function () { return viewer; }, monsterViewer: function () { return mViewer; }
   };
 })();

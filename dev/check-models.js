@@ -3,9 +3,11 @@
  *   NODE_PATH=/root/work/pw-tools/node_modules node dev/check-models.js
  *   MODELS=/root/work/hv-models   the models site's checkout, served on a local port (with Access-Control-Allow-Origin:
  *                                 *, as GitHub Pages sends) as the models base (window.HV_MODELS_BASE); default as shown
+ *   MOTIONS=/root/work/hv-models-motions   the motions site's checkout, answering for https://eclipseknight.github.io/hv-models-motions/
  *   SHOTS=/some/dir               screenshots (default /root/work/site-models-shots/)
  *
- * Without a browser: js/models.js names the models site once (BASE) and no other page or script names it.
+ * Without a browser: js/models.js names the models site once (BASE) and no other page or script names it (but the
+ * changelog, whose dated entries may link its pages).
  * In the browser, on each width:
  *   Weapons (Great Swords): a picture on every row of the first page, at a fixed 48 px before and after it loads, the
  *   first rows' pictures loaded from the models base (thumb/weapon/<file>.webp); ?w=1 opens Iron Sword with the big
@@ -23,9 +25,15 @@
  *   Monsters: the field guide's cards have a plain 48 px picture of the monster's model (Rathalos: em011), none for a
  *   monster with no model (Cactus); /monster.html?m=rathalos shows the figure (picture, View in 3D, Open on the models
  *   site) with the Zenith model on the Zenith rank and the normal one on G rank; no glb before the first open; the 3D
- *   window (js/monster-3d.js) opens on the Zenith model with the Form picker, a part under the pointer (a tap on the
- *   phone) shows its hitzone values, Animate, the form picker swaps the model, Escape closes it; a monster with no
- *   model shows no figure at all.
+ *   window (the models site's viewer module js/monster-viewer.js and its css, both from the models base) opens on the
+ *   Zenith model and draws it, with every control of the models site visible (Form, Quest, State, Colour by, Show hit
+ *   capsules, parts list, Motion, Play, Loop, Follow, Speed, frame scrubber, Reset view); the motion list has the still
+ *   pose, the idle loop and every motion of motion/em011_e.json; a part under the pointer (a tap on the phone, which
+ *   pins it) shows its hitzone values; Colour by Cut tints the parts and goes into the link; Show hit capsules adds and
+ *   removes them; a motion plays from the motions site's file (frame counter moving, Pause and the scrubber on), and
+ *   "Open on the models site" carries it; the window does not scroll sideways (full width on the phone); Pause pauses;
+ *   the form picker swaps the model; Escape closes it and disposes the viewer; opened again, one fresh viewer. A
+ *   monster with no model shows no figure at all.
  *   The page does not scroll sideways, no script errors, three.js is not fetched before the first open.
  */
 "use strict";
@@ -36,6 +44,7 @@ const http = require("http");
 const ROOT = path.resolve(__dirname, "..");
 const MODELS = process.env.MODELS || "/root/work/hv-models";
 const SHOTS = process.env.SHOTS || "/root/work/site-models-shots";
+const MOTIONS = process.env.MOTIONS || "/root/work/hv-models-motions";   // the motions site's checkout (hv-models-motions)
 let failed = 0;
 function check(ok, msg) { if (!ok) { failed++; console.log("FAIL " + msg); } }
 
@@ -47,13 +56,13 @@ const others = [];
 fs.readdirSync(path.join(ROOT, "js")).forEach(function (f) {
   if (f !== "models.js" && /\.js$/.test(f) && /eclipseknight\.github\.io|models\.hunsterverse\.net/.test(fs.readFileSync(path.join(ROOT, "js", f), "utf8"))) others.push(f);
 });
-fs.readdirSync(ROOT).forEach(function (f) {
-  if (/\.html$/.test(f) && /eclipseknight\.github\.io\/hv-models|models\.hunsterverse\.net/.test(fs.readFileSync(path.join(ROOT, f), "utf8"))) others.push(f);
+fs.readdirSync(ROOT).forEach(function (f) {   // the changelog's dated entries may link the models site's pages
+  if (/\.html$/.test(f) && f !== "changelog.html" && /eclipseknight\.github\.io\/hv-models|models\.hunsterverse\.net/.test(fs.readFileSync(path.join(ROOT, f), "utf8"))) others.push(f);
 });
 check(!others.length, "only js/models.js names the models site: " + others.join(", "));
 
-const haveModels = fs.existsSync(path.join(MODELS, "manifest/weapon.json"));
-if (!haveModels) console.log("(no models checkout at " + MODELS + ": browser part skipped; set MODELS=)");
+const haveModels = fs.existsSync(path.join(MODELS, "manifest/weapon.json")) && fs.existsSync(path.join(MOTIONS, "motion"));
+if (!haveModels) console.log("(no models checkout at " + MODELS + " or motions checkout at " + MOTIONS + ": browser part skipped; set MODELS= and MOTIONS=)");
 
 let chromium = null;
 try { chromium = require("playwright").chromium; } catch (e) { /* no browser part */ }
@@ -61,6 +70,7 @@ try { chromium = require("playwright").chromium; } catch (e) { /* no browser par
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml", ".glb": "model/gltf-binary" };
 const fetched = [];   // models-site paths asked for
+const motionFetched = [];   // motions-site paths asked for
 function serve(root, cors) {
   return new Promise(function (resolve) {
     const srv = http.createServer(function (req, res) {
@@ -78,9 +88,9 @@ function serve(root, cors) {
 
 /* The 3D window's canvas has drawn something: render once and read the pixels in the same task (no
    preserveDrawingBuffer), count those that are not the background. */
-function drawn(pg) {
-  return pg.evaluate(function () {
-    var v = window.HvModels.viewer();
+function drawn(pg, which) {
+  return pg.evaluate(function (which) {
+    var v = window.HvModels[which || "viewer"]();
     if (!v) return -1;
     v.renderer.render(v.scene, v.camera);
     var gl = v.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
@@ -91,7 +101,7 @@ function drawn(pg) {
       if (Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]) > 30) n++;
     }
     return n;
-  });
+  }, which);
 }
 
 /* A screenshot with sel at the top of the screen (under the site bar), once the pictures have faded in. */
@@ -127,6 +137,13 @@ async function run() {
         try { localStorage.setItem("hvmhfz.consent", JSON.stringify({ choice: "declined", at: new Date().toISOString() })); } catch (e) { /* */ }
       }, BASE);
       await ctx.route(/api\.hvmhfz|discord\.com|discordapp|frontier\.hunsterverse\.net\/api|challenges\.cloudflare/, function (r) { r.abort(); });
+      // the motions site (https://eclipseknight.github.io/hv-models-motions/, named by the models site's viewer) from its checkout
+      await ctx.route(/^https:\/\/eclipseknight\.github\.io\/hv-models-motions\//, function (r) {
+        const p = new URL(r.request().url()).pathname, file = path.join(MOTIONS, p.replace(/^\/hv-models-motions\//, ""));
+        motionFetched.push(p);
+        if (!file.startsWith(MOTIONS) || !fs.existsSync(file)) { r.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, body: "" }); return; }
+        r.fulfill({ path: file, headers: { "access-control-allow-origin": "*", "content-type": TYPES[path.extname(file)] || "application/octet-stream" } });
+      });
       const pg = await ctx.newPage();
       const errors = [];
       pg.on("pageerror", function (e) { errors.push(e.message); });
@@ -368,34 +385,118 @@ async function run() {
       } catch (e) { check(false, V2 + " monster page: the 3D window never got ready"); }
       check((await pg.evaluate(function () { var d = document.getElementById("hvm-monster-modal"); return d && d.dataset.ready; })) === "ok", V2 + " monster page: the 3D window is ready");
       check(fetched.some(function (p) { return p === "/monster/em011_e.glb"; }) && fetched.some(function (p) { return p === "/monster/em011_e.json"; }), V2 + " monster page: the Zenith glb and its parts file came from the models site");
+      check(fetched.some(function (p) { return p === "/js/monster-viewer.js"; }) && fetched.some(function (p) { return p === "/css/monster-viewer.css"; }), V2 + " monster page: the viewer module and its styles came from the models site");
       const mm = await pg.evaluate(function () {
-        var d = document.getElementById("hvm-monster-modal");
-        return { title: d.querySelector(".hv-modal-title").textContent, site: d.querySelector(".hvm-site").href, forms: d.querySelector("#hvm-m-form").options.length,
-          classes: d.querySelector("#hvm-m-cls").options.length, animate: !d.querySelector(".hvm-animate").hidden, canvas: !!d.querySelector(".hvm-stage canvas") };
+        var d = document.getElementById("hvm-monster-modal"), q = function (s) { return d.querySelector(s); };
+        return { title: q(".hv-modal-title").textContent, site: q(".hvm-site").href, forms: q("#hvm-m-mon").options.length,
+          classes: q("#hvm-m-cls").options.length, canvas: !!q(".mv-stage canvas"), parts: d.querySelectorAll("#hvm-m-parts li").length,
+          controls: ["#hvm-m-state", "#hvm-m-heat", "#hvm-m-boxes", "#hvm-m-motion", "#hvm-m-play", "#hvm-m-loop", "#hvm-m-follow", "#hvm-m-speed", "#hvm-m-scrub", "#hvm-m-reset"]
+            .filter(function (s) { var e = q(s); return !e || !e.offsetParent; }) };
       });
-      check(mm.title === "Rathalos in 3D" && mm.canvas && mm.forms === 2 && mm.classes >= 1 && mm.animate, V2 + " monster page: the window: " + JSON.stringify(mm));
+      check(mm.title === "Rathalos in 3D" && mm.canvas && mm.forms === 2 && mm.classes >= 1 && mm.parts > 0 && !mm.controls.length, V2 + " monster page: the window has every control of the models site: " + JSON.stringify(mm));
       check(mm.site === BASE + "monsters.html?m=em011_e", V2 + " monster page: Open on the models site: " + mm.site);
+      check((await drawn(pg, "monsterViewer")) > 50, V2 + " monster page: the canvas has drawn the model");
+      // the motion list: every motion of motion/em011_e.json, the idle loop first
+      const mlist = JSON.parse(fs.readFileSync(path.join(MOTIONS, "motion/em011_e.json"), "utf8"));
+      await pg.waitForFunction(function () { return document.querySelectorAll("#hvm-m-motion option").length > 2; }, null, { timeout: 20000 })
+        .catch(function () { check(false, V2 + " monster page: the motion list loaded"); });
+      const mo = await pg.evaluate(function () {
+        var o = Array.from(document.querySelectorAll("#hvm-m-motion option")).map(function (x) { return x.value; });
+        return { n: o.length, first: o.slice(0, 2) };
+      });
+      check(mo.n === mlist.motions.length + 2 && mo.first[0] === "" && mo.first[1] === "idle", V2 + " monster page: the motion list has the still pose, the idle loop, then all " + mlist.motions.length + " motions: " + JSON.stringify(mo));
       // a part under the pointer (hover) or finger (tap) lights up and shows its hitzone values
-      const cv = await pg.locator("#hvm-monster-modal .hvm-stage canvas").boundingBox();
+      const cv = await pg.locator("#hvm-monster-modal .mv-stage canvas").boundingBox();
       let card = "";
       for (let k = 0; k < 40 && !/Cut/.test(card); k++) {
         const x = cv.x + cv.width * (0.2 + 0.6 * (k % 8) / 7), y = cv.y + cv.height * (0.3 + 0.4 * Math.floor(k / 8) / 4);
         if (phone) await pg.touchscreen.tap(x, y); else await pg.mouse.move(x, y);
         await pg.waitForTimeout(60);
-        card = await pg.locator("#hvm-monster-modal .hvm-card").innerText();
+        card = await pg.locator("#hvm-m-card").innerText();
       }
-      check(/Cut/.test(card) && /Break|Stun/.test(card), V2 + " monster page: pointing at or tapping a part shows its hitzone values: " + card.replace(/\n/g, " ").slice(0, 80));
+      check(/Cut/.test(card) && /Break/.test(card), V2 + " monster page: " + (phone ? "tapping" : "pointing at") + " a part shows its hitzone values: " + card.replace(/\n/g, " ").slice(0, 80));
+      if (phone) check(new URL(await pg.getAttribute("#hvm-monster-modal .hvm-site", "href")).searchParams.has("part"), V2 + " monster page: a tapped part is pinned (part= in the link)");
+      else await pg.mouse.move(cv.x + 4, cv.y + 4);
+      // Colour by: the parts take the heat map's colours
+      const tinted = function () {
+        return pg.evaluate(function () {
+          var n = 0;
+          window.HvModels.monsterViewer().scene.traverse(function (o) {
+            var t = o.isMesh && o.geometry.getAttribute("hlc");
+            if (t) for (var i = 0; i < t.count; i += 7) if (t.getX(i) + t.getY(i) + t.getZ(i) > 0 && t.getX(i) !== 1) n++;
+          });
+          return n;
+        });
+      };
+      const tint0 = await tinted();
+      await pg.selectOption("#hvm-m-heat", "cut");
+      const tint1 = await tinted();
+      check(tint0 === 0 && tint1 > 100, V2 + " monster page: Colour by Cut tints the parts: " + tint0 + " -> " + tint1);
+      check(new URL(await pg.getAttribute("#hvm-monster-modal .hvm-site", "href")).searchParams.get("heat") === "cut", V2 + " monster page: the link carries the colour");
+      // Show hit capsules on and off
+      const capsules = function () {
+        return pg.evaluate(function () {
+          var n = 0;
+          window.HvModels.monsterViewer().scene.traverse(function (o) { if (o.isMesh && o.material && o.material.isMeshBasicMaterial && o.userData.group != null) n++; });
+          return n;
+        });
+      };
+      await pg.check("#hvm-m-boxes");
+      const caps1 = await capsules();
+      await pg.uncheck("#hvm-m-boxes");
+      const caps0 = await capsules();
+      await pg.check("#hvm-m-boxes");
+      check(caps1 > 0 && caps0 === 0 && (await capsules()) === caps1, V2 + " monster page: Show hit capsules toggles the capsules: " + caps1 + " / " + caps0);
+      // a motion plays (its file from the motions site), the frame counter moves, Pause stops it, the link carries it
+      const pickM = mlist.motions.find(function (r) { return r[1] > 40 && r[0] !== mlist.idle; }) || mlist.motions[0];
+      motionFetched.length = 0;
+      await pg.selectOption("#hvm-m-motion", String(pickM[0]));
+      await pg.waitForFunction(function () { return document.getElementById("hvm-monster-modal").dataset.motion === "ok"; }, null, { timeout: 30000 })
+        .catch(function () { check(false, V2 + " monster page: motion " + pickM[0] + " loaded"); });
+      check(motionFetched.some(function (p) { return p === "/hv-models-motions/motion/" + mlist.file + ".bin"; }), V2 + " monster page: the motion file came from the motions site: " + motionFetched.join(","));
+      const t1 = await pg.evaluate(function () { return window.HvModels.monsterViewer().current(); });
+      await pg.waitForTimeout(700);
+      const t2 = await pg.evaluate(function () { return window.HvModels.monsterViewer().current(); });
+      const frameTxt = await pg.textContent("#hvm-m-frame");
+      check(t1 && t1.value === String(pickM[0]) && t2 && !t2.paused && t2.time !== t1.time && /^frame \d+ \/ \d+$/.test(frameTxt), V2 + " monster page: motion " + pickM[0] + " plays: " + JSON.stringify([t1, t2, frameTxt]));
+      check((await pg.textContent("#hvm-m-play")) === "Pause" && !(await pg.isDisabled("#hvm-m-scrub")), V2 + " monster page: Pause and the frame scrubber on while it plays");
+      const msite = new URL(await pg.getAttribute("#hvm-monster-modal .hvm-site", "href"));
+      check(msite.searchParams.get("m") === "em011_e" && msite.searchParams.get("motion") === String(pickM[0]) && msite.searchParams.get("boxes") === "1", V2 + " monster page: Open on the models site carries the motion: " + msite.search);
+      await pg.waitForTimeout(500);
+      const mw = await pg.evaluate(function () {
+        var b = document.querySelector("#hvm-monster-modal .hv-modal-body"), d = document.getElementById("hvm-monster-modal").getBoundingClientRect();
+        return { wide: b.scrollWidth > b.clientWidth + 1, dw: Math.round(d.width), dh: Math.round(d.height), scroll: b.scrollHeight > b.clientHeight };
+      });
+      check(!mw.wide, V2 + " monster page: the window does not scroll sideways");
+      if (phone) check(mw.dw === view.width, V2 + " monster page: the window is full width on a phone: " + mw.dw);
+      await pg.evaluate(function () { document.querySelector("#hvm-monster-modal .hv-modal-body").scrollTop = 0; });   // the canvas in view
+      await pg.waitForTimeout(300);
       await pg.screenshot({ path: path.join(SHOTS, "monster-modal-" + view.width + ".png") });
-      await pg.click("#hvm-monster-modal .hvm-animate");
-      check((await pg.getAttribute("#hvm-monster-modal .hvm-animate", "aria-pressed")) === "true", V2 + " monster page: Animate on");
-      await pg.selectOption("#hvm-m-form", "em011");
-      await pg.waitForFunction(function () { return /em011$/.test(new URL(document.querySelector("#hvm-monster-modal .hvm-site").href).searchParams.get("m")) && !/Loading/.test(document.querySelector("#hvm-monster-modal .hvm-msg").textContent); }, null, { timeout: 30000 })
+      if (phone) {   // the controls under the canvas, scrolled to
+        await pg.evaluate(function () { var b = document.querySelector("#hvm-monster-modal .hv-modal-body"); b.scrollTop = document.getElementById("hvm-m-cls").getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop - 80; });
+        await pg.waitForTimeout(300);
+        await pg.screenshot({ path: path.join(SHOTS, "monster-modal-" + view.width + "-controls.png") });
+        await pg.evaluate(function () { document.querySelector("#hvm-monster-modal .hv-modal-body").scrollTop = 0; });
+      }
+      await pg.click("#hvm-m-play");
+      const t3 = await pg.evaluate(function () { return window.HvModels.monsterViewer().current(); });
+      check(t3 && t3.paused && (await pg.textContent("#hvm-m-play")) === "Play", V2 + " monster page: Pause pauses the motion");
+      // the form picker swaps the model
+      await pg.selectOption("#hvm-m-mon", "em011");
+      await pg.waitForFunction(function () { var d = document.getElementById("hvm-monster-modal"); return d.dataset.ready === "ok" && new URL(d.querySelector(".hvm-site").href).searchParams.get("m") === "em011"; }, null, { timeout: 30000 })
         .catch(function () { check(false, V2 + " monster page: the form picker swaps the model"); });
       check(fetched.indexOf("/monster/em011.glb") >= 0, V2 + " monster page: the normal form's glb loaded");
       await pg.screenshot({ path: path.join(SHOTS, "monster-modal-normal-" + view.width + ".png") });
       await pg.keyboard.press("Escape");
       await pg.waitForFunction(function () { return !document.getElementById("hvm-monster-modal").open; }, null, { timeout: 5000 })
         .catch(function () { check(false, V2 + " monster page: Escape closes the 3D window"); });
+      check(!(await pg.evaluate(function () { return !!document.querySelector("#hvm-monster-modal canvas") || !!window.HvModels.monsterViewer(); })), V2 + " monster page: the viewer disposed on close");
+      // opened again: a fresh viewer on the Zenith model, still pose
+      await pg.click(".hvm-figure-monster .hvm-view-btn");
+      await pg.waitForFunction(function () { var d = document.getElementById("hvm-monster-modal"); return d.open && d.dataset.ready === "ok"; }, null, { timeout: 30000 })
+        .catch(function () { check(false, V2 + " monster page: the window opens again"); });
+      check(await pg.evaluate(function () { var v = window.HvModels.monsterViewer(); return v && v.entry().key === "em011_e" && !v.current() && document.querySelectorAll("#hvm-monster-modal canvas").length === 1; }), V2 + " monster page: opened again, one fresh viewer on the Zenith model");
+      await pg.keyboard.press("Escape");
       for (const slug of ["duremudira-1st", "kelbi"]) {
         await pg.goto(SITE + "/monster.html?m=" + slug, { waitUntil: "load" });
         await pg.waitForSelector(".hvm-figure-monster:not([hidden]) img", { timeout: 20000 })
