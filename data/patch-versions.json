@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.47",
+      "published": "2026-12-15T00:12Z",
+      "sha256": "16b2556cc9b367252577e9a2394b5cbf1dcdfc39eb13b47964de2ad9a2ffa995",
+      "size": 154662238,
+      "files": 147,
+      "changes": "Pallone Fest scores: route quests send their score while Pallone Fest runs",
+      "changelog": "/changelog.html#d-2026-12-15-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.47/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.46",
       "published": "2026-12-14T05:55Z",
       "sha256": "d2d87176305ddde6c547167e8792c97719cb1c7500947bbe52d46a76d86046aa",
@@ -11,7 +22,7 @@
       "changes": "Sky Corridor names: the Road NPC, SC Rank and SC Points, and the Sky Corridor's weapons, armour, sigils, decorations and items; the Elixir of Peace at the Sky Corridor's Felyne merchant.",
       "changelog": "/changelog.html#d-2026-12-14-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.46/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.45",
