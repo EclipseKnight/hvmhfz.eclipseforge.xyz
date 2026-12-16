@@ -13,8 +13,9 @@
  *   first rows' pictures loaded from the models base (thumb/weapon/<file>.webp); ?w=1 opens Iron Sword with the big
  *   picture (256 px) and "View in 3D"; it opens the 3D window (the shared modal, wide) with a WebGL canvas that has drawn
  *   the model (pixels that are not the background), no Male / Female for a weapon, "Open on the models site" =
- *   BASE?slot=melee&id=1; Escape closes it and focus goes back to the button; on the phone the weapon's detail sheet is
- *   still open under it.
+ *   BASE?slot=melee&id=1; "Download for Blender (.glb)" saves "Iron Sword (melee 1).glb" (a glb with a skin, PNG
+ *   textures, no EXT_meshopt_compression, no COLOR_0; the models site's viewer/export-glb.js); Escape closes it and focus
+ *   goes back to the button; on the phone the weapon's detail sheet is still open under it.
  *   Armour (head): pictures in the list; a tap on a list picture opens Rathalos Helm in 3D; Female swaps the model and the
  *   link's g=f; × closes it. A female-only piece's picture is the female model; a piece with no model shows the quiet
  *   placeholder (disabled, no image).
@@ -33,7 +34,8 @@
  *   removes them; a motion plays from the motions site's file (frame counter moving, Pause and the scrubber on), and
  *   "Open on the models site" carries it; the window does not scroll sideways (full width on the phone); Pause pauses;
  *   the form picker swaps the model; Escape closes it and disposes the viewer; opened again, one fresh viewer. A
- *   monster with no model shows no figure at all.
+ *   monster with no model shows no figure at all. In the reopened window Download for Blender saves "Zenith Rathalos
+ *   (em011_e)[ HG].glb" with one animation per motion of motion/em011_e.json, the button keeping the focus.
  *   The page does not scroll sideways, no script errors, three.js is not fetched before the first open.
  */
 "use strict";
@@ -112,6 +114,22 @@ async function shot(pg, sel, name) {
   }, sel);
   await pg.waitForTimeout(600);
   await pg.screenshot({ path: path.join(SHOTS, name) });
+}
+
+// clicks a "Download for Blender" button: {name, bytes, json} of the .glb the browser saved (json: its JSON chunk)
+async function glbDownload(pg, sel) {
+  const both = await Promise.all([pg.waitForEvent("download", { timeout: 180000 }), pg.click(sel)]);
+  const buf = fs.readFileSync(await both[0].path());
+  const magic = buf.length > 20 && buf.toString("latin1", 0, 4) === "glTF" && buf.readUInt32LE(16) === 0x4e4f534a;
+  return { name: both[0].suggestedFilename(), bytes: buf.length, json: magic ? JSON.parse(buf.toString("utf8", 20, 20 + buf.readUInt32LE(12))) : null };
+}
+function plainGlb(g) {   // what Blender's importer needs: no packed geometry, PNG pictures, no viewer-only vertex data
+  if (!g.json) return false;
+  const attrs = [];
+  (g.json.meshes || []).forEach(function (m) { m.primitives.forEach(function (p) { attrs.push.apply(attrs, Object.keys(p.attributes)); }); });
+  return !(g.json.extensionsUsed || []).some(function (e) { return /meshopt|quantization|webp/i.test(e); }) &&
+    (g.json.images || []).every(function (i) { return i.mimeType === "image/png"; }) && attrs.indexOf("POSITION") >= 0 &&
+    !attrs.some(function (a) { return /^COLOR_|^_/.test(a); }) && (g.json.skins || []).length > 0;
 }
 
 async function waitReady(pg, label) {
@@ -212,6 +230,9 @@ async function run() {
       check(wm.title === "Iron Sword in 3D", V2 + " weapons: the window's title: " + wm.title);
       if (phone) check(wm.dw === view.width, V2 + " weapons: the 3D window is full width on a phone: " + wm.dw);
       check((await drawn(pg)) > 50, V2 + " weapons: the canvas has drawn the model");
+      const wdl = await glbDownload(pg, "#hvm-modal .hvm-export").catch(function (e) { return { name: "", error: e.message }; });
+      check(wdl.name === "Iron Sword (melee 1).glb" && wdl.bytes > 2000 && plainGlb(wdl), V2 + " weapons: Download for Blender saves a plain glb: " + wdl.name + " " + wdl.bytes + " " + (wdl.error || ""));
+      check(/^Saved Iron Sword \(melee 1\)\.glb/.test(await pg.textContent("#hvm-modal .hvm-msg")) && !(await pg.isDisabled("#hvm-modal .hvm-export")), V2 + " weapons: the window says the file was saved");
       await pg.screenshot({ path: path.join(SHOTS, "modal-weapon-" + view.width + ".png") });
       await pg.keyboard.press("Escape");
       await pg.waitForFunction(function () { return !document.getElementById("hvm-modal").open; }, null, { timeout: 5000 })
@@ -496,6 +517,12 @@ async function run() {
       await pg.waitForFunction(function () { var d = document.getElementById("hvm-monster-modal"); return d.open && d.dataset.ready === "ok"; }, null, { timeout: 30000 })
         .catch(function () { check(false, V2 + " monster page: the window opens again"); });
       check(await pg.evaluate(function () { var v = window.HvModels.monsterViewer(); return v && v.entry().key === "em011_e" && !v.current() && document.querySelectorAll("#hvm-monster-modal canvas").length === 1; }), V2 + " monster page: opened again, one fresh viewer on the Zenith model");
+      // Download for Blender (last: the export's work and garbage would slow the timed checks above on a busy machine)
+      const mdl = await glbDownload(pg, "#hvm-m-export").catch(function (e) { return { name: "", error: e.message }; });
+      check(/^Zenith Rathalos \(em011_e\)( HG)?\.glb$/.test(mdl.name) && plainGlb(mdl) && (mdl.json.animations || []).length === mlist.motions.length,
+        V2 + " monster page: Download for Blender saves the model with every motion: " + mdl.name + " " + mdl.bytes + " " + (mdl.json ? (mdl.json.animations || []).length : "") + " " + (mdl.error || ""));
+      check(/^Saved Zenith Rathalos/.test(await pg.textContent("#hvm-m-export-note")) && (await pg.evaluate(function () { return document.activeElement && document.activeElement.id; })) === "hvm-m-export",
+        V2 + " monster page: the viewer says the file was saved, the button keeps the focus");
       await pg.keyboard.press("Escape");
       for (const slug of ["duremudira-1st", "kelbi"]) {
         await pg.goto(SITE + "/monster.html?m=" + slug, { waitUntil: "load" });

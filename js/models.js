@@ -9,14 +9,15 @@
      HvModels.viewButton(slot, id, name)   -> a "View in 3D" button
      HvModels.open({ slot, id } | { set: { gender, head, chest, arms, waist, legs, weapon: [kind, id] } }, { title, gender })
          -> the 3D viewer in the shared modal (js/modal.js, stacked over an open one): orbit, wheel or pinch zoom,
-            Male / Female for armour, Reset view, "Open on the models site"; three.js loads on the first open only
+            Male / Female for armour, Reset view, "Download for Blender (.glb)" (the models site's viewer/export-glb.js,
+            loaded on the first press), "Open on the models site"; three.js loads on the first open only
      HvModels.siteUrl(spec, gender)        -> that piece, weapon or set on the models site
      HvModels.monsterPicture(page, { name, size, open, zenith }) / monsterFigure(page, name, { zenith })
          -> the same for a monster, by its page slug on the main site (/monster.html?m=): a picture, "View in 3D" and
             "Open on the models site". The 3D window is the models site's own monster viewer (its ES module
             js/monster-viewer.js, imported from BASE on the first open: the same controls as its monsters.html: hit
             parts with hitzone values, Quest, State, Colour by, hit capsules, the parts list, every motion with Play,
-            Loop, Follow, speed and a frame scrubber); its "Open on the models site" carries what is on show (form,
+            Loop, Follow, speed and a frame scrubber, Download for Blender); its "Open on the models site" carries what is on show (form,
             motion, colour, capsules). zenith: the Zenith model when the models site has one for the monster. No
             model: the box stays hidden (no placeholder, no broken image).
 
@@ -28,14 +29,14 @@
   "use strict";
 
   var BASE = window.HV_MODELS_BASE || "https://eclipseknight.github.io/hv-models/";   // the models site; ends with /
-  var VIEWER = "viewer/viewer.js?v=1";   // the models site's viewer module (ES module, three.js r170 beside it)
+  var VIEWER = "viewer/viewer.js?v=2";   // the models site's viewer module (ES module, three.js r170 beside it)
   var ARMOUR = { head: 1, chest: 1, arms: 1, waist: 1, legs: 1 };
   var manifests = {};    // manifest name -> Promise of its JSON (null when it cannot be loaded)
   var viewerModule = null;
-  var MONSTER_VIEWER = "js/monster-viewer.js?v=7";   // the models site's monster viewer (ES module; the same one its monsters.html uses)
+  var MONSTER_VIEWER = "js/monster-viewer.js?v=8";   // the models site's monster viewer (ES module; the same one its monsters.html uses)
   var monsterModule = null;
   var mModal = null, mUi = null, mViewer = null, mSession = null, mReturnTo = null;
-  var modal = null, viewer = null, current = null, returnTo = null;
+  var modal = null, viewer = null, current = null, currentTitle = "", returnTo = null;
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -365,10 +366,49 @@
     ui.reset.type = "button";
     ui.reset.setAttribute("data-modal-focus", "");
     ui.reset.addEventListener("click", function () { if (viewer) viewer.resetView(); });
+    ui.dl = tools.appendChild(el("button", "ghost-btn small hvm-export", "Download for Blender (.glb)"));
+    ui.dl.type = "button";
+    ui.dl.title = "The model on show as a .glb file: in Blender, File > Import > glTF 2.0";
+    ui.dl.addEventListener("click", download);
     ui.site = tools.appendChild(el("a", "ghost-btn small hvm-site", "Open on the models site"));
     ui.site.target = "_blank";
     ui.site.rel = "noopener";
     body.appendChild(el("p", "hvm-help", "Drag to turn it, the mouse wheel or a pinch to zoom. Models and textures from the game (© CAPCOM)."));
+  }
+
+  // Download for Blender: the model on show as a .glb (the viewer's exportGlb, the models site's viewer/export-glb.js)
+  function fileLabel() {
+    var spec = current, g = viewer && viewer.gender === "f" ? "female" : "male";
+    if (!spec) return "model";
+    if (spec.set) {
+      var bits = [g];
+      ["head", "chest", "arms", "waist", "legs"].forEach(function (s) { if (spec.set[s]) bits.push(s + " " + spec.set[s]); });
+      if (spec.set.weapon) bits.push(spec.set.weapon[0] + " " + spec.set.weapon[1]);
+      return (currentTitle || "Set") + " (" + bits.join(", ") + ")";
+    }
+    return (currentTitle || spec.slot + " " + spec.id) + " (" + spec.slot + " " + spec.id + (ARMOUR[spec.slot] ? ", " + g : "") + ")";
+  }
+  function download() {
+    if (!viewer || !current || !viewer.exportGlb || ui.dl.getAttribute("aria-disabled") === "true") return;
+    var spec = current, b = ui.dl, label = fileLabel();
+    b.setAttribute("aria-disabled", "true");   // not disabled: the button keeps the focus while it works
+    b.textContent = "Preparing…";
+    ui.msg.hidden = false;
+    ui.msg.textContent = "Preparing the file…";
+    Promise.all([import(BASE + "viewer/export-glb.js?v=1"), viewer.exportGlb({ name: label })]).then(function (r) {
+      if (current !== spec) return;
+      var name = r[0].fileName(label);
+      r[0].saveBlob(r[1], name, modal.dialog);
+      ui.msg.textContent = "Saved " + name + " (" + (r[1].size / 1048576).toFixed(1) + " MB). In Blender: File > Import > glTF 2.0.";
+      modal.dialog.dataset.exported = name;
+    }).catch(function (e) {
+      if (current !== spec) return;
+      ui.msg.textContent = "The file could not be made (" + (e && e.message ? e.message : "no answer") + ").";
+      modal.dialog.dataset.exported = "error";
+    }).then(function () {
+      b.removeAttribute("aria-disabled");
+      b.textContent = "Download for Blender (.glb)";
+    });
   }
 
   function report(r) {
@@ -380,6 +420,7 @@
     ui.g.f.setAttribute("aria-pressed", String(g === "f"));
     ui.site.href = siteUrl(current, current.slot && !ARMOUR[current.slot] ? null : g);
     modal.dialog.dataset.ready = r.ok ? "ok" : "none";
+    ui.dl.disabled = !r.ok;
   }
 
   function setGender(g) {
@@ -411,6 +452,9 @@
     ui.msg.hidden = false;
     ui.msg.textContent = "Loading the 3D viewer…";
     delete modal.dialog.dataset.ready;
+    delete modal.dialog.dataset.exported;
+    ui.dl.disabled = true;
+    currentTitle = opts.title || "";
     modal.open();
     loadViewer().then(function (m) {
       if (current !== spec || !modal.isOpen()) return;
