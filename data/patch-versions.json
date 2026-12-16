@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.48",
+      "published": "2026-12-16T21:17Z",
+      "sha256": "f480902f65f678d8379bfb422fb89a0926e256559b19abf05e02403e0b869ad8",
+      "size": 154812038,
+      "files": 147,
+      "changes": "About 3,900 more transmog looks that any hunter can apply; damage meter: Show quest summary switch; first-time setup opens only when you're idle in town",
+      "changelog": "/changelog.html#d-2026-12-16-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.48/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.47",
       "published": "2026-12-15T00:12Z",
       "sha256": "16b2556cc9b367252577e9a2394b5cbf1dcdfc39eb13b47964de2ad9a2ffa995",
@@ -11,7 +22,7 @@
       "changes": "Pallone Fest scores: route quests send their score while Pallone Fest runs",
       "changelog": "/changelog.html#d-2026-12-15-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.47/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.46",
