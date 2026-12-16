@@ -119,6 +119,7 @@
     return button;
   }
 
+  var PATCH_FIXED_URL = "https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip";
   function okUrl(url) { return typeof url === "string" && /^https:\/\//.test(url); }
 
   // what changed, the known problem (if any) and the changelog link
@@ -157,9 +158,16 @@
     sha.appendChild(el("code", null, now.sha256));
     sha.appendChild(copyButton(now.sha256, "Copy"));
     box.appendChild(sha);
-    var get = link(nowUrl, "Download Frontier_Patch.zip v" + now.version);
+    // The main button is the fixed address on our API (it never changes, so an antivirus exception holds);
+    // GitHub's release link stays beside it as the mirror.
+    var get = link(PATCH_FIXED_URL, "Download Frontier_Patch.zip v" + now.version);
     get.className = "btn btn-secondary btn-small";
     box.appendChild(get);
+    var mirror = el("small");
+    mirror.appendChild(document.createTextNode(" ("));
+    mirror.appendChild(link(nowUrl, "Mirror (GitHub)"));
+    mirror.appendChild(document.createTextNode(")"));
+    box.appendChild(mirror);
     box.hidden = false;
 
     var rows = section.querySelector("[data-patch-rows]");

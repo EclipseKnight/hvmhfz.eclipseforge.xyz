@@ -195,7 +195,7 @@ async function main() {
   const as = await page.locator("#android-settings").textContent();
   check("Android settings per GPU", ["Turnip", "Vortek", "DXVK", "WineD3D", "Box64", "mhf.ini"].every((t) => as.includes(t)));
   check("Android start file section has the command", /-t -p1 53312 -p2 53310/.test(await page.locator("#android-start").textContent()));
-  check("Android update has the patch download", (await page.locator('#android-update a[href$="/releases/download/client_patch/Frontier_Patch.zip"]').count()) === 1);
+  check("Android update has the patch download (fixed address, GitHub mirror beside it)", (await page.locator('#android-update a[href="https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip"]').count()) === 1 && (await page.locator('#android-update a[href$="/releases/download/client_patch/Frontier_Patch.zip"]').count()) === 1);
   const at = await page.locator("#android-trouble").textContent();
   check("Android troubleshooting rows", ["Mezeporta.exe was not found", "Sign server auth error", "out of range", "WebView2", "Controller not detected"].every((t) => at.includes(t)));
   // the start file: Windows line ends, our server in SignV1 mode, the first character by default, no password kept in it
@@ -233,7 +233,13 @@ async function main() {
   await page.locator("[data-patch-current]").waitFor({ state: "visible" });
   const box = await page.locator("[data-patch-current]").innerText();
   check("current patch version shown", box.includes("v" + pvNow.version) && box.includes(pvNow.sha256) && box.includes(mb), box);
-  check("current patch download is client_patch", (await page.locator("[data-patch-current] a.btn").getAttribute("href")) === pv.current);
+  check("current patch download is the fixed address, with client_patch as the mirror", (await page.locator("[data-patch-current] a.btn").getAttribute("href")) === "https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip" && (await page.locator("[data-patch-current] small a").getAttribute("href")) === pv.current);
+  for (const [id, label] of [["win-patch", "Windows"], ["lin-patch", "Linux"]]) {
+    const hrefs = await page.locator('[data-step="' + id + '"] a.btn').evaluateAll((as) => as.map((a) => a.href));
+    check(label + " patch button is the fixed address, mirror beside it", hrefs[0] === "https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip" && (await page.locator('[data-step="' + id + '"] small a').getAttribute("href")) === pv.current);
+  }
+  check("antivirus line near the Windows patch button", /antivirus blocks the download, add an exception for api\.hvmhfz\.eclipseforge\.xyz/.test(await page.locator('[data-step="win-patch"]').innerText()));
+  check("the patch scripts use the fixed address", (await page.locator("#windows-patch pre, #linux-patch pre").evaluateAll((pres) => pres.map((p) => p.textContent).join("\n"))).split("download/Frontier_Patch.zip").length - 1 === 2);
   const rows = await page.locator("[data-patch-rows] tr").evaluateAll((trs) => trs.map((tr) => ({
     v: tr.getAttribute("data-version"), href: (tr.querySelector('td[data-label="Download"] a') || {}).href,
     hash: tr.querySelector('td[data-label="SHA-256"] code').textContent, text: tr.textContent })));

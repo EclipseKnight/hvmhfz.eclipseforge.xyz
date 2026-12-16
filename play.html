@@ -27,7 +27,7 @@
     <script src="/js/background.js" defer></script>
     <script src="/js/consent.js" defer></script>
     <script src="/js/time.js?v=1" defer></script>
-    <script src="/js/play.js?v=3" defer></script>
+    <script src="/js/play.js?v=4" defer></script>
   </head>
 
   <body class="public-page play-page">
@@ -205,8 +205,8 @@
           </li>
           <li data-step="win-patch">
             <label><input type="checkbox" /> <span class="play-step-title">Apply our client patch before the first launch</span></label>
-            <p>Unzip <code>Frontier_Patch.zip</code> (<span data-patch-size>63.6 MB</span>) over the game folder. The launcher would also fetch it at your first login, but doing it yourself is quicker on a slow or unreliable connection. A PowerShell script that also backs up the files it replaces is in <a href="#windows-patch">Apply the patch with a script</a> below.</p>
-            <a class="btn btn-secondary btn-small" href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip">Frontier_Patch.zip</a>
+            <p>Unzip <code>Frontier_Patch.zip</code> (<span data-patch-size>63.6 MB</span>) over the game folder. The launcher would also fetch it at your first login, but doing it yourself is quicker on a slow or unreliable connection. A PowerShell script that also backs up the files it replaces is in <a href="#windows-patch">Apply the patch with a script</a> below. If your antivirus blocks the download, add an exception for <code>api.hvmhfz.eclipseforge.xyz</code> or for your game folder.</p>
+            <a class="btn btn-secondary btn-small" href="https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip">Frontier_Patch.zip</a> <small>(<a href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip">Mirror (GitHub)</a>)</small>
           </li>
           <li id="windows-launcher" data-step="win-launcher">
             <label><input type="checkbox" /> <span class="play-step-title">Install the Mezeporta launcher into the same folder</span></label>
@@ -266,8 +266,7 @@
 <pre><code>$game = "C:\Games\MHFZ"
 
 # 1. download and unpack the patch
-$patchUrl = "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/" +
-            "download/client_patch/Frontier_Patch.zip"
+$patchUrl = "https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip"
 $zip = "$env:TEMP\Frontier_Patch.zip"
 Invoke-WebRequest -Uri $patchUrl -OutFile $zip
 Expand-Archive -Path $zip -DestinationPath "$env:TEMP\Frontier_Patch" -Force
@@ -359,7 +358,7 @@ Copy-Item "$src\*" -Destination $game -Recurse -Force</code></pre>
           <li data-step="lin-patch">
             <label><input type="checkbox" /> <span class="play-step-title">Apply our client patch before the first launch</span></label>
             <p>Unzip it over the game folder. The commands that also back up what it replaces are in <a href="#linux-patch">Apply the patch with commands</a> below.</p>
-            <a class="btn btn-secondary btn-small" href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip">Frontier_Patch.zip</a>
+            <a class="btn btn-secondary btn-small" href="https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip">Frontier_Patch.zip</a> <small>(<a href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip">Mirror (GitHub)</a>)</small>
           </li>
           <li id="linux-launcher" data-step="lin-launcher">
             <label><input type="checkbox" /> <span class="play-step-title">Install the Mezeporta launcher into the same folder</span></label>
@@ -442,7 +441,7 @@ sudo apt install wine wine32:i386 winetricks cabextract p7zip-full \
             <p><b>Slow or unreliable connection? Download the patch yourself, before the first launch.</b> When you log in, the launcher downloads what your game folder lacks of the patch (<code>Frontier_Patch.zip</code>, <span data-patch-size>63.6 MB</span>). Our launcher gives up on a file only after 60 seconds without data; older launchers gave every file 10 seconds, which fails below about 3 MB/s with <b>"Patcher failed to connect"</b>. With the patch already in place there is nothing left to download. The same works for later patch releases. Older versions are in <a href="#patches">Client patch versions</a>.</p>
             <p>This downloads the patch, backs up every game file it replaces into <code>original-files/</code> (only the first time), then copies it over the game:</p>
 <pre><code>curl -L -o /tmp/Frontier_Patch.zip \
-  "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip"
+  "https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip"
 unzip -q -o /tmp/Frontier_Patch.zip -d /tmp/fp
 
 cd ~/Games/MHFZ
@@ -633,7 +632,7 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
           <details class="play-help" id="android-update">
             <summary>Update the patch</summary>
             <p>The full client comes with the patch of the day it was built. Each new patch is in the <a href="/changelog.html">changelog</a> and in <a href="#patches">Client patch versions</a>. To update, download <code>Frontier_Patch.zip</code> (<span data-patch-size>63.6 MB</span>) on the phone and extract it with your file manager. It holds a folder <code>Frontier_Patch</code>: copy everything inside it into <code>Download/MHFZ</code> and replace the files. Your characters are on the server, so nothing is lost.</p>
-            <a class="btn btn-secondary btn-small" href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip">Frontier_Patch.zip</a>
+            <a class="btn btn-secondary btn-small" href="https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip">Frontier_Patch.zip</a> <small>(<a href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip">Mirror (GitHub)</a>)</small>
           </details>
 
           <details class="play-help" id="android-trouble">
