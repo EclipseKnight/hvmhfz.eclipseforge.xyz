@@ -1,7 +1,8 @@
 /* Tower weapons: /tower-weapons.html. Plan a Tower weapon's upgrades at the Tower smithy ("Level GR Weapons"):
    pick a weapon, set each stat line's level and see the stats, the points used against the weapon's budget, the
    materials, the Sky Corridor clears that pay the gems per District and what the rest costs in this server's shops.
-   Then the list of all 63 Tower weapons.
+   Then the list of all 63 Tower weapons. The page calls them Sky Corridor weapons; the model pictures and the 3D
+   viewer are js/models.js's (every one of the 63 has a model on the models site, 17 Dec 2026).
 
    Data: data/tower-weapons.json (dev/make-tower-weapons.py, from the game's own tables; what each field means: its
    "_about"). The build stays in the address: ?w=<weapon id>&lv=<level per line, in the weapon's line order>
@@ -156,14 +157,28 @@
   root.HvTowerWeapons = api;
   if (typeof document === "undefined") return;
 
-  /* ---------- the page ---------- */
+  /* ---------- the page ----------
+     Layout: the weapon picker (search, type, the weapons grouped by type with their model pictures; beside the
+     planner from 1100 px, a "Change weapon" button that opens it above the planner when narrower), the planner (the
+     model with View in 3D, the facts and sigils, the points bar, one card per stat line with a slider or the
+     sharpness bar and - / + steppers, the stats beside the base stats, the materials, Sky Corridor clears, shops and
+     recipe in cards), then the list of all weapons. Pictures and the 3D viewer: js/models.js (window.HvModels). */
 
   var SHOP_NAMES = { "road-shop": "Hunting Road shop", "gcp-item-shop": "Diva GCP item shop" };
   var SHOP_LINKS = { "road-shop": "/sources.html?q=Hunting%20Road%20shop", "gcp-item-shop": "/source.html?id=gcp-item-shop" };
   var STATUSES = ["Poison", "Paralysis", "Sleep"];
+  var NARROW = "(max-width: 1099px)";   // below it the picker is a "Change weapon" button above the planner (css)
   var $ = function (id) { return document.getElementById(id); };
-  var data, types = {}, weapon = null, levels = [], status = "Poison", element = 0, typeSlug = "";
-  var rows = [];   // the planner's rows: {line, range, num, of, full, adds, pts, qty: {item: span}} (drawPlanner)
+  var data, types = {}, weapon = null, levels = [], status = "Poison", element = 0;
+  var rows = [];    // the planner's stat lines: {line, range, sharp, num, of, full, adds, pts, minus, plus, qty} (drawLines)
+  var picks = {};   // weapon id -> {w, li, button, text} of the picker
+  var over = "";    // the last level the budget refused, said under the points bar until the next change
+
+  // a colour per stat line: its dot and its part of the points bar
+  var LINE_COLOURS = { Attack: "#b23a2e", Sharpness: "#3068ee", Affinity: "#c99a2e", Element: "#2e8a6e", Status: "#8a4fb0",
+    "Shelling Level": "#b0642a", Reload: "#2e6f8c", Recoil: "#7d6a48", "Charge 1": "#4f7a2a", "Charge 2": "#6b8f35",
+    "Charge 3": "#86a548", "Charge 4": "#a2bb5e" };
+  function lineColour(stat) { return LINE_COLOURS[stat] || "#7d6a48"; }
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -173,6 +188,8 @@
   }
 
   function fmt(n) { return Number(n).toLocaleString("en-GB"); }
+  function plural(n, word) { return fmt(n) + " " + word + (n === 1 ? "" : "s"); }
+  function narrow() { return window.matchMedia && window.matchMedia(NARROW).matches; }
 
   // an item name follows Monster names: Current / Official (js/names.js); weapon names are gear names and stay
   function itemName(id) { var n = data.items[id] || "Item " + id; return window.HvNames ? HvNames.item(n) : n; }
@@ -181,6 +198,12 @@
     var a = el("a", null, itemName(id) + (qty ? " x" + fmt(qty) : ""));
     a.href = "/item.html?id=" + id;
     return a;
+  }
+
+  // the weapon's model picture (js/models.js; a quiet empty plate without it). open: a button that opens it in 3D.
+  function modelPic(w, size, open) {
+    if (!window.HvModels) return el("span", "hvm-pic hvm-pic-" + size + " is-none");
+    return window.HvModels.picture(w.kind, w.id, { name: w.name, size: size, open: open });
   }
 
   var SHARP_NAMES = ["Red", "Orange", "Yellow", "Green", "Blue", "White", "Purple", "Sky"];
@@ -262,6 +285,12 @@
     return 0;
   }
 
+  // the points line i uses at `level` (its own column for the status sigil)
+  function linePoints(i, level) {
+    var line = weapon.lines[i], col = line.status ? line.status[status] || line.status.Poison : line;
+    return sum(col.points, level);
+  }
+
   /* ---------- address ---------- */
 
   function readAddress() {
@@ -272,7 +301,14 @@
     if (e >= 0 && e < 5) element = e;
     var w = data.weapons.filter(function (x) { return x.id === id; })[0] || data.weapons[0];
     var lv = (q.get("lv") || "").split(",").map(function (x) { return Math.max(0, parseInt(x, 10) || 0); });
-    pick(w, w.id === id ? lv : []);
+    var asked = w.id === id ? lv : [];
+    pick(w, asked);
+    // a link asking for more than the budget holds: say so (the levels were taken line by line until it was full)
+    if (w.lines.some(function (l, i) { return Math.min(asked[i] || 0, api.maxLevel(l, status)) > levels[i]; })) {
+      over = "Over budget: this link asks for more levels than " + w.name + "'s " + w.budget + " points hold. " +
+        "The levels are taken line by line until the budget is full.";
+      updatePlanner();
+    }
   }
 
   function writeAddress() {
@@ -284,57 +320,141 @@
     history.replaceState(null, "", location.pathname + "?" + q.toString() + location.hash);
   }
 
+  /* ---------- weapon picker ---------- */
+
+  function buildPicker() {
+    var list = $("tw-pick-list"), typeSel = $("tw-type"), search = $("tw-search");
+    data.types.forEach(function (t) {
+      var ws = data.weapons.filter(function (w) { return w.type === t.slug; });
+      if (!ws.length) return;
+      var o = el("option", null, t.name);
+      o.value = t.slug;
+      typeSel.appendChild(o);
+      var group = el("section", "tw-group");
+      group.dataset.type = t.slug;
+      var h = el("h3", "tw-group-h", t.name + " ");
+      h.id = "tw-g-" + t.slug;
+      h.appendChild(el("span", "tw-group-n", String(ws.length)));
+      group.setAttribute("aria-labelledby", h.id);
+      group.appendChild(h);
+      var ul = el("ul", "tw-group-list");
+      ws.forEach(function (w) {
+        var li = el("li");
+        var b = el("button", "tw-pick");
+        b.type = "button";
+        b.dataset.id = String(w.id);
+        b.appendChild(modelPic(w, "list", false));
+        var text = el("span", "tw-pick-text");
+        text.appendChild(el("span", "tw-pick-name", w.name));
+        text.appendChild(el("span", "tw-pick-meta", (w.budget === 300 ? "Rarity " + w.rarity : "Zenith") + " · " + w.budget + " points"));
+        b.appendChild(text);
+        b.addEventListener("click", function () { choose(w); });
+        li.appendChild(b);
+        ul.appendChild(li);
+        picks[w.id] = { w: w, li: li, button: b,
+          text: (w.name + " " + t.name + " " + t.short + (w.budget === 100 ? " zenith" : "")).toLowerCase() };
+      });
+      group.appendChild(ul);
+      list.appendChild(group);
+    });
+    search.addEventListener("input", filterPicker);
+    typeSel.addEventListener("change", filterPicker);
+    // Enter in the search box takes the first weapon it shows
+    search.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      var first = list.querySelector("li:not([hidden]) .tw-pick");
+      if (first) { e.preventDefault(); first.click(); }
+    });
+    $("tw-pick-toggle").addEventListener("click", function () { setPickerOpen(!$("tw-picker").classList.contains("is-open")); });
+    $("tw-picker").addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && narrow() && $("tw-picker").classList.contains("is-open")) {
+        setPickerOpen(false);
+        $("tw-pick-toggle").focus();
+      }
+    });
+    filterPicker();
+  }
+
+  function filterPicker() {
+    var words = $("tw-search").value.trim().toLowerCase().split(/\s+/).filter(Boolean), type = $("tw-type").value;
+    var shown = 0, total = data.weapons.length;
+    Object.keys(picks).forEach(function (id) {
+      var p = picks[id];
+      var ok = (!type || p.w.type === type) && words.every(function (x) { return p.text.indexOf(x) >= 0; });
+      p.li.hidden = !ok;
+      if (ok) shown++;
+    });
+    Array.prototype.forEach.call($("tw-pick-list").children, function (g) { g.hidden = !g.querySelector("li:not([hidden])"); });
+    $("tw-pick-none").hidden = shown > 0;
+    $("tw-pick-count").textContent = shown === total ? total + " weapons" : shown + " of " + total;
+  }
+
+  // narrow screens: the picker opens above the planner and closes again once a weapon is picked
+  function setPickerOpen(open) {
+    $("tw-picker").classList.toggle("is-open", open);
+    $("tw-pick-toggle").setAttribute("aria-expanded", String(open));
+    if (open) { revealPicked(); $("tw-search").focus(); }
+  }
+
+  function markPicked() {
+    Object.keys(picks).forEach(function (id) {
+      var on = picks[id].w === weapon;
+      if (on) picks[id].button.setAttribute("aria-current", "true"); else picks[id].button.removeAttribute("aria-current");
+    });
+  }
+
+  // the picked weapon in the middle of the picker's own scroll (the page itself does not move)
+  function revealPicked() {
+    var p = weapon && picks[weapon.id], list = $("tw-pick-list");
+    if (!p || p.li.hidden || !list.clientHeight) return;
+    list.scrollTop = Math.max(0, p.li.offsetTop - list.clientHeight / 2 + p.li.offsetHeight / 2);
+  }
+
+  // a weapon picked in the picker or the list
+  function choose(w) {
+    pick(w, []);
+    writeAddress();
+    if (narrow() && $("tw-picker").classList.contains("is-open")) {
+      setPickerOpen(false);
+      $("tw-pick-toggle").focus();
+    }
+  }
+
   /* ---------- planner ---------- */
 
   function pick(w, lv) {
     weapon = w;
-    typeSlug = w.type;
     levels = w.lines.map(function () { return 0; });
     // apply the asked levels line by line, each within what the budget still allows
     w.lines.forEach(function (_l, i) { levels[i] = Math.min(lv[i] || 0, api.maxAllowed(w, levels, i, status)); });
-    drawTypes();
-    drawWeaponSelect();
-    drawPlanner();
+    over = "";
+    markPicked();
+    drawHead();
+    drawLines();
   }
 
-  function drawTypes() {
-    var box = $("tw-types");
-    box.textContent = "";
-    data.types.forEach(function (t) {
-      var b = el("button", "chip", t.name);
-      b.type = "button";
-      b.setAttribute("aria-pressed", String(t.slug === typeSlug));
-      b.addEventListener("click", function () {
-        var first = data.weapons.filter(function (w) { return w.type === t.slug; })[0];
-        pick(first, []);
-        writeAddress();
-      });
-      box.appendChild(b);
-    });
-  }
-
-  function drawWeaponSelect() {
-    var sel = $("tw-weapon");
-    sel.textContent = "";
-    data.weapons.filter(function (w) { return w.type === typeSlug; }).forEach(function (w) {
-      var o = el("option", null, w.name + (w.budget === 300 ? "" : " (Zenith, " + w.budget + " points)"));
-      o.value = w.id;
-      o.selected = w === weapon;
-      sel.appendChild(o);
-    });
-  }
-
+  /* A level asked for line i: within 0 and the line's last level, and refused past what the budget allows (the line
+     stops there and the points bar says why). */
   function setLevel(i, value) {
-    levels[i] = Math.max(0, Math.min(value, api.maxAllowed(weapon, levels, i, status)));
+    var line = weapon.lines[i], max = api.maxLevel(line, status);
+    value = Math.max(0, Math.min(value, max));
+    var allowed = api.maxAllowed(weapon, levels, i, status);
+    over = "";
+    if (value > allowed) {
+      var others = api.build(weapon, levels, status).points - linePoints(i, levels[i]);
+      over = "Over budget: " + lineLabel(line) + " +" + value + " needs " + plural(linePoints(i, value), "point") + ", and " +
+        fmt(weapon.budget - others) + " of the " + weapon.budget + " are left for it. The smithy refuses a level over the budget, so it stops at +" + allowed + ".";
+    }
+    levels[i] = Math.min(value, allowed);
     updatePlanner();
     writeAddress();
   }
 
-  /* The Sharpness row's control: a slider (role=slider) drawn as the weapon's sharpness bar on the game panel's
+  /* The Sharpness line's control: a slider (role=slider) drawn as the weapon's sharpness bar on the game panel's
      0-400 scale, split into the panel's steps (the part shown before levels, then one step of view.step a level
      up to view.full). The part the chosen level shows is in colour, the rest covered dark; steps past this
      weapon's last level are hatched. A click, a drag (mouse, pen or touch) or the arrow / Page / Home / End keys
-     set the level through setLevel, which refuses what the budget does not allow, as the other rows do. The steps
+     set the level through setLevel, which refuses what the budget does not allow, as the other lines do. The steps
      are always all drawn, so the control's size never changes. Returns {node, update(level, max, allowed)}. */
   function sharpControl(i, line) {
     var w = weapon, view = data.sharpView, scale = view.scale;
@@ -415,8 +535,8 @@
     return { node: node, update: update };
   }
 
-  /* The most materials any line at this place costs among the weapons of this type: every row keeps that many
-     material lines, so switching weapons of a type keeps each row's height (and the sliders where they are). */
+  /* The most materials any line at this place costs among the weapons of this type: every line keeps that many
+     material lines, so switching weapons of a type keeps each line's height (and the sliders where they are). */
   function materialLines(i) {
     var n = 1;
     data.weapons.forEach(function (w) {
@@ -425,29 +545,85 @@
     return n;
   }
 
-  /* Draws the planner for a weapon, element or status: the head, the rows (built here once; a level change only
-     updates their values, updatePlanner, so a slider being dragged stays the same element in the same place). */
-  function drawPlanner() {
+  // a - or + button of a line (aria-disabled at the ends, so it keeps the focus)
+  function stepButton(text, label, go) {
+    var b = el("button", "tw-step", text);
+    b.type = "button";
+    b.setAttribute("aria-label", label);
+    b.addEventListener("click", function () { if (b.getAttribute("aria-disabled") !== "true") go(); });
+    return b;
+  }
+
+  // The weapon's model, name, facts and links, at the top of the planner (a fixed size: nothing below moves).
+  function drawHead() {
+    var w = weapon, t = types[w.type];
+    $("tw-name").textContent = w.name;
+    $("tw-name").title = w.name;
+    var fig = $("tw-figure");
+    fig.textContent = "";
+    if (window.HvModels) fig.appendChild(window.HvModels.figure(w.kind, w.id, w.name));
+    var dl = $("tw-facts");
+    dl.textContent = "";
+    function fact(name, value) {
+      var d = el("div");
+      d.appendChild(el("dt", null, name));
+      var dd = el("dd");
+      if (typeof value === "string") { dd.textContent = value; dd.title = value; } else dd.appendChild(value);
+      d.appendChild(dd);
+      dl.appendChild(d);
+    }
+    var wl = el("a", null, t.name);
+    wl.href = "/weapons.html?type=" + w.type + "&w=" + w.id;
+    wl.title = t.name + " on the Weapons page";
+    fact("Type", wl);
+    fact("Rarity", String(w.rarity));
+    fact("Attack", fmt(w.base.shown) + " (true " + fmt(w.base.attack) + ")");
+    fact("Budget", w.budget + " points" + (w.budget === 100 ? " (Zenith)" : ""));
+    fact("Sky Corridor Sigil slots", String(w.sigils));
+    fact("Sky Corridor Decoration slots", String(w.decos));
+    var links = $("tw-links");
+    links.textContent = "";
+    var ml = el("a", null, "Materials and upgrade line");
+    ml.href = "/equipment.html?slot=" + w.kind + "&id=" + w.id;
+    links.appendChild(ml);
+    var cur = $("tw-pick-current");
+    cur.textContent = "";
+    cur.appendChild(modelPic(w, "tree", false));
+    var ct = el("span", "tw-pick-current-text");
+    ct.appendChild(el("strong", null, w.name));
+    ct.appendChild(el("span", null, t.name + (w.budget === 100 ? " · Zenith" : "")));
+    cur.appendChild(ct);
+  }
+
+  /* Draws the stat lines for a weapon, element or status (built here once; a level change only updates their
+     values, updatePlanner, so a slider being dragged stays the same element in the same place). */
+  function drawLines() {
     var w = weapon;
-    drawHead();
-    var tbody = $("tw-lines");
-    tbody.textContent = "";
+    var list = $("tw-lines");
+    list.textContent = "";
     rows = w.lines.map(function (line, i) {
-      var tr = el("tr");
-      var th = el("th");
-      th.scope = "row";
-      th.appendChild(el("span", "tw-stat", line.stat));
+      var li = el("li", "tw-line");
+      li.style.setProperty("--tw-c", lineColour(line.stat));
+      var head = el("div", "tw-line-head");
+      var name = el("span", "tw-stat");
+      name.appendChild(el("span", "tw-dot"));
+      name.appendChild(document.createTextNode(line.stat));
+      head.appendChild(name);
       var sig = sigilItem(line);
       if (sig) {
         var note = el("span", "tw-needs");
         note.appendChild(document.createTextNode("needs "));
         note.appendChild(itemLink(sig));
-        th.appendChild(note);
+        head.appendChild(note);
       }
-      tr.appendChild(th);
-      var td = el("td");
+      li.appendChild(head);
+      var out = el("div", "tw-line-out");
+      var adds = el("span", "tw-adds");
+      var pts = el("span", "tw-pts");
+      out.appendChild(adds);
+      out.appendChild(pts);
+      li.appendChild(out);
       var box = el("div", "tw-level");
-      td.appendChild(box);
       var sharp = line.stat === "Sharpness" && api.sharpShown(w, 0, data.sharpView) !== null ? sharpControl(i, line) : null;
       var range = sharp ? sharp.node : el("input");
       if (!sharp) {
@@ -456,6 +632,8 @@
         range.setAttribute("aria-label", lineLabel(line) + " level");
         range.addEventListener("input", function () { setLevel(i, +range.value); });
       }
+      var minus = stepButton("−", lineLabel(line) + ": one level less", function () { setLevel(i, levels[i] - 1); });
+      var plus = stepButton("+", lineLabel(line) + ": one level more", function () { setLevel(i, levels[i] + 1); });
       var num = el("input", "tw-num");
       num.type = "number";
       num.min = 0;
@@ -463,18 +641,15 @@
       num.addEventListener("change", function () { setLevel(i, parseInt(num.value, 10) || 0); });
       var of = el("span", "tw-of");
       var full = el("span", "tw-full", "budget full");
+      box.appendChild(minus);
       box.appendChild(range);
+      box.appendChild(plus);
       box.appendChild(num);
       box.appendChild(of);
       box.appendChild(full);
-      tr.appendChild(td);
-      var adds = el("td", "num tw-adds");
-      var pts = el("td", "num tw-pts");
-      tr.appendChild(adds);
-      tr.appendChild(pts);
-      var mt = el("td");
+      if (sharp) box.classList.add("tw-level-sharp");
+      li.appendChild(box);
       var mbox = el("div", "tw-mats");
-      mt.appendChild(mbox);
       var items = api.lineItems(line), qty = {};
       mbox.style.setProperty("--tw-mat-lines", materialLines(i));
       items.forEach(function (id) {
@@ -487,18 +662,18 @@
         m.appendChild(a);
         mbox.appendChild(m);
       });
-      tr.appendChild(mt);
-      tbody.appendChild(tr);
-      if (sharp) box.classList.add("tw-level-sharp");
-      return { line: line, range: range, sharp: sharp, num: num, of: of, full: full, adds: adds, pts: pts, qty: qty };
+      li.appendChild(mbox);
+      list.appendChild(li);
+      return { line: line, range: range, sharp: sharp, num: num, of: of, full: full, adds: adds, pts: pts, minus: minus, plus: plus, qty: qty };
     });
     updatePlanner();
   }
 
-  // The values of a build: every row's level, max, gain, points and materials, the points, the stats and costs.
+  // The values of a build: every line's level, max, gain, points and materials, the points bar, the stats and costs.
   function updatePlanner() {
     var w = weapon, t = types[w.type];
     var b = api.build(w, levels, status);
+    var used = [];
     rows.forEach(function (r, i) {
       var line = r.line, max = api.maxLevel(line, status);
       var allowed = api.maxAllowed(w, levels, i, status);
@@ -508,61 +683,46 @@
       if (document.activeElement !== r.num || +r.num.value !== levels[i]) r.num.value = levels[i];
       r.of.textContent = "/ " + max;
       r.full.style.visibility = allowed < max && allowed === levels[i] ? "visible" : "hidden";
+      r.minus.setAttribute("aria-disabled", String(levels[i] <= 0));
+      r.plus.setAttribute("aria-disabled", String(levels[i] >= max));
       r.adds.textContent = gainText(line, b.gains[line.stat]);
-      var col = line.status ? line.status[status] : line;
-      var pts = 0;
-      for (var k = 0; k < levels[i] && k < col.points.length; k++) pts += col.points[k];
-      r.pts.textContent = fmt(pts);
+      var pts = linePoints(i, Math.min(levels[i], max));
+      used.push(pts);
+      r.pts.textContent = plural(pts, "point");
       var mats = api.lineMaterials(line, Math.min(levels[i], max));
       Object.keys(r.qty).forEach(function (id) {
         r.qty[id].textContent = fmt(mats[id] || 0);
         r.qty[id].parentNode.classList.toggle("tw-zero", !mats[id]);
       });
     });
-
-    // points
-    var pct = Math.min(100, Math.round(b.points / b.budget * 100));
-    $("tw-points-bar").style.width = pct + "%";
-    $("tw-points").textContent = fmt(b.points) + " of " + fmt(b.budget) + " points used" +
-      (b.points < b.budget ? " (" + fmt(b.budget - b.points) + " left)" : "");
+    drawBudget(b, used);
     var warn = $("tw-warn");
     warn.hidden = b.sigilLines <= w.sigils;
     warn.textContent = "This build needs " + b.sigilLines + " Sky Corridor Sigils (Affinity, Element and Status each need " +
       "their own), but " + w.name + " has " + w.sigils + " sigil slot" + (w.sigils === 1 ? "" : "s") + ".";
-
     drawStats(b, w.base, t);
     drawCost(b);
   }
 
-  // The weapon's name and facts, above the stats (below the sliders, so a weapon's longer text moves no slider).
-  function drawHead() {
-    var w = weapon, t = types[w.type];
-    $("tw-name").textContent = w.name;
-    var head = $("tw-head");
-    head.textContent = "";
-    var facts = el("p", "tw-facts");
-    var wl = el("a", null, t.name);
-    wl.href = "/weapons.html?type=" + w.type + "&w=" + w.id;
-    facts.appendChild(wl);
-    facts.appendChild(document.createTextNode(" · Rarity " + w.rarity + " · " + w.sigils + " Sky Corridor Sigil slot" +
-      (w.sigils === 1 ? "" : "s") + ", " + w.decos + " Sky Corridor Decoration slot" + (w.decos === 1 ? "" : "s") +
-      " · budget " + w.budget + " points · "));
-    var ml = el("a", null, "materials and upgrade line");
-    ml.href = "/equipment.html?slot=" + w.kind + "&id=" + w.id;
-    facts.appendChild(ml);
-    head.appendChild(facts);
-    var made = el("p", "tw-facts");
-    made.appendChild(document.createTextNode("Made at the Sky Corridor smithy (Sky Corridor Weapons, 0 zenny) from "));
-    w.craft.forEach(function (m, i) {
-      if (i) made.appendChild(document.createTextNode(" and "));
-      made.appendChild(itemLink(m[0], m[1]));
-      var shops = data.shops[m[0]];
-      if (shops) made.appendChild(document.createTextNode(" (" + shops.map(function (r) {
-        return fmt(r[2]) + " " + r[1] + " in the " + SHOP_NAMES[r[0].indexOf("road-shop-") === 0 ? "road-shop" : r[0]];
-      }).join(", ") + ")"));
+  // The points bar: one part per line in its colour, gold-edged when full, red with the reason when a level was refused.
+  function drawBudget(b, used) {
+    var track = $("tw-points-track");
+    track.textContent = "";
+    weapon.lines.forEach(function (line, i) {
+      if (!used[i]) return;
+      var s = el("span", "tw-seg");
+      s.style.width = (used[i] / b.budget * 100) + "%";
+      s.style.background = lineColour(line.stat);
+      s.title = line.stat + ": " + plural(used[i], "point");
+      track.appendChild(s);
     });
-    made.appendChild(document.createTextNode("."));
-    head.appendChild(made);
+    var full = b.points >= b.budget;
+    track.classList.toggle("is-full", full);
+    $("tw-points").textContent = fmt(b.points) + " of " + fmt(b.budget) + " points used" +
+      (full ? ", budget full" : " (" + fmt(b.budget - b.points) + " left)");
+    // the reason a level was refused; else what the bar is
+    $("tw-over").textContent = over || "Each level uses points; the smithy refuses a level over the budget.";
+    $("tw-budget").classList.toggle("is-over", !!over);
   }
 
   function gainText(line, g) {
@@ -577,79 +737,112 @@
     return "+" + fmt(g);
   }
 
+  // The stats: the weapon's base values beside the values with these levels (a changed one stands out).
   function drawStats(b, base, t) {
-    var dl = $("tw-stats");
-    dl.textContent = "";
-    function stat(name, value) {
-      dl.appendChild(el("dt", null, name));
-      var dd = el("dd");
-      if (typeof value === "string") dd.textContent = value; else dd.appendChild(value);
-      dl.appendChild(dd);
+    var body = $("tw-stats").tBodies[0];
+    body.textContent = "";
+    function stat(name, before, after, changed) {
+      var tr = el("tr");
+      var th = el("th", null, name);
+      th.scope = "row";
+      tr.appendChild(th);
+      if (after === undefined) {
+        var td = el("td", "tw-stats-wide");
+        td.colSpan = 2;
+        td.appendChild(before);
+        tr.appendChild(td);
+      } else {
+        tr.appendChild(el("td", "tw-base", before));
+        tr.appendChild(el("td", changed ? "tw-with tw-up" : "tw-with", after));
+      }
+      body.appendChild(tr);
     }
     var atk = base.attack + (b.gains.Attack || 0);
-    stat("Attack", fmt(api.shownAttack(atk, t.displayFactor)) + " (true " + fmt(atk) + ")");
-    stat("Affinity", (base.affinity + (b.gains.Affinity || 0)) + "%");
+    stat("Attack", fmt(api.shownAttack(base.attack, t.displayFactor)) + " (true " + fmt(base.attack) + ")",
+      fmt(api.shownAttack(atk, t.displayFactor)) + " (true " + fmt(atk) + ")", b.gains.Attack);
+    stat("Affinity", base.affinity + "%", (base.affinity + (b.gains.Affinity || 0)) + "%", b.gains.Affinity);
     // the weapon's own element and status are 0 (data: base.elementValue, base.statusValue), so the levels are all of it
     var both = function (v) { return fmt(api.shownElement(v)) + " (true " + fmt(v) + ")"; };
-    if ("Element" in b.gains) stat("Element", b.gains.Element ? sigilName(data.sigils.element[element]) + " " + both(b.gains.Element) : "None");
-    if ("Status" in b.gains) stat("Status", b.gains.Status ? status + " " + both(b.gains.Status) : "None");
+    if ("Element" in b.gains) stat("Element", "None", b.gains.Element ? sigilName(data.sigils.element[element]) + " " + both(b.gains.Element) : "None", b.gains.Element);
+    if ("Status" in b.gains) stat("Status", "None", b.gains.Status ? status + " " + both(b.gains.Status) : "None", b.gains.Status);
     if (weapon.sharpness && api.sharpShown(weapon, 0, data.sharpView) !== null) stat("Sharpness", sharpBox(b.gains.Sharpness || 0));
     if ("Shelling Level" in b.gains) {
       var shells = data.shells, i = shells.indexOf(base.special);
       var lv = (b.gains["Shelling Level"] || 0);
-      stat("Shelling", i >= 0 && shells[i + lv] ? shells[i + lv] : base.special + (lv ? " +" + lv / 3 : ""));
+      stat("Shelling", base.special, i >= 0 && shells[i + lv] ? shells[i + lv] : base.special + (lv ? " +" + lv / 3 : ""), lv);
     }
     ["Reload", "Recoil"].forEach(function (s) {
-      if (s in b.gains) stat(s, "Stat " + (base[s.toLowerCase()] || 0) + (b.gains[s] ? ", +" + b.gains[s] + " level" + (b.gains[s] === 1 ? "" : "s") : ""));
+      if (s in b.gains) stat(s, "Stat " + (base[s.toLowerCase()] || 0), "Stat " + (base[s.toLowerCase()] || 0) +
+        (b.gains[s] ? ", +" + b.gains[s] + " level" + (b.gains[s] === 1 ? "" : "s") : ""), b.gains[s]);
     });
     if (base.charge) {
       base.charge.split(" / ").forEach(function (c, i) {
         var g = b.gains["Charge " + (i + 1)] || 0;
-        stat("Charge " + (i + 1), c + (g ? ", +" + g + " level" + (g === 1 ? "" : "s") : ""));
+        stat("Charge " + (i + 1), c, c + (g ? ", +" + g + " level" + (g === 1 ? "" : "s") : ""), g);
       });
     }
   }
 
+  // a card of the results: {node, body}
+  function card(id, title) {
+    var c = el("section", "tw-card");
+    var h = el("h3", "tw-h3", title);
+    h.id = id;
+    c.setAttribute("aria-labelledby", id);
+    c.appendChild(h);
+    return c;
+  }
+
+  // The materials in all, the Sky Corridor clears that pay the gems, the shops and the recipe, one card each.
   function drawCost(b) {
     var box = $("tw-cost");
     box.textContent = "";
     var ids = Object.keys(b.materials);
+    var mc = box.appendChild(card("tw-mats-h", "Materials in all"));
     if (!ids.length) {
-      box.appendChild(el("p", "note-text", "Set a level above to see the materials."));
-      return;
+      mc.appendChild(el("p", "note-text", "Set a level above to see the materials."));
+    } else {
+      var ul = el("ul", "tw-mat-list");
+      ids.sort(function (a, c) { return b.materials[c] - b.materials[a]; }).forEach(function (id) {
+        var li = el("li");
+        li.appendChild(itemLink(id, b.materials[id]));
+        if (!data.shops[id]) li.appendChild(el("span", "tw-small", data.gems.indexOf(+id) >= 0 ? " · from the Sky Corridor" :
+          " · no shop: see where to get it"));
+        ul.appendChild(li);
+      });
+      mc.appendChild(ul);
     }
-    var ul = el("ul", "tw-mat-list");
-    ids.sort(function (a, c) { return b.materials[c] - b.materials[a]; }).forEach(function (id) {
-      var li = el("li");
-      li.appendChild(itemLink(id, b.materials[id]));
-      if (!data.shops[id]) li.appendChild(el("span", "tw-small", data.gems.indexOf(+id) >= 0 ? " · from the Sky Corridor" :
-        " · no shop: see where to get it"));
-      ul.appendChild(li);
-    });
-    box.appendChild(ul);
     // The gems: since client patch v1.32 only the Sky Corridor pays them (data.sky, per District, a clear with a
     // Duremudira kill and one without).
     if (data.gems.some(function (id) { return b.materials[id]; })) {
       var ord = { "1": "1st", "2": "2nd", "3": "3rd", "4": "4th" };
       var round = function (rates) { return rates.map(function (x) { return Math.round(x); }).join(" / "); };
-      var sky = el("ul", "tw-buy tw-sky");
+      var sc = box.appendChild(card("tw-sky-h", "Sky Corridor clears for the gems"));
+      var table = el("table", "tw-sky");
+      var thead = table.appendChild(el("thead")).appendChild(el("tr"));
+      ["District", "Duremudira killed", "Not killed"].forEach(function (x) { var th = el("th", null, x); th.scope = "col"; thead.appendChild(th); });
+      var tb = table.appendChild(el("tbody"));
       Object.keys(data.sky.districts).sort().forEach(function (d) {
         var r = data.sky.districts[d];
         var kill = api.skyClears(b.materials, data.gems, r.kill), none = api.skyClears(b.materials, data.gems, r.noKill);
-        var li = el("li");
-        li.setAttribute("data-district", d);
+        var tr = el("tr");
+        tr.setAttribute("data-district", d);
+        var th = el("th");
+        th.scope = "row";
         var a = el("a", null, "Sky Corridor, " + ord[d] + " District");
         a.href = "/source.html?id=sky-treasure-" + d;
-        li.appendChild(a);
-        li.appendChild(document.createTextNode(": about " + fmt(kill) + " clear" + (kill === 1 ? "" : "s") +
-          " with a Duremudira kill, " + fmt(none) + " without (a clear pays about " + round(r.kill) + " Courage / Glittering / Divine with a kill, " +
-          round(r.noKill) + " without)"));
-        sky.appendChild(li);
+        th.appendChild(a);
+        th.appendChild(el("span", "tw-small", "a clear pays about " + round(r.kill) + " with a kill, " + round(r.noKill) + " without"));
+        tr.appendChild(th);
+        var tk = tr.appendChild(el("td", "num", "about " + plural(kill, "clear")));
+        var tn = tr.appendChild(el("td", "num", "about " + plural(none, "clear")));
+        tk.setAttribute("data-label", "Duremudira killed");   // the column's name over it on a phone (css)
+        tn.setAttribute("data-label", "Not killed");
+        tb.appendChild(tr);
       });
-      box.appendChild(el("h3", "tw-h3", "Where to get the gems"));
-      box.appendChild(sky);
+      sc.appendChild(table);
       var dr = data.sky.draws;
-      box.appendChild(el("p", "note-text", "Courage / Glittering / Divine Gems a Sky Corridor clear pays on average, from this " +
+      sc.appendChild(el("p", "note-text", "Courage / Glittering / Divine Gems a Sky Corridor clear pays on average, from this " +
         "server's reward tables for client patch " + data.sky.since + " (no shop sells them since then): about " +
         Math.round(dr.kill) + " reward draws with a Duremudira kill plus about " + Math.round(dr.extraKill) +
         " from the kill's extra table, " + Math.round(dr.noKillRange[0]) + " to " + Math.round(dr.noKillRange[1]) +
@@ -657,6 +850,7 @@
     }
     var costs = api.shopCost(b.materials, data.shops);
     if (costs.length) {
+      var bc = box.appendChild(card("tw-buy-h", "Where to buy them here"));
       var p = el("ul", "tw-buy");
       costs.forEach(function (c) {
         var li = el("li");
@@ -667,12 +861,26 @@
           " purchase" + (c.purchases === 1 ? "" : "s") + " (" + c.items.map(function (id) { return data.items[id]; }).join(", ") + ")"));
         p.appendChild(li);
       });
-      box.appendChild(el("h3", "tw-h3", "Where to buy them here"));
-      box.appendChild(p);
+      bc.appendChild(p);
     }
+    // making the weapon itself
+    var w = weapon;
+    var kc = box.appendChild(card("tw-make-h", "Making it"));
+    var made = el("p", "tw-made");
+    made.appendChild(document.createTextNode("At the Sky Corridor smithy (Sky Corridor Weapons, 0 zenny) from "));
+    w.craft.forEach(function (m, i) {
+      if (i) made.appendChild(document.createTextNode(" and "));
+      made.appendChild(itemLink(m[0], m[1]));
+      var shops = data.shops[m[0]];
+      if (shops) made.appendChild(document.createTextNode(" (" + shops.map(function (r) {
+        return fmt(r[2]) + " " + r[1] + " in the " + SHOP_NAMES[r[0].indexOf("road-shop-") === 0 ? "road-shop" : r[0]];
+      }).join(", ") + ")"));
+    });
+    made.appendChild(document.createTextNode("."));
+    kc.appendChild(made);
   }
 
-  /* ---------- list of all Tower weapons ---------- */
+  /* ---------- list of all Sky Corridor weapons ---------- */
 
   function drawList() {
     var tbody = $("tw-list");
@@ -681,14 +889,18 @@
       var t = types[w.type], m = api.maxAttack(w);
       var tr = el("tr");
       var td = el("td");
+      var cell = el("div", "tw-list-name");
+      // the model's picture (a tap opens it in 3D), then the name, which opens the weapon in the planner
+      cell.appendChild(modelPic(w, "list", true));
       var btn = el("button", "link-btn", w.name);
       btn.type = "button";
       btn.addEventListener("click", function () {
-        pick(w, []);
-        writeAddress();
+        choose(w);
+        revealPicked();
         $("planner").scrollIntoView({ behavior: "smooth", block: "start" });
       });
-      td.appendChild(btn);
+      cell.appendChild(btn);
+      td.appendChild(cell);
       tr.appendChild(td);
       tr.appendChild(el("td", null, t.name));
       tr.appendChild(el("td", "num", String(w.rarity)));
@@ -709,19 +921,16 @@
   /* ---------- start ---------- */
 
   function start() {
-    $("tw-weapon").addEventListener("change", function () {
-      var id = +this.value;
-      pick(data.weapons.filter(function (w) { return w.id === id; })[0], []);
-      writeAddress();
-    });
     $("tw-reset").addEventListener("click", function () {
       levels = weapon.lines.map(function () { return 0; });
+      over = "";
       updatePlanner();
       writeAddress();
     });
     $("tw-max-attack").addEventListener("click", function () {
       levels = weapon.lines.map(function () { return 0; });
       levels[0] = api.maxAttack(weapon).level;
+      over = "";
       updatePlanner();
       writeAddress();
     });
@@ -736,18 +945,21 @@
       o.value = s;
       ss.appendChild(o);
     });
-    es.addEventListener("change", function () { element = +es.value; drawPlanner(); writeAddress(); });
+    es.addEventListener("change", function () { element = +es.value; over = ""; drawLines(); writeAddress(); });
     ss.addEventListener("change", function () {
       status = ss.value;
+      over = "";
       // a different status sigil has its own column: keep the levels within it and the budget
       weapon.lines.forEach(function (_l, i) { levels[i] = Math.min(levels[i], api.maxAllowed(weapon, levels, i, status)); });
-      drawPlanner();   // the labels and sigil links change
+      drawLines();   // the labels and sigil links change
       writeAddress();
     });
+    buildPicker();
     readAddress();
     es.value = element;
     ss.value = status;
     drawList();
+    revealPicked();
     $("tw-source").textContent = "Client patch " + data.source.patch;
   }
 

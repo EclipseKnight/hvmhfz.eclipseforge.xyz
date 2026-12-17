@@ -26,8 +26,12 @@
     <script src="/js/nav.js?v=7" defer></script>
     <script src="/js/background.js" defer></script>
     <script src="/js/consent.js" defer></script>
-    <link rel="stylesheet" href="/css/tower-weapons.css?v=4" />
-    <script src="/js/tower-weapons.js?v=7" defer></script>
+    <link rel="stylesheet" href="/css/modal.css?v=1" />
+    <link rel="stylesheet" href="/css/models.css?v=3" />
+    <link rel="stylesheet" href="/css/tower-weapons.css?v=5" />
+    <script src="/js/modal.js?v=2" defer></script>
+    <script src="/js/models.js?v=10" defer></script>
+    <script src="/js/tower-weapons.js?v=8" defer></script>
   </head>
 
   <body class="public-page">
@@ -144,49 +148,63 @@
       <!-- /site-shell:crumbs -->
       <header class="page-head">
         <h1>Sky Corridor weapons</h1>
-        <p class="page-sub">Plan a Sky Corridor weapon before you take it to the Sky Corridor smithy's "Level GR Weapons": set each stat's level and see the weapon's stats, the points it uses out of its budget, every material, and what the materials cost on this server.</p>
+        <p class="page-sub">Plan a Sky Corridor weapon before you take it to the Sky Corridor smithy's "Level GR Weapons": pick a weapon, set each stat's level and see the weapon's stats, the points it uses out of its budget, every material, the Sky Corridor clears that pay the gems, and what the rest costs on this server.</p>
         <p class="note-text tw-credit">Based on <a href="https://tenrouz.github.io/">tenrouz's tool</a> (a saved copy of the original game site's Sky Corridor weapon simulator). Rebuilt here from the game's own tables; the numbers match it.</p>
       </header>
       <p class="skeleton-line w60" id="tw-loading">Loading the Sky Corridor weapons...</p>
-      <div id="tw-app" hidden>
-        <section class="panel tw-planner" id="planner" aria-labelledby="planner-h">
-          <div class="panel-head"><h2 id="planner-h">Upgrade planner</h2></div>
-          <div class="chips" id="tw-types" role="group" aria-label="Weapon type"></div>
-          <div class="tw-pickers">
-            <label class="select-wrap"><span class="search-label">Weapon</span><select id="tw-weapon"></select></label>
-            <label class="select-wrap"><span class="search-label">Element sigil</span><select id="tw-element"></select></label>
-            <label class="select-wrap"><span class="search-label">Status sigil</span><select id="tw-status"></select></label>
-            <button type="button" class="ghost-btn small" id="tw-max-attack">All into Attack</button>
-            <button type="button" class="ghost-btn small" id="tw-reset">Reset levels</button>
-          </div>
-          <h2 class="tw-name" id="tw-name"></h2>
-          <div class="tw-points">
-            <div class="tw-points-track"><span id="tw-points-bar"></span></div>
-            <p id="tw-points" aria-live="polite"></p>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table tw-lines">
-              <colgroup><col class="tw-c-stat"><col class="tw-c-level"><col class="tw-c-adds"><col class="tw-c-pts"><col class="tw-c-mats"></colgroup>
-              <thead><tr><th scope="col">Stat</th><th scope="col">Level</th><th scope="col" class="num">Adds</th><th scope="col" class="num">Points</th><th scope="col">Materials</th></tr></thead>
-              <tbody id="tw-lines"></tbody>
-            </table>
-          </div>
-          <p class="note-text bui-notice" id="tw-warn" hidden></p>
-          <div id="tw-head" class="tw-head"></div>
-          <div class="tw-result">
-            <section aria-labelledby="tw-stats-h">
-              <h3 class="tw-h3" id="tw-stats-h">The weapon with these levels</h3>
-              <dl class="tw-stats" id="tw-stats"></dl>
-            </section>
-            <section aria-labelledby="tw-cost-h">
-              <h3 class="tw-h3" id="tw-cost-h">Materials in all</h3>
-              <div id="tw-cost"></div>
-            </section>
+      <div class="tw-layout" id="tw-app" hidden>
+        <section class="panel tw-picker" id="tw-picker" aria-labelledby="tw-picker-h">
+          <div class="panel-head"><h2 id="tw-picker-h">Pick a weapon</h2><span class="panel-note" id="tw-pick-count"></span></div>
+          <button type="button" class="tw-pick-toggle" id="tw-pick-toggle" aria-expanded="false" aria-controls="tw-pick-body"><span class="tw-pick-current" id="tw-pick-current"></span><span class="tw-pick-change">Change weapon</span></button>
+          <div class="tw-pick-body" id="tw-pick-body">
+            <div class="tw-pick-tools">
+              <label class="search"><span class="search-label">Search</span><input type="search" id="tw-search" placeholder="Weapon or type" autocomplete="off" /></label>
+              <label class="select-wrap"><span class="search-label">Weapon type</span><select id="tw-type"><option value="">All types</option></select></label>
+            </div>
+            <p class="note-text tw-pick-none" id="tw-pick-none" role="status" hidden>No weapon matches.</p>
+            <div class="tw-pick-list" id="tw-pick-list"></div>
           </div>
         </section>
-        <section class="panel" id="all-weapons" aria-labelledby="all-h">
+        <section class="panel tw-planner" id="planner" aria-labelledby="tw-name">
+          <div class="tw-hero">
+            <div class="tw-figure" id="tw-figure"></div>
+            <div class="tw-hero-info">
+              <p class="tw-kicker">Upgrade planner</p>
+              <h2 class="tw-name" id="tw-name"></h2>
+              <dl class="tw-facts" id="tw-facts"></dl>
+              <p class="tw-links" id="tw-links"></p>
+              <div class="tw-pickers">
+                <label class="select-wrap"><span class="search-label">Element sigil</span><select id="tw-element"></select></label>
+                <label class="select-wrap"><span class="search-label">Status sigil</span><select id="tw-status"></select></label>
+                <div class="tw-actions">
+                  <button type="button" class="ghost-btn small" id="tw-max-attack">All into Attack</button>
+                  <button type="button" class="ghost-btn small" id="tw-reset">Reset levels</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="tw-budget" id="tw-budget">
+            <div class="tw-budget-top"><span class="tw-budget-h">Points</span><span id="tw-points" aria-live="polite"></span></div>
+            <div class="tw-points-track" id="tw-points-track" aria-hidden="true"></div>
+            <p class="tw-over" id="tw-over" role="status"></p>
+          </div>
+          <h3 class="tw-h3 tw-lines-h" id="tw-lines-h">Stat levels</h3>
+          <ol class="tw-lines" id="tw-lines" aria-labelledby="tw-lines-h"></ol>
+          <p class="note-text bui-notice" id="tw-warn" hidden></p>
+          <div class="tw-result">
+            <section class="tw-card tw-stats-card" aria-labelledby="tw-stats-h">
+              <h3 class="tw-h3" id="tw-stats-h">The weapon with these levels</h3>
+              <table class="tw-stats" id="tw-stats">
+                <thead><tr><th scope="col">Stat</th><th scope="col">Base</th><th scope="col">With levels</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </section>
+            <div class="tw-cost" id="tw-cost"></div>
+          </div>
+        </section>
+        <section class="panel tw-all" id="all-weapons" aria-labelledby="all-h">
           <div class="panel-head"><h2 id="all-h">All Sky Corridor weapons</h2></div>
-          <p class="note-text">The 63 weapons the Sky Corridor smithy makes. Attack is as the game shows it; "Attack at most" spends the whole budget on Attack. Slots: Sky Corridor Sigil slots / Sky Corridor Decoration slots. A name opens it in the planner.</p>
+          <p class="note-text">The 63 weapons the Sky Corridor smithy makes. Attack is as the game shows it; "Attack at most" spends the whole budget on Attack. Slots: Sky Corridor Sigil slots / Sky Corridor Decoration slots. A picture opens the model in 3D; a name opens the weapon in the planner.</p>
           <div class="table-wrap">
             <table class="data-table sticky-first tw-list">
               <thead><tr><th scope="col">Weapon</th><th scope="col">Type</th><th scope="col" class="num">Rarity</th><th scope="col" class="num">Attack</th><th scope="col" class="num">Attack at most</th><th scope="col" class="num">Budget</th><th scope="col" class="num">Slots</th><th scope="col">Made from</th></tr></thead>

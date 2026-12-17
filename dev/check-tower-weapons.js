@@ -24,7 +24,11 @@
    - the page is in the Hunting Road menu, pages.json and the sitemap, and the Sky Corridor page links it; the old
      "still from before v1.32" notice is gone and the page says the gems come only from the Sky Corridor;
    - in headless Chromium (when playwright is found) at 1280 and 390 px: a build from the address
-     (?w=12685&lv=100) shows 300 of 300 points and attack 889, the four Districts' clears and no shop, "All into Attack" and the status sigil switch,
+     (?w=12685&lv=100) shows 300 of 300 points and attack 889, the four Districts' clears and no shop; the model figure
+     with View in 3D and the models site link (a stub manifest that knows Virus only: the models site is not reached)
+     and the quiet placeholder of a weapon it lacks; the picker's 63 pictures in 14 type groups, its search, type
+     filter, "Change weapon" and Escape on a phone; a level over the budget refused and said under the points bar
+     (also an old link asking for more than the budget, its sigils kept), "All into Attack" and the status sigil switch,
      the list's 63 rows, a list name opening the planner, no sideways scrolling, no script errors; the sharpness
      bars before and with levels; element and status shown and true in the Adds column and the stats (Virus Fire 50
      and Poison 30; Warship Chaos' 4,000 fits its cell, SHOTS saves tower-weapons-elem-<width>.png); the Sharpness row's control drawn as the bar (role=slider and its aria values, a
@@ -255,18 +259,19 @@ function sameBoxes(tag, what, before, after) {
 // Every way to change a level, a sigil or the weapon (of the same type); no slider may move.
 async function sliderChecks(page, base, tag) {
   await page.goto(base + "/tower-weapons.html?w=12685");
-  await page.waitForSelector("#tw-lines tr");
-  await page.$eval("#tw-lines", (n) => n.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForSelector("#tw-lines li");
+  // the first line in the middle of the screen, clear of the sticky points bar
+  await page.$eval("#tw-lines li", (n) => n.scrollIntoView({ block: "center", behavior: "instant" }));
   const start = await sliderBoxes(page);
   check(start.length === 5, tag + ": Virus has " + start.length + " sliders");
   const after = async (what) => sameBoxes(tag, what, start, await sliderBoxes(page));
   const setNum = async (row, value) => {
-    await page.fill("#tw-lines tr:nth-child(" + row + ") .tw-num", String(value));
-    await page.dispatchEvent("#tw-lines tr:nth-child(" + row + ") .tw-num", "change");
+    await page.fill("#tw-lines li:nth-child(" + row + ") .tw-num", String(value));
+    await page.dispatchEvent("#tw-lines li:nth-child(" + row + ") .tw-num", "change");
   };
   const click = (id) => page.$eval(id, (n) => n.click());
   // a mouse drag of the Attack slider from end to end, measured at every step
-  const box = await page.$eval("#tw-lines tr:nth-child(1) input[type=range]", (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; });
+  const box = await page.$eval("#tw-lines li:nth-child(1) input[type=range]", (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top + r.height / 2, w: r.width }; });
   await page.mouse.move(box.x + 2, box.y);
   await page.mouse.down();
   for (let i = 1; i <= 12; i++) {
@@ -274,7 +279,7 @@ async function sliderChecks(page, base, tag) {
     await after("dragging Attack (step " + i + ")");
   }
   await page.mouse.up();
-  check(await page.$eval("#tw-lines tr:nth-child(1) .tw-num", (n) => n.value) === "100", tag + ": dragging Attack to the end did not reach 100");
+  check(await page.$eval("#tw-lines li:nth-child(1) .tw-num", (n) => n.value) === "100", tag + ": dragging Attack to the end did not reach 100");
   await after("the drag of Attack");
   await setNum(1, 0); await after("Attack 0 typed");
   await setNum(2, 5); await after("Sharpness 5 typed");
@@ -285,7 +290,7 @@ async function sliderChecks(page, base, tag) {
   await page.selectOption("#tw-status", "Paralysis"); await after("the Paralysis Sigil");
   await page.selectOption("#tw-element", "4"); await after("the Dragon Sigil");
   for (const id of ["16871", "13115", "13121", "12685"]) {
-    await page.selectOption("#tw-weapon", id);
+    await pickWeapon(page, id);
     await after("weapon " + id + " of the same type");
   }
   await click("#tw-reset");
@@ -293,11 +298,23 @@ async function sliderChecks(page, base, tag) {
   await page.focus(SC); await page.keyboard.press("ArrowLeft"); await after("Sharpness ArrowLeft");
   await page.keyboard.press("End"); await after("Sharpness End");
   await page.keyboard.press("Home"); await after("Sharpness Home");
-  await page.evaluate(() => { const r = document.querySelector("#tw-lines tr:nth-child(1) input[type=range]"); r.value = 37; r.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.evaluate(() => { const r = document.querySelector("#tw-lines li:nth-child(1) input[type=range]"); r.value = 37; r.dispatchEvent(new Event("input", { bubbles: true })); });
   await after("Attack 37 by the slider's input event");
 }
 
-const SC = "#tw-lines tr:nth-child(2) .tw-sc";
+const SC = "#tw-lines li:nth-child(2) .tw-sc";
+
+/* A weapon from the picker: beside the planner on a wide screen; on a narrow one "Change weapon" opens it first, and
+   it closes again once one is picked. */
+async function pickWeapon(page, id) {
+  const narrow = await page.isVisible("#tw-pick-toggle");
+  if (narrow) {
+    await page.click("#tw-pick-toggle");
+    check(await page.getAttribute("#tw-pick-toggle", "aria-expanded") === "true", "picker: Change weapon did not open it");
+  }
+  await page.click('#tw-pick-list .tw-pick[data-id="' + id + '"]');
+  if (narrow) check(!(await page.isVisible("#tw-pick-list")), "picker: still open after a pick");
+}
 // The centre of the Sharpness control's step k (0 = the part shown before levels), in the viewport.
 const stepCentre = (page, k) => page.$$eval(SC + " .tw-sc-step", (l, k) => {
   let r = l[k].getBoundingClientRect();
@@ -309,7 +326,7 @@ const clickStep = async (page, k) => { const c = await stepCentre(page, k); awai
 const scState = (page) => page.$eval(SC, (n) => ({
   now: n.getAttribute("aria-valuenow"), max: n.getAttribute("aria-valuemax"), min: n.getAttribute("aria-valuemin"),
   text: n.getAttribute("aria-valuetext"), role: n.getAttribute("role"), tab: n.tabIndex,
-  num: n.closest("tr").querySelector(".tw-num").value,
+  num: n.closest("li").querySelector(".tw-num").value,
   off: [...n.querySelectorAll(".tw-sc-step")].map((c) => (c.classList.contains("tw-sc-none") ? "n" : c.classList.contains("tw-sc-budget") ? "b" : c.classList.contains("tw-sc-off") ? "o" : "s")).join("") }));
 
 /* The Sharpness control (a slider drawn as the bar): a click on a step, a drag, the keys, a tap (390 px), the
@@ -325,11 +342,11 @@ async function sharpControlChecks(page, base, tag, touch) {
   const s0 = await scState(page);
   check(s0.role === "slider" && s0.tab === 0 && s0.min === "0" && s0.max === "5" && await page.$$eval(SC + " .tw-sc-step", (l) => l.length) === 6,
     tag + ": the Sharpness control is not a 6-step slider: " + JSON.stringify(s0));
-  check(!(await page.$("#tw-lines tr:nth-child(2) input[type=range]")), tag + ": the Sharpness row still has a range slider");
+  check(!(await page.$("#tw-lines li:nth-child(2) input[type=range]")), tag + ": the Sharpness row still has a range slider");
   await want("loading", 0, "Sharpness +0, shows 150 of 400", "sooooo");
   await clickStep(page, 3);
   await want("a click on step +3", 3, "Sharpness +3, shows 300 of 400", "ssssoo");
-  check((await page.$eval("#tw-lines tr:nth-child(2) .tw-adds", (n) => n.textContent)) === "+3 (shows 300)", tag + ": step +3 adds the wrong text");
+  check((await page.$eval("#tw-lines li:nth-child(2) .tw-adds", (n) => n.textContent)) === "+3 (shows 300)", tag + ": step +3 adds the wrong text");
   check(new URL(page.url()).searchParams.get("lv") === "0,3,0,0,0", tag + ": the address after step +3 is " + page.url());
   await clickStep(page, 0);
   await want("a click on the part shown before levels", 0);
@@ -352,8 +369,8 @@ async function sharpControlChecks(page, base, tag, touch) {
   await want("the number box at 1", 1, "Sharpness +1, shows 200 of 400");
   // the budget: Attack 100 fills it, so no step past +0 is taken
   await page.click("#tw-reset");
-  await page.fill("#tw-lines tr:nth-child(1) .tw-num", "100");
-  await page.dispatchEvent("#tw-lines tr:nth-child(1) .tw-num", "change");
+  await page.fill("#tw-lines li:nth-child(1) .tw-num", "100");
+  await page.dispatchEvent("#tw-lines li:nth-child(1) .tw-num", "change");
   await want("Attack 100", 0, null, "sbbbbb");
   await clickStep(page, 3); await want("a click on step +3 over the budget", 0);
   await page.focus(SC); await page.keyboard.press("End"); await want("End over the budget", 0);
@@ -364,6 +381,33 @@ async function sharpControlChecks(page, base, tag, touch) {
   await want("loading Sacred Worlds", 0, "Sharpness +0, shows 150 of 400", "soonnn");
   check((await scState(page)).max === "2", tag + ": Sacred Worlds' Sharpness control does not end at 2");
   await clickStep(page, 5); await want("Sacred Worlds, a click past its steps", 2, "Sharpness +2, shows 250 of 400", "sssnnn");
+}
+
+/* The models (js/models.js): the big figure of the picked weapon with View in 3D, a picture per weapon in the picker
+   (the models site is not reached here, so they are the quiet placeholders), the picker's search and type filter. */
+async function modelChecks(page, tag) {
+  await page.waitForSelector("#tw-figure .hvm-site-link");
+  check(await page.$$eval("#tw-figure .hvm-figure .hvm-pic-big", (l) => l.length) === 1 && await page.$$eval("#tw-figure .hvm-view-btn", (l) => l.length) === 1 &&
+    /hv-models\/\?slot=melee&id=12685$/.test(await page.getAttribute("#tw-figure .hvm-site-link", "href")),
+  tag + ": the planner has no model figure with View in 3D and the models site link");
+  check(await page.$$eval("#tw-pick-list .tw-pick .hvm-pic", (l) => l.length) === 63, tag + ": the picker has not 63 pictures");
+  check(await page.$$eval("#tw-pick-list .tw-group", (l) => l.length) === 14, tag + ": the picker is not grouped in 14 types");
+  const narrow = await page.isVisible("#tw-pick-toggle");
+  if (narrow) await page.click("#tw-pick-toggle");
+  await page.fill("#tw-search", "zenith hammer");
+  const shown = await page.$$eval("#tw-pick-list li:not([hidden]) .tw-pick-name", (l) => l.map((n) => n.textContent));
+  check(shown.join() === "Down to the Devil,Heroes Return", tag + ": the search for Zenith hammers shows " + shown.join());
+  await page.fill("#tw-search", "no such weapon");
+  check(await page.isVisible("#tw-pick-none"), tag + ": no 'No weapon matches'");
+  await page.fill("#tw-search", "");
+  await page.selectOption("#tw-type", "bow");
+  check(await page.$$eval("#tw-pick-list li:not([hidden])", (l) => l.length) === 3 && (await page.textContent("#tw-pick-count")) === "3 of 63", tag + ": the type filter on Bow");
+  await page.selectOption("#tw-type", "");
+  if (narrow) {
+    await page.focus("#tw-search");
+    await page.keyboard.press("Escape");
+    check(!(await page.isVisible("#tw-pick-list")) && await page.evaluate(() => document.activeElement.id) === "tw-pick-toggle", tag + ": Escape did not close the picker");
+  }
 }
 
 function pageChecks() {
@@ -406,30 +450,44 @@ async function browserChecks() {
     const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width === 390 });
     await context.addInitScript(() => localStorage.setItem("hvmhfz.consent", JSON.stringify({ choice: "declined", at: new Date().toISOString() })));
     await context.route("**/*", (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
+    // the models site's weapon manifest, as a stub that knows Virus only (its picture itself is not fetched)
+    await context.route("**/manifest/weapon.json", (r) => r.fulfill({ contentType: "application/json",
+      body: JSON.stringify({ path: "weapon/{name}.glb", alias: {}, melee: { 12685: 7036 }, ranged: {} }) }));
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
     await page.goto(base + "/tower-weapons.html?w=12685&lv=100");
-    await page.waitForSelector("#tw-lines tr");
+    await page.waitForSelector("#tw-lines li");
     const text = (sel) => page.$eval(sel, (n) => n.textContent);
     check((await text("#tw-points")).startsWith("300 of 300 points"), tag + ": Virus Attack 100 shows " + await text("#tw-points"));
     check((await text("#tw-stats")).includes("889 (true 635)"), tag + ": Virus Attack 100 stats " + await text("#tw-stats"));
     const cost = await text("#tw-cost");
-    check(/Sky Corridor, 3rd District: about 4 clears with a Duremudira kill, 5 without/.test(cost) &&
-      (await page.$$("#tw-cost .tw-sky li")).length === 4 && !/Hunting Road shop|GCP/.test(cost), tag + ": cost " + cost);
+    const third = await page.$$eval('#tw-cost .tw-sky tr[data-district="3"] > *', (l) => l.map((n) => n.textContent));
+    check(/^Sky Corridor, 3rd District/.test(third[0]) && third[1] === "about 4 clears" && third[2] === "about 5 clears" &&
+      (await page.$$("#tw-cost .tw-sky tbody tr")).length === 4 && !(await page.$("#tw-buy-h")), tag + ": cost " + cost + " / " + JSON.stringify(third));
     check(await page.$eval("#tw-cost .tw-sky a", (a) => a.getAttribute("href")) === "/source.html?id=sky-treasure-1", tag + ": the District link");
-    check(await page.$eval("#tw-weapon", (s) => s.value) === "12685", tag + ": the weapon picker is not on Virus");
+    check(await page.$eval('#tw-pick-list .tw-pick[aria-current="true"]', (b) => b.dataset.id) === "12685", tag + ": the weapon picker is not on Virus");
+    await modelChecks(page, tag);
+    // a level over the budget is refused, and the points bar says why
+    await page.click("#tw-lines li:nth-child(2) .tw-step:last-of-type");
+    check(await page.$eval("#tw-budget", (n) => n.classList.contains("is-over")) && /^Over budget: Sharpness \+1 needs 20 points, and 0 of the 300 are left/.test(await text("#tw-over")),
+      tag + ": Sharpness + over the budget says " + await text("#tw-over"));
+    await page.click("#tw-lines li:nth-child(1) .tw-step");
+    check(!(await page.$eval("#tw-budget", (n) => n.classList.contains("is-over"))) && /^29\d of 300 points used \(\d left\)$/.test(await text("#tw-points")),
+      tag + ": Attack - after the refusal shows " + await text("#tw-points"));
+    await page.goto(base + "/tower-weapons.html?w=12685&lv=100");
+    await page.waitForSelector("#tw-lines li");
     // a level over budget is refused
-    await page.fill("#tw-lines tr:nth-child(2) .tw-num", "5");
-    await page.dispatchEvent("#tw-lines tr:nth-child(2) .tw-num", "change");
-    check((await page.$eval("#tw-lines tr:nth-child(2) .tw-num", (n) => n.value)) === "0", tag + ": Sharpness went over the budget");
+    await page.fill("#tw-lines li:nth-child(2) .tw-num", "5");
+    await page.dispatchEvent("#tw-lines li:nth-child(2) .tw-num", "change");
+    check((await page.$eval("#tw-lines li:nth-child(2) .tw-num", (n) => n.value)) === "0", tag + ": Sharpness went over the budget");
     // status sigil switch
     await page.click("#tw-reset");
-    await page.fill("#tw-lines tr:nth-child(5) .tw-num", "50");
-    await page.dispatchEvent("#tw-lines tr:nth-child(5) .tw-num", "change");
+    await page.fill("#tw-lines li:nth-child(5) .tw-num", "50");
+    await page.dispatchEvent("#tw-lines li:nth-child(5) .tw-num", "change");
     check((await text("#tw-stats")).includes("Poison 800 (true 80)"), tag + ": Poison 50 levels is not 800 (true 80): " + await text("#tw-stats"));
-    check((await text("#tw-lines tr:nth-child(5) .tw-adds")) === "+800 (true +80)", tag + ": Poison 50 adds " + await text("#tw-lines tr:nth-child(5) .tw-adds"));
+    check((await text("#tw-lines li:nth-child(5) .tw-adds")) === "+800 (true +80)", tag + ": Poison 50 adds " + await text("#tw-lines li:nth-child(5) .tw-adds"));
     await page.selectOption("#tw-status", "Sleep");
     check((await text("#tw-stats")).includes("Sleep 500 (true 50)"), tag + ": Sleep after the switch is not 500 (true 50)");
     const q = new URL(page.url()).searchParams;
@@ -437,7 +495,9 @@ async function browserChecks() {
     check(await page.$eval("#tw-warn", (n) => n.hidden), tag + ": the sigil warning shows for one sigil line");
     // the list, and a name opening the planner
     check((await page.$$("#tw-list tr")).length === 63, tag + ": the list does not have 63 rows");
+    check(await page.$$eval("#tw-list tr .tw-list-name .hvm-pic", (l) => l.length) === 63, tag + ": the list has not 63 pictures");
     await page.click("#tw-list tr:has-text('Sacred Worlds') .link-btn");
+    check(await page.$eval('#tw-pick-list .tw-pick[aria-current="true"]', (b) => b.dataset.id) === "16871", tag + ": a list name did not mark the picker");
     await page.click("#tw-max-attack");
     check((await text("#tw-points")).startsWith("100 of 100 points"), tag + ": Sacred Worlds all into Attack shows " + await text("#tw-points"));
     check((await text("#tw-stats")).includes("966"), tag + ": Sacred Worlds Attack 10 is not 966");
@@ -451,34 +511,42 @@ async function browserChecks() {
       tag + ": Virus sharpness " + sharp);
     check(await page.$$eval("#tw-stats .tw-sharp-bar", (l) => l.length) === 2 && await page.$$eval("#tw-stats .tw-sharp-gained", (l) => l.length) === 1,
       tag + ": the before and after bars are not drawn");
-    check((await text("#tw-lines tr:nth-child(2) .tw-adds")) === "+5 (shows 400)", tag + ": Sharpness 5 adds " + await text("#tw-lines tr:nth-child(2) .tw-adds"));
+    check((await text("#tw-lines li:nth-child(2) .tw-adds")) === "+5 (shows 400)", tag + ": Sharpness 5 adds " + await text("#tw-lines li:nth-child(2) .tw-adds"));
     if (shots) {
       // Sharpness +3 of 5 taken, the next steps covered (one of them over the budget)
       await page.goto(base + "/tower-weapons.html?w=12685&lv=80,3");
       await page.waitForSelector("#tw-stats .tw-sharp");
       await (await page.$("#planner")).screenshot({ path: path.join(shots, "tower-weapons-sharp2-" + width + ".png") });
     }
+    // an old link asking for more than the budget: levels in line order until it is full, and it says so
+    await page.goto(base + "/tower-weapons.html?w=12685&lv=100,5&st=Sleep&el=2");
+    await page.waitForSelector("#tw-lines li");
+    check((await page.$$eval("#tw-lines .tw-num", (l) => l.map((n) => n.value))).join() === "100,0,0,0,0" && /^Over budget: this link asks/.test(await text("#tw-over")) &&
+      await page.$eval("#tw-status", (s) => s.value) === "Sleep" && await page.$eval("#tw-element", (s) => s.value) === "2",
+    tag + ": the over-budget link shows " + await text("#tw-over"));
     await page.goto(base + "/tower-weapons.html?w=16871&lv=0,2");
     await page.waitForSelector("#tw-stats .tw-sharp");
     const zen = await text("#tw-stats .tw-sharp");
+    await page.waitForSelector("#tw-figure .hvm-none-note");
+    check(await page.$eval("#tw-figure .hvm-pic-big", (n) => n.classList.contains("is-none")), tag + ": a weapon without a model has no placeholder");
     check(zen.includes("150 of 400, to White") && zen.includes("250 of 400, to Sky") && zen.includes("up to 250 for this weapon"), tag + ": Sacred Worlds sharpness " + zen);
     await page.goto(base + "/tower-weapons.html?w=2917");
-    await page.waitForSelector("#tw-lines tr");
+    await page.waitForSelector("#tw-lines li");
     check(!(await page.$("#tw-stats .tw-sharp")), tag + ": a bowgun shows a sharpness bar");
     // element and status as the game shows them, then true: Virus with Fire 50 and Poison 30 levels (295 points)
     await page.goto(base + "/tower-weapons.html?w=12685&lv=75,2,0,50,30");
     await page.waitForSelector("#tw-stats .tw-sharp");
     const stats = await text("#tw-stats");
     check(stats.includes("Fire 1,500 (true 150)") && stats.includes("Poison 600 (true 60)"), tag + ": Virus Fire 50 / Poison 30 stats " + stats);
-    check((await text("#tw-lines tr:nth-child(4) .tw-adds")) === "+1,500 (true +150)" && (await text("#tw-lines tr:nth-child(5) .tw-adds")) === "+600 (true +60)",
-      tag + ": Virus Fire 50 / Poison 30 adds " + await text("#tw-lines tr:nth-child(4) .tw-adds") + " / " + await text("#tw-lines tr:nth-child(5) .tw-adds"));
+    check((await text("#tw-lines li:nth-child(4) .tw-adds")) === "+1,500 (true +150)" && (await text("#tw-lines li:nth-child(5) .tw-adds")) === "+600 (true +60)",
+      tag + ": Virus Fire 50 / Poison 30 adds " + await text("#tw-lines li:nth-child(4) .tw-adds") + " / " + await text("#tw-lines li:nth-child(5) .tw-adds"));
     if (shots) await (await page.$("#planner")).screenshot({ path: path.join(shots, "tower-weapons-elem-" + width + ".png") });
     // the longest texts (Warship Chaos: Element 4,000, Poison 1,200) fit their cells, nothing cut
     await page.goto(base + "/tower-weapons.html?w=16873&lv=0,0,0,10,6");
-    await page.waitForSelector("#tw-lines tr");
-    check((await text("#tw-lines tr:nth-child(4) .tw-adds")) === "+4,000 (true +400)" && (await text("#tw-stats")).includes("Poison 1,200 (true 120)"),
-      tag + ": Warship Chaos Element 10 / Poison 6: " + await text("#tw-lines tr:nth-child(4) .tw-adds") + " / " + await text("#tw-stats"));
-    const cut = await page.$$eval("#tw-lines .tw-adds, #tw-stats dd", (l) => l.filter((n) => {
+    await page.waitForSelector("#tw-lines li");
+    check((await text("#tw-lines li:nth-child(4) .tw-adds")) === "+4,000 (true +400)" && (await text("#tw-stats")).includes("Poison 1,200 (true 120)"),
+      tag + ": Warship Chaos Element 10 / Poison 6: " + await text("#tw-lines li:nth-child(4) .tw-adds") + " / " + await text("#tw-stats"));
+    const cut = await page.$$eval("#tw-lines .tw-adds, #tw-stats td", (l) => l.filter((n) => {
       const r = document.createRange();
       r.selectNodeContents(n);
       return n.scrollWidth > n.clientWidth + 0.5 || (n.classList.contains("tw-adds") && r.getClientRects().length > 1);
