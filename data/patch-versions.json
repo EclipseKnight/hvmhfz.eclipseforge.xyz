@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.49",
+      "published": "2026-12-17T21:43Z",
+      "sha256": "0137d93b9c22e303b69e403ba3482ffd1c012964ebc5edeea5f47ac6ca9d4fa2",
+      "size": 154812041,
+      "files": 147,
+      "changes": "Normal lands open to every Hunter Rank (HR1 hunters no longer refused)",
+      "changelog": "/changelog.html#d-2026-12-17-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.49/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.48",
       "published": "2026-12-16T21:17Z",
       "sha256": "f480902f65f678d8379bfb422fb89a0926e256559b19abf05e02403e0b869ad8",
@@ -11,7 +22,7 @@
       "changes": "About 3,900 more transmog looks that any hunter can apply; damage meter: Show quest summary switch; first-time setup opens only when you're idle in town",
       "changelog": "/changelog.html#d-2026-12-16-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.48/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.47",
