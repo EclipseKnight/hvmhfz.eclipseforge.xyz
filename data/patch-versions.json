@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.50",
+      "published": "2026-12-19T20:28Z",
+      "sha256": "bd2594c1b89e723e4b8d6cc5d87b13f3de850b5d9b5247689ebc78f301e574ce",
+      "size": 154811934,
+      "files": 147,
+      "changes": "Mezeporta Square has its Christmas tree, decorations and town music again (9-27 Dec), then the New Year town (31 Dec-15 Jan), and 11 more seasons every year",
+      "changelog": "/changelog.html#d-2026-12-19-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.50/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.49",
       "published": "2026-12-17T21:43Z",
       "sha256": "0137d93b9c22e303b69e403ba3482ffd1c012964ebc5edeea5f47ac6ca9d4fa2",
@@ -11,7 +22,7 @@
       "changes": "Normal lands open to every Hunter Rank (HR1 hunters no longer refused)",
       "changelog": "/changelog.html#d-2026-12-17-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.49/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.48",
