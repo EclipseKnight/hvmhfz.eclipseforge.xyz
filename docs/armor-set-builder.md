@@ -98,6 +98,11 @@ The game's own rules, decoded from the client by `hvmhfz_re` (part 199; format a
   Skill UP 3, Crit Dist UP and GR Armor 2, the others 1) count against the piece's slots at its level together with
   its decorations (the stricter reading of the live saves, medium). Each GR Armor Sigil counts like a G-rank piece
   for the limit (the first 15 plate items).
+- **SP decorations** (`hvmhfz_re` part 404, its `docs/armor-builder.md` "SP decorations"; data from its `30fecf9`):
+  a decoration with the client's SP bit (index.json `spDecorations`, 130, e.g. Health SP β) fits only an SP piece
+  (piece column `sp`, 903 pieces, all with one slot); the client's fit test is `mhfo-hd.dll` 0x10babb10, and no
+  weapon with slots takes one. Elsewhere it is a problem and adds nothing; the builder offers them only for an SP
+  piece's slots and drops them when a piece is swapped for a non-SP one.
 - Automatic skills (one per piece and weapon) and a Tower weapon's Road gem skills (the best single gem per tree,
   up to 4) are outside the limit.
 - Tech skills give no effect with another weapon class (they still take their place). Zenith skills from the
@@ -254,8 +259,12 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
 - **Messages**: a skill the engine cannot search (`stats.impossible`, e.g. a Tech skill of another class) or, when
   nothing met every skill (`stats.relaxed`), the skill(s) the results miss: "Nothing matches all N skills. X blocks
   it" with "Search without X". No result at all: "Nothing gives X with these filters" (one skill) or "No set reaches
-  these N skills ..., not even with one of them left out", with what to try. Caps said plainly: 50 results shown when
-  the engine found more, the 10 s time limit (`truncated`), the engine's notes. Cancel ends the worker at once (the
+  these N skills ..." (", not even with one of them left out" only when the engine searched again without each,
+  `stats.relaxed`), with what to try; said only when the search tried every set (not `truncated`). A search that
+  stopped at the 10 s limit with no set (`stats.timedOut`) says so instead: it found none so far, a set may still
+  exist, and to pick fewer skills, keep pieces (+ Keep), tick What I can get or set the rank, then search again; one
+  cut only by a decoration search too big to finish says that. Caps said plainly: 50 results shown when the engine
+  found more, the 10 s time limit (`truncated`), the engine's notes. Cancel ends the worker at once (the
   engine sends nothing more for a cancelled search) and says the search stopped.
 
 Every result is recalculated with `ArmorCalc.compute` for what the cards show; each card carries its set in
@@ -466,6 +475,11 @@ How it works (the comment at the top of `js/armor-search.js` has the same in sho
    size (3-slot decorations in 3-slot pieces, 2-slot in 2-slot first). Answers are cached by the missing points and
    free slots, so most sets cost one lookup. Then `ArmorCalc.calc` decides: a set whose wanted skill is dropped by the
    skill limit, or does nothing with the weapon, is rejected.
+   **SP decorations** (see "Rules") go only in the set's SP pieces: the usual fill never uses them; a set with SP
+   slots is first filled with them allowed, at most as many as its SP slots, and packed with each in an SP piece
+   (else filled without them). The branch and bound counts their points only for the SP slots a set has or can
+   still get (with the points the SP pieces left give), and a pair of wanted trees no decoration serves together
+   needs its slots apart (also in the fill), so those sets are ruled out early.
    **The skill limit** (12 or more wanted normal skills, `tight`): the game keeps the first skills in activation-table
    order, so unwanted skills of the pieces and decorations push wanted ones out. A branch stops when even its best
    pieces left cannot raise the limit (10, +1/+2 for 3/5 G-rank or Zenith pieces, + Skill Slots Up of pieces, a kept
@@ -486,9 +500,11 @@ limit is skipped even if a decoration's negative points could cancel one of thos
 weapon, so a weapon's Zenith skill counts only when it is kept; decorations' negative points outside the wanted trees only count in the ranking; automatic
 and Zenith skills are not aimed for (they show when a set has them); a cuff is used at most once per set.
 
-Speed (node, `dev/check-armor-search.js`): 3 to 8 wanted skills take 50-250 ms; 12 to 15 (with Skill Slots Up) find
-full sets in 1-6 s, usually stopped by the time limit (truncated); in headless Chromium the worker
-loads the data and answers a 5 skill search in about half a second.
+Speed (node, `dev/check-armor-search.js`): 3 to 8 wanted skills take 50-250 ms (the check's 5 skill search about
+1.5 s); the 13 and 15 skill and 12 + 2 Zenith searches find no set before the time limit (truncated). Until the SP
+rule (19 Dec 2026) they and almost every other result (909 of the checks' 957) put SP decorations in non-SP pieces;
+a search that tries every set is being worked on apart. In headless Chromium the worker loads the data and answers
+a 5 skill search in under two seconds.
 
 Check: `NODE_PATH=/root/work/pw-tools/node_modules node dev/check-armor-search.js` (`BUDGET_MS`, default 3000, is the
 node budget per search; `BROWSER_BUDGET_MS`, default 8000, the worker's with the data load).

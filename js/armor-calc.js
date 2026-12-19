@@ -378,10 +378,11 @@
    * Checks and adds up a page set. ctx:
    *   rules            -> js/armor-rules.js make()
    *   piece(slot, id)  -> {id, name, rarity, defence, slots, maxSlots, res[5], flags, maxLevel, skills, auto,
-   *                        obtainable, defGrowth, slotGrowth, limitKind, zenith} | null   (data/armor/<slot>.json)
+   *                        obtainable, defGrowth, slotGrowth, limitKind, zenith, sp} | null   (data/armor/<slot>.json)
    *   weapon(cls, id)  -> {id, name, slots, defense, zenith, tower, auto} | null
    *   item(id)         -> {item, name, kind "d"|"g"|"c" (cuff)|"s" (weapon Tower sigil)|"a" (armour Tower sigil),
-   *                        slots, skills, zenith, firstTree, firstPoints, cuffKind "S"|"P"|"H", gCuff} | null
+   *                        slots, skills, zenith, firstTree, firstPoints, cuffKind "S"|"P"|"H", gCuff, sp} | null
+   *                        (sp: an SP decoration, index.json spDecorations: only SP pieces take it)
    *   gender           -> "", "male" or "female" (who wears it)
    *   gr               -> the hunter's GR when known (a number; 0 = no G Rank yet), else null: G cuffs need GR 50
    * Only what passes the checks goes into the calculation; the rest is listed in `problems`. `notes` are what the
@@ -407,8 +408,9 @@
 
     /** Decorations of a piece or non-Tower weapon: the ones that fit, by their slot sizes. A Tower armour piece
         (towerArmour) also takes armour Tower Sigils, as its plate items, their sizes counted with the decorations'
-        (the stricter reading of live saves, hvmhfz_re part 361). */
-    function fitDecos(ids, capacity, where, holder, towerArmour) {
+        (the stricter reading of live saves, hvmhfz_re part 361). An SP decoration (item sp) goes only in an SP piece
+        (spPiece): the client's fit test 0x10babb10 (hvmhfz_re part 404); no weapon with slots takes one. */
+    function fitDecos(ids, capacity, where, holder, towerArmour, spPiece) {
       var used = 0, rows = [], kept = [], plates = [];
       ids.forEach(function (id) {
         var d = itemOf(id, where);
@@ -416,6 +418,7 @@
         if (d.kind === "c") { problems.push(d.name + " is a skill cuff: it goes in a cuff slot, not in " + holder); return; }
         if (d.kind === "s") { problems.push(d.name + " is a Sky Corridor sigil: it goes only on a Sky Corridor weapon"); return; }
         if (d.kind === "a" && !towerArmour) { problems.push(d.name + " goes only on Sky Corridor armour, not on " + holder); return; }
+        if (d.sp && !spPiece) { problems.push(d.name + " is an SP decoration: it goes only in SP armour, not in " + holder); return; }
         used += d.slots;
         rows.push(d);
         (d.kind === "a" ? plates : kept).push(id);
@@ -471,7 +474,7 @@
       if (!R.canWear(piece.flags, ctx.gender || "")) problems.push(piece.name + " cannot be worn by a " + ctx.gender + " hunter");
       var row = armourRow(piece);
       var slots = R.slotsAt(row, level);
-      var deco = fitDecos(a[3], slots, slot, piece.name, !!(piece.limitKind & 4));
+      var deco = fitDecos(a[3], slots, slot, piece.name, !!(piece.limitKind & 4), !!piece.sp);
       calcSet.armour[slot] = { id: piece.id, level: level, decos: deco.ids };
       if (deco.plates.length) calcSet.armour[slot].plates = deco.plates;
       pieces.push({ slot: slot, piece: piece, level: level, defence: { value: R.defenceAt(row, level) },

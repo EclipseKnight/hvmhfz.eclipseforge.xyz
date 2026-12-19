@@ -39,6 +39,7 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 UNKNOWN_FILE = ROOT / "dev" / "armor-upgrade-unknown.tsv"
 REVIEW_FILE = ROOT / "dev" / "armor-upgrade-rank.tsv"
+CRAFT = 16   # the craft column of a piece row (dev/make-armor-data.py PIECE_FIELDS; sp comes after it)
 HOW_UPGRADE = "U"   # the craft's how for a piece this rule raised (js/armor-rank.js HOW)
 
 GR1 = (7, 1, 999)
@@ -197,9 +198,9 @@ class Result:
 
 
 def apply(pieces, upgrades, sources):
-    """Raises the craft of every upgraded piece (how "u") in pieces ({slot: rows}, id first, craft last) by its
+    """Raises the craft of every upgraded piece (how "u") in pieces ({slot: rows}, id first, craft at CRAFT) by its
     upgrade materials. Returns a Result."""
-    craft = {(slot, r[0]): r[-1] for slot, rows in pieces.items() for r in rows}
+    craft = {(slot, r[0]): r[CRAFT] for slot, rows in pieces.items() for r in rows}
     rarity = {(slot, r[0]): r[2] for slot, rows in pieces.items() for r in rows}
     memo, res = {}, Result()
 
@@ -240,7 +241,7 @@ def apply(pieces, upgrades, sources):
 
     for slot, rows in pieces.items():
         for r in rows:
-            c = r[-1]
+            c = r[CRAFT]
             if not c or c[3] != "u":
                 continue
             new, unk, decider, known, root = rank(slot, r[0])
@@ -254,7 +255,7 @@ def apply(pieces, upgrades, sources):
             if new[:2] <= old[:2]:
                 continue   # same band (or GR): the filter would not change, keep the re data's value
             out = (["gr", new[1], 7, HOW_UPGRADE] if new[1] else ["hr", new[2], new[0], HOW_UPGRADE]) + c[4:]
-            r[-1] = out
+            r[CRAFT] = out
             res.why[(slot, r[0])] = (old, new, decider)
             key = (label(old), label(new))
             res.moves[key] = res.moves.get(key, 0) + 1
@@ -303,7 +304,7 @@ def write_review(res, pieces, sources, path=REVIEW_FILE):
 def still_hr(row):
     """Whether js/armor-rank.js pieceCraft leaves a piece row at its HR rank (not G rank: rarity 8+ or the G-rank
     flag; not Zenith: rarity 12+ or the Zenith flag)."""
-    return row[-1][0] == "hr" and row[2] < 8 and not row[14] & 3
+    return row[CRAFT][0] == "hr" and row[2] < 8 and not row[14] & 3
 
 
 def usual_bands(pieces):
@@ -312,7 +313,7 @@ def usual_bands(pieces):
     by = {}
     for rows in pieces.values():
         for r in rows:
-            c = r[-1]
+            c = r[CRAFT]
             if c and c[0] == "hr" and c[3] == "r" and r[11]:
                 by.setdefault(r[2], []).append(c[2])
     return {rar: sorted(b)[len(b) // 2] for rar, b in by.items()}
@@ -339,15 +340,15 @@ def to_check(res, pieces, caps, root=ROOT):
             continue
         steps = zenny.get(key) or []
         frm, z = min(steps, key=lambda s: (s[0] != base[1], s[1]))
-        below = usual.get(r[2], 0) > r[-1][2]
-        out.append(((not below, frm != base[1], craft_key(r[-1]), z, key), key, r, b, frm, z, below))
+        below = usual.get(r[2], 0) > r[CRAFT][2]
+        out.append(((not below, frm != base[1], craft_key(r[CRAFT]), z, key), key, r, b, frm, z, below))
     out.sort(key=lambda t: t[0])
     n_below = sum(1 for t in out if t[6])
     # the two quickest to verify: the first row, and the first rarity 7 one (the biggest jump over its rarity's band);
     # both one step from a base piece the smithy lists by rank or always (how r / o, not behind a material)
-    easy = [t for t in out if t[4] == t[3][0] and t[3][-1][3] in "ro"]
+    easy = [t for t in out if t[4] == t[3][0] and t[3][CRAFT][3] in "ro"]
     pick = easy[:1] + [t for t in easy if t[2][2] == 7][:1]
-    pick_text = " and ".join("%s (%s from %s, %s z)" % (t[2][1], rank_text(craft_key(t[2][-1]), caps),
+    pick_text = " and ".join("%s (%s from %s, %s z)" % (t[2][1], rank_text(craft_key(t[2][CRAFT]), caps),
                                                         rows[(t[1][0], t[4])][1], format(t[5], ",")) for t in pick)
     lines = ["# To check in game: %d obtainable upgrades whose upgrade rows, along the whole chain, take only zenny"
              % len(out),
@@ -364,7 +365,7 @@ def to_check(res, pieces, caps, root=ROOT):
              "\tchain's base piece\tbase rarity"]
     for _k, key, r, b, frm, z, below in out:
         lines.append("%s\t%d\t%s\t%d\t%s\t%s\t%d %s\t%d\t%d %s\t%d" % (
-            key[0], key[1], r[1], r[2], rank_text(craft_key(r[-1]), caps), "yes" if below else "no", frm,
+            key[0], key[1], r[1], r[2], rank_text(craft_key(r[CRAFT]), caps), "yes" if below else "no", frm,
             rows[(key[0], frm)][1], z, b[0], b[1], b[2]))
     return lines
 
@@ -393,15 +394,15 @@ def explain(name, re_root="/root/mhfz/hvmhfz_re"):
         re_craft = {r[col["id"]]: 0 if r[col["rank"]] is None else
                     [r[col["rank"]], r[col["value"]], r[col["band"]] if r[col["rank"]] == "hr" else 7,
                      r[col["how"]][0]] for r in craft_doc["armour"][slot]}
-        pieces[slot] = [r[:-1] + [re_craft[r[0]]] for r in site]   # the site's rows with hvmhfz_re's rank
+        pieces[slot] = [r[:CRAFT] + [re_craft[r[0]]] + r[CRAFT + 1:] for r in site]   # the site's rows with hvmhfz_re's rank
     want = [k for k, n in names.items() if n.lower() == name.lower() or "%s:%d" % k == name]
     if not want:
         print("no piece named %r" % name)
         return 1
     sources, upgrades = Sources(caps), load_upgrades()
-    before = {(slot, r[0]): r[-1] for slot, rows in pieces.items() for r in rows}
+    before = {(slot, r[0]): r[CRAFT] for slot, rows in pieces.items() for r in rows}
     res = apply(pieces, upgrades, sources)
-    after = {(slot, r[0]): r[-1] for slot, rows in pieces.items() for r in rows}
+    after = {(slot, r[0]): r[CRAFT] for slot, rows in pieces.items() for r in rows}
     rarity = {(slot, r[0]): r[2] for slot, rows in pieces.items() for r in rows}
 
     def show(key, depth=0):

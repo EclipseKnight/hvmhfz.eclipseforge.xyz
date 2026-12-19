@@ -106,14 +106,15 @@ SLOTS.forEach(function (s) { pieces[s] = readJson("data/armor/" + s + ".json"); 
 function pieceObj(row) {
   return row && { id: row[0], name: row[1], rarity: row[2], defence: row[3], slots: row[4], maxSlots: row[5],
                   res: row[6], flags: row[7], maxLevel: row[8], skills: row[9], auto: row[10], obtainable: !!row[11],
-                  defGrowth: row[12], slotGrowth: row[13], limitKind: row[14], zenith: row[15] };
+                  defGrowth: row[12], slotGrowth: row[13], limitKind: row[14], zenith: row[15], sp: !!row[17] };
 }
 const pieceById = {};
 SLOTS.forEach(function (s) { pieceById[s] = {}; pieces[s].pieces.forEach(function (p) { pieceById[s][p[0]] = p; }); });
 const items = {};
+const SP_DECO = new Set(index.spDecorations || []);   // SP decorations: only SP pieces take them (hvmhfz_re part 404)
 index.decorations.forEach(function (d) {
   items[d[0]] = { item: d[0], name: d[1], kind: d[2], slots: d[3], skills: d[4], obtainable: !!d[5], zenith: d[6],
-                  firstTree: d[7], firstPoints: d[8], cuffKind: d[9] || "", gCuff: !!d[10] };
+                  firstTree: d[7], firstPoints: d[8], cuffKind: d[9] || "", gCuff: !!d[10], sp: SP_DECO.has(d[0]) };
 });
 (index.armourSigils || []).forEach(function (s) {
   items[s[0]] = { item: s[0], name: s[1], kind: "a", slots: s[3], skills: [], effect: s[2], zenith: 0, firstTree: s[4],
@@ -254,9 +255,10 @@ if (!reFiles.every(fs.existsSync)) {
   // the page's path, through compute on the site's files. The page's set format holds a fixture set as it is (then
   // the client's answer must come out), or after dropping what the game's equip screens refuse: cuff items in armour
   // slots, a cuff the cuff places refuse (part 360: not a cuff, over the 2 cuff points, a second Hiden cuff; 956 of the
-  // fixture's cuff sets, skill-code cases for calc above), Tower armour plates; then compute must equal calc on
-  // hvmhfz_re's own tables for the same cleaned set.
-  let held = 0, pageBad = 0, cleaned = 0, cleanBad = 0, refusedCuffs = 0;
+  // fixture's cuff sets, skill-code cases for calc above), Tower armour plates, SP decorations outside an SP piece
+  // (part 404: in a non-SP piece or on a weapon); then compute must equal calc on hvmhfz_re's own tables for the same
+  // cleaned set.
+  let held = 0, pageBad = 0, cleaned = 0, cleanBad = 0, refusedCuffs = 0, refusedSp = 0;
   cases.cases.forEach(function (c, i) {
     const s = c.set;
     let ok = true, changed = false;
@@ -277,8 +279,10 @@ if (!reFiles.every(fs.existsSync)) {
       if (!p) return;
       if (!pieceById[slot][p.id] || p.level > pieceById[slot][p.id][8]) ok = false;
       if (p.plates) changed = true;
-      const decos = (p.decos || []).filter(function (x) { return items[x] && (items[x].kind === "d" || items[x].kind === "g"); });
+      const spPiece = !!(pieceById[slot][p.id] && pieceById[slot][p.id][17]);
+      const decos = (p.decos || []).filter(function (x) { return items[x] && (items[x].kind === "d" || items[x].kind === "g") && (spPiece || !items[x].sp); });
       if (decos.length !== (p.decos || []).length) changed = true;
+      if ((p.decos || []).some(function (x) { return items[x] && items[x].sp && !spPiece; })) refusedSp++;
       set.armour.push([slot, p.id, p.level, decos]);
       reSet.armour[slot] = { id: p.id, level: p.level, decos: decos };
     });
@@ -294,7 +298,7 @@ if (!reFiles.every(fs.existsSync)) {
             if (!it || it.kind !== (k < w.slots ? "s" : "g")) ok = false;
           });
         } else {
-          decos = decos.filter(function (x) { return items[x] && (items[x].kind === "d" || items[x].kind === "g"); });
+          decos = decos.filter(function (x) { return items[x] && (items[x].kind === "d" || items[x].kind === "g") && !items[x].sp; });
           if (decos.length !== (s.weapon.decos || []).length) changed = true;
         }
         set.weapon = [row["class"], s.weapon.id, [], decos];
@@ -326,6 +330,7 @@ if (!reFiles.every(fs.existsSync)) {
         " sets the page holds as they are (" + pageBad + " differ)");
   check(cleaned > 1500 && cleanBad === 0, "ArmorCalc.compute equals calc on hvmhfz_re's tables on the " + cleaned +
         " fixture sets with what the game refuses dropped (" + cleanBad + " differ)");
+  console.log("  fixture pieces with an SP decoration the game refuses (part 404), dropped on the page: " + refusedSp);
   check(refusedCuffs === 956, "the fixture's sets with cuffs the game would refuse (part 360: 956) lose them on the page: " +
         refusedCuffs);
 }
@@ -510,6 +515,21 @@ check(rules.weaponKind(10) === "gunner" && rules.weaponKind(7) === "blademaster"
   const c6 = Calc.compute({ armour: [["head", helm[0], helm[8], [PZ4]]] }, ctxWith());
   check(c6.problems.length === 1 && /is a skill cuff/.test(c6.problems[0]) && !c6.calc.points[207],
         "PZ4 in an armour slot is refused: " + c6.problems.join("; "));
+  // SP decorations (hvmhfz_re part 404): only in an SP piece; not in another piece, not on a weapon with slots
+  const spRow = pieces.chest.pieces.find(function (r) { return r[1] === "Kushala Diru SP Red"; });
+  const healthSp = index.decorations.find(function (d) { return d[1] === "Health SP β"; })[0];
+  check(index.pieceFields[17] === "sp" && pieces.chest.fields[17] === "sp" && spRow && spRow[17] === 1 && helm[17] === 0 &&
+        SP_DECO.has(healthSp) && SP_DECO.size === 130 &&
+        SLOTS.reduce(function (n, s) { return n + pieces[s].pieces.filter(function (r) { return r[17]; }).length; }, 0) === 903,
+        "the data has the SP column (903 SP pieces) and 130 SP decorations, Health SP β one of them");
+  const spIn = Calc.compute({ armour: [["chest", spRow[0], spRow[8], [healthSp]]] }, ctxWith());
+  check(spIn.problems.length === 0 && spIn.calc.points[rules.treeOf(Object.keys(rules.raw.skills).map(Number).find(function (k) { return rules.raw.skills[k].name === "Health+50"; }))] >= 40,
+        "Health SP β in an SP piece is legal and gives its points: " + spIn.problems.join("; "));
+  const spOut = Calc.compute({ armour: [["head", helm[0], helm[8], [healthSp]]] }, ctxWith());
+  check(spOut.problems.length === 1 && /is an SP decoration: it goes only in SP armour/.test(spOut.problems[0]),
+        "Health SP β in a non-SP piece is refused: " + spOut.problems.join("; "));
+  const spWeapon = Calc.compute({ weapon: [7, 31, [], [healthSp]], armour: [] }, ctxWith());
+  check(spWeapon.problems.some(function (p) { return /is an SP decoration/.test(p); }), "Health SP β on a weapon is refused: " + spWeapon.problems.join("; "));
   check(cuffs([PZ4], 30).notes.some(function (n) { return /G cuff.*GR 50/.test(n); }) &&
         !cuffs([PZ4], 50).notes.some(function (n) { return /G cuff/.test(n); }) && !cuffs([PZ4]).notes.some(function (n) { return /G cuff/.test(n); }),
         "a G cuff says it needs GR 50 when the hunter's GR is under it");
@@ -1066,6 +1086,34 @@ async function run(chromium) {
       await pg.waitForSelector("#sb-app[data-ready]");
       await pg.waitForSelector(".sb-skill", { state: "attached" });
 
+      // SP decorations are offered only for an SP piece's slots: not for the Rathalos Helm, not on the weapon
+      const spChest = byName(pieces.chest.pieces, "Kushala Diru SP Red");
+      const spSet = { v: 1, data: "v1.29", weapon: [7, 31, [], []], armour: [["head", 29, 7, []], ["chest", spChest[0], spChest[8], []], ["arms", 0, 1, []],
+                      ["waist", 0, 1, []], ["legs", 0, 1, []]], cuffs: [] };
+      await pg.goto(base + "/set-builder.html#s=" + Calc.encode(spSet), { waitUntil: "load" });
+      await pg.waitForSelector("#sb-app[data-ready]");
+      const offered = async function (socket) {
+        await pg.click('[data-focus="' + socket + '"]');
+        await pg.waitForSelector('#sb-list[data-kind="deco"] .sb-search');
+        await pg.fill("#sb-list .sb-search", "SP β");
+        await pg.waitForFunction(function () {
+          return Array.from(document.querySelectorAll("#sb-list tbody .sb-row-name")).every(function (n) { return /SP β/.test(n.textContent); });
+        });
+        const ids = await pg.$$eval("#sb-list tbody tr[data-id]", function (r) { return r.map(function (x) { return Number(x.getAttribute("data-id")); }); });
+        const sub = await pg.textContent("#sb-modal");
+        await closeModal();
+        return { ids: ids, sub: sub };
+      };
+      const headOffer = await offered("head|deco|0"), chestOffer = await offered("chest|deco|0"), weaponOffer = await offered("weapon|deco|0");
+      check(!headOffer.ids.some(function (id) { return SP_DECO.has(id); }) && !/SP piece/.test(headOffer.sub),
+            V + " a non-SP piece is offered no SP decoration " + headOffer.ids.slice(0, 5));
+      check(chestOffer.ids.length > 0 && chestOffer.ids.every(function (id) { return SP_DECO.has(id); }) && /An SP piece also takes SP decorations/.test(chestOffer.sub),
+            V + " an SP piece is offered SP decorations (" + chestOffer.ids.length + ")");
+      check(!weaponOffer.ids.some(function (id) { return SP_DECO.has(id); }), V + " a weapon is offered no SP decoration");
+      await pg.goBack();
+      await pg.waitForSelector("#sb-app[data-ready]");
+      await pg.waitForSelector(".sb-skill", { state: "attached" });
+
       // Find sets with the stand-in engine
       await pg.click("#sb-tab-find");
       await pg.waitForSelector("#sb-find-q");
@@ -1146,6 +1194,27 @@ async function run(chromium) {
       const autoJudge = judge(autoCard.set, [{ tree: 128, skill: 303, points: 10 }]);
       check(autoJudge.met[0] && autoJudge.set.armour[0][1] === 11400 && autoCard.met && autoCard.pts === "20 / 10",
             V + " automatic Focus+2 meets a wanted Focus+1 on the card as in the calculator " + JSON.stringify([autoCard.met, autoCard.pts, autoJudge.met]));
+
+      // no set: a search stopped at its time limit says so and that a set may still exist (the stand-in answers
+      // Focus+1 + one skill so); only a search that tried every set (Focus+1 + two: relaxed, not truncated) says
+      // "No set reaches"
+      const noSetText = async function (name) {
+        await pg.fill("#sb-find-q", name);
+        await pg.click('#sb-find-trees .sb-skill-pick:has(.sb-skill-pick-name:text-is("' + name + '")) .sb-level-chip >> nth=0');
+        await pg.fill("#sb-find-q", "");
+        await pg.click("#sb-find-go");
+        await pg.waitForSelector("#sb-find-blocked");
+        return { text: await pg.textContent("#sb-find-blocked"), note: (await pg.$("#sb-find-truncated")) ? await pg.textContent("#sb-find-truncated") : "" };
+      };
+      const timedOut = await noSetText("Evasion");
+      check(/The search stopped after 10 s, before it had tried every set, and found none with these 2 skills so far\. A set may still exist\./.test(timedOut.text) &&
+            /pick fewer skills or lower levels/.test(timedOut.text) && /\+ Keep/.test(timedOut.text) &&
+            !/No set reaches|not even/.test(timedOut.text) && !timedOut.note,
+            V + " a timed-out search with no set says it stopped and a set may exist: " + timedOut.text);
+      await shot("find-timed-out", false);
+      const complete = await noSetText("Guard");
+      check(/No set reaches these 3 skills with these filters, not even with one of them left out\./.test(complete.text) && !/stopped/.test(complete.text),
+            V + " a search that tried every set says no set reaches them: " + complete.text);
 
       if (!phone) {
         engine = "none";
@@ -1463,10 +1532,18 @@ async function realSearch(browser, base, view, shots) {
   q = await lastQuery();
   check(q.wanted.length === 15, V + " all 15 skills go to the engine (" + q.wanted.length + ")");
   list = await cards();
-  allConfirmed(list, FIFTEEN, "15 skills with Skill Slots Up");
-  const limits = await pg.$$eval(".sb-result-limit", function (ns) { return ns.map(function (x) { return x.textContent; }); });
-  check(limits.length > 0 && limits.every(function (t) { const m = /^Skills (\d+)\/(\d+)/.exec(t); return m && Number(m[2]) >= 14 && Number(m[1]) <= Number(m[2]); }),
-        V + " each card shows its own skill limit (14+ here, the Tech skill apart) " + JSON.stringify(limits.slice(0, 3)));
+  // the engine's sets for these used to put SP decorations in non-SP pieces; it finds no valid one in its 10 s, and
+  // then the page must say it stopped and a set may still exist, never "No set reaches"
+  if (list.length) {
+    allConfirmed(list, FIFTEEN, "15 skills with Skill Slots Up");
+    const limits = await pg.$$eval(".sb-result-limit", function (ns) { return ns.map(function (x) { return x.textContent; }); });
+    check(limits.length > 0 && limits.every(function (t) { const m = /^Skills (\d+)\/(\d+)/.exec(t); return m && Number(m[2]) >= 14 && Number(m[1]) <= Number(m[2]); }),
+          V + " each card shows its own skill limit (14+ here, the Tech skill apart) " + JSON.stringify(limits.slice(0, 3)));
+  } else {
+    const stopText = (await pg.$("#sb-find-blocked")) ? await pg.textContent("#sb-find-blocked") : "";
+    check(/The search stopped after 10 s, before it had tried every set, and found none with these 15 skills so far\. A set may still exist\./.test(stopText) &&
+          !/No set reaches|not even/.test(stopText), V + " real engine, 15 skills, no set in time: the page says it stopped and a set may exist: " + stopText);
+  }
   await shot("find-15");
 
   // Zenith levels with a kept weapon and kept armour (player report 10 Dec, round 3: "6 Zenith skills at first but

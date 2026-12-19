@@ -27,7 +27,8 @@ Writes:
     defence (level 1), slots (level 1), maxSlots (record +0x1c), [fire, water, thunder, dragon, ice], flags (bit 0
     male, 1 female, 2 blademaster, 3 gunner), maxLevel, [[tree, points]], automatic skill id or 0, obtainable 1/0,
     defGrowth (defence growth row), slotGrowth (slot growth row), limitKind (bit 0 counts as a G-rank piece for the
-    skill limit, 1 a Zenith piece, 2 a Tower piece), Zenith skill id or 0, craft]]} (one file per slot, loaded when
+    skill limit, 1 a Zenith piece, 2 a Tower piece), Zenith skill id or 0, craft, sp 1/0 (an SP piece: only it
+    takes SP decorations, hvmhfz_re part 404)]]} (one file per slot, loaded when
     the slot is first opened). Placeholder rows (no name, "dummy") are left out. craft = the rank the smithy needs
     (CRAFT_DOC below) or 0 when the smithy never offers the piece (event, transmog-only and unused pieces).
   - data/armor/weapon-craft.json: {"_about", "melee": {id: craft}, "ranged": {id: craft}} (weapons the smithy
@@ -37,7 +38,9 @@ Writes:
     slots (a cuff's size: 0 Hiden, 1 or 2), [[tree, points]] (the first four pairs: the only ones the game adds),
     obtainable 1/0, Zenith skill id, first tree, first points] + for a cuff [cuff kind "S" | "P" | "H" (Hiden), G cuff
     1/0 (needs GR 50)]] (a cuff is an item category, hvmhfz_re part 360: S/P/SZ/PZ/Hiden cuffs go only in the cuff
-    places), "sigils": [[item, name, effect, [[tree, points]], Zenith skill id, first tree, first points]] (weapon
+    places), "spDecorations": [item] (decorations that fit only SP pieces: decoration row byte +1 bit 0x20 against
+    armour record +4 bit 0x20, mhfo-hd.dll 0x10babb10; hvmhfz_re part 404), "sigils": [[item, name, effect,
+    [[tree, points]], Zenith skill id, first tree, first points]] (weapon
     Tower Sigils), "armourSigils": [[item, name, effect, size, type 1-10 (the first tree byte; 10 = GR Armor Sigil),
     obtainable 1/0]] (Tower armour's plate items), "weapons": {"melee"|"ranged": {id: [Zenith skill id, Tower 1/0]}} (only weapons with either),
     "weaponAuto": {"melee"|"ranged": {id: skill id}}, "skillNames": {skill id: name}, "rank": {"bands": [[HR cap,
@@ -72,7 +75,7 @@ FLAGS = {"male": 1, "female": 2, "blademaster": 4, "gunner": 8}
 DECO_KIND = {"decoration": "d", "road-gem": "g"}
 DUMMY_NAMES = ("", "dummy", "ダミー")
 PIECE_FIELDS = ["id", "name", "rarity", "defence", "slots", "maxSlots", "res", "flags", "maxLevel", "skills", "auto",
-                "obtainable", "defGrowth", "slotGrowth", "limitKind", "zenith", "craft"]
+                "obtainable", "defGrowth", "slotGrowth", "limitKind", "zenith", "craft", "sp"]
 LIMIT_KIND = (("g_piece", 1), ("z_piece", 2), ("tower_piece", 4))
 # Automatic skill table types (hvmhfz_re: 0 legs, 2 head, 3 chest, 4 arms, 5 waist, 6 melee, 7 ranged)
 AUTO_TYPE = {"legs": 0, "head": 2, "chest": 3, "arms": 4, "waist": 5, "melee": 6, "ranged": 7}
@@ -171,7 +174,8 @@ def build_pieces(builder, auto, craft):
             pieces.append([a["id"], a["name"], a["rarity"], a["defence"], a["slots"], a["max_slots"], a["resist"],
                            a["flags"] & 0x0F, max(1, a["max_level"]), merged(a["skills"]),
                            auto.get((AUTO_TYPE[slot], a["id"]), 0), 1 if a["obtainable"] else 0,
-                           a["def_growth"], a["slot_growth"], limit_kind, a["zenith"], craft[(slot, a["id"])]])
+                           a["def_growth"], a["slot_growth"], limit_kind, a["zenith"], craft[(slot, a["id"])],
+                           1 if a["sp_piece"] else 0])
         out[slot] = pieces
     return out
 
@@ -197,6 +201,7 @@ def check_weapons(builder):
 
 def build_index(builder, db, auto, version, source, rules, craft_doc):
     decorations = []
+    sp_decorations = []   # SP decorations: only in SP pieces (hvmhfz_re part 404, 0x10babb10)
     by_item = {}
     for d in rows(builder, "decorations", "decoration_columns"):
         by_item[d["item"]] = d
@@ -209,6 +214,8 @@ def build_index(builder, db, auto, version, source, rules, craft_doc):
         if kind == "c":
             row += [d["cuff_kind"], d["g_cuff"]]
         decorations.append(row)
+        if d["sp"] and kind == "d":
+            sp_decorations.append(d["item"])
     decorations.sort(key=lambda r: r[0])
     sigils, armour_sigils = [], []
     for s in sorted(db["sigils"], key=lambda r: r["item"]):
@@ -239,7 +246,7 @@ def build_index(builder, db, auto, version, source, rules, craft_doc):
                   "data/armor/<slot>.json. docs/armor-set-builder.md",
         "version": version, "source": source, "res": list(RES), "flags": FLAGS, "classes": list(CLASSES),
         "gunnerClasses": list(GUNNER), "pieceFields": PIECE_FIELDS,
-        "decorations": decorations, "sigils": sigils, "armourSigils": armour_sigils, "weapons": weapons, "weaponAuto": weapon_auto,
+        "decorations": decorations, "spDecorations": sorted(sp_decorations), "sigils": sigils, "armourSigils": armour_sigils, "weapons": weapons, "weaponAuto": weapon_auto,
         "skillNames": {k: v["name"] for k, v in sorted(rules["skills"].items(), key=lambda kv: int(kv[0]))},
         "rank": {"bands": craft_doc["hr_bands"], "classes": craft_doc["weapon_classes"]},
     }

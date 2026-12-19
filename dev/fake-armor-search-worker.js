@@ -7,7 +7,9 @@
    the helm) for the query's weapon class, and echoes the query in result.stats.query so a check can read what the
    page sent; met and missing are left to the page's calculator (met: true, missing: []). A query whose first wanted
    skill is 0 answers {type: "error"}; one with 4 or more wanted skills is slow (a second a step), so a check can
-   cancel it. A query that wants Focus+1 gets the Gore Helm (automatic Focus+2) in the first set. Only the fast checks (dev/check-set-builder*.js) use it; dev/check-set-builder.js also runs the real
+   cancel it. A query that wants Focus+1 gets the Gore Helm (automatic Focus+2) in the first set; Focus+1 and one
+   more skill answers no set, stopped at the time limit (truncated, stats.timedOut); Focus+1 and two more answers no
+   set after trying every set (stats.relaxed). Only the fast checks (dev/check-set-builder*.js) use it; dev/check-set-builder.js also runs the real
    worker. */
 "use strict";
 
@@ -46,7 +48,12 @@ self.onmessage = function (e) {
     step++;
     self.postMessage({ type: "progress", done: step * 100, total: 300 });
     if (step < 3) { timer = setTimeout(tick, (query.wanted || []).length >= 4 ? 1000 : 30); return; }
-    self.postMessage({ type: "done", result: { results: sets(query), stats: { query: query, ms: 90 }, truncated: false } });
+    // Focus+1 and one more skill: no set before the time limit (truncated); Focus+1 and two more: no set after trying
+    // every set, also without one skill (relaxed)
+    var focus = (query.wanted || []).some(function (w) { return w.skill === 303; }), n = (query.wanted || []).length;
+    if (focus && n === 2) self.postMessage({ type: "done", result: { results: [], stats: { query: query, ms: 10000, timedOut: true }, truncated: true } });
+    else if (focus && n === 3) self.postMessage({ type: "done", result: { results: [], stats: { query: query, ms: 900, relaxed: true }, truncated: false } });
+    else self.postMessage({ type: "done", result: { results: sets(query), stats: { query: query, ms: 90 }, truncated: false } });
   }
   timer = setTimeout(tick, 10);
 };

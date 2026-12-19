@@ -14,7 +14,8 @@
       reach the worst kept result.
    3. Each complete set gets the fewest decoration slots and cuffs that reach every wanted total (an exact small
       search over the best decorations per tree and size; cached by what is missing and the free slots), then the
-      game's calculator decides. A Tower weapon takes Road gems for wanted skills a single gem reaches.
+      game's calculator decides. A Tower weapon takes Road gems for wanted skills a single gem reaches. SP
+      decorations (hvmhfz_re part 404) go only in SP pieces: in a set's SP slots, never in another piece or a weapon.
    4. Ranked: all wanted skills met, then defence, free slots, fewer negative skills, more other skills.
    When nothing meets every wanted skill, it searches again without one wanted skill at a time and says which is
    missing. A search that hits its time limit says so (truncated).
@@ -70,7 +71,8 @@
                   slots: r[f.slots], maxSlots: r[f.maxSlots], res: r[f.res], flags: r[f.flags],
                   maxLevel: r[f.maxLevel], skills: r[f.skills], auto: r[f.auto], obtainable: !!r[f.obtainable],
                   defGrowth: r[f.defGrowth], slotGrowth: r[f.slotGrowth], limitKind: r[f.limitKind],
-                  zenith: r[f.zenith], craft: f.craft === undefined ? null : r[f.craft] || 0 };
+                  zenith: r[f.zenith], craft: f.craft === undefined ? null : r[f.craft] || 0,
+                  sp: f.sp === undefined ? false : !!r[f.sp] };   // an SP piece: only it takes SP decorations
         // a G-rank or Zenith upgrade of an HR piece needs G Rank (js/armor-rank.js pieceCraft)
         if (p.craft) p.craft = Rank.pieceCraft(p.craft, p.rarity, p.limitKind);
         p.row = Calc.armourRow(p);
@@ -78,10 +80,12 @@
         byId[slot][p.id] = p;
       });
     });
-    var items = {}, decos = [];
+    var items = {}, decos = [], spItem = {};
+    // SP decorations fit only SP pieces (the client's fit test 0x10babb10, hvmhfz_re part 404)
+    (src.index.spDecorations || []).forEach(function (id) { spItem[id] = true; });
     src.index.decorations.forEach(function (d) {
       var it = { item: d[0], name: d[1], kind: d[2], slots: d[3], skills: d[4], obtainable: !!d[5], zenith: d[6],
-                 firstTree: d[7], firstPoints: d[8], cuffKind: d[9] || "", gCuff: !!d[10] };
+                 firstTree: d[7], firstPoints: d[8], cuffKind: d[9] || "", gCuff: !!d[10], sp: !!spItem[d[0]] };
       it.row = Calc.decoRow(it);
       items[it.item] = it;
       decos.push(it);
@@ -401,7 +405,7 @@
   /** The pieces of a slot no other one beats for this search. A piece beats another when it has at least its
       points in every wanted tree (points above a tree's need count as the need), as many slots, as many skill
       limit pieces (G-rank / Zenith) and as much defence. Sorted by defence, highest first. */
-  function bestPieces(list, wanted, tight) {
+  function bestPieces(list, wanted, tight, spMatters) {
     var groups = {};
     var wantedTree = {};
     wanted.forEach(function (w) { if (w.tree) wantedTree[w.tree] = true; });
@@ -418,7 +422,9 @@
       c.neg = wp.neg;
       c.cap = new Int32Array(wanted.length);
       for (var i = 0; i < wanted.length; i++) c.cap[i] = Math.min(c.pts[i], wanted[i].need);
-      var key = Array.prototype.join.call(c.cap, ",") + "|" + c.slots + "|" + c.rank + "|" + c.off;
+      // an SP piece's slots also take SP decorations: when one helps, only another SP piece beats it
+      c.sp = !!(spMatters && c.p && c.p.sp && c.slots > 0);
+      var key = Array.prototype.join.call(c.cap, ",") + "|" + c.slots + "|" + c.rank + "|" + c.off + (c.sp ? "|sp" : "");
       var g = groups[key];
       if (!g || c.def > g.def || (c.def === g.def && c.neg > g.neg)) groups[key] = c;
     });
@@ -431,7 +437,7 @@
       var c = cands[i], beaten = false;
       for (var j = 0; j < kept.length && !beaten; j++) {
         var k = kept[j];   // kept ones have at least c's defence (sorted)
-        if (k.slots < c.slots || k.rank < c.rank || k.off > c.off) continue;
+        if (k.slots < c.slots || k.rank < c.rank || k.off > c.off || (c.sp && !k.sp)) continue;
         var ok = true;
         for (var t = 0; t < W; t++) if (k.cap[t] < c.cap[t]) { ok = false; break; }
         beaten = ok;
@@ -468,12 +474,13 @@
       var off = 0;
       if (tight) it.skills.forEach(function (pr) { if (pr[1] > 0 && !wantedTree[pr[0]]) off++; });
       useful.push({ it: it, size: it.kind === "c" ? 0 : it.slots, csize: it.kind === "c" ? it.slots : 0, pts: wp.pts,
-                    neg: wp.neg, helps: helps, max: it.kind === "c" ? 1 : count, off: off });
+                    neg: wp.neg, helps: helps, max: it.kind === "c" ? 1 : count, off: off, sp: !!it.sp });
     });
     if (!Q.ownedOnly) {
       useful = useful.filter(function (a) {
         return !useful.some(function (b) {
-          if (b === a || (b.size === 0) !== (a.size === 0) || b.size > a.size || b.csize !== a.csize || b.off > a.off) return false;
+          if (b === a || (b.size === 0) !== (a.size === 0) || b.size > a.size || b.csize !== a.csize || b.off > a.off ||
+              (b.sp && !a.sp)) return false;
           var strict = b.size < a.size || b.neg > a.neg;
           for (var i = 0; i < W; i++) {
             if (b.pts[i] < a.pts[i]) return false;
@@ -485,20 +492,21 @@
     }
     var keep = {};
     var per = Q.ownedOnly ? 2 * ITEMS_PER_TREE : ITEMS_PER_TREE;
-    for (var t = 0; t < W; t++) {
+    // SP decorations (only for SP pieces) are kept apart: they never push out the ones every piece takes
+    for (var t = 0; t < W; t++) [false, true].forEach(function (sp) {
       [[0, 0], [0, 1], [0, 2], [1, 0], [2, 0], [3, 0]].forEach(function (sz) {   // [size, cuff size]
-        useful.filter(function (c) { return c.size === sz[0] && c.csize === sz[1] && c.pts[t] > 0; })
+        useful.filter(function (c) { return c.size === sz[0] && c.csize === sz[1] && c.pts[t] > 0 && c.sp === sp; })
           .sort(function (a, b) { return b.pts[t] - a.pts[t] || b.helps - a.helps || b.neg - a.neg || a.it.item - b.it.item; })
           .slice(0, per).forEach(function (c) { keep[c.it.item] = c; });
         // and the best ones with no unwanted tree
-        if (tight) useful.filter(function (c) { return c.size === sz[0] && c.csize === sz[1] && c.pts[t] > 0 && !c.off; })
+        if (tight) useful.filter(function (c) { return c.size === sz[0] && c.csize === sz[1] && c.pts[t] > 0 && !c.off && c.sp === sp; })
           .sort(function (a, b) { return b.pts[t] - a.pts[t] || b.neg - a.neg || a.it.item - b.it.item; })
           .slice(0, per).forEach(function (c) { keep[c.it.item] = c; });
       });
-    }
+    });
     useful.forEach(function (c) { if (c.helps >= 2) keep[c.it.item] = c; });
     var out = Object.keys(keep).map(function (k) { return keep[k]; });
-    out.sort(function (a, b) { return a.it.item - b.it.item; });
+    out.sort(function (a, b) { return (a.sp ? 1 : 0) - (b.sp ? 1 : 0) || a.it.item - b.it.item; });   // SP ones last
     out.forEach(function (c, i) { c.i = i; });
     return out;
   }
@@ -507,7 +515,8 @@
    * The cheapest decorations and cuffs that reach every wanted total: fill(missing points per wanted tree, bins
    * of 3, 2 and 1 slots) -> {cost, slotsUsed, picks: [candidate]} or null. Cheapest = fewest slots, then fewest
    * cuffs. Cuffs within the room the kept ones leave (room: cuffRoom): its places, size points and Hiden cuff
-   * (hvmhfz_re part 360). Answers are cached by the arguments.
+   * (hvmhfz_re part 360). SP decorations (candidates with sp) take at most S slots (fill's last argument: the set's
+   * SP pieces' slots; placeAll puts them there). Answers are cached by the arguments.
    */
   function makeFiller(cands, W, room, limited) {
     var cuffMax = room.count, CUFF_POINTS = room.points, MAX_HIDEN = room.hiden;
@@ -534,13 +543,28 @@
       for (var t = 0; t < W; t++) if (c.pts[t] > 0 && rate[t] > 0) s += c.pts[t] / rate[t];
       multi = Math.max(multi, s / c.size);
     });
+    // the same per pair of trees (pairM[t * W + u]): two trees no decoration serves together need their slots apart
+    var pairM = new Float64Array(W * W), eq = new Float64Array(W);
+    cands.forEach(function (c) {
+      if (!c.size) return;
+      for (var t = 0; t < W; t++) {
+        if (!rate[t]) continue;
+        var a = c.pts[t] > 0 ? c.pts[t] / rate[t] : 0;
+        for (var u = t + 1; u < W; u++) {
+          if (!rate[u]) continue;
+          var e = (a + (c.pts[u] > 0 ? c.pts[u] / rate[u] : 0)) / c.size;
+          if (e > pairM[t * W + u]) pairM[t * W + u] = e;
+        }
+      }
+    });
     var cache = new Map();
     var stats = { calls: 0, hits: 0, nodes: 0, overflow: 0 };
     // many wanted trees: a cheaper search per set (its answer may use a slot more), so more sets get tried
     var nodeLimit = W > 9 ? FILL_NODE_LIMIT / 8 : FILL_NODE_LIMIT;
 
-    function fill(miss, A, B, C) {
-      var key = Array.prototype.join.call(miss, ",") + "|" + A + "," + B + "," + C;
+    function fill(miss, A, B, C, S) {
+      S = S || 0;
+      var key = Array.prototype.join.call(miss, ",") + "|" + A + "," + B + "," + C + (S ? "|" + S : "");
       stats.calls++;
       if (cache.has(key)) { stats.hits++; return cache.get(key); }
       var d = Array.prototype.slice.call(miss);
@@ -549,17 +573,20 @@
       function fits(n1, n2, n3) {
         return n3 <= A && n2 <= A - n3 + B && n1 <= 3 * (A - n3) + 2 * B + C - 2 * n2;
       }
-      function rec(n1, n2, n3, cu, cp, ch, cost, cuffKey) {
+      function rec(n1, n2, n3, cu, cp, ch, cost, cuffKey, ns) {
         if (++nodes > nodeLimit) { over = true; return; }
-        var t = -1, lb = 0, sum = 0, i;
+        var t = -1, lb = 0, sum = 0, i, pairs = 0;
         for (i = 0; i < W; i++) {
+          eq[i] = 0;
           if (d[i] <= 0) continue;
           if (t < 0) t = i;
           var r = d[i] - (cu ? cuffBestLeft(i, cu) : cuffBest[i]);
           if (r > 0) {
             if (!rate[i]) return;
             lb = Math.max(lb, Math.ceil(r / rate[i] - 1e-9));
-            sum += r / rate[i];
+            eq[i] = r / rate[i];
+            sum += eq[i];
+            pairs++;
           }
         }
         if (t < 0) {
@@ -567,17 +594,24 @@
           return;
         }
         // all the missing trees together: the free slots left cannot give more than multi slot-equivalents each
-        if (sum / multi > 3 * A + 2 * B + C - n1 - 2 * n2 - 3 * n3 + 1e-9) return;
+        var freeSlots = 3 * A + 2 * B + C - n1 - 2 * n2 - 3 * n3;
+        if (sum / multi > freeSlots + 1e-9) return;
+        if (pairs > 1 && multi > 1) {
+          for (i = 0; i < W; i++) {
+            if (!eq[i]) continue;
+            for (var j = i + 1; j < W; j++) if (eq[j] && eq[i] + eq[j] > freeSlots * pairM[i * W + j] + 1e-9) return;
+          }
+        }
         lb = Math.max(lb, Math.ceil(sum / multi - 1e-9));
         if (cost + lb * SLOT_COST >= best) return;
-        var key = d.join(",") + "|" + n1 + "," + n2 + "," + n3 + "|" + cuffKey + (limited ? "|" + used.join(",") : "");
+        var key = d.join(",") + "|" + n1 + "," + n2 + "," + n3 + "|" + cuffKey + (limited ? "|" + used.join(",") : "") + (S ? "|" + ns : "");
         var was = seen.get(key);
         if (was !== undefined && was <= cost) return;
         seen.set(key, cost);
         var list = byTree[t];
         for (var k = 0; k < list.length && !over; k++) {
           var c = list[k];
-          if (used[c.i] >= c.max) continue;
+          if (used[c.i] >= c.max || (c.sp && ns + c.size > S)) continue;
           var m1 = n1, m2 = n2, m3 = n3, cu2 = cu, cp2 = cp, ch2 = ch;
           if (!c.size) {
             if (cu >= cuffMax || cp + c.csize > CUFF_POINTS || (!c.csize && ch >= MAX_HIDEN)) continue;
@@ -592,14 +626,15 @@
           for (i = 0; i < W; i++) d[i] -= c.pts[i];
           used[c.i]++;
           pick.push(c);
-          rec(m1, m2, m3, cu2, cp2, ch2, cost + (c.size ? c.size * SLOT_COST : 1) + c.off * SLOT_COST, c.size ? cuffKey : cuffKey + c.i + ".");
+          rec(m1, m2, m3, cu2, cp2, ch2, cost + (c.size ? c.size * SLOT_COST : 1) + c.off * SLOT_COST, c.size ? cuffKey : cuffKey + c.i + ".",
+              c.sp ? ns + c.size : ns);
           pick.pop();
           used[c.i]--;
           for (i = 0; i < W; i++) d[i] += c.pts[i];
         }
       }
       function cuffBestLeft(i, cu) { return cu >= cuffMax ? 0 : cuffBest[i]; }
-      rec(0, 0, 0, 0, 0, 0, 0, "");
+      rec(0, 0, 0, 0, 0, 0, 0, "", 0);
       stats.nodes += nodes;
       if (over) stats.overflow++;
       var out = null;
@@ -635,6 +670,34 @@
     picks.filter(function (c) { return c.size === 2; }).forEach(function (c) { ok = put(c.it.item, 2, order2) && ok; });
     picks.filter(function (c) { return c.size === 1; }).forEach(function (c) { ok = put(c.it.item, 1, order1) && ok; });
     return ok ? out : null;
+  }
+
+  /** placeDecos for picks with SP decorations: bins [{owner, cap, sp}], an SP decoration only in an sp bin (an SP
+      piece). Tries every way (a few decorations, at most six bins). Returns owner -> [item ids] or null. */
+  function placeAll(picks, bins) {
+    if (!picks.some(function (c) { return c.sp; })) return placeDecos(picks, bins);
+    var list = picks.slice().sort(function (a, b) { return (b.sp ? 1 : 0) - (a.sp ? 1 : 0) || b.size - a.size; });
+    var room = bins.map(function (b) { return b.cap; }), where = new Array(list.length);
+    function rec(k) {
+      if (k === list.length) return true;
+      var c = list[k], tried = {};
+      for (var i = 0; i < bins.length; i++) {
+        if (room[i] < c.size || (c.sp && !bins[i].sp)) continue;
+        var same = room[i] + "|" + !!bins[i].sp;   // bins alike in room and kind: one try is enough
+        if (tried[same]) continue;
+        tried[same] = true;
+        room[i] -= c.size;
+        where[k] = i;
+        if (rec(k + 1)) return true;
+        room[i] += c.size;
+      }
+      return false;
+    }
+    if (!rec(0)) return null;
+    var out = {};
+    bins.forEach(function (b) { out[b.owner] = []; });
+    list.forEach(function (c, k) { out[bins[where[k]].owner].push(c.it.item); });
+    return out;
   }
 
   // ---- checking a set ------------------------------------------------------------------------------------
@@ -719,9 +782,43 @@
     // cuffs: the kept ones' points are in every set (pts[0] below); the filler adds cuffs in the room they leave
     // (an HR hunter gets the cuffs that need no G Rank: itemCount, Rank.itemFits)
     var cands = decoCandidates(Q, armourWanted, tight);
-    var filler = makeFiller(cands, W, Q.cuffRoom, Q.ownedOnly);
+    // SP decorations go only in SP pieces' slots (hvmhfz_re part 404): filler never uses them; spFiller (when one
+    // helps) is for sets with SP slots, at most that many (cands has the SP ones last, so c.i fits both)
+    var normalCands = cands.filter(function (c) { return !c.sp; });
+    var filler = makeFiller(normalCands, W, Q.cuffRoom, Q.ownedOnly);
+    var spFiller = normalCands.length < cands.length ? makeFiller(cands, W, Q.cuffRoom, Q.ownedOnly) : null;
+    // the bounds' part for SP slots: the most points per wanted tree one SP slot gives (spRate) and the most slot
+    // equivalents of the other decorations (filler.rate) one SP slot is worth (spMulti)
+    var spRate = new Float64Array(W), spMulti = 0;
+    cands.forEach(function (c) {
+      if (!c.sp || !c.size) return;
+      var e = 0;
+      for (var t = 0; t < W; t++) {
+        if (c.pts[t] <= 0) continue;
+        spRate[t] = Math.max(spRate[t], c.pts[t] / c.size);
+        if (filler.rate[t]) e += c.pts[t] / filler.rate[t];
+      }
+      spMulti = Math.max(spMulti, e / c.size);
+    });
+    // per pair of wanted trees (t, u), the most of both one slot gives in slot equivalents (filler.rate): two trees
+    // no decoration serves together need their slots apart (pairMulti 1), which the one-for-all multi misses
+    var pairMulti = new Float64Array(W * W), spPairMulti = new Float64Array(W * W);
+    cands.forEach(function (c) {
+      if (!c.size) return;
+      var M = c.sp ? spPairMulti : pairMulti;
+      for (var t = 0; t < W; t++) {
+        if (!filler.rate[t]) continue;
+        var a = c.pts[t] > 0 ? c.pts[t] / filler.rate[t] : 0;
+        for (var u = t + 1; u < W; u++) {
+          if (!filler.rate[u]) continue;
+          var e = (a + (c.pts[u] > 0 ? c.pts[u] / filler.rate[u] : 0)) / c.size;
+          if (e > M[t * W + u]) M[t * W + u] = e;
+        }
+      }
+    });
+    var need1 = new Float64Array(W);   // slotsFeasible's per-tree slot equivalents
     var need = armourWanted.map(function (w) { return w.need; });
-    var lists = SLOTS.map(function (slot) { return bestPieces(allowed[slot], armourWanted, tight); });
+    var lists = SLOTS.map(function (slot) { return bestPieces(allowed[slot], armourWanted, tight, !!spFiller); });
     var order = SLOTS.map(function (_, i) { return i; }).sort(function (a, b) { return lists[a].length - lists[b].length; });
     var N = SLOTS.length;
     var L = order.map(function (i) { return lists[i]; });
@@ -739,6 +836,33 @@
       L[d].forEach(function (c) { if (c.slots > mc) mc = c.slots; if (c.def > md) md = c.def; });
       sufCap[d] = sufCap[d + 1] + mc;
       sufDef[d] = sufDef[d + 1] + md;
+    }
+    // with SP decorations: sufK[d][k] = the same bounds when at least k of the pieces from depth d on are SP pieces
+    // ({pts, cap, sp: their SP slots} or null), so an SP slot to come counts with the points an SP piece gives
+    var sufK = [];
+    if (spFiller) {
+      sufK[N] = [{ pts: sufPts[N], cap: 0, sp: 0 }];
+      for (d = N - 1; d >= 0; d--) {
+        var spPts = new Int32Array(W).fill(-1e9), spCap = -1;
+        L[d].forEach(function (c) {
+          if (!c.sp) return;
+          for (var t = 0; t < W; t++) if (c.cap[t] > spPts[t]) spPts[t] = c.cap[t];
+          if (c.slots > spCap) spCap = c.slots;
+        });
+        sufK[d] = [];
+        for (var k = 0; k <= N - d; k++) {
+          var a = k < sufK[d + 1].length ? sufK[d + 1][k] : null, b = k && spCap >= 0 ? sufK[d + 1][k - 1] : null;
+          if (k === 0) { sufK[d].push({ pts: sufPts[d], cap: sufCap[d], sp: 0 }); continue; }
+          if (!a && !b) { sufK[d].push(null); continue; }
+          var e = { pts: new Int32Array(W), cap: -1, sp: -1 };
+          for (t = 0; t < W; t++) {
+            e.pts[t] = Math.max(a ? a.pts[t] + (sufPts[d][t] - sufPts[d + 1][t]) : -1e9, b ? b.pts[t] + spPts[t] : -1e9);
+          }
+          if (a) { e.cap = a.cap + sufCap[d] - sufCap[d + 1]; e.sp = a.sp; }
+          if (b) { e.cap = Math.max(e.cap, b.cap + spCap); e.sp = Math.max(e.sp, b.sp + spCap); }
+          sufK[d].push(e);
+        }
+      }
     }
     // Zenith sources: a piece gives one Zenith skill, so the Zenith columns share the pieces left and one cuff
     var zcols = [];
@@ -772,7 +896,7 @@
       for (var k = 0; k < b.length; k++) if (count >= b[k][0]) return b[k][1];
       return 0;
     }
-    var gC = new Int32Array(N + 1), zC = new Int32Array(N + 1), ssuC = new Int32Array(N + 1);
+    var gC = new Int32Array(N + 1), zC = new Int32Array(N + 1), ssuC = new Int32Array(N + 1), spC = new Int32Array(N + 1);
     var weapon = Q.weapon;
     var wCap = weapon && !weapon.tower ? weapon.slots : 0;
     var wDef = weapon ? weapon.defense || 0 : 0;
@@ -800,17 +924,45 @@
         for (var z = 0; z < zcols.length; z++) zrem += Math.max(0, need[zcols[z]] - pts[dd][zcols[z]]);
         if (zrem > sufZ[dd] + cuffZ) return false;
       }
-      var cap = bins[dd][1] + 2 * bins[dd][2] + 3 * bins[dd][3] + sufCap[dd] + wCap;
+      if (!spFiller) return slotsFeasible(dd, sufPts[dd], sufCap[dd], 0);
+      // SP decorations count only in the SP slots the set has or gets from k more SP pieces
+      for (var k = 0; k < sufK[dd].length; k++) {
+        var e = sufK[dd][k];
+        if (e && slotsFeasible(dd, e.pts, e.cap, spC[dd] + e.sp)) return true;
+      }
+      return false;
+    }
+
+    /** Whether the decorations can still reach every wanted total: the pieces from depth dd on give at most sPts
+        and sCap slots, sp of the set's slots are SP slots. */
+    function slotsFeasible(dd, sPts, sCap, sp) {
+      var cap = bins[dd][1] + 2 * bins[dd][2] + 3 * bins[dd][3] + sCap + wCap;
+      var spA = Math.min(sp, cap);
       var maxS = 0, sumS = 0;
       for (var t = 0; t < W; t++) {
-        var rem = need[t] - pts[dd][t] - sufPts[dd][t] - filler.cuffBest[t];
+        var rem = need[t] - pts[dd][t] - sPts[t] - filler.cuffBest[t];
+        need1[t] = 0;
         if (rem <= 0) continue;
-        if (!filler.rate[t]) return false;
-        var s = rem / filler.rate[t];
+        var r = filler.rate[t], best = Math.max(r, spA ? spRate[t] : 0), s;
+        if (!best) return false;
+        if (rem <= spA * best) s = rem / best;
+        else if (!r) return false;
+        else s = spA + (rem - spA * best) / r;
         if (s > maxS) maxS = s;
-        sumS += s;
+        need1[t] = r ? rem / r : 0;
+        if (r) sumS += need1[t];
       }
-      return maxS <= cap + 1e-9 && sumS <= cap * filler.multi + 1e-9;
+      if (maxS > cap + 1e-9 || sumS > (cap - spA) * filler.multi + spA * Math.max(filler.multi, spMulti) + 1e-9) return false;
+      if (sumS === 0) return true;
+      for (t = 0; t < W; t++) {
+        if (!need1[t]) continue;
+        for (var u = t + 1; u < W; u++) {
+          if (!need1[u]) continue;
+          var pm = pairMulti[t * W + u];
+          if (need1[t] + need1[u] > (cap - spA) * pm + spA * Math.max(pm, spPairMulti[t * W + u]) + 1e-9) return false;
+        }
+      }
+      return true;
     }
 
     function worst() { return keep.list.length >= keep.max ? keep.list[keep.list.length - 1] : null; }
@@ -845,7 +997,10 @@
       var A = b[3] + (wCap === 3 ? 1 : 0), B = b[2] + (wCap === 2 ? 1 : 0), C = b[1] + (wCap === 1 ? 1 : 0);
       var miss = new Int32Array(W);
       for (var t = 0; t < W; t++) miss[t] = Math.max(0, need[t] - pts[N][t]);
-      var f = filler.fill(miss, A, B, C);
+      // a set with SP slots may use SP decorations there; if they cannot be placed, it goes without them
+      var f = spFiller && spC[N] ? spFiller.fill(miss, A, B, C, spC[N]) : null;
+      var spTried = !!f;
+      if (!f) f = filler.fill(miss, A, B, C);
       if (!f) return;
       stats.filled++;
       var defence = def[N] + wDef;
@@ -858,10 +1013,17 @@
       for (var k = 0; k < N; k++) {
         var c = chosen[k];
         pieces[c.slot] = c;
-        if (c.p && c.slots > 0) binList.push({ owner: c.slot, cap: c.slots });
+        if (c.p && c.slots > 0) binList.push({ owner: c.slot, cap: c.slots, sp: !!c.p.sp });
       }
-      if (wCap) binList.push({ owner: "weapon", cap: wCap });
-      var placed = placeDecos(f.picks.filter(function (c) { return c.size; }), binList);
+      if (wCap) binList.push({ owner: "weapon", cap: wCap, sp: false });   // no weapon takes SP decorations
+      var placed = placeAll(f.picks.filter(function (c) { return c.size; }), binList);
+      if (!placed && spTried) {
+        f = filler.fill(miss, A, B, C);
+        if (!f) return;
+        free = 3 * A + 2 * B + C - f.slotsUsed;
+        if (w && defence === w.defence && free < w.freeSlots) return;
+        placed = placeDecos(f.picks.filter(function (c) { return c.size; }), binList);
+      }
       if (!placed) return;
       var cuffs = Q.cuffs.map(function (it) { return it.item; })
         .concat(f.picks.filter(function (c) { return !c.size; }).map(function (c) { return c.it.item; }));
@@ -909,6 +1071,7 @@
         for (t = 0; t < 4; t++) bins[nd][t] = bins[depth][t];
         if (c.slots > 0) bins[nd][c.slots]++;
         def[nd] = def[depth] + c.def;
+        spC[nd] = spC[depth] + (c.sp ? c.slots : 0);
         gC[nd] = gC[depth] + c.lim.g;
         zC[nd] = zC[depth] + c.lim.z;
         ssuC[nd] = ssuC[depth] + c.lim.ssu;
@@ -930,6 +1093,7 @@
         order.forEach(function (i, k) { s.pieces[SLOTS[i]] = L[k].length; });
         s.decorations = cands.length;
         s.fill = Object.assign({}, filler.stats);
+        if (spFiller) Object.keys(s.fill).forEach(function (k) { s.fill[k] += spFiller.stats[k]; });
         return s;
       }
     };

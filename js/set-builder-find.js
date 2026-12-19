@@ -39,7 +39,7 @@
 (function () {
   "use strict";
 
-  var WORKER_URL = "/js/armor-search-worker.js?v=8";
+  var WORKER_URL = "/js/armor-search-worker.js?v=9";
   var MAX_RESULTS = 50;
   var TIME_LIMIT_MS = 10000;
   var MAX_COMPARE = 3;
@@ -1069,6 +1069,12 @@
           : "it " + x.problem;
         blockers.push({ skill: x.zenith ? "z" + x.zenith : x.skill, why: why });
       });
+      // the search tried every set only when it was not cut short: by its time limit (timedOut) or by a decoration
+      // choice too big to check fully (truncated); "nothing" is said plainly only then
+      var cut = !!(f.result.truncated || stats.timedOut);
+      // the first pass (every wanted skill) ran to its end when the search went on without one skill (relaxed); it
+      // ruled every set out unless a decoration check in it was cut short
+      var firstFull = !((stats.passes || [])[0] && stats.passes[0].fill && stats.passes[0].fill.overflow);
       if (stats.relaxed && n) {
         var count = {};
         f.shown.forEach(function (r) { (r.engine.missing || []).forEach(function (s) { count[s] = (count[s] || 0) + 1; }); });
@@ -1082,7 +1088,8 @@
         b.setAttribute("role", "status");
         var names = skillNames(blockers.map(function (x) { return x.skill; }));
         var head = el("p", "sb-find-blocked-head");
-        head.appendChild(el("strong", null, "Nothing matches all " + all.length + " skills. "));
+        head.appendChild(el("strong", null, (stats.impossible || []).length || firstFull ? "Nothing matches all " + all.length + " skills. "
+          : "No set with all " + all.length + " skills was found, though some sets had too many decoration choices to check them all. "));
         if (blockers.length === 1) {
           head.appendChild(document.createTextNode(names[0] + " blocks it" + (blockers[0].why ? ": " + blockers[0].why + "." : ".")));
         } else {
@@ -1107,6 +1114,23 @@
         });
         b.appendChild(acts);
         box.appendChild(b);
+      } else if (!n && cut) {
+        // stopped before it tried every set: say so, never "no set" (a set may still exist)
+        var unsure = el("div", "sb-find-blocked");
+        unsure.id = "sb-find-blocked";
+        unsure.setAttribute("role", "status");
+        var what = all.length === 1 ? nameOf(all[0].skill) : "these " + all.length + " skills";
+        unsure.appendChild(el("p", "sb-find-blocked-head", stats.timedOut
+          ? "The search stopped after " + (TIME_LIMIT_MS / 1000) + " s, before it had tried every set, and found none with " + what + " so far. A set may still exist."
+          : "The search could not check every decoration choice, and found no set with " + what + ". A set may still exist."));
+        var narrow = [];
+        narrow.push(all.length > 1 ? "pick fewer skills or lower levels" : "pick a lower level");
+        narrow.push("keep the pieces you already want (+ Keep) so it has fewer sets to try");
+        if (host.canGet && !host.canGet()) narrow.push("tick What I can get");
+        var hrNow = host.rank();
+        if (!hrNow || !hrNow.band) narrow.push("set your rank");
+        unsure.appendChild(el("p", "sb-find-blocked-sub", "To help it finish in time, " + orList(narrow) + ", then search again."));
+        box.appendChild(unsure);
       } else if (!n) {
         var none = el("div", "sb-find-blocked");
         none.id = "sb-find-blocked";
@@ -1114,7 +1138,8 @@
         var one = all.length === 1;
         none.appendChild(el("p", "sb-find-blocked-head", one
           ? "Nothing gives " + nameOf(all[0].skill) + " with these filters."
-          : "No set reaches these " + all.length + " skills with these filters, not even with one of them left out."));
+          : "No set reaches these " + all.length + " skills with these filters" +
+            (stats.relaxed ? ", not even with one of them left out." : ".")));
         var tips = [];
         if (one) {
           var lower = pickable().filter(function (t) { return t.tree === all[0].tree; })[0];
@@ -1133,7 +1158,8 @@
       }
       var notes = [];
       if (n >= MAX_RESULTS) notes.push("Showing the best " + MAX_RESULTS + " sets: the search found more. Add a skill or a filter to see others.");
-      if (f.result.truncated || stats.timedOut) notes.push("The search stopped at its " + (TIME_LIMIT_MS / 1000) + " s limit before it had tried every set, so better ones may exist.");
+      if (n && stats.timedOut) notes.push("The search stopped at its " + (TIME_LIMIT_MS / 1000) + " s limit before it had tried every set, so better ones may exist.");
+      else if (n && cut) notes.push("Some sets had too many decoration choices to check them all, so better ones may exist.");
       (stats.notes || []).forEach(function (t) { notes.push(t + "."); });
       if (notes.length) {
         var nt = el("p", "sb-find-note sb-find-cap", notes.join(" "));

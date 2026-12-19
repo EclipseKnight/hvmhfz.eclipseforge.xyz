@@ -33,7 +33,13 @@
      constraint holds, results are ranked, and each search finishes inside the time budget (BUDGET_MS, default
      3000 ms on node) without being truncated;
    - nothing meets every skill: results without one wanted skill, marked as such; a tiny time limit says
-     truncated; progress is reported.
+     truncated; progress is reported;
+   - SP decorations (hvmhfz_re part 404; read here from index.json spDecorations and the pieces' sp column): no
+     result of any search here puts one in a non-SP piece or on a weapon; five kept SP pieces reach Health+50 with
+     an SP decoration, five kept non-SP pieces reach nothing (and the search says it tried every set), a mix uses
+     them only in its SP pieces. The 13 and 15 skill and the 12 + 2 Zenith searches used to answer with sets that
+     each put SP decorations in non-SP pieces; this engine finds no valid one in time, so an empty answer there
+     must say truncated.
    Browser (headless Chromium): the Web Worker loads the data, sends progress and a result that passes the same
    checks inside the browser budget (BROWSER_BUDGET_MS, default 8000 ms, data loading included); "cancel" stops a
    search with no answer for it, and the next search still answers.
@@ -85,6 +91,24 @@ function ctxWith(gender) {
 }
 function wanted(names) { return names.map(function (n) { return { skill: skill(n) }; }); }
 
+// SP decorations and SP pieces from the files (not the engine's reading): an SP decoration fits only an SP piece
+const SP_DECO = new Set(index.spDecorations || []);
+const SP_PIECE = new Set();
+SLOTS.forEach(function (s) {
+  const f = pieceFiles[s].fields.indexOf("sp");
+  pieceFiles[s].pieces.forEach(function (r) { if (f >= 0 && r[f]) SP_PIECE.add(s + ":" + r[0]); });
+});
+/** The SP decorations a set puts in a non-SP piece or on the weapon: ["waist 123: item 6222", ...]. */
+function spMisplaced(set) {
+  const out = [];
+  set.armour.forEach(function (a) {
+    if (!SP_PIECE.has(a[0] + ":" + a[1])) a[3].forEach(function (d) { if (SP_DECO.has(d)) out.push(a[0] + " " + a[1] + ": item " + d); });
+  });
+  (set.weapon[3] || []).forEach(function (d) { if (SP_DECO.has(d)) out.push("weapon: item " + d); });
+  return out;
+}
+let spChecked = 0;
+
 /* ---- an independent check of one result ---- */
 
 /** Problems of a result against its query (empty = fine). need: [{skill, tree, need}] from stats.wanted. */
@@ -92,6 +116,8 @@ function problemsOf(res, q, need) {
   const out = [];
   const r = Calc.compute(res.set, ctxWith(q.gender));
   r.problems.forEach(function (p) { out.push("calculator: " + p); });
+  spChecked++;
+  spMisplaced(res.set).forEach(function (p) { out.push("SP decoration outside an SP piece: " + p); });
   const cls = q.weaponClass === undefined ? -1 : q.weaponClass;
   const active = r.active.filter(function (s) { return !s.dropped && s.works; });
   const missing = [];
@@ -474,9 +500,10 @@ function limitOf(res, q) { return Calc.compute(res.set, ctxWith(q.gender)).limit
 const thirteen = { wanted: wanted(["Quake Res+2", "Strong Attack+3", "Sword God+2", "Wide-Area+2", "Unaffected+2", "Rush", "Issen+1",
                                   "Lone Wolf", "Thunder Clad", "Speed Eating", "Status Attack Up", "Critical Eye +1", "Recovery Items Up"]),
                    weaponClass: ls, gender: "male", hunterType: "blade", timeLimitMs: 4000, maxResults: 10 };
-const t13 = run("13 skills with Skill Slots Up", thirteen, { slow: true });
+const t13 = run("13 skills with Skill Slots Up", thirteen, { slow: true, empty: true });
 check(t13.stats.slotsUp.need === 1 && t13.stats.slotsUp.skills === 13, "13 skills need Skill Slots Up+1 (got " + JSON.stringify(t13.stats.slotsUp) + ")");
-check(t13.results.length > 0 && t13.results.every(function (r) {
+check(t13.results.length > 0 || t13.truncated, "13 skills: no set only when the search ran out of time (truncated)");
+check(t13.results.every(function (r) {
   const l = limitOf(r, thirteen);
   return r.met && l.limit >= 13 && l.parts.skill_slots_up >= 1;
 }), "13 skills: every result meets all 13 with a limit of 13 or more from Skill Slots Up");
@@ -484,7 +511,8 @@ check(t13.results.length > 0 && t13.results.every(function (r) {
 const fifteen = { wanted: wanted(["Combination+30%", "Strong Attack+3", "Trap Master", "Autotracker", "Focus+1", "LS Tech (Expert)",
                                  "Critical Eye +1", "Unaffected+1", "Sword God+1", "Vampirism+1", "Saving Master", "Issen+1", "Speed Eating",
                                  "Marathon Runner", "Earplugs"]), weaponClass: ls, gender: "male", hunterType: "blade", timeLimitMs: 6000, maxResults: 5 };
-const t15 = run("15 skills with a Tech skill and Skill Slots Up", fifteen, { slow: true });
+const t15 = run("15 skills with a Tech skill and Skill Slots Up", fifteen, { slow: true, empty: true });
+check(t15.results.length > 0 || t15.truncated, "15 skills: no set only when the search ran out of time (truncated)");
 check(t15.stats.slotsUp.need === 2, "15 skills with a Hiden cuff's Tech skill need Skill Slots Up+2 (got " + JSON.stringify(t15.stats.slotsUp) + ")");
 check(t15.results.every(function (r) { return r.met && limitOf(r, fifteen).parts.skill_slots_up >= 2; }), "15 skills: Skill Slots Up+2 or more in every result");
 // more than a set can hold: 20 normal skills without a Tech skill
@@ -519,8 +547,9 @@ const mixQ = { wanted: wanted(["Issen+2", "Sword God+2", "Strong Attack+3", "Una
                                "Load UP", "Hi-Speed Gathering", "Fishing Expert", "Gathering +1", "Critical Eye +1"])
                  .concat([{ zenith: zenith("Thunder Clad Up+1") }, { zenith: zenith("Vampirism Up+1") }]),
                weaponClass: ls, gender: "male", hunterType: "blade", timeLimitMs: 6000, maxResults: 5 };
-const mix = run("12 skills and 2 Zenith skills", mixQ, { slow: true });
-check(mix.results.length > 0 && mix.results.every(function (r) { return r.met; }), "the Zenith + normal mix finds sets that meet all 14");
+const mix = run("12 skills and 2 Zenith skills", mixQ, { slow: true, empty: true });
+check((mix.results.length > 0 || mix.truncated) && mix.results.every(function (r) { return r.met; }),
+      "the Zenith + normal mix: every set meets all 14, and no set only when the search ran out of time");
 const gr199 = run("Skill Slots Up+1 at GR 199 (a Zenith cuff)", { wanted: [{ zenith: zenith("Skill Slots Up+1") }], weaponClass: ls, rankMax: { band: 7, gr: 199 } });
 check(gr199.results.every(function (r) { return r.set.cuffs.some(function (c) { return D.items[c].zenith === zenith("Skill Slots Up+1"); }); }),
       "below GR 200 Skill Slots Up+1 comes from a Zenith cuff");
@@ -594,6 +623,34 @@ try { Search.search({ wanted: wanted(["Evasion+1"]), ownedOnly: true, owned: nul
 check(threw, "\"only what I own\" without a character import is refused");
 check(run("progress", COMMON[0][1]).progressCalls >= 1, "progress is reported");
 check(Search.failed(new Error("x")).stats.error === "x", "failed() has the search result's shape");
+
+/* ---- SP decorations (hvmhfz_re part 404) ---- */
+console.log("SP decorations");
+check(SP_DECO.size === 130 && SP_PIECE.size === 903, "130 SP decorations and 903 SP pieces in the data (got " + SP_DECO.size + ", " + SP_PIECE.size + ")");
+// per slot the best-defence obtainable SP piece a male blademaster wears with a slot, and a non-SP one of its
+// rarity with one slot
+const spKeep = {}, nonKeep = {};
+SLOTS.forEach(function (slot) {
+  const ok = function (p) { return p.obtainable && (p.flags & 1) && (p.flags & 4) && R.slotsAt(p.row, p.maxLevel) >= 1; };
+  const byDef = function (a, b) { return b.defence - a.defence || a.id - b.id; };
+  const sp = D.pieces[slot].filter(function (p) { return SP_PIECE.has(slot + ":" + p.id) && ok(p); }).sort(byDef)[0];
+  const non = D.pieces[slot].filter(function (p) {
+    return !SP_PIECE.has(slot + ":" + p.id) && ok(p) && R.slotsAt(p.row, p.maxLevel) === 1 && p.rarity === sp.rarity;
+  }).sort(byDef)[0];
+  spKeep[slot] = sp.id;
+  nonKeep[slot] = non.id;
+});
+function usesSp(r) { return r.set.armour.some(function (a) { return a[3].some(function (d) { return SP_DECO.has(d); }); }); }
+const spQ = { wanted: wanted(["Health+50"]), weaponClass: ls, gender: "male", hunterType: "blade" };
+const allSp = run("five kept SP pieces: Health+50", Object.assign({}, spQ, { fixed: spKeep }));
+check(allSp.results.length > 0 && allSp.results.every(usesSp), "five SP pieces reach Health+50 with an SP decoration");
+const noSp = run("five kept non-SP pieces: Health+50", Object.assign({}, spQ, { fixed: nonKeep }), { empty: true });
+check(!noSp.results.length && !noSp.truncated && !noSp.stats.timedOut, "five non-SP pieces: no set, and the search tried every set");
+const mixedKeep = { head: nonKeep.head, chest: nonKeep.chest, arms: spKeep.arms, waist: spKeep.waist, legs: spKeep.legs };
+const mixed = run("two non-SP and three SP pieces kept: Health+50, Evasion+2",
+                  Object.assign({}, spQ, { fixed: mixedKeep, wanted: wanted(["Health+50", "Evasion+2"]) }));
+check(mixed.results.some(usesSp), "the mixed set uses SP decorations (only in its SP pieces: every result is checked for that)");
+console.log("  results checked for SP decorations outside SP pieces: " + spChecked);
 
 /* ---- the Web Worker in a browser ---- */
 function serve() {

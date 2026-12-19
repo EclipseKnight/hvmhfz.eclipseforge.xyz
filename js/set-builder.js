@@ -94,7 +94,8 @@
              res: row[6], flags: row[7], maxLevel: row[8], skills: row[9], auto: row[10], obtainable: !!row[11],
              defGrowth: row[12], slotGrowth: row[13], limitKind: row[14], zenith: row[15],
              // a G-rank or Zenith upgrade of an HR piece needs G Rank (js/armor-rank.js pieceCraft)
-             craft: Rank.pieceCraft(row[16] || 0, row[2], row[14]) };
+             craft: Rank.pieceCraft(row[16] || 0, row[2], row[14]),
+             sp: !!row[17] };   // an SP piece: only it takes SP decorations (hvmhfz_re part 404)
   }
 
   // ---- the hunter's rank --------------------------------------------------------------------------------
@@ -408,15 +409,17 @@
 
   /** Decorations that fit in `room` slots. A Tower weapon (tower true) takes Tower sigils and Road gems (Tower
       Decos) instead, one a place; sigils go on nothing else. Tower armour (towerArmour) also takes the armour Tower
-      Sigils (its plate items, hvmhfz_re part 361), by their sizes. */
-  function decoRows(room, tower, towerArmour) {
-    var key = "d" + room + "|" + tower + "|" + !!towerArmour + "|" + state.obtainable + ownKey() + rankKey();
+      Sigils (its plate items, hvmhfz_re part 361), by their sizes. SP decorations only for an SP piece (spPiece:
+      the client's fit test, hvmhfz_re part 404). */
+  function decoRows(room, tower, towerArmour, spPiece) {
+    var key = "d" + room + "|" + tower + "|" + !!towerArmour + "|" + !!spPiece + "|" + state.obtainable + ownKey() + rankKey();
     if (optionCache[key]) return optionCache[key];
     var own = mine && mine.filtering();
     var rank = hunterRank();
     var rows = [];
     data.index.decorations.forEach(function (d) {
       if (d[2] === "c" || (tower ? d[2] !== "g" : d[3] > room)) return;
+      if (!spPiece && data.items[d[0]] && data.items[d[0]].sp) return;
       if (own ? !mine.ownsItem(d[0]) : state.obtainable && !d[5] && !ownsItem(d[0])) return;
       // an HR hunter: no G-rank or Zenith decorations, except what the character has
       if (!Rank.itemFits(data.items[d[0]], rank) && !(mine && mine.loaded() && mine.ownsItem(d[0]))) return;
@@ -511,7 +514,7 @@
     var info = result.pieces[slotIndex(where)];
     if (!info || !info.piece) return null;
     return { list: set.armour[slotIndex(where)][3], capacity: info.slots.value, tower: false,
-             towerArmour: !!(info.piece.limitKind & 4) };
+             towerArmour: !!(info.piece.limitKind & 4), spPiece: !!info.piece.sp };
   }
 
   /** Applies a list choice (target t, id; 0 = clear) to a set: the one place both choosing and the compare
@@ -530,7 +533,9 @@
       a[2] = piece ? (owned ? Math.min(owned, piece.maxLevel) : piece.maxLevel) : 1;
       var cap = piece ? data.rules.slotsAt({ slots: piece.slots, max_slots: piece.maxSlots, slot_growth: piece.slotGrowth }, a[2]) : 0;
       var used = 0;
-      a[3] = a[3].filter(function (d) { used += itemSize(d); return used <= cap; });
+      // an SP decoration fits only an SP piece (hvmhfz_re part 404)
+      a[3] = a[3].filter(function (d) { return !(piece && !piece.sp && data.items[d] && data.items[d].sp); })
+        .filter(function (d) { used += itemSize(d); return used <= cap; });
     } else if (t.kind === "deco") {
       var list = t.where === "weapon" ? set.weapon[3] : set.armour[slotIndex(t.where)][3];
       if (id) list[Math.min(t.index, list.length)] = id;
@@ -1041,10 +1046,11 @@
       var holder = t.where === "weapon" ? (result.weapon ? result.weapon.name : "Weapon") : SLOT_NAMES[t.where];
       if (room <= 0 && !cur) return { kind: "none", title: "Decorations for " + holder, text: "No free slots left." };
       return { kind: "deco", title: (h.tower ? "Sigils and Road gems for " : "Decorations for ") + holder + ", slot " + (Math.min(t.index, h.list.length) + 1),
-               rows: decoRows(Math.max(1, room), h.tower, h.towerArmour), current: cur, clear: cur ? "Empty this slot" : "", what: "decoration",
+               rows: decoRows(Math.max(1, room), h.tower, h.towerArmour, h.spPiece), current: cur, clear: cur ? "Empty this slot" : "", what: "decoration",
                sub: h.tower ? "A Sky Corridor weapon's places take one sigil or gem each."
                  : room + " slot" + (room === 1 ? "" : "s") + " free here" +
-                   (h.towerArmour ? ". Sky Corridor armour also takes armour Sky Corridor Sigils; each GR Armor Sigil counts like a G-rank piece for the skill limit." : "") };
+                   (h.towerArmour ? ". Sky Corridor armour also takes armour Sky Corridor Sigils; each GR Armor Sigil counts like a G-rank piece for the skill limit." : "") +
+                   (h.spPiece ? ". An SP piece also takes SP decorations." : "") };
     }
     var curCuff = state.set.cuffs[t.index] || 0;
     var cuffs = cuffRows().map(function (r) {
@@ -2395,9 +2401,12 @@
       data.rules = window.ArmorRules.make(all[1]);
       data.types = all[2].types.map(function (t) { return { slug: t.slug, name: t.name, class: t.class }; });
       data.types.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      var spItems = {};   // SP decorations: only SP pieces take them (hvmhfz_re part 404)
+      (data.index.spDecorations || []).forEach(function (id) { spItems[id] = true; });
       data.index.decorations.forEach(function (d) {
         data.items[d[0]] = { item: d[0], name: d[1], kind: d[2], slots: d[3], skills: d[4], obtainable: !!d[5],
-                             zenith: d[6], firstTree: d[7], firstPoints: d[8], cuffKind: d[9] || "", gCuff: !!d[10] };
+                             zenith: d[6], firstTree: d[7], firstPoints: d[8], cuffKind: d[9] || "", gCuff: !!d[10],
+                             sp: !!spItems[d[0]] };
       });
       (data.index.armourSigils || []).forEach(function (s) {
         data.items[s[0]] = { item: s[0], name: s[1], kind: "a", slots: s[3], skills: [], effect: s[2], zenith: 0,
