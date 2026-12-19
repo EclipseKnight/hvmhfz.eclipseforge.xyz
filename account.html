@@ -22,7 +22,7 @@
     <link rel="icon" href="/assets/favicon.png?v=3" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" />
     <link rel="stylesheet" href="/css/styles.css?v=45" />
-    <link rel="stylesheet" href="/css/guild.css?v=1" />
+    <link rel="stylesheet" href="/css/guild.css?v=2" />
     <link rel="stylesheet" href="/css/bounties.css?v=2" />
     <link rel="stylesheet" href="/css/account.css?v=2" />
     <script src="/js/loading.js?v=1"></script>
@@ -357,15 +357,28 @@
             <h2 id="guild-title">Guild</h2>
             <span class="panel-note" id="guild-note"></span>
           </div>
-          <div class="toolbar">
+          <div class="toolbar" hidden>
             <label class="search">
               <span class="search-label">Search members</span>
               <input type="search" id="guild-search" placeholder="Hunter name or rank" autocomplete="off" />
             </label>
             <span class="toolbar-note" id="guild-results"></span>
           </div>
-          <p class="empty-state" id="guild-none" hidden>This character is not in a guild.</p>
-          <div id="guilds">
+          <!-- A character in no guild (or an account with none): how to find one and apply. Applying is in game only
+               (the API has no apply endpoint); "My applications" below lists the pending ones. -->
+          <div class="guild-none" id="guild-none" hidden>
+            <p class="guild-none-title">This character is not in a guild.</p>
+            <ol class="guild-steps">
+              <li>Find a guild that is <strong>recruiting</strong> and has members who play: the guild list shows both.</li>
+              <li>In game, talk to the <strong>guild counter</strong> in town, search the guild by name and choose the middle option to apply.</li>
+              <li>The leader, a sub-leader or a member with the manage right accepts you. The game mails you either way.</li>
+            </ol>
+            <div class="guild-none-actions">
+              <a class="btn btn-primary btn-small" href="/guilds.html?active=30&amp;sort=active">Find an active guild</a>
+              <a class="ghost-btn small dark" href="/guide-frontier-guild.html#joining-the-guild">How to join, step by step</a>
+            </div>
+          </div>
+          <div id="guilds" aria-busy="true">
             <div class="guild-card skeleton"><span class="skeleton-line w50"></span><span class="skeleton-line w80"></span></div>
           </div>
         </section>
@@ -773,9 +786,9 @@
     <script src="/js/link-command.js?v=1"></script>
     <script src="/js/game-icons.js?v=2"></script>
     <script src="/js/hr.js?v=1"></script>
-    <script src="/js/account-guild.js?v=1"></script>
+    <script src="/js/account-guild.js?v=2"></script>
     <script src="/js/account-gifts.js?v=1"></script>
-    <script src="/js/account.js?v=20"></script>
+    <script src="/js/account.js?v=21"></script>
     <script src="/js/sky.js?v=6"></script>
     <script src="/js/account-details.js?v=11"></script>
     <script src="/js/account-next-step.js?v=2"></script>

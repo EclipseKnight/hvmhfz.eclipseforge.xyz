@@ -1,11 +1,16 @@
 /* Guild directory: search, sort, an "Active" filter (a member logged in during the last 7, 30 or 90 days:
    /api/public/guilds?active=N; sort "active" = most recently active first), paging, and a detail view with the
-   roster (rank with Sub-leader for order slots 2-3, HR, GR, main weapon, an "online now" dot) and the board. */
+   roster (rank with Sub-leader for order slots 2-3, HR, GR, main weapon, an "online now" dot), how to join (applying
+   is in game only) and the board. ?q=, ?sort= and ?active= preset the list (the account page's "Find an active
+   guild" opens ?active=30&sort=active). Tiles of guilds active in the last 7 days say so. */
 (function () {
   "use strict";
 
   var API = "https://api.hvmhfz.eclipseforge.xyz";
   var state = { q: "", sort: "rp", active: 0, page: 0, size: 24 };
+  var SORTS = ["rp", "members", "newest", "name", "active"];
+  var ACTIVE = [0, 7, 30, 90];
+  var WEEK_MS = 7 * 24 * 3600 * 1000;
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -62,7 +67,12 @@
 
     var head = el("div", "tile-head");
     head.appendChild(el("h3", null, guild.name || "Unnamed guild"));
-    if (guild.recruiting) head.appendChild(el("span", "badge good", "Recruiting"));
+    var badges = el("div", "badge-row");
+    if (guild.recruiting) badges.appendChild(el("span", "badge good", "Recruiting"));
+    if (guild.lastActive && Date.now() - new Date(guild.lastActive).getTime() < WEEK_MS) {
+      badges.appendChild(el("span", "badge", "Active this week"));
+    }
+    if (badges.firstChild) head.appendChild(badges);
     link.appendChild(head);
 
     link.appendChild(el("p", "tile-meta", (guild.members === 1 ? "1 member" : guild.members + " members") +
@@ -144,6 +154,8 @@
       view.appendChild(panel);
     }
 
+    view.appendChild(joinPanel(guild));
+
     var statsPanel = el("section", "panel");
     statsPanel.appendChild(el("div", "panel-head")).appendChild(el("h2", null, "Guild record"));
     var stats = el("div", "guild-stats");
@@ -224,6 +236,41 @@
     }
   }
 
+  /* How to join this guild: applying is done in game (the website has no apply yet); a guild that is not recruiting
+     can't be applied to (the game greys the button). */
+  function joinPanel(guild) {
+    var panel = el("section", "panel guild-join");
+    panel.id = "join";
+    panel.appendChild(el("div", "panel-head")).appendChild(el("h2", null, "How to join"));
+    if (!guild.recruiting) {
+      panel.appendChild(el("p", null, "This guild is not recruiting right now, so the game won't let you apply. " +
+        "Ask " + (guild.leader ? "its leader, " + guild.leader + "," : "its leader") + " in game or on Discord, or pick a recruiting guild."));
+    } else {
+      var steps = el("ol");
+      [["Make sure your hunter is not in a guild yet."],
+       ["In game, talk to the ", el("strong", null, "guild counter"), " in town and search by guild name: ", el("strong", null, guild.name), "."],
+       ["Open the guild and choose the middle option to apply."],
+       ["The leader, a sub-leader or a member with the manage right accepts you; the game mails you either way. " +
+        "You can see and withdraw your applications on your account page."]].forEach(function (parts) {
+        var li = el("li");
+        parts.forEach(function (part) { li.appendChild(part.nodeType ? part : document.createTextNode(part)); });
+        steps.appendChild(li);
+      });
+      panel.appendChild(steps);
+    }
+    var more = el("p", "note-text");
+    var guide = el("a", null, "Joining a guild, with pictures");
+    guide.href = "/guide-frontier-guild.html#joining-the-guild";
+    var mine = el("a", null, "your applications");
+    mine.href = "/account.html#guild";
+    more.appendChild(guide);
+    more.appendChild(document.createTextNode(" · Already applied? See " ));
+    more.appendChild(mine);
+    more.appendChild(document.createTextNode("."));
+    panel.appendChild(more);
+    return panel;
+  }
+
   /* ---------- boot ---------- */
 
   function debounce(fn, wait) {
@@ -265,6 +312,14 @@
       })
       .catch(function () { loadList(); });
   }
+
+  // ?sort= and ?active= (and ?q= when no ?name=) preset the list, e.g. from the account page's "Find an active guild".
+  if (SORTS.indexOf(params.get("sort")) !== -1) state.sort = params.get("sort");
+  if (ACTIVE.indexOf(Number(params.get("active"))) !== -1) state.active = Number(params.get("active"));
+  if (!byName && params.get("q")) state.q = params.get("q").trim();
+  document.getElementById("guild-sort").value = state.sort;
+  document.getElementById("guild-active").value = String(state.active);
+  if (state.q) document.getElementById("guild-search").value = state.q;
 
   wireList();
   if (!byName) loadList();

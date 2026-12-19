@@ -299,100 +299,46 @@
     document.getElementById("character-results").textContent = list.length + " shown";
   }
 
+  /* The Guild part: one card per guild of the account (js/account-guild.js draws it), shown for the character
+     picked in the character view. A character in no guild gets the "find a guild" box (#guild-none). */
   function renderGuilds(guilds) {
+    state.guildsFailed = false;
     var container = document.getElementById("guilds");
     clear(container);
-
-    if (!guilds.length) {
-      container.appendChild(el("p", "empty-state", "No guild yet. Your characters are not in a guild."));
-      document.getElementById("guild-note").textContent = "none";
-      return;
-    }
-
-    document.getElementById("guild-note").textContent = guilds.length === 1 ? "1 guild" : guilds.length + " guilds";
-
+    container.removeAttribute("aria-busy");
     var totalMembers = 0;
-
     guilds.forEach(function (guild) {
       totalMembers += (guild.members || []).length;
-      var card = el("article", "guild-card");
-
-      var head = el("div", "guild-head");
-      head.appendChild(el("h3", null, guild.name || "Unnamed guild"));
-      var badges = el("div", "badge-row");
-      if (guild.recruiting) badges.appendChild(el("span", "badge good", "Recruiting"));
-      badges.appendChild(el("span", "badge", (guild.members || []).length +
-        (guild.memberLimit ? " of " + guild.memberLimit : "") + " members"));
-      if (guild.myRole && guild.myRole !== "Member") badges.appendChild(el("span", "badge", "You: " + guild.myRole));
-      head.appendChild(badges);
-      card.appendChild(head);
-
-      if (guild.comment) card.appendChild(el("p", "guild-comment", guild.comment));
-
-      var stats = el("div", "guild-stats");
-      [["Rank RP", number(guild.rankRp)],
-       ["Event RP", number(guild.eventRp)],
-       ["Sky Corridor RP", number(guild.towerRp)],
-       ["Room RP", number(guild.roomRp)],
-       ["Leader", guild.leaderName || "unknown"],
-       ["Created", when(guild.createdAt)],
-       ["Room expires", guild.roomExpiry ? when(guild.roomExpiry) : "none"]
-      ].forEach(function (row) {
-        var item = el("div", "guild-stat");
-        item.appendChild(el("dt", null, row[0]));
-        item.appendChild(cellOf("dd", null, row[1]));
-        stats.appendChild(item);
-      });
-      card.appendChild(stats);
-
-      var wrap = el("div", "table-wrap");
-      var table = el("table", "data-table member-table");
-      var thead = el("thead");
-      var headRow = el("tr");
-      // Tower Rank column only once the API's roster sends towerRank (null shows "-").
-      var showTr = (guild.members || []).some(function (m) { return "towerRank" in m; });
-      ["Hunter", "Rank", "Manage right", "HR", "GR"].concat(showTr ? ["SC Rank"] : [],
-        ["Weapon", "Joined", "RP today", "RP yesterday", "Last login"]).forEach(function (label) {
-        var th = el("th", null, label);
-        if (label === "SC Rank") th.title = "Sky Corridor Rank";
-        headRow.appendChild(th);
-      });
-      thead.appendChild(headRow);
-      table.appendChild(thead);
-
-      var tbody = el("tbody");
-      (guild.members || []).forEach(function (member) {
-        var row = el("tr");
-        row.dataset.search = [member.name, member.rank, member.weapon].filter(Boolean).join(" ").toLowerCase();
-        var nameCell = el("td");
-        if (member.online) {
-          var dot = el("span", "online-dot");
-          dot.title = "Online now";
-          dot.appendChild(el("span", "visually-hidden", "Online now"));
-          nameCell.appendChild(dot);
-        }
-        nameCell.appendChild(document.createTextNode(member.name || "Unknown"));
-        if (member.own) nameCell.appendChild(el("span", "badge", "You"));
-        row.appendChild(nameCell);
-        [member.rank || "Member", member.recruiter ? "Yes" : "-", hrText(member.hr), number(member.gr)]
-          .concat(showTr ? [number(member.towerRank)] : [], [member.weapon || "-", when(member.joinedAt),
-           number(member.rpToday), number(member.rpYesterday),
-           member.online ? "Online now" : when(member.lastLogin)]).forEach(function (value) {
-          row.appendChild(cellOf("td", null, value));
-        });
-        tbody.appendChild(row);
-      });
-      table.appendChild(tbody);
-      wrap.appendChild(table);
-      card.appendChild(wrap);
-
-      card.dataset.guild = String(guild.id);
-      // Applications, recruiting and the comment for leaders, sub-leaders and recruiters (js/account-guild.js)
-      if (window.HvGuildManage) window.HvGuildManage.decorate(card, guild, wrap);
-      container.appendChild(card);
+      container.appendChild(window.HvGuildManage.card(guild));
     });
-
+    var search = document.getElementById("guild-search");
+    if (search) search.value = "";
     document.getElementById("guild-results").textContent = totalMembers + " members";
+    showCharacterGuild();
+    markGuildWork();
+  }
+
+  // GET /api/account/guilds failed (the rest of the page works): say so, with Try again.
+  function renderGuildsFailed(error) {
+    state.guilds = [];
+    state.guildsFailed = true;
+    var container = document.getElementById("guilds");
+    clear(container);
+    container.removeAttribute("aria-busy");
+    var box = el("div", "form-alert guild-load-error");
+    box.setAttribute("role", "alert");
+    box.appendChild(el("span", null, "Your guild could not be loaded right now" +
+      (error && error.serverMessage ? ": " + error.serverMessage : ".")));
+    var retry = el("button", "btn btn-secondary btn-small", "Try again");
+    retry.type = "button";
+    retry.addEventListener("click", function () {
+      retry.disabled = true;
+      retry.textContent = "Loading…";
+      window.HvAccountGuilds.reload().catch(function () { /* drawn again by reload */ });
+    });
+    box.appendChild(retry);
+    container.appendChild(box);
+    document.getElementById("guild-results").textContent = "";
     showCharacterGuild();
   }
 
@@ -410,12 +356,31 @@
       if (mine) { shown++; name = guild ? guild.name : ""; members += guild ? (guild.members || []).length : 0; }
     });
     var results = document.getElementById("guild-results");
-    if (results && !(document.getElementById("guild-search") || {}).value) results.textContent = members + " members";
+    if (results && !state.guildsFailed && !(document.getElementById("guild-search") || {}).value) results.textContent = members + " members";
     var none = document.getElementById("guild-none");
-    if (none) none.hidden = !id || shown > 0 || !state.guilds.length;
-    if (id) document.getElementById("guild-note").textContent = shown ? name : "no guild";
+    if (none) none.hidden = !!state.guildsFailed || shown > 0;
+    var note = document.getElementById("guild-note");
+    if (state.guildsFailed) note.textContent = "not loaded";
+    else if (id) note.textContent = shown ? name : "no guild";
+    else note.textContent = shown ? (shown === 1 ? "1 guild" : shown + " guilds") : "none";
     var search = document.getElementById("guild-search");
-    if (search) search.closest(".toolbar").hidden = !!id && !shown;
+    if (search) search.closest(".toolbar").hidden = !shown || members < 8; // a search only helps a long roster
+  }
+
+  /* A character card says when its guild has applications this account can answer ("2 applications"). */
+  function markGuildWork() {
+    Array.prototype.forEach.call(document.querySelectorAll("#characters-body .char-card[data-details-id]"), function (card) {
+      var id = card.getAttribute("data-details-id");
+      var waiting = 0;
+      state.guilds.forEach(function (guild) {
+        var mine = (guild.members || []).some(function (m) { return m.own && String(m.characterId) === id; });
+        if (mine && guild.canRecruit) waiting += (guild.applications || []).length;
+      });
+      var badge = card.querySelector(".char-card-todo");
+      if (!waiting) { if (badge) badge.remove(); return; }
+      if (!badge) { badge = el("span", "badge char-card-todo"); card.appendChild(badge); }
+      badge.textContent = waiting + (waiting === 1 ? " application" : " applications");
+    });
   }
 
   function renderActivity(characters, guilds) {
@@ -471,35 +436,6 @@
       filterFn(input.value.trim().toLowerCase(), resultsId);
     });
   }
-
-  function filterRows(containerSelector, term, resultsId, emptyText) {
-    var containers = document.querySelectorAll(containerSelector);
-    var shown = 0;
-    containers.forEach(function (container) {
-      var rows = container.querySelectorAll("tbody tr[data-search]");
-      var visible = 0;
-      rows.forEach(function (row) {
-        var match = !term || row.dataset.search.indexOf(term) !== -1;
-        row.hidden = !match;
-        if (match) visible++;
-      });
-      shown += visible;
-      var card = container.closest(".guild-card");
-      if (card) card.hidden = term !== "" && visible === 0;
-      var existing = container.querySelector(".no-results");
-      if (existing) existing.remove();
-      if (term && visible === 0 && container.tagName === "TBODY") {
-        var row = el("tr", "no-results");
-        var cell = el("td", "empty-cell", emptyText || "No matches.");
-        cell.colSpan = 10;
-        row.appendChild(cell);
-        container.appendChild(row);
-      }
-    });
-    var results = document.getElementById(resultsId);
-    if (results) results.textContent = term ? shown + " matching" : "";
-  }
-
 
   /* ---------- hunts ---------- */
   /* (the item box, pouch and warehouse are in the character view, js/account-details.js) */
@@ -744,6 +680,9 @@
         state.guilds = guilds;
         renderGuilds(state.guilds);
         return guilds;
+      }, function (error) {
+        if (error.message !== "unauthenticated") renderGuildsFailed(error);
+        throw error;
       });
     },
     request: request
@@ -775,24 +714,31 @@
       if (results) results.textContent = term ? shown + " matching" : "";
     });
     wireSearch("guild-search", "guild-results", function (term, resultsId) {
-      filterRows("#guilds", term, resultsId, "No members match that search.");
+      var shown = window.HvGuildManage.filter(document.getElementById("guilds"), term);
+      var results = document.getElementById(resultsId);
+      if (results) results.textContent = term ? shown + " matching" : "";
     });
 
     Promise.all([
       request("/api/account"),
       request("/api/account/characters"),
-      request("/api/account/guilds"),
+      // the guild part shows its own error with Try again; the rest of the page still loads
+      request("/api/account/guilds").catch(function (error) {
+        if (error.message === "unauthenticated") throw error;
+        return { failed: error };
+      }),
       request("/api/account/discord")
     ]).then(function (results) {
       state.account = results[0];
       state.characters = results[1];
-      state.guilds = results[2];
+      var guildsFailed = !Array.isArray(results[2]) && results[2] && results[2].failed;
+      state.guilds = guildsFailed ? [] : results[2];
       state.discord = results[3];
 
       renderAccount(state.account);
       renderDiscord(state.discord);
       renderCharacters(state.characters);
-      renderGuilds(state.guilds);
+      if (guildsFailed) renderGuildsFailed(guildsFailed); else renderGuilds(state.guilds);
       renderActivity(state.characters, state.guilds);
       wireCharacters(state.characters);
       loadRoadRewards();

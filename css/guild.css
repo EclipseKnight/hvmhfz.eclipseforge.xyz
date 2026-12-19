@@ -1,23 +1,106 @@
-/* Guild pages: the "online now" dot in rosters (account Guild tab, guild directory) and the Manage part of a guild
-   card on the account page (js/account-guild.js). Uses the shared theme's variables (css/styles.css). */
-.online-dot{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#58c48f;
+/* Guild pages: the "online now" dot in rosters (account Guild part, guild directory), the account page's guild card
+   (js/account-guild.js: applications, settings, members, record) and its "find a guild" box, and the directory's
+   join help (js/guilds.js). Uses the shared theme's variables (css/styles.css). Loaded by account.html and
+   guilds.html only. */
+.online-dot{display:inline-block;flex:none;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#58c48f;
   box-shadow:0 0 0 2px rgba(88,196,143,.25);vertical-align:middle}
-.guild-manage{margin:12px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:3px;
-  background:rgba(183,138,51,.06)}
-.guild-manage h4{margin:0 0 6px}
-.guild-manage .note-text{margin:0 0 8px}
-.guild-manage-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0}
-.guild-comment-edit input[type="text"]{flex:1 1 280px;min-width:0}
-.guild-switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
-.guild-apps{margin-top:10px}
-.guild-apps-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
-.guild-app-actions{white-space:nowrap}
-.guild-app-actions .btn + .btn{margin-left:6px}
-.guild-app-actions .toolbar-note{margin-right:8px}
-.guild-manage-status{min-height:1.2em;margin:4px 0;font-weight:600;color:var(--teal)}
+
+/* ---------- the guild card: head ---------- */
+.guild-card .guild-head{align-items:flex-start}
+.guild-title{min-width:0;flex:1 1 240px}
+.guild-title h3{overflow-wrap:anywhere}
+.guild-title .guild-comment{margin:4px 0 0}
+.guild-you{margin:0 0 10px;font-size:.92rem;color:var(--ink-soft)}
+.guild-manage-status{min-height:1.2em;margin:4px 0 10px;padding:8px 12px;border-left:3px solid var(--teal);
+  background:rgba(46,91,78,.08);font-weight:600;color:var(--teal)}
 .guild-manage-status:empty{display:none}
+.guild-manage-status.is-error{border-left-color:var(--wax);background:rgba(139,47,39,.08)}
 .guild-manage-status.is-error,.toolbar-note.is-error{color:var(--wax)}
+
+/* ---------- sections inside the card ---------- */
+.guild-sec{margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:3px;background:rgba(183,138,51,.06)}
+.guild-sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px;margin:0 0 8px}
+.guild-sec-head h4{margin:0;display:flex;align-items:center;gap:8px;font-size:1rem}
+.guild-sec-head .toolbar-note{margin:0;padding:0}
+.guild-count{display:inline-block;min-width:1.7em;padding:2px 7px;border-radius:999px;text-align:center;
+  font:700 .72rem/1.3 var(--font-ui);background:var(--frame-2);color:var(--gold-bright)}
+.guild-sec .note-text{margin:0 0 8px}
+.guild-sec .note-text:last-child{margin-bottom:0}
+.guild-apps{border-color:var(--gold);background:rgba(183,138,51,.1)}
+.guild-members{background:transparent}
+
+/* applicants: one compact card each, the buttons on the right (under the text on a phone) */
+.guild-app-list,.guild-member-list,.guild-ingame-list{list-style:none;margin:0;padding:0}
+.guild-app{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 12px;
+  margin:0 0 8px;background:var(--parchment-3);border:1px solid var(--line);border-radius:3px}
+.guild-app-who{min-width:0;flex:1 1 260px}
+.guild-app-who p,.guild-member p{margin:0}
+.guild-app-name,.guild-member-name{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-weight:700;overflow-wrap:anywhere}
+.guild-app-ranks,.guild-member-ranks{font-size:.9rem;font-variant-numeric:tabular-nums}
+.guild-app-when,.guild-member-meta{font-size:.82rem;color:var(--ink-soft)}
+.guild-app-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.guild-app-actions .btn{min-height:40px}
+.guild-app-flag{flex:1 0 100%;text-align:right;font:700 .66rem/1.2 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--wax)}
+
+/* settings: the recruiting switch and the comment */
+.guild-manage-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 0}
+.guild-switch{display:inline-flex;align-items:center;gap:12px;cursor:pointer;min-height:44px}
+.guild-switch input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:46px;height:26px;margin:0;
+  border-radius:13px;border:1px solid var(--frame);background:var(--parchment-2);cursor:pointer;transition:background .15s}
+.guild-switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+  background:var(--frame);transition:transform .15s}
+.guild-switch input:checked{background:var(--teal);border-color:var(--teal)}
+.guild-switch input:checked::after{transform:translateX(20px);background:var(--parchment-3)}
+.guild-switch input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.guild-switch input:disabled{opacity:.5;cursor:not-allowed}
+.guild-switch-text{display:flex;flex-direction:column}
+.guild-switch-hint{font-size:.85rem;color:var(--ink-soft)}
+.guild-comment-edit{flex-direction:column;align-items:stretch;gap:6px}
+.guild-comment-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.guild-comment-line input[type="text"]{flex:1 1 220px;min-width:0;min-height:44px;padding-top:8px;padding-bottom:8px}
+.guild-comment-edit .toolbar-note{margin:0;padding:0}
+.guild-stale{padding-top:10px;border-top:1px solid var(--line)}
+
+/* members: one row each, name and role first */
+.guild-member{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.4fr);align-items:center;gap:2px 14px;
+  padding:8px 4px;border-bottom:1px solid rgba(125,93,51,.35)}
+.guild-member:first-child{border-top:1px solid rgba(125,93,51,.35)}
+.guild-member[hidden]{display:none}
+.guild-member .badge{font-size:.58rem}
+.guild-member[data-rank="Leader"] .role-badge{background:rgba(183,138,51,.25);color:var(--gold-ink);border-color:var(--gold)}
+@media (max-width:760px){
+  .guild-member{grid-template-columns:minmax(0,1fr)}
+  .guild-app-flag{text-align:left}
+}
+
+/* the folded record and "Done in game" */
+.guild-card details.sub-fold{margin-top:12px}
+.guild-card details.sub-fold > .guild-stats{margin-top:4px}
+.guild-ingame-list li{position:relative;margin:0 0 6px;padding-left:16px;font-size:.92rem}
+.guild-ingame-list li::before{content:"\25C6";position:absolute;left:0;top:.1em;font-size:.6em;color:var(--gold)}
+
+/* a load error with Try again */
+.guild-load-error{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+
+/* ---------- a character in no guild ---------- */
+.guild-none{padding:14px 16px;border:1px dashed var(--gold);border-radius:3px;background:rgba(183,138,51,.06)}
+.guild-none[hidden]{display:none}
+.guild-none-title{margin:0 0 8px;font-weight:700}
+.guild-steps{margin:0 0 12px;padding-left:1.4em}
+.guild-steps li{margin:0 0 6px}
+.guild-none-actions{display:flex;flex-wrap:wrap;gap:8px 10px}
+
+/* ---------- My applications ---------- */
 .guild-own-apps{list-style:none;margin:0;padding:0}
 .guild-own-apps li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
   padding:8px 0;border-bottom:1px solid var(--line)}
 .guild-own-apps .badge{margin-left:8px}
+
+/* the character card's "N applications" (js/account.js) */
+.char-card .char-card-todo{margin-top:4px;background:rgba(183,138,51,.25);color:var(--gold-ink);border-color:var(--gold)}
+.char-card[aria-current="true"] .char-card-todo{color:var(--gold-bright)}
+
+/* ---------- the guild directory (guilds.html) ---------- */
+.guild-join-note{margin:0 0 14px}
+.guild-join ol{margin:0 0 10px;padding-left:1.4em}
+.guild-join li{margin:0 0 6px}
