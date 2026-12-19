@@ -3,6 +3,8 @@
    depending on the engine's answers:
      {type: "search", query} -> {type: "progress", done, total} x3 -> {type: "done", result}
      {type: "cancel"}        -> nothing more for that search (as the real worker)
+     {type: "stop"}          -> {type: "done"} at once with the first set only, stats.stopped, truncated (a partial
+                                list, as the real worker)
    The result holds two fixed sets made of real pieces (Rathalos Helm/Mail/Greaves; the second with an Attack G in
    the helm) for the query's weapon class, and echoes the query in result.stats.query so a check can read what the
    page sent; met and missing are left to the page's calculator (met: true, missing: []). A query whose first wanted
@@ -14,6 +16,7 @@
 "use strict";
 
 var timer = null;
+var running = null;   // the query of the search under way, for "stop"
 
 function sets(query) {
   var cls = query.weaponClass === null || query.weaponClass === undefined ? 7 : query.weaponClass;
@@ -37,8 +40,15 @@ self.onmessage = function (e) {
     clearTimeout(timer);
     return;
   }
+  if (m.type === "stop") {
+    clearTimeout(timer);
+    if (running) self.postMessage({ type: "done", result: { results: sets(running).slice(0, 1), stats: { query: running, ms: 50, stopped: true }, truncated: true } });
+    running = null;
+    return;
+  }
   if (m.type !== "search") return;
   var query = m.query || {};
+  running = query;
   if (query.wanted && query.wanted[0] && query.wanted[0].skill === 0) {
     self.postMessage({ type: "error", message: "no such skill" });
     return;
@@ -46,14 +56,15 @@ self.onmessage = function (e) {
   var step = 0;
   function tick() {
     step++;
-    self.postMessage({ type: "progress", done: step * 100, total: 300 });
+    self.postMessage({ type: "progress", done: step * 100, total: 300, found: step, kept: step, pass: 1, passes: 1, relaxed: false, ms: step * 30 });
     if (step < 3) { timer = setTimeout(tick, (query.wanted || []).length >= 4 ? 1000 : 30); return; }
-    // Focus+1 and one more skill: no set before the time limit (truncated); Focus+1 and two more: no set after trying
-    // every set, also without one skill (relaxed)
+    running = null;
+    // Focus+1 and one more skill: no set, and some sets could not be ruled in or out (unsettled: not complete);
+    // Focus+1 and two more: no set after trying every set, also without one skill (relaxed)
     var focus = (query.wanted || []).some(function (w) { return w.skill === 303; }), n = (query.wanted || []).length;
-    if (focus && n === 2) self.postMessage({ type: "done", result: { results: [], stats: { query: query, ms: 10000, timedOut: true }, truncated: true } });
-    else if (focus && n === 3) self.postMessage({ type: "done", result: { results: [], stats: { query: query, ms: 900, relaxed: true }, truncated: false } });
-    else self.postMessage({ type: "done", result: { results: sets(query), stats: { query: query, ms: 90 }, truncated: false } });
+    if (focus && n === 2) self.postMessage({ type: "done", result: { results: [], stats: { query: query, ms: 10000, unsettled: 3, complete: false }, truncated: true } });
+    else if (focus && n === 3) self.postMessage({ type: "done", result: { results: [], stats: { query: query, ms: 900, relaxed: true, complete: true }, truncated: false } });
+    else self.postMessage({ type: "done", result: { results: sets(query), stats: { query: query, ms: 90, complete: true }, truncated: false } });
   }
   timer = setTimeout(tick, 10);
 };

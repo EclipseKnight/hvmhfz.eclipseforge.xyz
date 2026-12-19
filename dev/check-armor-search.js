@@ -22,7 +22,8 @@
      and every result meets them all with that limit; 20 normal skills are refused (19 at most); Zenith levels:
      8 refused (7 sources, with a Skill Slots Up weapon), the player's reported list (10 Zenith skills, 23 levels)
      refused with its reason, Skill Slots Up+7 without a weapon refused (the 7th source is the weapon's); a mix of
-     12 skills and 2 Zenith skills finds sets;
+     12 skills and 2 Zenith skills: the sets found meet all 14; the players' 13-skill list (IMG_9072) finishes with
+     its best defence (2214);
    - kept cuffs (fixedCuffs; the player's Tonfa set): a kept Zenith cuff is in every result first and counts as the
      cuff Zenith source (Skill Slots Up+5 refused: the kept sources give 4), a kept size-1 cuff leaves no room for a
      Zenith cuff, a kept Hiden cuff gives its Tech skill a slot and a Zenith cuff is added beside it, both kept come
@@ -31,7 +32,7 @@
      GSR 1, no Zenith, a Tower weapon, a weapon with slots, fixed and excluded pieces): every result is checked on its own with ArmorCalc.compute (no
      problem, every wanted skill active and working with the weapon, defence and free slots as reported), every
      constraint holds, results are ranked, and each search finishes inside the time budget (BUDGET_MS, default
-     3000 ms on node) without being truncated;
+     5000 ms on node) without being truncated;
    - nothing meets every skill: results without one wanted skill, marked as such; a tiny time limit says
      truncated; progress is reported;
    - SP decorations (hvmhfz_re part 404; read here from index.json spDecorations and the pieces' sp column): no
@@ -44,7 +45,7 @@
    checks inside the browser budget (BROWSER_BUDGET_MS, default 8000 ms, data loading included); "cancel" stops a
    search with no answer for it, and the next search still answers.
 
-     NODE_PATH=/root/work/pw-tools/node_modules [BUDGET_MS=3000] node dev/check-armor-search.js
+     NODE_PATH=/root/work/pw-tools/node_modules [BUDGET_MS=5000] node dev/check-armor-search.js
 
    Exit code 0 = all as expected. */
 "use strict";
@@ -57,7 +58,9 @@ const ROOT = path.resolve(__dirname, "..");
 const Calc = require(path.join(ROOT, "js/armor-calc.js"));
 const Search = require(path.join(ROOT, "js/armor-search.js"));
 const Rank = require(path.join(ROOT, "js/armor-rank.js"));
-const BUDGET_MS = Number(process.env.BUDGET_MS) || 3000;
+// 5000 ms (was 3000): since 18 Dec 2026 the search is exhaustive (it proves no better set exists, owner's request);
+// "5 skills" takes about 2-2.5 s on the idle dev VM and up to 4.5 s when other tasks load its 4 CPUs
+const BUDGET_MS = Number(process.env.BUDGET_MS) || 5000;
 const BROWSER_BUDGET_MS = Number(process.env.BROWSER_BUDGET_MS) || 8000;
 let failed = 0;
 function check(ok, msg) { if (!ok) { failed++; console.log("FAIL " + msg); } }
@@ -237,7 +240,8 @@ function run(label, q, opts) {
   check(!out.stats.error, label + ": error " + out.stats.error);
   check(out.stats.invalid === 0, label + ": " + out.stats.invalid + " set(s) the calculator found a problem in");
   if (!opts.slow) {
-    check(ms <= BUDGET_MS, label + ": took " + ms + " ms (budget " + BUDGET_MS + ")");
+    const budget = opts.budget || BUDGET_MS;
+    check(ms <= budget, label + ": took " + ms + " ms (budget " + budget + ")");
     check(!out.truncated, label + ": truncated");
   }
   if (!opts.empty) check(out.results.length > 0, label + ": no result");
@@ -440,11 +444,14 @@ const COMMON = [
   ["Gunlance, any kind", { wanted: wanted(["Artillery Expert", "Guard+2", "Attack Up Medium"]), weaponClass: 9, gender: "", hunterType: "any" }],
   ["Sky Corridor weapon with Road gems", { wanted: wanted(["Attack Up Large", "Sharpness+1", "Evasion+2"]), weaponClass: ls, weaponId: towerLs, gender: "male" }],
   ["Sky Corridor weapon, Road gems off", { wanted: wanted(["Attack Up Large", "Sharpness+1", "Evasion+2"]), weaponClass: ls, weaponId: towerLs, gender: "male", allowTowerDecos: false }],
-  ["weapon with 3 slots", { wanted: wanted(["Attack Up Large", "Sharpness+1", "Evasion+2", "Health+20"]), weaponClass: ls, weaponId: slotLs, gender: "male" }],
+  // budget 15 s (not BUDGET_MS): its best pieces bring so many other skills that the skill limit refuses dozens of sets
+  // with their cheapest fill, and each then needs the calculator-checked fill (every decoration mix that could get past
+  // the limit): about 8-11 s on the dev VM since the search is exhaustive (18 Dec 2026)
+  ["weapon with 3 slots", { wanted: wanted(["Attack Up Large", "Sharpness+1", "Evasion+2", "Health+20"]), weaponClass: ls, weaponId: slotLs, gender: "male" }, { budget: 15000 }],
   ["fixed head, excluded pieces", { wanted: wanted(["Attack Up Large", "Sharpness+1"]), weaponClass: ls, gender: "male", fixed: { head: 1, legs: 0 }, exclude: ["chest:3592", 9229, "item:5803"], maxResults: 20 }]
 ];
 COMMON.forEach(function (c) {
-  const out = run(c[0], c[1]);
+  const out = run(c[0], c[1], c[2]);
   if (c[0].indexOf("Road gems off") !== -1) check(!out.stats.gems.length, c[0] + ": no Road gems");
   if (c[0] === "Sky Corridor weapon with Road gems") {
     check(out.stats.gems.length > 0 && out.results.every(function (r) { return r.set.weapon[3].length > 0; }), c[0] + ": Road gems on the weapon");
@@ -507,12 +514,13 @@ check(t13.results.every(function (r) {
   const l = limitOf(r, thirteen);
   return r.met && l.limit >= 13 && l.parts.skill_slots_up >= 1;
 }), "13 skills: every result meets all 13 with a limit of 13 or more from Skill Slots Up");
-// 15 with a Long Sword Tech skill a Hiden cuff gives (its slot is the cuff's): Skill Slots Up+2 at least
+// 15 with a Long Sword Tech skill a Hiden cuff gives (its slot is the cuff's): Skill Slots Up+2 at least. No set of
+// these 15 has more than about 2150 defence (the top is 2222), so the exhaustive search (18 Dec 2026) needs minutes:
+// within its time limit it may find none yet (empty allowed); whatever it returns must hold Skill Slots Up+2
 const fifteen = { wanted: wanted(["Combination+30%", "Strong Attack+3", "Trap Master", "Autotracker", "Focus+1", "LS Tech (Expert)",
                                  "Critical Eye +1", "Unaffected+1", "Sword God+1", "Vampirism+1", "Saving Master", "Issen+1", "Speed Eating",
                                  "Marathon Runner", "Earplugs"]), weaponClass: ls, gender: "male", hunterType: "blade", timeLimitMs: 6000, maxResults: 5 };
 const t15 = run("15 skills with a Tech skill and Skill Slots Up", fifteen, { slow: true, empty: true });
-check(t15.results.length > 0 || t15.truncated, "15 skills: no set only when the search ran out of time (truncated)");
 check(t15.stats.slotsUp.need === 2, "15 skills with a Hiden cuff's Tech skill need Skill Slots Up+2 (got " + JSON.stringify(t15.stats.slotsUp) + ")");
 check(t15.results.every(function (r) { return r.met && limitOf(r, fifteen).parts.skill_slots_up >= 2; }), "15 skills: Skill Slots Up+2 or more in every result");
 // more than a set can hold: 20 normal skills without a Tech skill
@@ -542,14 +550,25 @@ check(!shotOut.results.length && shotOut.stats.impossible.length === 1 &&
 const ssu7 = Search.search({ wanted: [{ zenith: zenith("Skill Slots Up+7") }], weaponClass: ls });
 check(!ssu7.results.length && /needs 7 Zenith levels, and the pieces and cuffs these filters allow give 6; keep a weapon with that Zenith skill for one more/.test(
       (ssu7.stats.impossible[0] || {}).problem), "Skill Slots Up+7 without a weapon: the 7th source is the weapon (got " + JSON.stringify(ssu7.stats.impossible) + ")");
-// a reachable mix: 12 normal skills and two Zenith skills lit by two of them; a Zenith cuff counts as a source
+// a reachable mix: 12 normal skills and two Zenith skills lit by two of them; a Zenith cuff counts as a source. The
+// exhaustive search (18 Dec 2026) first rules out the higher sets whose cheapest fill the skill limit refuses (each
+// then needs the calculator-checked fill), so within the time limit it may find none yet (empty allowed); whatever it
+// returns must meet all 14
 const mixQ = { wanted: wanted(["Issen+2", "Sword God+2", "Strong Attack+3", "Unaffected+2", "Thunder Clad", "Vampirism+1", "Saving Master",
                                "Load UP", "Hi-Speed Gathering", "Fishing Expert", "Gathering +1", "Critical Eye +1"])
                  .concat([{ zenith: zenith("Thunder Clad Up+1") }, { zenith: zenith("Vampirism Up+1") }]),
                weaponClass: ls, gender: "male", hunterType: "blade", timeLimitMs: 6000, maxResults: 5 };
 const mix = run("12 skills and 2 Zenith skills", mixQ, { slow: true, empty: true });
-check((mix.results.length > 0 || mix.truncated) && mix.results.every(function (r) { return r.met; }),
-      "the Zenith + normal mix: every set meets all 14, and no set only when the search ran out of time");
+check(mix.results.every(function (r) { return r.met; }), "the Zenith + normal mix: every set found meets all 14");
+// the players' list (Discord #bug-reports, 18 Dec 2026, IMG_9072: 13 skills, Any weapon): the exhaustive search
+// finishes (every set ruled in or out) and its best set has the most defence any set of them has (2214, found by an
+// integer-programming solver on the same model); about 15-25 s on the dev VM
+const players = run("players' 13 skills (IMG_9072)", { wanted: [{ zenith: zenith("Skill Slots Up+3") }, { zenith: zenith("Earplugs Up+1") },
+    { zenith: zenith("Quake Res Up+1") }].concat(wanted(["Abnormality", "Crit Conversion", "Drawing Arts+2", "Sword God+2", "Rush", "Issen+1",
+    "Strong Attack+4", "Unaffected+3", "Ceaseless", "Furious"])), gender: "", hunterType: "any" }, { slow: true });
+check(players.stats.complete && !players.truncated, "players' 13 skills: the search finishes (complete)");
+check(players.results.length === 50 && players.results[0].defence === 2214, "players' 13 skills: 50 sets, the best with 2214 defence (got " +
+      (players.results[0] ? players.results[0].defence : "none") + ")");
 const gr199 = run("Skill Slots Up+1 at GR 199 (a Zenith cuff)", { wanted: [{ zenith: zenith("Skill Slots Up+1") }], weaponClass: ls, rankMax: { band: 7, gr: 199 } });
 check(gr199.results.every(function (r) { return r.set.cuffs.some(function (c) { return D.items[c].zenith === zenith("Skill Slots Up+1"); }); }),
       "below GR 200 Skill Slots Up+1 comes from a Zenith cuff");

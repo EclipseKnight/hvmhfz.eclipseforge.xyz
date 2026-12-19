@@ -1131,7 +1131,7 @@ async function run(chromium) {
       check(query && same(query.wanted, [{ skill: attackLarge[1], level: 25, tree: attackTree.id }]) && query.weaponClass === 7 &&
             query.weaponId === 0 && query.hunterType === "blade" && query.gender === "" && query.rankMax === null &&
             query.ownedOnly === false && query.owned === null && query.allowZenith === true && query.allowTowerDecos === true &&
-            same(query.fixed, {}) && same(query.exclude, []) && query.maxResults === 50 && query.timeLimitMs > 0,
+            same(query.fixed, {}) && same(query.exclude, []) && query.maxResults === 50 && query.timeLimitMs === undefined,
             V + " Find sets sends the interface's query " + JSON.stringify(query));
       const cards = await pg.evaluate(function () {
         return Array.from(document.querySelectorAll(".sb-result")).map(function (c) {
@@ -1163,7 +1163,8 @@ async function run(chromium) {
             V + " Load into builder puts the result in the address " + JSON.stringify(loadedSet));
       check((await pg.textContent('[data-focus="chest|piece"]')).indexOf("Rathalos Mail") !== -1, V + " the loaded set is on the cards");
 
-      // Cancel a slow search (the stand-in is slow with 4 wanted skills)
+      // Stop a slow search (the stand-in is slow with 4 wanted skills): the sets found so far, marked partial, no
+      // "no set" claim; the progress says how many sets it found so far
       await pg.click("#sb-tab-find");
       await pg.fill("#sb-find-q", "");
       for (const name of ["Guard", "Evasion", "Expert"]) {
@@ -1173,11 +1174,15 @@ async function run(chromium) {
       await pg.click("#sb-find-go");
       await pg.waitForSelector("#sb-find-cancel");
       await pg.waitForSelector("#sb-find-progress progress");
+      await pg.waitForFunction(function () { return /found so far/.test(document.getElementById("sb-find-progress").textContent); });
+      check(/1 matching set found so far/.test(await pg.textContent("#sb-find-progress")) && /Stop/.test(await pg.textContent("#sb-find-cancel")),
+            V + " the progress shows the sets found so far, with Stop: " + (await pg.textContent("#sb-find-progress")));
       await pg.click("#sb-find-cancel");
-      await pg.waitForSelector("#sb-find-stopped");
-      check(/stopped/.test(await pg.textContent("#sb-find-stopped")) && !(await pg.$("#sb-find-cancel")) &&
-            (await pg.evaluate(function () { return window.__sbSent.some(function (m) { return m.type === "cancel"; }); })),
-            V + " Cancel sends cancel and stops the search at once");
+      await pg.waitForSelector("#sb-find-truncated");
+      check(/stopped the search, so this list is partial/.test(await pg.textContent("#sb-find-truncated")) && !(await pg.$("#sb-find-cancel")) &&
+            (await pg.$$(".sb-result")).length === 1 && !(await pg.$("#sb-find-blocked")) &&
+            (await pg.evaluate(function () { return window.__sbSent.some(function (m) { return m.type === "stop"; }); })),
+            V + " Stop sends stop and shows the sets found so far as a partial list");
 
       // an automatic skill above the wanted level meets it (the stand-in gives the Gore Helm, automatic Focus+2, for
       // Focus+1): the card's bar agrees with the calculator and the engine (js/armor-search.js meets)
@@ -1195,9 +1200,9 @@ async function run(chromium) {
       check(autoJudge.met[0] && autoJudge.set.armour[0][1] === 11400 && autoCard.met && autoCard.pts === "20 / 10",
             V + " automatic Focus+2 meets a wanted Focus+1 on the card as in the calculator " + JSON.stringify([autoCard.met, autoCard.pts, autoJudge.met]));
 
-      // no set: a search stopped at its time limit says so and that a set may still exist (the stand-in answers
-      // Focus+1 + one skill so); only a search that tried every set (Focus+1 + two: relaxed, not truncated) says
-      // "No set reaches"
+      // no set: a search that could not rule every set in or out says so and that a set may still exist (the
+      // stand-in answers Focus+1 + one skill so: unsettled); only a search that tried every set (Focus+1 + two:
+      // relaxed, complete) says "No set reaches"
       const noSetText = async function (name) {
         await pg.fill("#sb-find-q", name);
         await pg.click('#sb-find-trees .sb-skill-pick:has(.sb-skill-pick-name:text-is("' + name + '")) .sb-level-chip >> nth=0');
@@ -1206,12 +1211,11 @@ async function run(chromium) {
         await pg.waitForSelector("#sb-find-blocked");
         return { text: await pg.textContent("#sb-find-blocked"), note: (await pg.$("#sb-find-truncated")) ? await pg.textContent("#sb-find-truncated") : "" };
       };
-      const timedOut = await noSetText("Evasion");
-      check(/The search stopped after 10 s, before it had tried every set, and found none with these 2 skills so far\. A set may still exist\./.test(timedOut.text) &&
-            /pick fewer skills or lower levels/.test(timedOut.text) && /\+ Keep/.test(timedOut.text) &&
-            !/No set reaches|not even/.test(timedOut.text) && !timedOut.note,
-            V + " a timed-out search with no set says it stopped and a set may exist: " + timedOut.text);
-      await shot("find-timed-out", false);
+      const unsettled = await noSetText("Evasion");
+      check(/No set found, but 3 could not be ruled in or out\./.test(unsettled.text) &&
+            !/No set reaches|Nothing matches|not even/.test(unsettled.text) && !unsettled.note,
+            V + " a search that could not rule every set in or out says so, never \"no set\": " + unsettled.text);
+      await shot("find-unsettled", false);
       const complete = await noSetText("Guard");
       check(/No set reaches these 3 skills with these filters, not even with one of them left out\./.test(complete.text) && !/stopped/.test(complete.text),
             V + " a search that tried every set says no set reaches them: " + complete.text);
@@ -1308,6 +1312,16 @@ async function realSearch(browser, base, view, shots) {
   async function searched() {
     await pg.click("#sb-find-go");
     await pg.waitForSelector("#sb-find-results .sb-find-count", { timeout: 30000 });
+  }
+  // a search that may take minutes (the search is exhaustive since 18 Dec 2026): Stop after ms if it is still going;
+  // true when it was stopped (the page then shows the best sets found so far, or says none was found yet)
+  async function searchedOrStopped(ms) {
+    await pg.click("#sb-find-go");
+    const done = await pg.waitForSelector("#sb-find-results .sb-find-count", { timeout: ms }).then(function () { return true; }, function () { return false; });
+    if (done) return false;
+    await pg.click("#sb-find-cancel");
+    await pg.waitForSelector("#sb-find-results .sb-find-count, #sb-find-blocked", { timeout: 30000 });
+    return true;
   }
   async function weaponClass(cls) {
     if (!(await pg.evaluate(function () { return document.querySelector(".sb-find-filters").open; }))) await pg.click(".sb-find-filters-sum");
@@ -1528,21 +1542,23 @@ async function realSearch(browser, base, view, shots) {
   check(/^15 of 20 skills · Zenith 2 of 6 \(\+1 from a Zenith weapon\)$/.test(await pg.textContent("#sb-find-search .panel-note")),
         V + " 15 skills with a Tech skill: 15 of 20, Skill Slots Up+2 in the Zenith count: " + await pg.textContent("#sb-find-search .panel-note"));
   check(/15 skills need 5 G-rank or Zenith pieces and Skill Slots Up\+2/.test(await pg.textContent("#sb-find-room")), V + " the room says what 15 skills need");
-  await searched();
+  // no set of these 15 has more than about 2150 defence, so the exhaustive search takes minutes: Stop after 20 s;
+  // whatever it shows must be right and marked partial (or say it found none yet, never "no set")
+  const stopped15 = await searchedOrStopped(20000);
   q = await lastQuery();
   check(q.wanted.length === 15, V + " all 15 skills go to the engine (" + q.wanted.length + ")");
   list = await cards();
-  // the engine's sets for these used to put SP decorations in non-SP pieces; it finds no valid one in its 10 s, and
-  // then the page must say it stopped and a set may still exist, never "No set reaches"
   if (list.length) {
     allConfirmed(list, FIFTEEN, "15 skills with Skill Slots Up");
     const limits = await pg.$$eval(".sb-result-limit", function (ns) { return ns.map(function (x) { return x.textContent; }); });
-    check(limits.length > 0 && limits.every(function (t) { const m = /^Skills (\d+)\/(\d+)/.exec(t); return m && Number(m[2]) >= 14 && Number(m[1]) <= Number(m[2]); }),
+    check(limits.every(function (t) { const m = /^Skills (\d+)\/(\d+)/.exec(t); return m && Number(m[2]) >= 14 && Number(m[1]) <= Number(m[2]); }),
           V + " each card shows its own skill limit (14+ here, the Tech skill apart) " + JSON.stringify(limits.slice(0, 3)));
-  } else {
-    const stopText = (await pg.$("#sb-find-blocked")) ? await pg.textContent("#sb-find-blocked") : "";
-    check(/The search stopped after 10 s, before it had tried every set, and found none with these 15 skills so far\. A set may still exist\./.test(stopText) &&
-          !/No set reaches|not even/.test(stopText), V + " real engine, 15 skills, no set in time: the page says it stopped and a set may exist: " + stopText);
+  }
+  if (stopped15) {
+    const what = await pg.textContent("#sb-find-results");
+    check(list.length ? /You stopped the search, so this list is partial/.test(what) : /You stopped the search before it found a set/.test(what),
+          V + " 15 skills, stopped: the page says the list is partial / none found yet, and makes no \"no set\" claim: " + what.slice(0, 160));
+    check(!/Nothing matches all|No set reaches/.test(what), V + " 15 skills, stopped: no \"no set\" claim");
   }
   await shot("find-15");
 

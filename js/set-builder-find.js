@@ -7,14 +7,17 @@
 
    The search itself is the armour search engine (js/armor-search.js, run in the Web Worker
    js/armor-search-worker.js; docs/armor-set-builder.md "Skill search"). Messages:
-     page -> worker  {type: "search", query}   then, to stop early, {type: "cancel"} (the worker sends nothing more
-                     for that search, so the page ends the worker at once)
-     worker -> page  {type: "progress", done, total} ... {type: "done", result: {results: [{set, skills,
-                     extraSkills, defence, res, freeSlots, score, met, missing}], stats, truncated}}
-                     ({type: "error", message} too). stats: ms, impossible [{skill, problem}], relaxed (nothing met
-                     every skill: the results each miss one, named in missing), timedOut, notes, error.
+     page -> worker  {type: "search", query}; Stop sends {type: "stop"} (the worker ends the search and sends the
+                     sets found so far as its "done", stats.stopped); a new search ends the worker at once
+     worker -> page  {type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms, band} ...
+                     {type: "done", result: {results: [{set, skills, extraSkills, defence, res, freeSlots, score,
+                     met, missing}], stats, truncated}} ({type: "error", message} too). stats: ms, impossible
+                     [{skill, problem}], relaxed (nothing met every skill: the results each miss one, named in
+                     missing), complete (every set ruled in or out), stopped, notes, error.
+   The search has no time limit (owner, 18 Dec 2026): it runs until every set is ruled in or out, so the list is the
+   true best MAX_RESULTS and "no set" is said only then; a stopped search's list is marked partial.
    query = {wanted: [{skill, level, tree}], weaponClass, weaponId, gender, hunterType, rankMax, ownedOnly, owned,
-            allowZenith, allowTowerDecos, fixed, fixedCuffs, exclude, maxResults, timeLimitMs}. wanted[].skill is the skill id of
+            allowZenith, allowTowerDecos, fixed, fixedCuffs, exclude, maxResults}. wanted[].skill is the skill id of
    the level picked, level its points threshold (always 10 or more, so the engine reads it as points) and tree its
    skill tree. A Zenith skill (the "Zenith" category: one tile per Zenith group of rules.json, a chip per skill) is
    {zenith, level}: the Zenith skill id and the group's points; on this page its skill key is "z" + id and its tree
@@ -39,9 +42,8 @@
 (function () {
   "use strict";
 
-  var WORKER_URL = "/js/armor-search-worker.js?v=9";
+  var WORKER_URL = "/js/armor-search-worker.js?v=10";
   var MAX_RESULTS = 50;
-  var TIME_LIMIT_MS = 10000;
   var MAX_COMPARE = 3;
   var PAGE = 12;                // result cards shown before "Show more"
   var UI = window.BuilderUI;
@@ -355,8 +357,7 @@
         fixed: fixed,
         fixedCuffs: f.cuffs.slice(),
         exclude: f.exclude.map(function (x) { return x.key; }),
-        maxResults: MAX_RESULTS,
-        timeLimitMs: TIME_LIMIT_MS
+        maxResults: MAX_RESULTS
       };
     }
 
@@ -396,11 +397,12 @@
         f.worker = w;
         f.running = true;
         f.progress = { done: 0, total: 0 };
+        f.stopping = false;
         f.asked = f.wanted.map(function (x) { return { tree: x.tree, skill: x.skill, points: x.points, name: x.name }; });
         w.onmessage = function (e) {
           if (w !== f.worker) return;
           var m = e.data || {};
-          if (m.type === "progress") { f.progress = { done: m.done || 0, total: m.total || 0 }; renderProgress(); }
+          if (m.type === "progress") { f.progress = m; renderProgress(); }
           else if (m.type === "done") finish(m.result);
           else if (m.type === "error") fail(m.message || "the search stopped");
         };
@@ -413,12 +415,11 @@
       });
     }
 
-    /** Stops the running search. The engine sends nothing more for a cancelled search, so the worker ends now. */
-    function cancel() {
-      if (!f.worker) return;
-      f.worker.postMessage({ type: "cancel" });
-      endWorker();
-      f.stopped = true;
+    /** Stop: the worker ends the search and sends the sets it found so far (a partial list, stats.stopped). */
+    function stopSearch() {
+      if (!f.worker || f.stopping) return;
+      f.stopping = true;
+      f.worker.postMessage({ type: "stop" });
       render();
     }
 
@@ -647,11 +648,13 @@
       go.addEventListener("click", search);
       actions.appendChild(go);
       if (f.running) {
-        var stop = el("button", "ghost-btn small", "Cancel");
+        var stop = el("button", "ghost-btn small", f.stopping ? "Stopping" : "Stop");
         stop.type = "button";
         stop.id = "sb-find-cancel";
+        stop.title = "End the search now and show the best sets found so far (a partial list)";
+        stop.disabled = !!f.stopping;
         stop.setAttribute("data-focus", "find|cancel");
-        stop.addEventListener("click", cancel);
+        stop.addEventListener("click", stopSearch);
         actions.appendChild(stop);
       }
       if (n && !f.running) {
@@ -1069,12 +1072,6 @@
           : "it " + x.problem;
         blockers.push({ skill: x.zenith ? "z" + x.zenith : x.skill, why: why });
       });
-      // the search tried every set only when it was not cut short: by its time limit (timedOut) or by a decoration
-      // choice too big to check fully (truncated); "nothing" is said plainly only then
-      var cut = !!(f.result.truncated || stats.timedOut);
-      // the first pass (every wanted skill) ran to its end when the search went on without one skill (relaxed); it
-      // ruled every set out unless a decoration check in it was cut short
-      var firstFull = !((stats.passes || [])[0] && stats.passes[0].fill && stats.passes[0].fill.overflow);
       if (stats.relaxed && n) {
         var count = {};
         f.shown.forEach(function (r) { (r.engine.missing || []).forEach(function (s) { count[s] = (count[s] || 0) + 1; }); });
@@ -1088,8 +1085,10 @@
         b.setAttribute("role", "status");
         var names = skillNames(blockers.map(function (x) { return x.skill; }));
         var head = el("p", "sb-find-blocked-head");
-        head.appendChild(el("strong", null, (stats.impossible || []).length || firstFull ? "Nothing matches all " + all.length + " skills. "
-          : "No set with all " + all.length + " skills was found, though some sets had too many decoration choices to check them all. "));
+        head.appendChild(el("strong", null, stats.stopped
+          ? "No set with all " + all.length + " skills was found before you stopped the search. "
+          : stats.unsettled ? "No set with all " + all.length + " skills was found, but " + stats.unsettled + " could not be ruled in or out. "
+          : "Nothing matches all " + all.length + " skills. "));
         if (blockers.length === 1) {
           head.appendChild(document.createTextNode(names[0] + " blocks it" + (blockers[0].why ? ": " + blockers[0].why + "." : ".")));
         } else {
@@ -1114,23 +1113,17 @@
         });
         b.appendChild(acts);
         box.appendChild(b);
-      } else if (!n && cut) {
-        // stopped before it tried every set: say so, never "no set" (a set may still exist)
-        var unsure = el("div", "sb-find-blocked");
-        unsure.id = "sb-find-blocked";
-        unsure.setAttribute("role", "status");
-        var what = all.length === 1 ? nameOf(all[0].skill) : "these " + all.length + " skills";
-        unsure.appendChild(el("p", "sb-find-blocked-head", stats.timedOut
-          ? "The search stopped after " + (TIME_LIMIT_MS / 1000) + " s, before it had tried every set, and found none with " + what + " so far. A set may still exist."
-          : "The search could not check every decoration choice, and found no set with " + what + ". A set may still exist."));
-        var narrow = [];
-        narrow.push(all.length > 1 ? "pick fewer skills or lower levels" : "pick a lower level");
-        narrow.push("keep the pieces you already want (+ Keep) so it has fewer sets to try");
-        if (host.canGet && !host.canGet()) narrow.push("tick What I can get");
-        var hrNow = host.rank();
-        if (!hrNow || !hrNow.band) narrow.push("set your rank");
-        unsure.appendChild(el("p", "sb-find-blocked-sub", "To help it finish in time, " + orList(narrow) + ", then search again."));
-        box.appendChild(unsure);
+      } else if (!n && (stats.stopped || stats.unsettled || f.result.truncated)) {
+        // not every set was ruled in or out: never "no set" (the page sends no time limit; tests may)
+        var cut = el("div", "sb-find-blocked");
+        cut.id = "sb-find-blocked";
+        cut.setAttribute("role", "status");
+        cut.appendChild(el("p", "sb-find-blocked-head", stats.stopped ? "You stopped the search before it found a set."
+          : stats.unsettled ? "No set found, but " + stats.unsettled + " could not be ruled in or out."
+          : "The search ended before it had tried every set, and found none so far. A set may still exist."));
+        cut.appendChild(el("p", "sb-find-blocked-sub", stats.stopped || !stats.unsettled ? "It had not tried every set yet, so sets may still exist: search again and let it finish."
+          : "Their pieces bring so many other skills that the skill limit may push one of yours out, and checking every decoration for them takes too long."));
+        box.appendChild(cut);
       } else if (!n) {
         var none = el("div", "sb-find-blocked");
         none.id = "sb-find-blocked";
@@ -1158,8 +1151,9 @@
       }
       var notes = [];
       if (n >= MAX_RESULTS) notes.push("Showing the best " + MAX_RESULTS + " sets: the search found more. Add a skill or a filter to see others.");
-      if (n && stats.timedOut) notes.push("The search stopped at its " + (TIME_LIMIT_MS / 1000) + " s limit before it had tried every set, so better ones may exist.");
-      else if (n && cut) notes.push("Some sets had too many decoration choices to check them all, so better ones may exist.");
+      if (stats.stopped && n) notes.push("You stopped the search, so this list is partial: the best of the sets found so far. Better ones may exist; search again and let it finish.");
+      else if (stats.unsettled && n) notes.push(stats.unsettled + " set" + (stats.unsettled === 1 ? "" : "s") + " could not be ruled in or out (the skill limit, with too many decorations to check), so the list may miss some.");
+      else if (f.result.truncated && !stats.stopped && n) notes.push("The search ended before it had tried every set, so better ones may exist.");
       (stats.notes || []).forEach(function (t) { notes.push(t + "."); });
       if (notes.length) {
         var nt = el("p", "sb-find-note sb-find-cap", notes.join(" "));
@@ -1501,12 +1495,20 @@
       if (!box) return;
       box.textContent = "";
       if (!f.running) return;
+      var g = f.progress || {};
       var p = el("progress");
-      if (f.progress && f.progress.total) { p.max = f.progress.total; p.value = Math.min(f.progress.done, f.progress.total); }
+      if (g.total) { p.max = g.total; p.value = Math.min(g.done, g.total); }
       box.appendChild(p);
-      box.appendChild(el("span", "sb-progress-text", f.progress && f.progress.total
-        ? "Checked " + f.progress.done.toLocaleString("en-US") + " of " + f.progress.total.toLocaleString("en-US")
-        : "Loading the game data and starting the search"));
+      // the share is an estimate (each piece's branch weighs the same); the count of sets is exact
+      var text = !g.total ? "Loading the game data and starting the search"
+        : (f.stopping ? "Stopping: " : "Searching every set: ") + (g.found || 0).toLocaleString("en-US") + " matching set" +
+          (g.found === 1 ? "" : "s") + " found so far, about " + Math.floor(100 * g.done / g.total) + "% tried" +
+          // a wider defence round (the best sets first, then wider until the list is full) starts its count again
+          (g.band > 1 ? " in round " + g.band : "") + ", " +
+          Math.round((g.ms || 0) / 1000) + " s" +
+          (g.relaxed ? ". Nothing has every skill: now trying without " + (g.without ? nameOf(g.without) : "one") + " (" + g.pass + " of " + g.passes + ")" : "") +
+          ". It takes as long as it needs; Stop shows the best found so far.";
+      box.appendChild(el("span", "sb-progress-text", text));
     }
 
     function render() {

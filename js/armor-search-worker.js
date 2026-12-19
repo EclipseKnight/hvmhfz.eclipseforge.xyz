@@ -2,7 +2,10 @@
 
    Messages in:   {type: "search", query}   starts a search (a running one is dropped)
                   {type: "cancel"}          drops the running search; nothing more is sent for it
-   Messages out:  {type: "progress", done, total}   now and then while it runs
+                  {type: "stop"}            ends the running search now and sends what it found ("done", with
+                                            stats.stopped and truncated: a partial list)
+   Messages out:  {type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms, band}
+                                                    now and then while it runs (js/armor-search.js start)
                   {type: "done", result}            {results, stats, truncated}; when the search could not run
                                                     (data did not load, bad query) results is empty and
                                                     stats.error says why
@@ -23,6 +26,7 @@ importScripts("armor-rules.js" + SCRIPT_V, "armor-calc.js" + SCRIPT_V, "armor-ow
 
   var STEP_MS = 40;
   var run = 0;          // the current search's number; an older one stops at its next step
+  var current = null;   // the running search's job, for "stop"
 
   function getJson(rel) {
     return fetch(new URL("../" + rel, self.location.href).href).then(function (res) {
@@ -44,20 +48,26 @@ importScripts("armor-rules.js" + SCRIPT_V, "armor-calc.js" + SCRIPT_V, "armor-ow
       done(my, ArmorSearch.failed(err));
       return;
     }
-    if (finished) done(my, job.result());
+    if (finished) { current = null; done(my, job.result()); }
     else setTimeout(function () { pump(my, job); }, 0);
   }
 
   self.onmessage = function (event) {
     var msg = event.data || {};
-    if (msg.type === "cancel") { run++; return; }
+    if (msg.type === "cancel") { run++; current = null; return; }
+    if (msg.type === "stop") {
+      // the search ends here; the next pump step (or this) sends its partial result
+      if (current) { current.stop(); var job = current; current = null; done(run, job.result()); run++; }
+      return;
+    }
     if (msg.type !== "search") return;
     var my = ++run;
     ArmorSearch.loadData(getJson, msg.query).then(function () {
       if (my !== run) return;
       var job = ArmorSearch.start(msg.query, function (p) {
-        if (my === run) self.postMessage({ type: "progress", done: p.done, total: p.total });
+        if (my === run) self.postMessage(Object.assign({ type: "progress" }, p));
       });
+      current = job;
       pump(my, job);
     }).catch(function (err) { done(my, ArmorSearch.failed(err)); });
   };
