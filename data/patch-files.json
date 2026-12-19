@@ -1,6 +1,6 @@
 {
  "_about": "sha256 of the key game files in each client patch zip, by version (pre-releases as 1.21-pre3). A file a version's zip does not ship is not listed. Read by the API's Diagnostics upload to compare a player's files (hvdiag.txt [files]) with the release. Written by dev/make-patch-files.py --backups DIR.",
- "current": "1.50",
+ "current": "1.51",
  "files": [
   "mhf.exe",
   "mhfo-hd.dll",
@@ -11,6 +11,15 @@
   "hvmods.dll"
  ],
  "versions": {
+  "1.51": {
+   "mhf.exe": "cf16ec07107386030f0e3aafd141912f798eba4888f674d1f8f4642de4e872d7",
+   "mhfo-hd.dll": "488196d48a3fbba5c1596c8de9c3e4d5e7e14b9e22b763b1c401e9ed2445ad46",
+   "mhfo.dll": "2e8ca10b85442eefe2bc6ee8f5b784c2c0c72c651da469bdd425841f3f6cf041",
+   "dat/mhfdat.bin": "be1f7ed202f020c626c3eb24acb9a0b5e41ebcc29c4a4cf5215796ad488f6643",
+   "dat/mhfpac.bin": "2febb65626f65162d168916c418d03acd7bd3819f186b314a5b37d0ae2afbed7",
+   "dat/mhfinf.bin": "38fc9afcac0e75f4ba5c3e9fecc6f01d1ce92e8b1979b8ff6943a84d2933e6df",
+   "hvmods.dll": "cf06eba769b7311cdcf6d48eccf24f69edef133acad39e87538148f633876766"
+  },
   "1.50": {
    "mhf.exe": "cf16ec07107386030f0e3aafd141912f798eba4888f674d1f8f4642de4e872d7",
    "mhfo-hd.dll": "229994e3e621d21768a0e1106f5f7c7b92424e3fed2b8b37d8c31852e65ca583",

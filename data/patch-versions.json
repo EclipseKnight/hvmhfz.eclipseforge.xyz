@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.51",
+      "published": "2026-12-19T21:39Z",
+      "sha256": "c5d940323a2b95b51bc488487d6299f1b9913b8aeb6729dc525d577ad82d97b5",
+      "size": 154812036,
+      "files": 147,
+      "changes": "Damage meter: hits on a dead monster no longer count (damage, hits, DPS); overkill reads as finished",
+      "changelog": "/changelog.html#d-2026-12-19-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.51/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.50",
       "published": "2026-12-19T20:28Z",
       "sha256": "bd2594c1b89e723e4b8d6cc5d87b13f3de850b5d9b5247689ebc78f301e574ce",
@@ -11,7 +22,7 @@
       "changes": "Mezeporta Square has its Christmas tree, decorations and town music again (9-27 Dec), then the New Year town (31 Dec-15 Jan), and 11 more seasons every year",
       "changelog": "/changelog.html#d-2026-12-19-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.50/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.49",
