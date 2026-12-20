@@ -48,6 +48,7 @@ PAGES = {
     "monster-hunter-frontier-english": ("Frontier ZZ in English", "What is translated, and what is still Japanese"),
     "diva-defense-guide": ("Diva Defense", "How the event works on Hunsterverse"),
     "about": ("About Hunsterverse", "Who runs it, backups, privacy and rules"),
+    "features": ("What you get", "Events, Sky Corridor, Road, transmog, gachas, patch and tools"),
     "hunters": ("Hunters", "Profiles, playtime, weapons and Road placings"),
     "leaderboards": ("Leaderboards", "Monster slays, Road clears and weapon usage"),
     "achievements": ("Achievement board", "Every badge, how to earn it and who holds it"),

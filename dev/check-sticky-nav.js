@@ -55,6 +55,7 @@ const PAGES = [
   { page: "privacy.html", widths: [1280, 375], list: true },
   { page: "api.html", widths: [1280, 375], list: true },
   { page: "play.html", widths: [1280, 375], list: true, shot: "play" },
+  { page: "features.html", widths: [1280, 375], list: true, shot: "features" },
   { page: "currencies.html", widths: [1280, 375], list: true },
   { page: "weapons.html", widths: [1280, 375], list: false, shot: "weapons" },
   { page: "food.html", widths: [1280, 375], list: false }

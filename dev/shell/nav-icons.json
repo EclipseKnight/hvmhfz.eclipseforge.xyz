@@ -1,6 +1,7 @@
 {
   "_about": "The icon dev/site-shell.py puts before each menu link (nav.html stays plain text). Key: the link's href as in nav.html. Value: a site icon name (ic-<name>, css/styles.css 'Site icons', files in assets/icons/ui/) or the path of a game picture already on the site (a /assets/icons/1x/ file also gets its 2x twin). A link without an entry gets no icon; the Discord link gets its logo from the CSS.",
   "/play.html": "ic-play",
+  "/features.html": "ic-idea",
   "/guide-frontier.html": "/assets/icons/1x/item-36-10.png",
   "/faq.html": "ic-help",
   "/database.html": "ic-search",
