@@ -100,11 +100,11 @@
       edit.type = "button";
       edit.setAttribute("data-edit", g.id);
       edit.addEventListener("click", function () { openForm(g); });
-      var tog = el("button", "ghost-btn small", g.enabled ? "Disable" : "Enable");
+      var tog = el("button", "ghost-btn small live-action", g.enabled ? "Disable" : "Enable");
       tog.type = "button";
       tog.setAttribute("data-toggle", g.id);
       tog.addEventListener("click", function () { saveGame(g.id, bodyOf(g, { enabled: !g.enabled })); });
-      var del = el("button", "ghost-btn small", "Delete");
+      var del = el("button", "ghost-btn small live-action", "Delete");
       del.type = "button";
       del.setAttribute("data-delete", g.id);
       del.addEventListener("click", function () {
@@ -181,7 +181,7 @@
     wrap.appendChild(document.createTextNode("Enabled"));
     form.appendChild(wrap);
     var row = el("div", "st-buttons");
-    var save = el("button", "btn btn-primary btn-small", "Save");
+    var save = el("button", "btn btn-primary btn-small live-action", "Save");
     save.type = "submit";
     var cancel = el("button", "ghost-btn small", "Cancel");
     cancel.type = "button";
@@ -268,7 +268,7 @@
     if (can("act")) {
       var row = el("div", "st-buttons");
       var add = function (label, attr, fn) {
-        var b = el("button", "ghost-btn small", label);
+        var b = el("button", "ghost-btn small live-action", label);
         b.type = "button";
         b.setAttribute(attr, c.id);
         b.addEventListener("click", fn);

@@ -988,7 +988,7 @@
           ceTd.appendChild(el("span", "fl-rule-key", "no currency"));
         }
         tr.appendChild(enTd); tr.appendChild(thTd); tr.appendChild(svTd); tr.appendChild(ceTd);
-        var sTd = el("td"), save = el("button", "ghost-btn small", "Save");
+        var sTd = el("td"), save = el("button", "ghost-btn small live-action", "Save");
         save.type = "button";
         save.addEventListener("click", function () { saveRule(r, en, th, sv, ce); });
         sTd.appendChild(save);

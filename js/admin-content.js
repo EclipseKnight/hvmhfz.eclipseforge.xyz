@@ -476,7 +476,7 @@
       li.appendChild(el("span", "cup-queue-when", i === 0 ? "Next" + (r.when ? ", " + r.when : "") : r.when));
       var arrows = el("span", "cup-queue-arrows");
       [["\u25B2", -1, "Move up"], ["\u25BC", 1, "Move down"]].forEach(function (a) {
-        var b = el("button", "ghost-btn small", a[0]);
+        var b = el("button", "ghost-btn small live-action", a[0]);
         b.type = "button";
         b.setAttribute("aria-label", a[2] + ": " + r.title);
         b.title = a[2];
@@ -543,6 +543,7 @@
       renderRows();
     });
     if (state.armed === key) b.classList.add("is-armed");
+    b.classList.add("live-action");
     return b;
   }
 

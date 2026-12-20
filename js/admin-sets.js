@@ -202,7 +202,7 @@
     if (!can("act")) return box;
     var id = d.id;
     if (d.hidden) {
-      var unhide = el("button", "btn btn-primary btn-small as-unhide", "Unhide");
+      var unhide = el("button", "btn btn-primary btn-small as-unhide live-action", "Unhide");
       unhide.type = "button";
       unhide.addEventListener("click", function () {
         act("/api/admin/armor-sets/" + id + "/unhide", {}, "Unhidden: the set shows again.");
@@ -219,7 +219,7 @@
       field.appendChild(label);
       field.appendChild(reason);
       box.appendChild(field);
-      var hide = el("button", "btn btn-primary btn-small as-hide", "Hide this set");
+      var hide = el("button", "btn btn-primary btn-small as-hide live-action", "Hide this set");
       hide.type = "button";
       hide.addEventListener("click", function () {
         var text = reason.value.trim();
@@ -229,7 +229,7 @@
       box.appendChild(hide);
     }
     if (d.openReports) {
-      var dismiss = el("button", "ghost-btn small as-dismiss", "Dismiss the reports");
+      var dismiss = el("button", "ghost-btn small as-dismiss live-action", "Dismiss the reports");
       dismiss.type = "button";
       dismiss.title = "Closes the open reports and keeps the set shown";
       dismiss.addEventListener("click", function () {

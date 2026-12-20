@@ -76,7 +76,7 @@
   /* ---------- drawing ---------- */
 
   function resetButton(role) {
-    var button = el("button", "ghost-btn small", "Reset to defaults");
+    var button = el("button", "ghost-btn small live-action", "Reset to defaults");
     button.type = "button";
     button.setAttribute("data-reset", role);
     button.disabled = !ready() || state.busy;

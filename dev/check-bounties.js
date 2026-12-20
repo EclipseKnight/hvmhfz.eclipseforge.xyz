@@ -878,6 +878,7 @@ async function adminPage(browser, width) {
   check(L + "reward saved", /Armor Sphere x5/.test(await s.page.textContent('[data-reward="hr1-small"]')));
   // run now
   await s.page.click("#bt-run");
+  await s.page.click("#bt-run"); // a second click: live actions without a confirmation got the two-click one (admin redesign, Dec 2026)
   await s.page.waitForFunction(() => /^Run done/.test(document.getElementById("bt-ok").textContent), null, { timeout: 5000 }).catch(() => {});
   check(L + "run now", api.calls.some((c) => c.method === "POST" && c.path === "/api/admin/bounties/run"));
   check(L + "no sideways scroll", (await sideways(s.page)) <= 0, String(await sideways(s.page)));

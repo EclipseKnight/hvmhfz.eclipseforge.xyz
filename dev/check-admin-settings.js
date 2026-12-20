@@ -358,6 +358,7 @@ async function settingsPage(browser, base) {
   await shot(page, "admin-settings-patch-gate-auto-1280.png");
   // Set Current now: PUT enabled true, the API fills it, the form shows it stored and in step.
   await page.click("#set-auto-now");
+  await page.click("#set-auto-now"); // a second click: live actions without a confirmation got the two-click one (admin redesign, Dec 2026)
   await page.waitForFunction(() => /Current is now v1\.20/.test(document.getElementById("set-ok").textContent), null, { timeout: 5000 });
   check("auto: set now sends enabled true", JSON.stringify(last(api, "PUT", "/patch_gate/auto").body) === '{"enabled":true}');
   await page.waitForFunction(() => document.getElementById("set-f-current") && document.getElementById("set-f-current").value === "1.20", null, { timeout: 5000 });

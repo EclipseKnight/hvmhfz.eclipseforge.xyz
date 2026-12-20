@@ -940,7 +940,7 @@
 
   // Two clicks for anything that changes the calendar at once.
   function confirmButton(label, confirmLabel, action) {
-    var b = el("button", "ghost-btn small", label);
+    var b = el("button", "ghost-btn small live-action", label);
     b.type = "button";
     var armed = false, timer = null;
     b.addEventListener("click", function () {

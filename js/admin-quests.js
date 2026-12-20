@@ -168,15 +168,16 @@
         actions.appendChild(mark);
         actions.appendChild(document.createTextNode(" "));
       }
-      var approve = el("button", "btn btn-primary btn-small", "Publish");
+      var approve = el("button", "btn btn-primary btn-small live-action", "Publish");
       approve.type = "button";
+      approve.setAttribute("data-confirm", "Click again to publish");
       approve.addEventListener("click", function () {
         var listing = {};
         if (counter && Number(counter.value) !== item.questType) listing.questType = Number(counter.value);
         if (mark && Number(mark.value) !== item.mark) listing.mark = Number(mark.value);
         decide(item.id, true, "", listing);
       });
-      var reject = el("button", "ghost-btn small", "Reject");
+      var reject = el("button", "ghost-btn small live-action", "Reject");
       reject.type = "button";
       reject.addEventListener("click", function () {
         var note = window.prompt("Why is this quest rejected? The player sees this.", "");
@@ -187,7 +188,7 @@
       actions.appendChild(document.createTextNode(" "));
       actions.appendChild(reject);
     } else if (item.status === "approved") {
-      var retire = el("button", "ghost-btn small", "Retire");
+      var retire = el("button", "ghost-btn small live-action", "Retire");
       retire.type = "button";
       retire.addEventListener("click", function () {
         var why = window.prompt("Retire \u201c" + item.title + "\u201d? It leaves the game for everyone. "

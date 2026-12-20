@@ -277,6 +277,8 @@ async function admin(browser, base) {
   check(await page.locator("#quests-body tr").nth(1).locator("select").count() === 0, "no selects without a listing");
   await first.locator("select").first().selectOption("46");
   await first.locator("button", { hasText: "Publish" }).click();
+  await first.locator("button", { hasText: "Publish" }).click(); // a second click: live actions without a confirmation got the two-click one (admin redesign, Dec 2026)
+  await page.locator("#quests-body tr").nth(1).locator("button", { hasText: "Publish" }).click().catch(() => {});
   await page.locator("#quests-body tr").nth(1).locator("button", { hasText: "Publish" }).click().catch(() => {});
   for (let i = 0; i < 30 && calls.length < 2; i++) await page.waitForTimeout(100);
   const one = calls.find((c) => c.id === 1);

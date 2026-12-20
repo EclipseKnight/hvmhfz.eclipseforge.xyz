@@ -131,7 +131,7 @@
       row.appendChild(timeCell(gift.deadline, ends(gift), null, gift.ended ? "Ended " : ""));
       var action = el("td");
       if (!gift.ended && can("gifts", "act")) {
-        var end = el("button", "ghost-btn small", "End now");
+        var end = el("button", "ghost-btn small live-action", "End now");
         end.type = "button";
         end.addEventListener("click", function () { askEnd(gift, end); });
         action.appendChild(end);
@@ -545,8 +545,9 @@
     var cell = el("td");
     var status = lower(entry.status);
     function add(label, path, done) {
-      var button = el("button", "ghost-btn small", label);
+      var button = el("button", "ghost-btn small live-action", label);
       button.type = "button";
+      button.setAttribute("data-confirm", "Click again to " + label.toLowerCase() + " #" + entry.id);
       button.addEventListener("click", function () {
         button.disabled = true;
         roadAction("/api/admin/road/entries/" + entry.id + "/" + path, { reason: reason.value.trim() }, done);
@@ -594,8 +595,9 @@
       (winnerOf(cycle) !== null ? " · winner: entry #" + winnerOf(cycle) : "")));
 
     var actions = el("div", "admin-actions");
-    var save = el("button", "ghost-btn small", "Save dates");
+    var save = el("button", "ghost-btn small live-action", "Save dates");
     save.type = "button";
+    save.setAttribute("data-confirm", "Click again to save the dates");
     save.addEventListener("click", function () {
       save.disabled = true;
       roadAlert("");
@@ -611,7 +613,7 @@
     actions.appendChild(save);
     var state = lower(cycle.state);
     if (state === "submitting" || state === "voting") {
-      var close = el("button", "ghost-btn small", "Close the vote now");
+      var close = el("button", "ghost-btn small live-action", "Close the vote now");
       close.type = "button";
       twoClicks(close, "Close the vote now", "Click again: close and pick the winner", function () {
         roadAction("/api/admin/road/cycles/" + cycle.id + "/close", {}, "Rotation " + cycle.number + " is closed.");
@@ -619,7 +621,7 @@
       actions.appendChild(close);
     }
     if (state === "closed") {
-      var approve = el("button", "btn btn-primary btn-small", "Approve the winner");
+      var approve = el("button", "btn btn-primary btn-small live-action", "Approve the winner");
       approve.type = "button";
       twoClicks(approve, "Approve the winner", "Click again to approve", function () {
         roadAction("/api/admin/road/cycles/" + cycle.id + "/approve", {}, "The winner of rotation " + cycle.number + " is approved.");
@@ -674,7 +676,7 @@
       row.appendChild(el("td", "num", num(entry.votes)));
       var actionsCell = entryActions(entry, reason);
       if (winnerOf(cycle) !== entry.id && lower(entry.status) !== "disqualified" && state !== "live") {
-        var make = el("button", "ghost-btn small", "Make winner");
+        var make = el("button", "ghost-btn small live-action", "Make winner");
         make.type = "button";
         twoClicks(make, "Make winner", "Click again: override the winner", function () {
           roadAction("/api/admin/road/cycles/" + cycle.id + "/winner", { entryId: entry.id },
@@ -700,6 +702,7 @@
     pause.textContent = data.paused ? "Resume rotations" : "Pause rotations";
     pause.disabled = data.paused === null;
     pause.title = data.paused ? "New rotations and the deploy are paused" : "";
+    pause.setAttribute("data-confirm", data.paused ? "Click again to resume rotations" : "Click again to pause rotations");
     pause.onclick = function () {
       pause.disabled = true;
       roadAction("/api/admin/road/pause", { paused: !data.paused }, data.paused ? "Rotations resumed." : "Rotations paused.");
@@ -765,12 +768,51 @@
     return key === "permissions" ? window.hvStaff.admin : window.hvStaff.can(key, "view");
   }
 
-  function firstAllowedTab() {
-    var tabs = document.querySelectorAll(".tabs .tab");
+  // The tools are chips (a.admin-tool#tab-<key>) in one row per area (.admin-tool-row[data-area]); the area row on top
+  // shows one area's tools at a time. The last tool used, overall and per area, is remembered on this browser.
+  var LAST_TOOL = "hv.admin.tool";
+  var LAST_IN_AREA = "hv.admin.area.";
+
+  function remember(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private mode */ } }
+  function recalled(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+
+  function toolLinks() { return Array.prototype.slice.call(document.querySelectorAll(".admin-tool")); }
+
+  function areaOf(key) {
+    var tab = $("tab-" + key);
+    var row = tab && tab.closest(".admin-tool-row");
+    return row ? row.getAttribute("data-area") : null;
+  }
+
+  function firstAllowedTab(area) {
+    var tabs = toolLinks();
     for (var i = 0; i < tabs.length; i++) {
       var key = tabs[i].id.replace("tab-", "");
-      if (TAB_PANELS[key] && tabAllowed(key)) return key;
+      if (TAB_PANELS[key] && tabAllowed(key) && (!area || areaOf(key) === area)) return key;
     }
+    return null;
+  }
+
+  // No hash (or one this account may not open): the last tool used here, else the first allowed one.
+  function defaultTab() {
+    var last = recalled(LAST_TOOL);
+    return last && TAB_PANELS[last] && tabAllowed(last) ? last : firstAllowedTab();
+  }
+
+  // The tool a hash names: a tool key (#flags, as before the areas), an area (#area-players: its last used tool), or
+  // any element inside a tool's panel (#fl-rules, #patch-slots-panel), which then opens that tool and scrolls to it.
+  function toolOfHash(name) {
+    if (!name) return null;
+    if (TAB_PANELS[name]) return name;
+    var area = /^area-([a-z]+)$/.exec(name);
+    if (area && $("admin-tools-" + area[1])) {
+      var last = recalled(LAST_IN_AREA + area[1]);
+      return last && TAB_PANELS[last] && areaOf(last) === area[1] && tabAllowed(last) ? last : firstAllowedTab(area[1]);
+    }
+    var target = document.getElementById(name);
+    var panel = target && target.closest(".tab-panel");
+    if (!panel) return null;
+    for (var key in TAB_PANELS) if (TAB_PANELS[key] === panel.id) return key;
     return null;
   }
 
@@ -787,6 +829,58 @@
     return found;
   }
 
+  // An anchor inside a tool: open the folds around it and scroll to it once its script has shown it (up to 5 s).
+  function reveal(id) {
+    var target = $(id);
+    if (!target) return;
+    for (var node = target.parentNode; node && node !== document; node = node.parentNode) {
+      if (node.tagName === "DETAILS") node.open = true;
+    }
+    if (target.tagName === "DETAILS") target.open = true;
+    var tries = 0;
+    (function look() {
+      if (target.getClientRects().length) { target.scrollIntoView({ block: "start" }); return; }
+      if (++tries < 25) setTimeout(look, 200);
+    })();
+  }
+
+  // Marks the tool's area and chip, shows the area's chips and the tool's one-line lead.
+  function showNav(name) {
+    var area = areaOf(name);
+    Array.prototype.forEach.call(document.querySelectorAll(".admin-tool-row"), function (row) {
+      row.hidden = row.getAttribute("data-area") !== area;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".admin-areas .tab"), function (tab) {
+      tab.setAttribute("aria-selected", tab.id === "area-tab-" + area ? "true" : "false");
+    });
+    var lead = $("admin-lead");
+    var tool = $("tab-" + name);
+    if (lead && tool) {
+      lead.textContent = tool.getAttribute("data-lead") || "";
+      lead.hidden = !lead.textContent;
+    }
+    remember(LAST_TOOL, name);
+    if (area) remember(LAST_IN_AREA + area, name);
+  }
+
+  // The area tabs add up their tools' badges (open flags; new page reports and reported sets).
+  function areaBadges() {
+    Array.prototype.forEach.call(document.querySelectorAll(".admin-tool-row"), function (row) {
+      var badge = $("area-count-" + row.getAttribute("data-area"));
+      if (!badge) return;
+      var total = 0, critical = false;
+      Array.prototype.forEach.call(row.querySelectorAll(".fl-badge"), function (b) {
+        if (b.hidden || b.closest("[hidden]") !== null && b.closest("[hidden]") !== row) return;
+        if (b.classList.contains("is-critical")) critical = true;
+        else total += parseInt(b.textContent, 10) || 0;
+      });
+      var text = total ? String(total) : "";
+      if (badge.textContent !== text) badge.textContent = text;
+      if (badge.hidden !== !total) badge.hidden = !total;
+      if (badge.classList.contains("is-critical") !== (critical && !!total)) badge.classList.toggle("is-critical", critical && !!total);
+    });
+  }
+
   function hideTabs() {
     Object.keys(TAB_PANELS).forEach(function (key) {
       var tab = $("tab-" + key);
@@ -794,11 +888,19 @@
       if (tab) tab.hidden = !tabAllowed(key);
       if (panel && !tabAllowed(key)) panel.hidden = true;
     });
+    Array.prototype.forEach.call(document.querySelectorAll(".admin-tool-row"), function (row) {
+      var area = $("area-tab-" + row.getAttribute("data-area"));
+      if (area) area.hidden = !firstAllowedTab(row.getAttribute("data-area"));
+    });
   }
 
-  function activateTab(name) {
-    if (!TAB_PANELS[name] || !tabAllowed(name)) name = firstAllowedTab();
+  function activateTab(hash) {
+    var name = toolOfHash(hash);
+    if (!name || !tabAllowed(name)) name = defaultTab();
     if (!name) return;
+    if (/^area-/.test(hash || "") && window.history && history.replaceState) history.replaceState(null, "", "#" + name);
+    showNav(name);
+    if (hash && !TAB_PANELS[hash] && toolOfHash(hash) === name && $(hash)) reveal(hash);
     Object.keys(TAB_PANELS).forEach(function (key) {
       var panel = $(TAB_PANELS[key]);
       if (panel) panel.hidden = key !== name;
@@ -879,15 +981,19 @@
   }
 
   function wireTabs() {
-    document.querySelector(".tabs").addEventListener("click", function (event) {
-      var tab = event.target.closest(".tab");
-      if (!tab) return;
+    $("admin-nav").addEventListener("click", function (event) {
+      var link = event.target.closest(".admin-areas .tab, .admin-tool");
+      if (!link) return;
       event.preventDefault();
-      window.location.hash = tab.getAttribute("href").slice(1);
+      var tool = toolOfHash(link.getAttribute("href").slice(1));
+      if (tool) window.location.hash = tool; // an area opens its last used tool
     });
     window.addEventListener("hashchange", function () {
       activateTab(hashName());
     });
+    if (window.MutationObserver) {
+      new MutationObserver(areaBadges).observe($("admin-nav"), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+    }
   }
 
   /* ---------- users ---------- */
@@ -949,8 +1055,9 @@
     if (slot !== null && published.indexOf(slot) === -1) option(current, slot + " (not out)");
     select.value = current;
     box.appendChild(select);
-    var button = el("button", "ghost-btn small", "Set");
+    var button = el("button", "ghost-btn small live-action", "Set");
     button.type = "button";
+    button.setAttribute("data-confirm", "Click again to set");
     button.addEventListener("click", function () {
       button.disabled = true;
       request("/api/admin/patch-channel", {
@@ -1022,8 +1129,9 @@
 
   function chatToggle(user, field) {
     var on = !!user[field];
-    var button = el("button", "ghost-btn small" + (on ? " is-on" : ""), field);
+    var button = el("button", "ghost-btn small live-action" + (on ? " is-on" : ""), field);
     button.type = "button";
+    button.setAttribute("data-confirm", "Click again: " + field + " " + (on ? "off" : "on"));
     button.setAttribute("aria-pressed", on ? "true" : "false");
     button.title = field + " is " + (on ? "on" : "off") + " for " + user.username;
     if (!can("users", "act")) { button.disabled = true; return button; }
@@ -1181,7 +1289,7 @@
     sec.appendChild(grid);
 
     var actions = el("div", "role-actions");
-    var save = el("button", "btn btn-primary btn-small", "Save");
+    var save = el("button", "btn btn-primary btn-small live-action", "Save");
     save.type = "button";
     save.disabled = true;
     var reset = el("button", "ghost-btn small", "Reset");
@@ -1272,7 +1380,7 @@
     edit.type = "button";
     view.appendChild(edit);
     if (user.discordId) {
-      var unlink = el("button", "ghost-btn small", "Unlink");
+      var unlink = el("button", "ghost-btn small live-action", "Unlink");
       unlink.type = "button";
       var armed = null;
       unlink.addEventListener("click", function () {
@@ -1296,7 +1404,7 @@
     input.placeholder = "Discord user id";
     input.value = user.discordId || "";
     input.setAttribute("aria-label", "Discord user id for " + user.username);
-    var save = el("button", "btn btn-primary btn-small", "Save");
+    var save = el("button", "btn btn-primary btn-small live-action", "Save");
     save.type = "submit";
     var cancel = el("button", "ghost-btn small", "Cancel");
     cancel.type = "button";
@@ -1713,7 +1821,7 @@
       });
       actions.appendChild(button);
     });
-    var restart = el("button", "ghost-btn small ops-restart", "Restart");
+    var restart = el("button", "ghost-btn small ops-restart live-action", "Restart");
     restart.type = "button";
     restart.disabled = !service.available;
     restart.addEventListener("click", function () {
@@ -1954,6 +2062,36 @@
     });
   }
 
+  // Two-click confirmation for live actions that had none: a button with data-confirm="Click again to ..." only acts on
+  // its second click within 5 seconds (the first shows that text, as the older two-click buttons do). It runs in the
+  // capture phase, before the button's own handler, so what the handler sends is unchanged.
+  function wireConfirms() {
+    // Armed = asked once and still showing the question (a script that redrew the button since starts it over).
+    function confirmArmed(button) {
+      return button.getAttribute("data-confirm-armed") === "1" && button.textContent === button.getAttribute("data-confirm");
+    }
+    function disarmConfirm(button) {
+      if (button.getAttribute("data-confirm-armed") !== "1") return;
+      clearTimeout(Number(button.getAttribute("data-confirm-timer")));
+      if (confirmArmed(button)) button.textContent = button.getAttribute("data-confirm-label");
+      button.removeAttribute("data-confirm-armed");
+      button.classList.remove("is-armed");
+    }
+    document.addEventListener("click", function (event) {
+      var button = event.target.closest && event.target.closest("button[data-confirm]");
+      if (!button || button.disabled) return;
+      if (confirmArmed(button)) { disarmConfirm(button); return; }
+      disarmConfirm(button);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      button.setAttribute("data-confirm-label", button.textContent);
+      button.setAttribute("data-confirm-armed", "1");
+      button.textContent = button.getAttribute("data-confirm");
+      button.classList.add("is-armed");
+      button.setAttribute("data-confirm-timer", String(setTimeout(function () { disarmConfirm(button); }, 5000)));
+    }, true);
+  }
+
   // window.hvStaff (for the tab modules): can(tool, action), admin, roles, staff. Tools are the tab keys plus "patches".
   function setStaff(mine) {
     var tools = mine.tools || {};
@@ -1982,17 +2120,17 @@
   function begin() {
     if (window.hvStaff && !window.hvStaff.staff) {
       hideTabs();
-      document.querySelector(".tabs").hidden = true;
+      $("admin-nav").hidden = true;
       alertBox("This account is not an admin.");
       return;
     }
     hideTabs();
     if (window.hvStaff && !firstAllowedTab()) {
-      document.querySelector(".tabs").hidden = true;
+      $("admin-nav").hidden = true;
       alertBox("This account has no admin tools yet. Ask an admin for access.");
       return;
     }
-    activateTab(hashName() || firstAllowedTab());
+    activateTab(hashName());
     if (window.hvFlagsBadge && can("flags", "view")) window.hvFlagsBadge();
     if (window.hvSetsBadge && can("sets", "view")) window.hvSetsBadge();
     if (window.hvReportsBadge && can("reports", "view")) window.hvReportsBadge();
@@ -2016,6 +2154,7 @@
       alertBox("Sign in on the home page with an admin account first.");
       return;
     }
+    wireConfirms();
     wireTabs();
     loadStaff().then(begin).catch(showError);
   }

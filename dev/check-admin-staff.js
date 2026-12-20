@@ -223,8 +223,11 @@ const last = (api, method, pathPart) => api.calls.filter((c) => c.method === met
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const settle = (page) => page.waitForFunction(() => document.querySelector('.tab[aria-selected="true"]:not([hidden])')
   || !document.getElementById("admin-alert").hidden);
-const shownTabs = (page) => page.$$eval(".tabs .tab", (t) => t.filter((n) => !n.hidden && n.getBoundingClientRect().width > 0).map((n) => n.id.replace("tab-", "")));
-const activeTab = (page) => page.$$eval('.tab[aria-selected="true"]', (t) => t.map((n) => n.id.replace("tab-", "")).join(","));
+// The tools are chips grouped by area (one area's row shows at a time): a tool is shown when its chip and its area tab
+// are not hidden; listed in the old tab order (TABS) so the expectations stay as they were.
+const shownTabs = (page) => page.$$eval(".admin-tool", (t) => t.filter((n) => !n.hidden && !document.getElementById("area-tab-" + n.closest(".admin-tool-row").dataset.area).hidden && !n.closest(".admin-nav").hidden)
+  .map((n) => n.id.replace("tab-", ""))).then((list) => list.sort((a, b) => (TABS.concat(["permissions"]).indexOf(a)) - (TABS.concat(["permissions"]).indexOf(b))));
+const activeTab = (page) => page.$$eval('.admin-tool[aria-selected="true"]', (t) => t.map((n) => n.id.replace("tab-", "")).join(","));
 const cardOf = (id) => '#fl-list .fl-card[data-id="' + id + '"]';
 const J_ = JSON.stringify;
 const btnLabels = (page, sel) => page.$$eval(sel, (b) => b.filter((x) => !x.hidden && x.getBoundingClientRect().width > 0).map((x) => x.textContent));
@@ -255,6 +258,8 @@ async function run() {
     helper: ["flags", "diagnostics"],
     player: []
   };
+  // The first tool in the page's order (areas: Players first, then Game content, Events, Community, Server).
+  const FIRST = { admin: "users", moderator: "users", helper: "flags" };
   for (const role of ["admin", "moderator", "helper", "player"]) {
     api = newApi(role);
     r = await open(browser, base + "/admin.html", api);
@@ -265,7 +270,7 @@ async function run() {
     check(role + ": tabs shown", JSON.stringify(tabs) === JSON.stringify(EXPECT[role]), tabs.join(","));
     check(role + ": Permissions tab only for admin", tabs.indexOf("permissions") !== -1 === (role === "admin"));
     check(role + ": gifts options asked only with gifts view", (count(api, "GET", "/api/admin/distributions/options") === 1) === (role === "admin" || role === "moderator"));
-    check(role + ": the first allowed tab is open", role === "player" || (await activeTab(page)) === EXPECT[role][0], await activeTab(page));
+    check(role + ": the first allowed tab is open", role === "player" || (await activeTab(page)) === FIRST[role], await activeTab(page));
     if (role === "player") check("player: the not-an-admin message, no tab", /not an admin/.test(await text(page, "#admin-alert")) && !(await visible(page, ".tabs")));
     if (role === "helper") {
       check("helper: other panels hidden", (await page.$$eval(".tab-panel", (p) => p.filter((n) => !n.hidden).map((n) => n.id).join(","))) === "panel-flags");

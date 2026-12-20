@@ -373,7 +373,7 @@
       tr.appendChild(el("td", null, n.createdBy));
       var last = el("td");
       if (planned) {
-        var b = el("button", "ghost-btn small", "Cancel");
+        var b = el("button", "ghost-btn small live-action", "Cancel");
         b.type = "button";
         b.addEventListener("click", function () { cancel(n, b); });
         last.appendChild(b);

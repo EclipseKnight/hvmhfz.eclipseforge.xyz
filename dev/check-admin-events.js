@@ -498,6 +498,9 @@ async function dragPage(browser, base) {
     && /^No side event Thu 7 Jan 2027, 15:00 UTC to Mon 1 Feb 2027, 03:00 UTC, .*nothing is planned after.*Fill this gap$/.test(gaps[2]), gaps.join(" | "));
   check("strip: a transition run says so on its bar", await text(page, '#cal-strip .cal-bar[data-id="2"] .cal-core') === "Diva Defense (transition)"
     && await text(page, '#cal-strip .cal-bar[data-id="5"] .cal-core') === "Hunter Festival", await text(page, '#cal-strip .cal-bar[data-id="2"] .cal-core'));
+  // The strip into view first: the admin page's area row put it lower, under the cookie banner (admin redesign, Dec 2026).
+  await page.$eval("#cal-strip", (n) => n.scrollIntoView({ block: "center" }));
+  await settle(page);
   const g = await geometry(page);
   await page.mouse.move(xOf(g, "2026-11-20T00:00:00Z"), (await (await page.$("#cal-strip .cal-festa")).boundingBox()).y + 10);
   check("pointing says what runs then, per lane", await text(page, "#cal-at") === "Fri 20 Nov 2026, 00:00 UTC: Main event: Hunter Festival #5, Diva Defense #2 (tail, transition); Side event: no side event (a gap).", await text(page, "#cal-at"));

@@ -164,6 +164,7 @@ const note = (page) => page.$eval("#user-rows .user-note", (n) => n.hidden ? "" 
     await manageOf(page, "tester");
     await page.selectOption("#user-rows .user-drawer .user-patch select", "pre:balance");
     await page.click("#user-rows .user-drawer .user-patch button");
+    await page.click("#user-rows .user-drawer .user-patch button"); // a second click: live actions without a confirmation got the two-click one (admin redesign, Dec 2026)
     await page.waitForFunction(() => /is on the pre:balance channel/.test((document.querySelector("#user-rows .user-note") || {}).textContent || ""), null, { timeout: 5000 }).catch(() => {});
     check("POST body", J(state.posts) === J([{ username: "tester", channel: "pre:balance" }]), J(state.posts));
     check("message shown in the drawer", /tester is on the pre:balance channel\./.test(await note(page)), await note(page));
@@ -175,6 +176,7 @@ const note = (page) => page.$eval("#user-rows .user-note", (n) => n.hidden ? "" 
     await manageOf(page, "boss");
     await page.selectOption("#user-rows .user-drawer .user-patch select", "stable");
     await page.click("#user-rows .user-drawer .user-patch button");
+    await page.click("#user-rows .user-drawer .user-patch button"); // a second click: live actions without a confirmation got the two-click one (admin redesign, Dec 2026)
     await page.waitForFunction(() => !/pre: mods/.test(document.querySelector("#user-rows tr.user-row .status-cell").textContent), null, { timeout: 5000 }).catch(() => {});
     check("POST stable", J(state.posts[1]) === J({ username: "boss", channel: "stable" }), J(state.posts));
     check("row back to stable", (await statusOf(page, "boss")) === "-");
@@ -183,6 +185,7 @@ const note = (page) => page.$eval("#user-rows .user-note", (n) => n.hidden ? "" 
     await manageOf(page, "player");
     await page.selectOption("#user-rows .user-drawer .user-patch select", "pre:mods");
     await page.click("#user-rows .user-drawer .user-patch button");
+    await page.click("#user-rows .user-drawer .user-patch button"); // a second click: live actions without a confirmation got the two-click one (admin redesign, Dec 2026)
     await page.waitForFunction(() => /cannot use/.test((document.querySelector("#user-rows .user-note") || {}).textContent || ""), null, { timeout: 5000 }).catch(() => {});
     check("refusal message shown", (await note(page)) === "That account cannot use the pre-release patch.", await note(page));
     check("refused row unchanged, button usable", (await statusOf(page, "player")) === "pre: ghost" && !(await page.isDisabled("#user-rows .user-drawer .user-patch button")));

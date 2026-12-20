@@ -202,6 +202,7 @@ async function admin(browser, base) {
   check("full list says publishing is blocked", /512 of 512 event quest slots used\. Publishing is blocked/.test(await text(page, "#quests-slots")), await text(page, "#quests-slots"));
   await page.waitForSelector("#quests-body button:has-text('Publish')", { timeout: 5000 }).catch(() => {});
   await page.click("#quests-body button:has-text('Publish')");
+  await page.click("#quests-body button:has-text('Publish')"); // a second click: live actions without a confirmation got the two-click one (admin redesign, Dec 2026)
   await page.waitForFunction(() => /list is full/.test(document.getElementById("quests-note").textContent), null, { timeout: 5000 }).catch(() => {});
   check("a refused publish shows the API's reason", /The in-game event quest list is full \(512 of 512/.test(await text(page, "#quests-note")), await text(page, "#quests-note"));
   api.slots = { used: 511, cap: 512, free: 1 };

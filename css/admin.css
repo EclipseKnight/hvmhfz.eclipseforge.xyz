@@ -1,0 +1,47 @@
+/* Admin page (admin.html only): the area row and the open area's tools (js/admin.js "tabs"), the tool's one-line lead,
+   the "How it works" folds and the Live mark on buttons that change live data. */
+
+/* ---------- areas, then their tools (not sticky: the tables' own sticky heads and the calendar strip stay uncovered) ---------- */
+.admin-nav{margin:0 0 14px}
+.admin-nav[hidden]{display:none}
+.admin-nav .tabs{margin:0}
+.admin-areas .tab{display:inline-flex;align-items:center}
+.admin-areas .area-badge{margin-left:6px}
+.admin-tools{padding:10px 0;border-bottom:1px solid var(--frame-2)}
+.admin-tool-row{margin:0;gap:6px}
+.admin-tool-row[hidden]{display:none}
+.admin-tool.chip{display:inline-flex;align-items:center;min-height:38px;padding:8px 14px;border:1px solid var(--frame);
+  background:rgba(241,229,200,.05);color:var(--text-dim)}
+.admin-tool.chip:hover{color:var(--gold-bright);border-color:var(--gold)}
+.admin-tool.chip[aria-selected="true"]{background:linear-gradient(#2c1c11,#1a110a);border-color:var(--gold);color:var(--gold-bright);
+  box-shadow:inset 0 -2px 0 var(--gold)}
+.admin-tool.chip[hidden]{display:none}
+.admin-tool .tab-count{margin-left:5px}
+.admin-tool .fl-badge{margin-left:6px}
+.admin-tool .fl-badge+.fl-badge{margin-left:3px}
+.admin-tool:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* the open tool in one line, under the tools */
+.admin-lead{margin:0 0 18px;max-width:90ch;color:var(--text-dim);font:.92rem/1.5 var(--font-ui)}
+.admin-lead[hidden]{display:none}
+
+/* ---------- "How it works": each tool's explanation, folded ---------- */
+.panel details.fold.admin-help{margin:-6px 0 18px;padding-top:0;border-top:0}
+.admin-help>summary h3{font-size:.72rem}
+.admin-help>.note-text{margin:8px 0 0}
+
+/* ---------- the Live mark: a button that changes the game, the site or Discord at once ---------- */
+.live-action::before,.live-mark::before{content:"";display:inline-block;flex:none;width:.6em;height:.6em;margin-right:.5em;border-radius:50%;
+  background:var(--wax);box-shadow:0 0 0 2px rgba(255,230,168,.55);vertical-align:.02em}
+.live-mark{display:inline-flex;align-items:center;padding:1px 7px;border:1px solid var(--frame);border-radius:3px;
+  font:700 .68rem/1.5 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--text-light);white-space:nowrap}
+.live-action.is-armed::before{background:var(--gold-bright);box-shadow:0 0 0 2px var(--wax)}
+
+@media (max-width:720px){
+  .admin-areas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;overflow:visible}
+  .admin-areas .tab{justify-content:center;flex-wrap:wrap;row-gap:4px;padding:10px 4px;min-height:48px;border-radius:3px;
+    letter-spacing:.06em;text-align:center;line-height:1.25}
+  .admin-areas .tab[aria-selected="true"]{box-shadow:inset 0 2px 0 var(--gold),inset 0 -2px 0 var(--gold)}
+  .admin-tool.chip{min-height:44px}
+  .admin-lead{font-size:.88rem}
+}

@@ -251,7 +251,7 @@
     alert.hidden = true;
     alert.setAttribute("role", "alert");
     cell.appendChild(alert);
-    var save = el("button", "btn btn-primary btn-small", "Save");
+    var save = el("button", "btn btn-primary btn-small live-action", "Save");
     save.type = "button";
     var cancel = el("button", "ghost-btn small", "Cancel");
     cancel.type = "button";

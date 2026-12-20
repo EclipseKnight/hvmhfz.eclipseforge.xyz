@@ -413,8 +413,9 @@
       label.appendChild(document.createTextNode(" Latest version follows the latest release"));
       wrap.appendChild(label);
       if (a.enabled && a.latest && !a.inSync) {
-        var now = el("button", "ghost-btn small", "Set Current to v" + a.latest + " now");
+        var now = el("button", "ghost-btn small live-action", "Set Current to v" + a.latest + " now");
         now.type = "button";
+        now.setAttribute("data-confirm", "Click again to set Current to v" + a.latest);
         now.id = "set-auto-now";
         now.addEventListener("click", function () { setAuto(true); });
         wrap.appendChild(now);
@@ -774,7 +775,7 @@
         tr.appendChild(what);
         var act = el("td");
         if (h.after !== null && !readOnly()) {
-          var b = el("button", "ghost-btn small", "Revert");
+          var b = el("button", "ghost-btn small live-action", "Revert");
           b.type = "button";
           b.title = h.before === null ? "Back to config.json for every key (this change created the section)" : "Put back the value before this change";
           b.addEventListener("click", function () { revert(h, b); });

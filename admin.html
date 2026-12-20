@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="/css/admin-reports.css?v=1" />
     <link rel="stylesheet" href="/css/admin-streamers.css?v=1" />
     <link rel="stylesheet" href="/css/bounties.css?v=2" />
+    <link rel="stylesheet" href="/css/admin.css?v=1" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=7" defer></script>
     <script src="/js/tablesort.js?v=2" defer></script>
@@ -149,29 +150,51 @@
       <!-- /site-shell:crumbs -->
       <header class="page-head">
         <h1>Admin</h1>
-        <p class="page-sub">Gifts (distributions), the event calendar, the live game settings, the event content, the weapon balance, the flagged accounts, the Hunting Road rotation and the accounts of the server. A new gift shows in the game's gift list at once. Staff only, each with the tabs an admin allowed; the server checks every request.</p>
-
-      <nav class="tabs" role="tablist" aria-label="Admin sections">
-        <a class="tab" id="tab-gifts" role="tab" aria-controls="panel-gifts" aria-selected="true" href="#gifts">Gifts</a>
-        <a class="tab" id="tab-events" role="tab" aria-controls="panel-events" aria-selected="false" href="#events">Events</a>
-        <a class="tab" id="tab-settings" role="tab" aria-controls="panel-settings" aria-selected="false" href="#settings">Settings</a>
-        <a class="tab" id="tab-notices" role="tab" aria-controls="panel-notices" aria-selected="false" href="#notices">Notices</a>
-        <a class="tab" id="tab-content" role="tab" aria-controls="panel-content" aria-selected="false" href="#content">Content</a>
-        <a class="tab" id="tab-balance" role="tab" aria-controls="panel-balance" aria-selected="false" href="#balance">Balance</a>
-        <a class="tab" id="tab-road" role="tab" aria-controls="panel-road" aria-selected="false" href="#road">Hunting Road</a>
-        <a class="tab" id="tab-quests" role="tab" aria-controls="panel-quests" aria-selected="false" href="#quests">Custom quests <span class="tab-count" id="count-quests"></span></a>
-        <a class="tab" id="tab-users" role="tab" aria-controls="panel-users" aria-selected="false" href="#users">Users <span class="tab-count" id="count-users"></span></a>
-        <a class="tab" id="tab-flags" role="tab" aria-controls="panel-flags" aria-selected="false" href="#flags">Flags <span class="fl-badge" id="count-flags" hidden></span><span class="fl-badge is-critical" id="count-flags-critical" hidden></span></a>
-        <a class="tab" id="tab-sets" role="tab" aria-controls="panel-sets" aria-selected="false" href="#sets">Community sets <span class="fl-badge" id="count-sets" hidden></span></a>
-        <a class="tab" id="tab-reports" role="tab" aria-controls="panel-reports" aria-selected="false" href="#reports">Page reports <span class="fl-badge" id="count-reports" hidden></span></a>
-        <a class="tab" id="tab-streamers" role="tab" aria-controls="panel-streamers" aria-selected="false" href="#streamers">Streamers</a>
-        <a class="tab" id="tab-bounties" role="tab" aria-controls="panel-bounties" aria-selected="false" href="#bounties">Bounties</a>
-        <a class="tab" id="tab-diagnostics" role="tab" aria-controls="panel-diagnostics" aria-selected="false" href="#diagnostics">Diagnostics</a>
-        <a class="tab" id="tab-server" role="tab" aria-controls="panel-server" aria-selected="false" href="#server">Server</a>
-        <a class="tab" id="tab-audit" role="tab" aria-controls="panel-audit" aria-selected="false" href="#audit">Audit</a>
-        <a class="tab" id="tab-permissions" role="tab" aria-controls="panel-permissions" aria-selected="false" href="#permissions" hidden>Permissions</a>
-      </nav>
+        <p class="page-sub">Staff tools in five areas: Players, Game content, Events, Community and Server. You see the tools your role may use; the server checks every request. A button marked <span class="live-mark">Live</span> changes the game, the site or Discord at once.</p>
       </header>
+
+      <!-- Two levels (js/admin.js "tabs"): an area row, then the area's tools as chips. A tool's hash (#flags) opens it, as
+           before; #area-<key> opens the area's last used tool; any id inside a tool (#fl-rules) opens that tool and scrolls to it. -->
+      <div class="admin-nav" id="admin-nav">
+        <nav class="tabs admin-areas" role="tablist" aria-label="Admin areas">
+          <a class="tab" id="area-tab-players" role="tab" aria-controls="admin-tools-players" aria-selected="false" href="#area-players"><span class="ic ic-hunter" aria-hidden="true"></span>Players <span class="fl-badge area-badge" id="area-count-players" hidden></span></a>
+          <a class="tab" id="area-tab-game" role="tab" aria-controls="admin-tools-game" aria-selected="false" href="#area-game"><span class="ic ic-swords" aria-hidden="true"></span>Game content</a>
+          <a class="tab" id="area-tab-events" role="tab" aria-controls="admin-tools-events" aria-selected="false" href="#area-events"><span class="ic ic-calendar" aria-hidden="true"></span>Events</a>
+          <a class="tab" id="area-tab-community" role="tab" aria-controls="admin-tools-community" aria-selected="false" href="#area-community"><span class="ic ic-community" aria-hidden="true"></span>Community <span class="fl-badge area-badge" id="area-count-community" hidden></span></a>
+          <a class="tab" id="area-tab-server" role="tab" aria-controls="admin-tools-server" aria-selected="false" href="#area-server"><span class="ic ic-server" aria-hidden="true"></span>Server</a>
+        </nav>
+        <div class="admin-tools">
+          <div class="chips inner-tabs admin-tool-row" id="admin-tools-players" data-area="players" role="tablist" aria-label="Players tools" hidden>
+            <a class="chip admin-tool" id="tab-users" role="tab" aria-controls="panel-users" aria-selected="false" href="#users" data-lead="Accounts: roles, Discord link, chat flags, patch channel, characters and logins.">Users <span class="tab-count" id="count-users"></span></a>
+            <a class="chip admin-tool" id="tab-flags" role="tab" aria-controls="panel-flags" aria-selected="false" href="#flags" data-lead="Accounts the server found odd: approve them, or mark a cheat (the currency is set down; Undo puts it back).">Flags <span class="fl-badge" id="count-flags" hidden></span><span class="fl-badge is-critical" id="count-flags-critical" hidden></span></a>
+            <a class="chip admin-tool" id="tab-diagnostics" role="tab" aria-controls="panel-diagnostics" aria-selected="false" href="#diagnostics" data-lead="Players' diagnostics files and the game's live crash and health reports. Read only.">Diagnostics</a>
+          </div>
+          <div class="chips inner-tabs admin-tool-row" id="admin-tools-game" data-area="game" role="tablist" aria-label="Game content tools" hidden>
+            <a class="chip admin-tool" id="tab-content" role="tab" aria-controls="panel-content" aria-selected="false" href="#content" data-lead="The rows each event reads: trials, prizes, shops, gachas, event quests. A change reaches the game server at once.">Event content</a>
+            <a class="chip admin-tool" id="tab-balance" role="tab" aria-controls="panel-balance" aria-selected="false" href="#balance" data-lead="Weapon and move values. Changes go to a draft; players get nothing until it is published.">Balance</a>
+            <a class="chip admin-tool" id="tab-bounties" role="tab" aria-controls="panel-bounties" aria-selected="false" href="#bounties" data-lead="Bounty templates, their rewards and the bounty job.">Bounties</a>
+            <a class="chip admin-tool" id="tab-road" role="tab" aria-controls="panel-road" aria-selected="false" href="#road" data-lead="Hunting Road rotations: dates, entries, votes and the winner.">Hunting Road</a>
+          </div>
+          <div class="chips inner-tabs admin-tool-row" id="admin-tools-events" data-area="events" role="tablist" aria-label="Events tools" hidden>
+            <a class="chip admin-tool" id="tab-events" role="tab" aria-controls="panel-events" aria-selected="false" href="#events" data-lead="The event calendar: main and side event runs, the gaps and the loops.">Event calendar</a>
+            <a class="chip admin-tool" id="tab-gifts" role="tab" aria-controls="panel-gifts" aria-selected="false" href="#gifts" data-lead="Gifts in the game's gift list, for everyone or chosen characters. A new gift is live as soon as it is created.">Gifts</a>
+            <a class="chip admin-tool" id="tab-notices" role="tab" aria-controls="panel-notices" aria-selected="false" href="#notices" data-lead="Chat notices in game and on Discord, now or scheduled, and the login notices.">Notices</a>
+          </div>
+          <div class="chips inner-tabs admin-tool-row" id="admin-tools-community" data-area="community" role="tablist" aria-label="Community tools" hidden>
+            <a class="chip admin-tool" id="tab-quests" role="tab" aria-controls="panel-quests" aria-selected="false" href="#quests" data-lead="Custom quests players submitted: publish, reject or retire them.">Custom quests <span class="tab-count" id="count-quests"></span></a>
+            <a class="chip admin-tool" id="tab-reports" role="tab" aria-controls="panel-reports" aria-selected="false" href="#reports" data-lead="Problems players reported on the item, quest and monster pages.">Page reports <span class="fl-badge" id="count-reports" hidden></span></a>
+            <a class="chip admin-tool" id="tab-sets" role="tab" aria-controls="panel-sets" aria-selected="false" href="#sets" data-lead="Community armour sets players reported: hide, unhide or keep them.">Community sets <span class="fl-badge" id="count-sets" hidden></span></a>
+            <a class="chip admin-tool" id="tab-streamers" role="tab" aria-controls="panel-streamers" aria-selected="false" href="#streamers" data-lead="The games streams may show, and the content creators.">Streamers</a>
+          </div>
+          <div class="chips inner-tabs admin-tool-row" id="admin-tools-server" data-area="server" role="tablist" aria-label="Server tools" hidden>
+            <a class="chip admin-tool" id="tab-settings" role="tab" aria-controls="panel-settings" aria-selected="false" href="#settings" data-lead="The game server's live settings; it applies a saved change within a minute.">Settings</a>
+            <a class="chip admin-tool" id="tab-server" role="tab" aria-controls="panel-server" aria-selected="false" href="#server" data-lead="The services: status, logs and restarts.">Services</a>
+            <a class="chip admin-tool" id="tab-audit" role="tab" aria-controls="panel-audit" aria-selected="false" href="#audit" data-lead="Who did what, grouped by server run.">Audit</a>
+            <a class="chip admin-tool" id="tab-permissions" role="tab" aria-controls="panel-permissions" aria-selected="false" href="#permissions" data-lead="What each staff role may view and change. Admins only." hidden>Permissions</a>
+          </div>
+        </div>
+      </div>
+      <p class="admin-lead" id="admin-lead" hidden></p>
 
       <p class="form-alert" id="admin-alert" hidden></p>
 
@@ -233,7 +256,7 @@
           <div class="admin-confirm" id="gift-confirm" hidden>
             <p id="gift-summary"></p>
             <div class="admin-actions">
-              <button type="button" class="btn btn-primary" id="gift-create">Create the gift</button>
+              <button type="button" class="btn btn-primary live-action" id="gift-create">Create the gift</button>
               <button type="button" class="ghost-btn" id="gift-back">Back to editing</button>
             </div>
           </div>
@@ -260,7 +283,9 @@
         <p class="form-alert" id="cal-alert" hidden></p>
         <p class="road-ok" id="cal-ok" hidden></p>
         <ul class="road-problems" id="cal-warnings" hidden></ul>
-        <p class="note-text">One main and one side event at a time. Main event: Hunter Festival or Diva Defense, runs start on a Monday 03:00 UTC. Side event: Speedrun Cup or VS Bracket, runs start on a Thursday 15:00 UTC. A lighter bar is a run's tail (festival rewards, Diva week 3), which may run beside the next event of its lane. The game server reads the calendar every minute and writes each run's status and phases back; until it has, a run says "waiting for the game server". Times in texts are shown in your time zone (hover for UTC); the calendar strip and the time boxes are <b>UTC</b>.</p>
+        <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+          <p class="note-text">One main and one side event at a time. Main event: Hunter Festival or Diva Defense, runs start on a Monday 03:00 UTC. Side event: Speedrun Cup or VS Bracket, runs start on a Thursday 15:00 UTC. A lighter bar is a run's tail (festival rewards, Diva week 3), which may run beside the next event of its lane. The game server reads the calendar every minute and writes each run's status and phases back; until it has, a run says "waiting for the game server". Times in texts are shown in your time zone (hover for UTC); the calendar strip and the time boxes are <b>UTC</b>.</p>
+        </details>
         <p class="cal-running" id="cal-running"></p>
         <p class="cal-legend"><span class="lg is-empty"></span> a gap: no main event, or no side event</p>
         <div class="cal-wrap"><div class="cal-strip" id="cal-strip" aria-label="Calendar of the next 12 weeks"></div></div>
@@ -278,7 +303,7 @@
           <label class="cal-check" for="cal-change-anytime"><input type="checkbox" id="cal-change-anytime" /> Allow any time (not only the lane's boundary)</label>
           <ul class="road-problems" id="cal-change-problems" hidden></ul>
           <div class="admin-actions">
-            <button type="button" class="btn btn-primary" id="cal-change-save" disabled>Save</button>
+            <button type="button" class="btn btn-primary live-action" id="cal-change-save" disabled>Save</button>
             <button type="button" class="ghost-btn" id="cal-change-cancel">Cancel</button>
           </div>
         </div>
@@ -344,7 +369,7 @@
           <p class="note-text" id="cal-computed"></p>
           <ul class="road-problems" id="cal-problems" hidden></ul>
           <div class="admin-actions">
-            <button type="submit" class="btn btn-primary" id="cal-save">Add the run</button>
+            <button type="submit" class="btn btn-primary live-action" id="cal-save">Add the run</button>
             <button type="button" class="ghost-btn" id="cal-reset" hidden>Stop editing</button>
           </div>
         </form>
@@ -369,7 +394,7 @@
           <ul class="road-problems" id="cal-gen-list" hidden></ul>
           <div class="admin-actions">
             <button type="submit" class="ghost-btn" id="cal-gen-preview">Preview</button>
-            <button type="button" class="btn btn-primary" id="cal-gen-save" hidden>Add these runs</button>
+            <button type="button" class="btn btn-primary live-action" id="cal-gen-save" hidden>Add these runs</button>
           </div>
         </form>
         <h3 class="subhead">Extend the side event loop</h3>
@@ -392,7 +417,7 @@
           <ul class="road-problems" id="cal-gen-side-list" hidden></ul>
           <div class="admin-actions">
             <button type="submit" class="ghost-btn" id="cal-gen-side-preview">Preview</button>
-            <button type="button" class="btn btn-primary" id="cal-gen-side-save" hidden>Add these runs</button>
+            <button type="button" class="btn btn-primary live-action" id="cal-gen-side-save" hidden>Add these runs</button>
           </div>
         </form>
         <p class="note-text" id="cal-always"></p>
@@ -404,7 +429,9 @@
         <div class="panel-head"><h2>Live settings</h2><span class="panel-note" id="set-note"></span></div>
         <p class="form-alert" id="set-alert" hidden></p>
         <p class="road-ok" id="set-ok" hidden></p>
-        <p class="note-text">The game server reads these every minute and applies them without a restart; each section says when players see a change. A field on <b>config default</b> uses the game server's config.json value. Every save shows its changes first, is checked as the game server checks it, and is kept in the history below (with Revert) and in the Audit tab. Who may save is set in the Permissions tab (by default only admins). Times are shown in your time zone (hover for UTC).</p>
+        <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+          <p class="note-text">The game server reads these every minute and applies them without a restart; each section says when players see a change. A field on <b>config default</b> uses the game server's config.json value. Every save shows its changes first, is checked as the game server checks it, and is kept in the history below (with Revert) and in the Audit tab. Who may save is set in the Permissions tab (by default only admins). Times are shown in your time zone (hover for UTC).</p>
+        </details>
         <div id="set-status"></div>
         <div class="ops-log-head">
           <h3 class="subhead">Sections</h3>
@@ -433,7 +460,7 @@
             </table>
           </div>
           <div class="admin-actions">
-            <button type="button" class="btn btn-primary" id="set-save">Save these changes</button>
+            <button type="button" class="btn btn-primary live-action" id="set-save">Save these changes</button>
           </div>
         </div>
 
@@ -458,7 +485,9 @@
         <p class="form-alert" id="not-alert" hidden></p>
         <p class="road-ok" id="not-ok" hidden></p>
         <ul class="road-problems" id="not-problems" hidden></ul>
-        <p class="note-text">In game, a notice is one chat line to every player on every channel: at most 240 bytes, no emoji or accented letters (the game can't show them). On Discord it is a post by the bot in #server-status (Hunsterverse Frontier server), with mentions off. The optional Japanese text is for the game only (one line, 240 bytes, Shift-JIS letters); players whose game runs in Japanese get it instead of the English, and Discord always gets the English. Every send is in the Audit tab. Admins only. Times are shown in your time zone (hover for UTC); the send-at box is <b>UTC</b>.</p>
+        <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+          <p class="note-text">In game, a notice is one chat line to every player on every channel: at most 240 bytes, no emoji or accented letters (the game can't show them). On Discord it is a post by the bot in #server-status (Hunsterverse Frontier server), with mentions off. The optional Japanese text is for the game only (one line, 240 bytes, Shift-JIS letters); players whose game runs in Japanese get it instead of the English, and Discord always gets the English. Every send is in the Audit tab. Admins only. Times are shown in your time zone (hover for UTC); the send-at box is <b>UTC</b>.</p>
+        </details>
 
         <h3 class="subhead">Send now</h3>
         <form id="not-send-form" class="admin-form" novalidate>
@@ -477,7 +506,7 @@
             <label class="cal-check"><input type="checkbox" id="not-send-discord" /> Discord</label>
           </div>
           <ul class="road-problems" id="not-send-problems" hidden></ul>
-          <div class="admin-actions"><button type="submit" class="btn btn-primary" id="not-send-btn">Send now</button></div>
+          <div class="admin-actions"><button type="submit" class="btn btn-primary live-action" id="not-send-btn">Send now</button></div>
         </form>
 
         <h3 class="subhead">Scheduled notices</h3>
@@ -502,7 +531,7 @@
             <label class="cal-check"><input type="checkbox" id="not-sched-discord" /> Discord</label>
           </div>
           <ul class="road-problems" id="not-sched-problems" hidden></ul>
-          <div class="admin-actions"><button type="submit" class="btn btn-primary" id="not-sched-btn">Schedule</button></div>
+          <div class="admin-actions"><button type="submit" class="btn btn-primary live-action" id="not-sched-btn">Schedule</button></div>
         </form>
         <p class="note-text">The API sends each notice within 30 seconds of its time, once. If the API was down and a notice is more than 15 minutes late, it is marked <b>missed</b> instead of sent late.</p>
         <div class="table-wrap">
@@ -528,7 +557,7 @@
           <ul class="road-problems" id="not-login-problems" hidden></ul>
           <div class="admin-actions">
             <button type="button" class="ghost-btn" id="not-login-add">Add a page</button>
-            <button type="submit" class="btn btn-primary" id="not-login-save">Save login notices</button>
+            <button type="submit" class="btn btn-primary live-action" id="not-login-save">Save login notices</button>
           </div>
         </form>
       </section>
@@ -538,7 +567,9 @@
       <section class="panel" id="content-panel">
         <div class="panel-head"><h2>Event content</h2><span class="panel-note" id="content-note"></span></div>
         <p class="form-alert" id="content-alert" hidden></p>
-        <p class="note-text">The rows the game server reads for each event: festival trials and prizes, Diva rewards and coin shop, Cup and VS quests and prizes, campaigns, Sky Corridor rewards, event quests, gachas and shops. The API checks every change (limits, item ids against the site's item list) and refuses with reasons; a table is locked while players' claims or a running week point at its rows. Every change is in the Audit tab. Times are shown in your time zone (hover for UTC); the time boxes are <b>UTC</b>.</p>
+        <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+          <p class="note-text">The rows the game server reads for each event: festival trials and prizes, Diva rewards and coin shop, Cup and VS quests and prizes, campaigns, Sky Corridor rewards, event quests, gachas and shops. The API checks every change (limits, item ids against the site's item list) and refuses with reasons; a table is locked while players' claims or a running week point at its rows. Every change is in the Audit tab. Times are shown in your time zone (hover for UTC); the time boxes are <b>UTC</b>.</p>
+        </details>
         <div class="chips" id="content-groups" role="group" aria-label="Event"></div>
         <div class="chips" id="content-tables" role="group" aria-label="Table"></div>
         <p class="content-trail" id="content-trail" hidden></p>
@@ -567,7 +598,7 @@
         <form id="content-form" class="admin-form" novalidate>
           <div class="admin-grid" id="content-fields"></div>
           <div class="admin-actions">
-            <button type="submit" class="btn btn-primary" id="content-save">Add</button>
+            <button type="submit" class="btn btn-primary live-action" id="content-save">Add</button>
             <button type="button" class="ghost-btn" id="content-reset" hidden>Cancel the change</button>
           </div>
         </form>
@@ -598,8 +629,8 @@
             </div>
           </div>
           <div class="admin-actions">
-            <button type="submit" class="btn btn-primary" id="road-create-button">Create the rotation</button>
-            <button type="button" class="ghost-btn" id="road-pause"></button>
+            <button type="submit" class="btn btn-primary live-action" id="road-create-button">Create the rotation</button>
+            <button type="button" class="ghost-btn live-action" id="road-pause"></button>
           </div>
         </form>
 
@@ -611,7 +642,9 @@
       <div class="tab-panel" id="panel-quests" hidden>
         <section class="panel">
           <div class="panel-head"><h2>Custom quests</h2><span class="panel-note" id="quests-note"></span></div>
-          <p class="note-text">A submitted quest is listed for its author straight away (others can join when the author posts it). Publishing makes it public; rejecting removes it. A quest in testing expires after 14 days without activity (its author can resubmit it at any time); a published quest stays until you retire it. When its author presses Finished testing, a quest leaves their in-game list and waits under Finished testing, with who finished it, their verdict and note. Custom quests pay their reward money; in testing they pay no item rewards and list none, and publishing makes them pay the author's rewards, so check those too. No leaderboard contribution.</p>
+          <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+            <p class="note-text">A submitted quest is listed for its author straight away (others can join when the author posts it). Publishing makes it public; rejecting removes it. A quest in testing expires after 14 days without activity (its author can resubmit it at any time); a published quest stays until you retire it. When its author presses Finished testing, a quest leaves their in-game list and waits under Finished testing, with who finished it, their verdict and note. Custom quests pay their reward money; in testing they pay no item rewards and list none, and publishing makes them pay the author's rewards, so check those too. No leaderboard contribution.</p>
+          </details>
           <p class="note-text" id="quests-slots"></p>
           <div class="chips" id="quests-filter" role="group" aria-label="Status">
             <button type="button" class="chip" data-status="testing" aria-pressed="true">Testing</button>
@@ -638,6 +671,9 @@
       <section class="panel" id="users-panel">
         <div class="panel-head"><h2>Users</h2><span class="panel-note" id="users-summary"></span></div>
         <p class="form-alert" id="users-alert" hidden></p>
+        <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+          <p class="note-text"><b>Manage</b> (or a click on the row) opens one account: tick its roles and press Save, link or unlink its Discord account, set the chat flags and the patch channel, see all its characters and recent logins. Roles apply at the account's next request. Nobody can remove their own admin role, and the last admin cannot be removed. Search is case-insensitive: it finds an account by its name, by any of its characters or by its Discord name, username or id (matches are highlighted). Account names are case-sensitive.</p>
+        </details>
         <p class="admin-desc" id="users-patches" hidden></p>
         <div class="admin-search">
           <input id="user-search" type="search" autocomplete="off" placeholder="Search account, character, Discord name or id" aria-label="Search account, character, Discord name or id" />
@@ -659,7 +695,6 @@
           <span class="panel-note" id="users-page"></span>
           <button type="button" class="ghost-btn small" id="users-next">Next</button>
         </div>
-        <p class="note-text"><b>Manage</b> (or a click on the row) opens one account: tick its roles and press Save, link or unlink its Discord account, set the chat flags and the patch channel, see all its characters and recent logins. Roles apply at the account's next request. Nobody can remove their own admin role, and the last admin cannot be removed. Search is case-insensitive: it finds an account by its name, by any of its characters or by its Discord name, username or id (matches are highlighted). Account names are case-sensitive.</p>
       </section>
       <!-- Recent logins of one account: js/admin-diag.js (GET /api/admin/users/{id}/logins) -->
       <section class="panel" id="logins-panel" hidden>
@@ -684,10 +719,12 @@
         <div class="panel-head"><h2>Servers</h2><span class="panel-note" id="server-note"></span></div>
         <p class="form-alert" id="server-alert" hidden></p>
         <p class="road-ok" id="server-ok" hidden></p>
+        <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+          <p class="note-text">Status, the last <b>restarts</b> counter and how many players the game server reports. Logs hide secrets and mask player IPs. A restart takes two clicks; one restart per service every two minutes. The game server's restart warns players in Discord and in game for 10 minutes (the bot's status shows the countdown) before swapping and restarting; the in-game wrapper keeps its own 10-second countdown.</p>
+        </details>
         <div class="ops-services" id="server-services">
           <span class="skeleton-line w60"></span>
         </div>
-        <p class="note-text">Status, the last <b>restarts</b> counter and how many players the game server reports. Logs hide secrets and mask player IPs. A restart takes two clicks; one restart per service every two minutes. The game server's restart warns players in Discord and in game for 10 minutes (the bot's status shows the countdown) before swapping and restarting; the in-game wrapper keeps its own 10-second countdown.</p>
 
         <div class="ops-log-head">
           <h3 class="subhead" id="ops-log-title">Log</h3>
@@ -717,7 +754,9 @@
         <p class="form-alert" id="bal-notable" hidden>The balance tables are not there yet: the API's db/balance.sql must run first.</p>
         <p class="form-alert" id="bal-nodata" hidden>The weapon names are missing (data/weapons/ is not on this site yet), so moves and weapons are typed by number: weapon type, style, entry and record id.</p>
         <div id="bal-main" hidden>
-          <p class="note-text">Every value the game uses for a move, a melee weapon or a ranged weapon can be changed here. Rows are the <b>draft</b>: nothing reaches players until it is published. Rows apply in order, wide rows (any) first. Publishing sends the table to every player online at once and to each player at login; a player in a quest gets it at the next town visit. It needs the client patch with server balance and the game server's balance support, neither live yet. Who may change it is set in the Permissions tab (by default only admins).</p>
+          <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+            <p class="note-text">Every value the game uses for a move, a melee weapon or a ranged weapon can be changed here. Rows are the <b>draft</b>: nothing reaches players until it is published. Rows apply in order, wide rows (any) first. Publishing sends the table to every player online at once and to each player at login; a player in a quest gets it at the next town visit. It needs the client patch with server balance and the game server's balance support, neither live yet. Who may change it is set in the Permissions tab (by default only admins).</p>
+          </details>
           <div id="bal-status" class="note-text"></div>
 
           <!-- The grid: js/admin-balance-grid.js -->
@@ -831,7 +870,7 @@
             <div class="admin-confirm" id="bal-confirm" hidden>
               <p id="bal-confirm-text"></p>
               <div class="admin-actions">
-                <button type="button" class="btn btn-primary" id="bal-confirm-yes">Confirm</button>
+                <button type="button" class="btn btn-primary live-action" id="bal-confirm-yes">Confirm</button>
                 <button type="button" class="ghost-btn" id="bal-confirm-no">Cancel</button>
               </div>
             </div>
@@ -851,7 +890,7 @@
               <input id="bal-rnote" type="text" maxlength="500" autocomplete="off" />
             </div>
             <div class="admin-actions">
-              <button type="button" class="btn btn-primary" id="bal-rollback-yes">Roll back</button>
+              <button type="button" class="btn btn-primary live-action" id="bal-rollback-yes">Roll back</button>
               <button type="button" class="ghost-btn" id="bal-rollback-no">Cancel</button>
             </div>
           </div>
@@ -866,7 +905,9 @@
         <p class="form-alert" id="as-alert" hidden></p>
         <p class="road-ok" id="as-ok" hidden></p>
         <div id="as-main">
-          <p class="note-text">Armour sets players posted from the Set builder. They show as soon as they are posted; players report the ones that do not belong. <b>Reported</b> lists sets with open reports. Open one to read the reports and the log, then <b>Hide</b> it (a reason is required and the author sees it), <b>Unhide</b> it, or <b>Dismiss</b> the reports to keep it shown. Without the Act permission you can read but not change anything.</p>
+          <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+            <p class="note-text">Armour sets players posted from the Set builder. They show as soon as they are posted; players report the ones that do not belong. <b>Reported</b> lists sets with open reports. Open one to read the reports and the log, then <b>Hide</b> it (a reason is required and the author sees it), <b>Unhide</b> it, or <b>Dismiss</b> the reports to keep it shown. Without the Act permission you can read but not change anything.</p>
+          </details>
           <div class="as-filters">
             <div class="chips" id="as-status" role="group" aria-label="Status">
               <button type="button" class="chip" data-status="reported" aria-pressed="true">Reported</button>
@@ -893,7 +934,9 @@
         <p class="form-alert" id="pr-alert" hidden></p>
         <p class="road-ok" id="pr-ok" hidden></p>
         <div id="pr-main">
-          <p class="note-text">What players sent with <b>Report a problem</b> on the item, quest, monster and other data pages: something they got that the page does not list, wrong info, or something else, with where, a description and screenshots. Open one to see the page and the pictures, check it in game, then mark it <b>Confirmed</b> (true, the page needs a fix), <b>Fixed</b> (the page is corrected) or <b>Rejected</b> (not true or not a page problem), with a note for the other staff. Without the Act permission you can read but not change anything.</p>
+          <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+            <p class="note-text">What players sent with <b>Report a problem</b> on the item, quest, monster and other data pages: something they got that the page does not list, wrong info, or something else, with where, a description and screenshots. Open one to see the page and the pictures, check it in game, then mark it <b>Confirmed</b> (true, the page needs a fix), <b>Fixed</b> (the page is corrected) or <b>Rejected</b> (not true or not a page problem), with a note for the other staff. Without the Act permission you can read but not change anything.</p>
+          </details>
           <div class="as-filters">
             <div class="chips" id="pr-status-chips" role="group" aria-label="Status">
               <button type="button" class="chip" data-status="new" aria-pressed="true">New</button>
@@ -925,13 +968,13 @@
         <div class="panel-head"><h2>Streamers</h2><span class="panel-note" id="st-note"></span></div>
         <p class="form-alert" id="st-alert" hidden></p>
         <p class="road-ok" id="st-ok" hidden></p>
-        <h3>Allowed games</h3>
+        <h3 class="subhead">Allowed games</h3>
         <p class="note-text">Live streams whose game matches a row (Twitch/Kick game id, the game's name or one of its other names; on YouTube, a title that contains the name or a keyword; any title keyword on every platform) are listed first and highlighted in #live-now, and only they get went-live posts and follower DMs.</p>
         <p class="note-text" id="st-games-missing" hidden>The streamers tables are not installed yet (API db/streamers.sql).</p>
         <div id="st-games"></div>
         <div id="st-game-form" hidden></div>
         <p><button type="button" class="btn btn-primary btn-small" id="st-game-add">Add a game</button></p>
-        <h3>Content creators</h3>
+        <h3 class="subhead">Content creators</h3>
         <div class="as-filters">
           <div class="chips" id="st-status-chips" role="group" aria-label="Status">
             <button type="button" class="chip" data-status="pending" aria-pressed="true">Pending</button>
@@ -955,7 +998,9 @@
         <p class="road-ok" id="bt-ok" hidden></p>
         <p class="note-text" id="bt-missing" hidden></p>
         <div id="bt-main" hidden>
-          <p class="note-text">Bounties and payout are switched in the API's config (hvmhfz.bounties.enabled, hvmhfz.bounties.payout). With bounties on, a template is drawn only once it is enabled here; with payout off, finished bounties give their badge but hold the reward, and a held reward is never paid later.</p>
+          <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+            <p class="note-text">Bounties and payout are switched in the API's config (hvmhfz.bounties.enabled, hvmhfz.bounties.payout). With bounties on, a template is drawn only once it is enabled here; with payout off, finished bounties give their badge but hold the reward, and a held reward is never paid later.</p>
+          </details>
           <div class="stat-grid bt-status" id="bt-status"></div>
           <p class="note-text" id="bt-lastrun"></p>
           <div class="table-wrap" id="bt-cursors-wrap" hidden>
@@ -965,7 +1010,7 @@
             </table>
           </div>
           <div class="badge-row">
-            <button type="button" class="btn btn-small" id="bt-run" hidden>Run the job now</button>
+            <button type="button" class="btn btn-small live-action" id="bt-run" data-confirm="Click again to run the job" hidden>Run the job now</button>
             <button type="button" class="ghost-btn small" id="bt-refresh">Refresh</button>
           </div>
           <div id="bt-lists" hidden>
@@ -977,7 +1022,7 @@
               </div>
               <div class="field"><label for="bt-stage">Stage</label><select id="bt-stage"><option value="">Every stage</option></select></div>
             </div>
-            <h3>Templates <span class="panel-note" id="bt-templates-note"></span></h3>
+            <h3 class="subhead">Templates <span class="panel-note" id="bt-templates-note"></span></h3>
             <p class="note-text">The weekly pools (S, M and the open slot) and the milestones. The daily bounty is drawn from the S templates of the character's stage. Weight: how often a template is drawn against the others of its stage and size.</p>
             <div class="table-wrap">
               <table class="data-table bt-table">
@@ -985,7 +1030,7 @@
                 <tbody id="bt-templates"></tbody>
               </table>
             </div>
-            <h3>Rewards <span class="panel-note" id="bt-rewards-note"></span></h3>
+            <h3 class="subhead">Rewards <span class="panel-note" id="bt-rewards-note"></span></h3>
             <p class="note-text">One gift per stage and kind (daily, small, medium, open, set bonus) and one per milestone, sent to Claim Items in game. The API refuses anything the design rules out (decorations, gems, rank skips, account currencies outside the set bonus) and says why.</p>
             <div class="table-wrap">
               <table class="data-table bt-table">
@@ -1006,7 +1051,9 @@
         <p class="road-ok" id="fl-ok" hidden></p>
         <p class="form-alert" id="fl-notable" hidden>The flags tables are not installed yet.</p>
         <div id="fl-main" hidden>
-          <p class="note-text">Accounts the server found odd: a lot of GCP or other points, or a save that cannot be real. Look at each flag and mark it <b>Approved</b> (the account is fine) or <b>Cheat</b> (the currency is set down; Undo in the flag's history puts it back). Who may approve, cheat, undo or add notes is set in the Permissions tab (by default helpers add notes, moderators also approve, admins do everything).</p>
+          <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+            <p class="note-text">Accounts the server found odd: a lot of GCP or other points, or a save that cannot be real. Look at each flag and mark it <b>Approved</b> (the account is fine) or <b>Cheat</b> (the currency is set down; Undo in the flag's history puts it back). Who may approve, cheat, undo or add notes is set in the Permissions tab (by default helpers add notes, moderators also approve, admins do everything).</p>
+          </details>
           <p class="note-text" id="fl-counts"></p>
           <div class="fl-filters">
             <div class="chips" id="fl-status" role="group" aria-label="Status">
@@ -1020,7 +1067,7 @@
           </div>
           <div class="fl-scanrow">
             <span class="note-text" id="fl-scanline"></span>
-            <button type="button" class="ghost-btn small" id="fl-scan" hidden>Scan now</button>
+            <button type="button" class="ghost-btn small live-action" id="fl-scan" hidden>Scan now</button>
           </div>
           <div class="fl-bulkbar" id="fl-bulkbar" hidden>
             <label class="cal-check"><input type="checkbox" id="fl-select-all" /> Select all</label>
@@ -1042,7 +1089,7 @@
             </div>
             <p class="form-alert" id="fl-confirm-msg" hidden></p>
             <div class="admin-actions">
-              <button type="button" class="btn btn-primary" id="fl-confirm-yes">Confirm</button>
+              <button type="button" class="btn btn-primary live-action" id="fl-confirm-yes">Confirm</button>
               <button type="button" class="ghost-btn" id="fl-confirm-no">Cancel</button>
             </div>
           </div>
@@ -1083,6 +1130,9 @@
       <section class="panel" id="diag-list-panel">
         <div class="panel-head"><h2>Diagnostics reports</h2><span class="panel-note">players' hvdiag.txt, crash files and logs with their note, kept 90 days</span></div>
         <p class="form-alert" id="diag-admin-alert" hidden></p>
+        <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+          <p class="note-text">What the player saw is the outcome and the findings; open a report for the facts and the whole file. Staff guide: the research repo's <code>docs/diagnostics.md</code> ("Staff guide"); <code>tools/diag/explain_crash.py</code> explains a file in more depth (frames, nearest function). The reports hold a character name and id and the PC's Windows version, locale and memory: keep them to staff.</p>
+        </details>
         <div class="admin-search">
           <input id="diag-user" type="number" min="1" placeholder="Account # (empty: all)" aria-label="Account number" />
           <select id="diag-area" aria-label="Area">
@@ -1106,7 +1156,6 @@
           <button type="button" class="ghost-btn small" id="diag-newest">Newest</button>
           <button type="button" class="ghost-btn small" id="diag-older">Older</button>
         </div>
-        <p class="note-text">What the player saw is the outcome and the findings; open a report for the facts and the whole file. Staff guide: the research repo's <code>docs/diagnostics.md</code> ("Staff guide"); <code>tools/diag/explain_crash.py</code> explains a file in more depth (frames, nearest function). The reports hold a character name and id and the PC's Windows version, locale and memory: keep them to staff.</p>
       </section>
       <section class="panel" id="diag-view-panel" hidden>
         <div class="panel-head"><h2>Report <span id="diag-view-title"></span></h2><button type="button" class="ghost-btn small" id="diag-view-close">Close</button></div>
@@ -1150,6 +1199,9 @@
       </section>
       <section class="panel" id="tel-list-panel">
         <div class="panel-head"><h2>Telemetry reports</h2></div>
+        <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+          <p class="note-text">Kept 30 days, sent by every game with the patch unless the player turned it off (Ctrl+F10, Game options, Data), no character names, staff only. The explanation of a crash is the API's twin of <code>tools/diag/explain_crash.py</code> (research repo), which explains a crash file in more depth.</p>
+        </details>
         <div class="admin-search">
           <select id="tel-kind" aria-label="Kind">
             <option value="">All kinds</option>
@@ -1174,7 +1226,6 @@
           <button type="button" class="ghost-btn small" id="tel-newest">Newest</button>
           <button type="button" class="ghost-btn small" id="tel-older">Older</button>
         </div>
-        <p class="note-text">Kept 30 days, sent by every game with the patch unless the player turned it off (Ctrl+F10, Game options, Data), no character names, staff only. The explanation of a crash is the API's twin of <code>tools/diag/explain_crash.py</code> (research repo), which explains a crash file in more depth.</p>
       </section>
       <section class="panel" id="tel-view-panel" hidden>
         <div class="panel-head"><h2>Telemetry report <span id="tel-view-title"></span></h2><button type="button" class="ghost-btn small" id="tel-view-close">Close</button></div>
@@ -1195,6 +1246,9 @@
       <section class="panel" id="audit-panel">
         <div class="panel-head"><h2>Audit log</h2><span class="panel-note" id="audit-note"></span></div>
         <p class="form-alert" id="audit-alert" hidden></p>
+        <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+          <p class="note-text">Who did what: restarts, role and chat-flag changes, gifts, event calendar and content changes, Hunting Road changes and session cleanups. Actions are stored in the database and grouped by server run, newest run first; open a run to see its actions. The filters work on what was loaded. Times are shown in your local time.</p>
+        </details>
         <div class="admin-search audit-filters">
           <input id="audit-search" type="search" autocomplete="off" placeholder="Search account, action, target or outcome" aria-label="Search the audit log" />
           <select id="audit-action" aria-label="Filter by action"><option value="">All actions</option></select>
@@ -1205,7 +1259,6 @@
         <div class="audit-runs" id="audit-runs">
           <p class="empty-cell">Loading</p>
         </div>
-        <p class="note-text">Who did what: restarts, role and chat-flag changes, gifts, event calendar and content changes, Hunting Road changes and session cleanups. Actions are stored in the database and grouped by server run, newest run first; open a run to see its actions. The filters work on what was loaded. Times are shown in your local time.</p>
       </section>
       </div>
 
@@ -1216,13 +1269,15 @@
         <p class="form-alert" id="perm-alert" hidden></p>
         <p class="road-ok" id="perm-ok" hidden></p>
         <p class="form-alert" id="perm-notable" hidden>Run db/staff-tools.sql on the database to change permissions; these are the defaults.</p>
+        <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+          <p class="note-text">One column per role. A tick is saved at once. A dot marks a cell that differs from the default. Admins always have everything. <b>Reset to defaults</b> puts one role's column back.</p>
+        </details>
         <div class="table-wrap perm-wrap">
           <table class="data-table admin-table perm-table" id="perm-table" data-nosort>
             <thead id="perm-head"></thead>
             <tbody id="perm-body"><tr><td class="empty-cell">Loading</td></tr></tbody>
           </table>
         </div>
-        <p class="note-text">One column per role. A tick is saved at once. A dot marks a cell that differs from the default. Admins always have everything. <b>Reset to defaults</b> puts one role's column back.</p>
       </section>
       </div>
     </main>
@@ -1273,12 +1328,12 @@
     <!-- /site-shell:footer -->
 
     <script src="/js/time.js?v=1"></script>
-    <script src="/js/admin-quests.js?v=8"></script>
-    <script src="/js/admin-events.js?v=2"></script>
-    <script src="/js/admin-settings.js?v=3"></script>
-    <script src="/js/admin-notices.js?v=4"></script>
+    <script src="/js/admin-quests.js?v=9"></script>
+    <script src="/js/admin-events.js?v=3"></script>
+    <script src="/js/admin-settings.js?v=4"></script>
+    <script src="/js/admin-notices.js?v=5"></script>
     <script src="/js/pager.js?v=1"></script>
-    <script src="/js/admin-content.js?v=5"></script>
+    <script src="/js/admin-content.js?v=6"></script>
     <script src="/js/admin-patches.js?v=3"></script>
     <script src="/js/admin-diag.js?v=4"></script>
     <script src="/js/admin-telemetry.js?v=2"></script>
@@ -1287,16 +1342,16 @@
     <script src="/js/game-icons.js?v=2"></script>
     <script src="/js/move-names.js?v=2"></script>
     <script src="/js/admin-balance-grid.js?v=5"></script>
-    <script src="/js/admin-flags.js?v=4"></script>
+    <script src="/js/admin-flags.js?v=5"></script>
     <script src="/js/armor-calc.js?v=5"></script>
-    <script src="/js/admin-sets.js?v=1"></script>
+    <script src="/js/admin-sets.js?v=2"></script>
     <script src="/js/admin-reports.js?v=1"></script>
-    <script src="/js/admin-streamers.js?v=1"></script>
+    <script src="/js/admin-streamers.js?v=2"></script>
     <script src="/js/badges.js?v=4"></script>
-    <script src="/js/admin-bounties.js?v=1"></script>
-    <script src="/js/admin-permissions.js?v=1"></script>
+    <script src="/js/admin-bounties.js?v=2"></script>
+    <script src="/js/admin-permissions.js?v=2"></script>
     <script src="/js/hr.js?v=1"></script>
-    <script src="/js/admin.js?v=17"></script>
+    <script src="/js/admin.js?v=18"></script>
     <script src="/js/search.js?v=12" defer></script>
       <script src="/js/sticky-tables.js?v=1" defer></script>
   </body>
