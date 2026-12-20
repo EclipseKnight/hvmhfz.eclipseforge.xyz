@@ -4,6 +4,8 @@
                   {type: "cancel"}          drops the running search; nothing more is sent for it
                   {type: "stop"}            ends the running search now and sends what it found ("done", with
                                             stats.stopped and truncated: a partial list)
+                  {type: "more", id, query, set}   the skills that still fit one set (moreSkills); answered with
+                                            {type: "more", id, result: {skills, ms, error}}
    Messages out:  {type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms, band}
                                                     now and then while it runs (js/armor-search.js start)
                   {type: "done", result}            {results, stats, truncated}; when the search could not run
@@ -58,6 +60,15 @@ importScripts("armor-rules.js" + SCRIPT_V, "armor-calc.js" + SCRIPT_V, "armor-ow
     if (msg.type === "stop") {
       // the search ends here; the next pump step (or this) sends its partial result
       if (current) { current.stop(); var job = current; current = null; done(run, job.result()); run++; }
+      return;
+    }
+    if (msg.type === "more") {
+      // more skills that still fit one set (js/armor-search.js moreSkills); a helper worker, not the search's
+      ArmorSearch.loadData(getJson, msg.query).then(function () {
+        self.postMessage({ type: "more", id: msg.id, result: ArmorSearch.moreSkills(msg.query, msg.set) });
+      }).catch(function (err) {
+        self.postMessage({ type: "more", id: msg.id, result: { skills: [], error: String(err && err.message || err) } });
+      });
       return;
     }
     if (msg.type !== "search") return;

@@ -70,6 +70,7 @@ const pick = process.argv.slice(2);
 Object.keys(CASES).filter(function (n) { return !pick.length || pick.some(function (x) { return n.indexOf(x) === 0; }); }).forEach(function (n) {
   const q = Object.assign({ gender: "", hunterType: "any", maxResults: 50 }, CASES[n]);
   if (process.env.TIME_LIMIT_MS) q.timeLimitMs = Number(process.env.TIME_LIMIT_MS);
+  if (process.env.WEAPON_SLOTS) q.weaponSlots = Number(process.env.WEAPON_SLOTS);
   const t0 = Date.now();
   const res = Search.search(q);
   const ms = Date.now() - t0;

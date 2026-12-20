@@ -42,7 +42,7 @@
 (function () {
   "use strict";
 
-  var WORKER_URL = "/js/armor-search-worker.js?v=10";
+  var WORKER_URL = "/js/armor-search-worker.js?v=11";
   var MAX_RESULTS = 50;
   var MAX_COMPARE = 3;
   var PAGE = 12;                // result cards shown before "Show more"
@@ -54,7 +54,12 @@
   var RES_ORDER = ["fire", "water", "thunder", "ice", "dragon"];
   var CATEGORIES = [["attack", "Attack"], ["defence", "Defence"], ["res", "Resistance"], ["gunner", "Gunner"],
                     ["tech", "Weapon Tech"], ["other", "Other"], ["zenith", "Zenith"]];
-  var SORTS = [["best", "Best match"], ["def", "Defence"], ["free", "Free slots"], ["extra", "Extra skills"]];
+  var SORTS = [["best", "Best match"], ["def", "Defence"], ["free", "Free slots"], ["extra", "Extra skills"],
+               ["res", "Resistances"], ["rarity", "Lowest rarity"]];
+  var TIERS = window.ArmorRank.TIERS;
+  var DECO_SOURCES_V = "?v=1";
+  var SOURCE_LABEL = { raviente: "Raviente decorations", festival: "Festival decorations and cuffs", road: "Road shop only (Road points)" };
+  var SOURCE_SHORT = { raviente: "Raviente", festival: "Festival", road: "Road shop" };
   // Categories by tree name (the game has none): the first pattern that matches wins; Tech trees by their class.
   // First the trees whose names would land them in the wrong group (player report 10 Dec, checked against the
   // community Armor Skill List's sections and the effects in data/skills): Adrenaline, Adaptation, Survivor,
@@ -100,6 +105,9 @@
     var f = {
       q: "", cat: "all", wanted: [], weaponClass: null, gender: null, hunterType: "any",
       ownedOnly: false, allowZenith: true, allowTower: true,
+      weaponSlots: 3,     // the decoration slots of the weapon used when none is kept (Athena's "weapon slots")
+      tiers: null,        // gear tiers allowed (js/armor-rank.js TIERS ids), null = every tier
+      exSources: [],      // decoration sources left out (data/armor/deco-sources.json ids)
       fixed: {},          // {slot: piece id} kept in every search; weapon: true keeps the builder's weapon
       cuffs: [],          // skill cuff item ids kept in every search (the engine's fixedCuffs), in the order kept
       exclude: [],        // [{key: "head:123" | "item:5803", name}]
@@ -108,6 +116,9 @@
       result: null, shown: null, error: "", stopped: false, compare: [], notice: ""
     };
     var trees = null;   // the trees the picker offers: [{tree, name, cat, cls, levels, labels, text}]
+    var decoSources = null;   // data/armor/deco-sources.json sources: [[id, name, [item ids]]] once loaded
+    fetch("/data/armor/deco-sources.json" + DECO_SOURCES_V).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.sources) { decoSources = j.sources; render(); } }, function () { /* no source filter */ });
 
     function pickable() {
       if (trees) return trees;
@@ -357,6 +368,9 @@
         fixed: fixed,
         fixedCuffs: f.cuffs.slice(),
         exclude: f.exclude.map(function (x) { return x.key; }),
+        weaponSlots: keptWeapon() ? 0 : f.weaponSlots,
+        tiers: f.tiers ? f.tiers.slice() : null,
+        excludeSources: f.exSources.slice(),
         maxResults: MAX_RESULTS
       };
     }
@@ -378,6 +392,8 @@
     }
 
     function search() {
+      if (againTimer) { clearTimeout(againTimer); againTimer = null; }
+      f.again = false;
       if (!f.wanted.length) return;
       if (f.running) endWorker();
       f.error = "";
@@ -399,6 +415,8 @@
         f.progress = { done: 0, total: 0 };
         f.stopping = false;
         f.asked = f.wanted.map(function (x) { return { tree: x.tree, skill: x.skill, points: x.points, name: x.name }; });
+        f.askedSlots = keptWeapon() ? 0 : f.weaponSlots;
+        f.askedQuery = query();
         w.onmessage = function (e) {
           if (w !== f.worker) return;
           var m = e.data || {};
@@ -410,7 +428,7 @@
           if (e.preventDefault) e.preventDefault();
           if (w === f.worker) fail(e.message || "the search stopped");
         };
-        w.postMessage({ type: "search", query: query() });
+        w.postMessage({ type: "search", query: f.askedQuery });
         render();
       });
     }
@@ -436,8 +454,12 @@
       var sets = list.map(function (r) { return Calc.normalize(r.set); });
       Promise.all(sets.map(host.loadForSet)).then(function () {
         f.shown = list.map(function (r, i) {
-          var c = host.compute(sets[i]);
-          return { engine: r, set: sets[i], calc: c, rank: i, free: freeSlots(c), extra: extraCount(c) };
+          var c = host.compute(sets[i], { anyWeaponSlots: f.askedSlots || 0 });
+          // the weapon slots asked for count as free when the set put nothing in them (no "any weapon" then)
+          var wFree = !c.weapon && !sets[i].weapon[1] ? f.askedSlots || 0 : 0;
+          return { engine: r, set: sets[i], calc: c, rank: i, free: freeSlots(c) + wFree, extra: extraCount(c),
+                   res: RES_ORDER.reduce(function (n, k) { return n + c.res[k]; }, 0),
+                   rarity: c.pieces.reduce(function (n, p) { return n + (p.piece ? p.piece.rarity : 0); }, 0) };
         });
         render();
         if (!wideScreen()) {
@@ -466,7 +488,30 @@
         else if (w) { w.skill = level[1]; w.points = level[0]; }
         else f.wanted.push({ tree: t.tree, skill: level[1], points: level[0], name: t.name });
       }
+      wantedChanged();
+    }
+
+    /** The wanted list changed (a level tapped, a chip's ×, Clear skills). While a search runs, or once sets are
+        shown, the old search no longer answers the list: it ends at once and a new one starts after a short pause
+        (several taps in a row make one search); no skill left clears the results (player report 20 Dec 2026: "people
+        might realize they forgot/want to add a skill while it's searching or while they look at the results"). */
+    var againTimer = null;
+    var AGAIN_MS = 700;
+    function wantedChanged() {
+      if (againTimer) { clearTimeout(againTimer); againTimer = null; }
+      var active = f.running || f.result || f.stopped;
+      if (!active) { render(); return; }
+      if (f.running) endWorker();
+      if (!f.wanted.length) {
+        f.result = null; f.shown = null; f.stopped = false; f.compare = []; f.again = false;
+        render();
+        return;
+      }
+      if (refusal(roomOf(f.wanted))) { f.again = false; render(); return; }   // the notice says why; Find sets is up to them
+      f.again = true;   // the progress line says the skills changed; the old sets answered another list
+      f.result = null; f.shown = null; f.stopped = false; f.compare = [];
       render();
+      againTimer = setTimeout(function () { againTimer = null; if (f.again) search(); }, AGAIN_MS);
     }
 
     /** Quick start from the Your set tab: want these skills ([skill id]) and search. */
@@ -495,7 +540,15 @@
       search.setAttribute("data-focus", "find|q");
       search.id = "sb-find-q";
       search.value = f.q;
-      search.addEventListener("input", function () { f.q = search.value; renderTrees(); });
+      // a new word looks in every category (the tab goes back to All); a tab then narrows the matches to it (player
+      // report 20 Dec 2026: with a word typed the tabs lit up but the list stayed the same)
+      search.addEventListener("input", function () {
+        var had = !!f.q.trim();
+        f.q = search.value;
+        if (!had && f.q.trim() && f.cat !== "all") f.cat = "all";
+        renderCats();
+        renderTrees();
+      });
       search.addEventListener("keydown", function (e) {
         if (e.key === "ArrowDown") {
           var first = box.querySelector(".sb-level-chip:not([disabled])");
@@ -504,11 +557,9 @@
       });
       bar.appendChild(search);
       var cats = el("div", "sb-chips sb-cats");
+      cats.id = "sb-find-cats";
       cats.setAttribute("role", "group");
       cats.setAttribute("aria-label", "Skill categories");
-      [["all", "All"]].concat(CATEGORIES).forEach(function (c) {
-        cats.appendChild(chip(c[1], f.cat === c[0], "find|cat|" + c[0], function () { f.cat = c[0]; render(); }));
-      });
       bar.appendChild(cats);
       box.appendChild(bar);
       var list = el("div", "sb-skill-grid");
@@ -517,19 +568,50 @@
       return box;
     }
 
+    /** The trees the word matches (all of them with no word); Tech skills of another weapon class are left out. */
+    function matching() {
+      var words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      var cls = effClass();
+      return pickable().filter(function (t) {
+        if (t.cls !== null && cls >= 0 && t.cls !== cls) return false;
+        return words.every(function (w) { return t.text.indexOf(w) !== -1; });
+      });
+    }
+
+    /** The category tabs; with a word typed each says how many of its skills match. */
+    function renderCats() {
+      var cats = document.getElementById("sb-find-cats");
+      if (!cats) return;
+      cats.textContent = "";
+      var word = !!f.q.trim(), hits = word ? matching() : null;
+      [["all", "All"]].concat(CATEGORIES).forEach(function (c) {
+        var n = word ? hits.filter(function (t) { return c[0] === "all" || t.cat === c[0]; }).length : -1;
+        var b = chip(c[1], f.cat === c[0], "find|cat|" + c[0], function () { f.cat = c[0]; renderCats(); renderTrees(); });
+        b.setAttribute("data-cat", c[0]);
+        if (word) {
+          b.appendChild(el("span", "sb-cat-count", " " + n));
+          b.setAttribute("aria-label", c[1] + ", " + n + " matching");
+          if (!n) b.classList.add("is-empty");
+        }
+        cats.appendChild(b);
+      });
+    }
+
     function renderTrees() {
       var list = document.getElementById("sb-find-trees");
       if (!list) return;
       list.textContent = "";
-      var words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      var cls = effClass();
-      // a search looks in every category; Tech skills of another weapon class are left out
-      var shown = pickable().filter(function (t) {
-        if (t.cls !== null && cls >= 0 && t.cls !== cls) return false;
-        if (words.length) return words.every(function (w) { return t.text.indexOf(w) !== -1; });
-        return f.cat === "all" || t.cat === f.cat;
-      });
-      if (!shown.length) { list.appendChild(el("p", "note-text", "No skill matches.")); return; }
+      var word = f.q.trim();
+      var all = matching();
+      // the tab narrows the list, with or without a word
+      var shown = all.filter(function (t) { return f.cat === "all" || t.cat === f.cat; });
+      if (!shown.length) {
+        var catName = (CATEGORIES.filter(function (c) { return c[0] === f.cat; })[0] || ["", ""])[1];
+        list.appendChild(el("p", "note-text", word && all.length
+          ? "No " + catName + " skill matches \u201c" + word + "\u201d; " + all.length + " in other categories (All shows them)."
+          : "No skill matches."));
+        return;
+      }
       CATEGORIES.forEach(function (c) {
         var mine = shown.filter(function (t) { return t.cat === c[0]; });
         if (!mine.length) return;
@@ -619,7 +701,7 @@
         x.type = "button";
         x.setAttribute("aria-label", "Remove " + nameOf(w.skill));
         x.setAttribute("data-focus", "find|unwant|" + w.tree);
-        x.addEventListener("click", function () { f.wanted = f.wanted.filter(function (o) { return o !== w; }); f.notice = ""; render(); });
+        x.addEventListener("click", function () { f.wanted = f.wanted.filter(function (o) { return o !== w; }); f.notice = ""; wantedChanged(); });
         c.appendChild(x);
         chips.appendChild(c);
       });
@@ -644,7 +726,7 @@
       go.type = "button";
       go.id = "sb-find-go";
       go.setAttribute("data-focus", "find|go");
-      go.disabled = !n || f.running;
+      go.disabled = !n || f.running || !!(f.tiers && !f.tiers.length);
       go.addEventListener("click", search);
       actions.appendChild(go);
       if (f.running) {
@@ -661,14 +743,15 @@
         var clear = el("button", "ghost-btn small", "Clear skills");
         clear.type = "button";
         clear.setAttribute("data-focus", "find|clear");
-        clear.addEventListener("click", function () { f.wanted = []; f.notice = ""; render(); });
+        clear.addEventListener("click", function () { f.wanted = []; f.notice = ""; wantedChanged(); });
         actions.appendChild(clear);
       }
       top.appendChild(actions);
       box.appendChild(top);
       var why = n ? refusal(r) : "";
-      if (f.notice || why) {
-        var nt = el("p", "sb-room-notice", f.notice || "These skills cannot all be searched: " + why + ".");
+      var tierMsg = f.tiers && !f.tiers.length ? "No gear tier is on: turn one on under Filters (All = every tier)." : "";
+      if (f.notice || why || tierMsg) {
+        var nt = el("p", "sb-room-notice", f.notice || (why ? "These skills cannot all be searched: " + why + "." : tierMsg));
         nt.id = "sb-find-notice";
         nt.setAttribute("role", "status");
         box.appendChild(nt);
@@ -806,9 +889,32 @@
       else if (h && h.band) parts.push("up to " + window.ArmorRank.bandLabel(h.band, host.data.index.rank.bands));
       if (h && h.gsr !== null) parts.push("GSR " + h.gsr);
       if (f.ownedOnly && imp()) parts.push("only what I own");
+      if (!keptWeapon()) parts.push(f.weaponSlots + " weapon slot" + (f.weaponSlots === 1 ? "" : "s"));
+      if (f.tiers) parts.push(f.tiers.length ? "only " + TIERS.filter(function (t) { return f.tiers.indexOf(t[0]) !== -1; }).map(function (t) { return t[1]; }).join(", ") : "no gear tier");
       if (!f.allowZenith) parts.push("no Zenith");
       if (!f.allowTower) parts.push("no Road gems");
+      if (decoSources && f.exSources.length) {
+        parts.push("no " + decoSources.filter(function (d) { return f.exSources.indexOf(d[0]) !== -1; }).map(function (d) { return SOURCE_SHORT[d[0]] || d[0]; }).join(", ") + " decorations");
+      }
       return parts.join(" · ");
+    }
+
+    /** Whether a gear tier is on (no tier filter = all on). */
+    function tierOn(id) { return !f.tiers || f.tiers.indexOf(id) !== -1; }
+
+    /** Turns one tier on or off; all on again is no filter. */
+    function toggleTier(id) {
+      var on = TIERS.map(function (t) { return t[0]; }).filter(tierOn);
+      on = tierOn(id) ? on.filter(function (x) { return x !== id; }) : on.concat([id]);
+      f.tiers = on.length === TIERS.length ? null : on;
+      filterChanged();
+    }
+
+    /** A filter that changes which sets exist: shown sets (or a running search) are searched again with it. */
+    function filterChanged() {
+      f.notice = "";
+      if (f.wanted.length && (f.result || f.running || f.stopped) && !(f.tiers && !f.tiers.length)) search();
+      else render();
     }
 
     function filters() {
@@ -856,11 +962,48 @@
       });
       box.appendChild(group("Hunter type", types));
 
+      // the weapon's decoration slots (Athena's "weapon slots"): the search picks no weapon, so it fills the slots of
+      // the weapon you will use; a kept weapon brings its own
+      var ws = el("div", "sb-chips");
+      ws.id = "sb-find-wslots";
+      ws.setAttribute("role", "group");
+      ws.setAttribute("aria-label", "Weapon slots");
+      [0, 1, 2, 3].forEach(function (n) {
+        var b = chip(String(n), !keptWeapon() && f.weaponSlots === n, "find|wslots|" + n, function () { f.weaponSlots = n; filterChanged(); });
+        if (keptWeapon()) { b.disabled = true; b.title = "The kept weapon's own slots are used"; }
+        ws.appendChild(b);
+      });
+      var wsg = group("Weapon slots", ws);
+      wsg.title = "Decoration slots of the weapon you will use: the sets fill them as \u201cany weapon with N slots\u201d. Keep the builder's weapon to use its own slots and skills.";
+      box.appendChild(wsg);
+
       if (host.canGetControl) box.appendChild(group("Hunter", host.canGetControl("find", host.rerender), "is-wide"));
       var rg = group("Rank (up to)", host.rankControls("find", host.rerender), "is-wide");
       rg.title = "The same rank as the Your set tab's list filters: only pieces the smithy offers at it (an HR band alone " +
         "means no G-rank pieces and no G cuffs; G cuffs need GR 50); what your character owns always counts with Only what I own";
       box.appendChild(rg);
+
+      // gear tiers (player request 20 Dec 2026): from the data, js/armor-rank.js tier(); kept pieces always count
+      var tiers = el("div", "sb-chips sb-tier-chips");
+      tiers.id = "sb-find-tiers";
+      tiers.setAttribute("role", "group");
+      tiers.setAttribute("aria-label", "Gear tiers");
+      var allOn = !f.tiers;
+      var allB = chip("All", allOn, "find|tier|all", function () { f.tiers = null; filterChanged(); });
+      allB.title = "Every gear tier";
+      tiers.appendChild(allB);
+      TIERS.forEach(function (t) {
+        var b = chip(t[1], !allOn && tierOn(t[0]), "find|tier|" + t[0], function () {
+          // from "All", a tap means "only this tier"; then each tap adds or removes one
+          if (!f.tiers) { f.tiers = [t[0]]; filterChanged(); } else toggleTier(t[0]);
+        });
+        b.setAttribute("data-tier", t[0]);
+        b.title = t[2] + (allOn ? " (tap: only this tier; tap others to add them)" : "");
+        tiers.appendChild(b);
+      });
+      var tg = group("Gear tiers", tiers, "is-wide");
+      tg.title = "Only pieces of the tiers picked (pieces you keep always count). All = no tier filter.";
+      box.appendChild(tg);
 
       var opts = el("div", "sb-checks");
       var i = imp();
@@ -869,6 +1012,19 @@
       opts.appendChild(check("Zenith pieces", f.allowZenith, "find|zenith", function (v) { f.allowZenith = v; }));
       opts.appendChild(check("Sky Corridor decorations (Road gems)", f.allowTower, "find|tower", function (v) { f.allowTower = v; }));
       box.appendChild(group("Allow", opts));
+      // decoration sources (player request 20 Dec 2026: "remove ... ravi or festi decos"), data/armor/deco-sources.json
+      if (decoSources) {
+        var src = el("div", "sb-checks");
+        src.id = "sb-find-sources";
+        decoSources.forEach(function (d) {
+          src.appendChild(check(SOURCE_LABEL[d[0]] || d[1], f.exSources.indexOf(d[0]) === -1, "find|source|" + d[0], function (v) {
+            f.exSources = f.exSources.filter(function (x) { return x !== d[0]; });
+            if (!v) f.exSources.push(d[0]);
+            setTimeout(filterChanged, 0);
+          }, false, d[1] + ": " + d[2].length + " decorations and cuffs"));
+        });
+        box.appendChild(group("Decorations", src));
+      }
       details.appendChild(box);
       return details;
     }
@@ -1042,7 +1198,9 @@
       var by = {
         def: function (r) { return r.calc.defence.total; },
         free: function (r) { return r.free; },
-        extra: function (r) { return r.extra; }
+        extra: function (r) { return r.extra; },
+        res: function (r) { return r.res; },               // the five resistances added up
+        rarity: function (r) { return -r.rarity; }         // the pieces' rarities added up, lowest first (easier to make)
       }[f.sort];
       if (by) list.sort(function (a, b) { return by(b) - by(a) || a.rank - b.rank; });
       return list;
@@ -1072,11 +1230,24 @@
           : "it " + x.problem;
         blockers.push({ skill: x.zenith ? "z" + x.zenith : x.skill, why: why });
       });
+      // a skill no set of these filters reaches on its own (js/armor-search.js unreachable): say which and how far
+      (stats.unreachable || []).forEach(function (x) {
+        var key = x.skill;
+        if (x.implicit) {   // the tree a wanted Zenith skill needs: name the Zenith skill
+          var zw = all.filter(function (o) { return isZenith(o) && R.raw.zenith.skills[Number(o.skill.slice(1))].requires_tree === x.tree; })[0];
+          if (zw) key = zw.skill;
+        }
+        var why = "these filters give " + (x.implicit ? host.treeName(x.tree) : "it") + " at most " + x.most +
+          " of the " + x.need + " points it needs (the best piece in every slot, every slot with its best decoration, the weapon slots and cuffs)";
+        var had = blockers.filter(function (b) { return String(b.skill) === String(key); })[0];
+        if (had) { had.why = had.why || why; return; }
+        blockers.push({ skill: key, why: why });
+      });
       if (stats.relaxed && n) {
         var count = {};
         f.shown.forEach(function (r) { (r.engine.missing || []).forEach(function (s) { count[s] = (count[s] || 0) + 1; }); });
         Object.keys(count).map(function (k) { return /^z/.test(k) ? k : Number(k); }).sort(function (a, b) { return count[b] - count[a]; }).forEach(function (s) {
-          blockers.push({ skill: s, why: "" });
+          if (!blockers.some(function (b) { return String(b.skill) === String(s); })) blockers.push({ skill: s, why: "" });
         });
       }
       if (blockers.length) {
@@ -1091,6 +1262,8 @@
           : "Nothing matches all " + all.length + " skills. "));
         if (blockers.length === 1) {
           head.appendChild(document.createTextNode(names[0] + " blocks it" + (blockers[0].why ? ": " + blockers[0].why + "." : ".")));
+        } else if (blockers.some(function (x) { return x.why; })) {
+          head.appendChild(document.createTextNode(blockers.map(function (x, k) { return names[k] + (x.why ? ": " + x.why : " blocks it"); }).join(". ") + "."));
         } else {
           head.appendChild(document.createTextNode("Any one of " + orList(names) + " blocks it."));
         }
@@ -1172,7 +1345,7 @@
         box.appendChild(st);
       }
       if (!f.result) {
-        if (!f.running && !f.stopped) {
+        if (!f.running && !f.stopped && !f.again) {
           var empty = el("div", "sb-find-empty");
           empty.appendChild(el("p", "sb-find-empty-head", "Pick the skills you want, then Find sets."));
           empty.appendChild(el("p", null, "Sets that reach them show here as cards, best first: every wanted skill, then defence, " +
@@ -1265,8 +1438,13 @@
 
       var ul = el("ul", "sb-result-pieces");
       var cls = r.set.weapon[0];
-      if (c.weapon) ul.appendChild(pieceLine({ icon: host.weaponIcon(cls, c.weapon), slot: "Weapon", name: c.weapon.name,
+      var anyName = (cls >= 0 ? "Any " + className(cls) : "Any weapon") + " with " + f.askedSlots + " slot" + (f.askedSlots === 1 ? "" : "s");
+      var anyTip = "Any weapon with " + f.askedSlots + " decoration slot" + (f.askedSlots === 1 ? "" : "s") + " (Filters: Weapon slots): put these decorations in yours";
+      if (c.weapon && c.weapon.any) ul.appendChild(pieceLine({ icon: host.weaponIcon(cls, null), slot: "Weapon", name: anyName, tip: anyTip,
+                                                             decos: r.set.weapon[3] }));
+      else if (c.weapon) ul.appendChild(pieceLine({ icon: host.weaponIcon(cls, c.weapon), slot: "Weapon", name: c.weapon.name,
                                                rarity: c.weapon.rarity, decos: r.set.weapon[3] }));
+      else if (f.askedSlots) ul.appendChild(pieceLine({ icon: host.weaponIcon(cls, null), slot: "Weapon", name: anyName, tip: anyTip + " (none needed)", decos: [] }));
       else if (cls >= 0) ul.appendChild(pieceLine({ icon: host.weaponIcon(cls, null), slot: "Weapon", name: "Any " + className(cls),
                                                     tip: "Any weapon of the class: its slots are not used", decos: [] }));
       c.pieces.forEach(function (p, k) {
@@ -1325,9 +1503,7 @@
       var load = el("button", "btn btn-primary btn-small sb-result-load", "Load into builder");
       load.type = "button";
       load.setAttribute("data-focus", "find|load|" + i);
-      load.addEventListener("click", function () {
-        host.loadSet(r.set, "Loaded set #" + (i + 1) + " from Find sets into the builder.");
-      });
+      load.addEventListener("click", function () { loadResult(r.set, "Loaded set #" + (i + 1) + " from Find sets into the builder."); });
       actions.appendChild(load);
       var on = f.compare.indexOf(i) !== -1;
       var cmp = el("button", "ghost-btn small sb-result-compare", on ? "Comparing" : "Compare");
@@ -1344,8 +1520,80 @@
         if (!on) openCompare();
       });
       actions.appendChild(cmp);
+      if (!missing.length) {
+        var more = el("button", "ghost-btn small sb-result-more", "More skills that fit");
+        more.type = "button";
+        more.title = "Skills the free slots and cuff room of this set can still add, with every skill you want kept";
+        more.setAttribute("data-focus", "find|moreskills|" + i);
+        more.setAttribute("aria-haspopup", "dialog");
+        more.addEventListener("click", function () { openMore(r); });
+        actions.appendChild(more);
+      }
       card.appendChild(actions);
       return card;
+    }
+
+    // ---- more skills that fit one set (Athena's "additional skills"; js/armor-search.js moreSkills) ----------
+
+    var moreModal = null, moreSeq = 0, afterMore = null;
+    function helper() {
+      if (!f.helper) {
+        f.helper = new Worker(WORKER_URL);
+        f.helper.onmessage = function (e) { var m = e.data || {}; if (m.type === "more" && m.id === moreSeq) showMore(m.result); };
+      }
+      return f.helper;
+    }
+    function openMore(r) {
+      // a set loaded from it waits for the window to close: closing goes back over its history entry, and the
+      // builder writes the loaded set to the address (js/modal.js onClose)
+      if (!moreModal) moreModal = window.HvModal.create({ id: "sb-more-modal", title: "More skills that fit", wide: true, onClose: function () {
+        var then = afterMore; afterMore = null; if (then) then();
+      } });
+      moreModal.body.textContent = "";
+      moreModal.body.appendChild(el("p", "note-text", "Set #" + (r.rank + 1) + ": skills its free slots" + (r.free ? " (" + r.free + ")" : "") +
+        " and free cuff room can still add, each on its own, with all " + asked().length + " of your skills kept. Checking every skill tree..."));
+      moreModal.open();
+      f.moreFor = r;
+      try {
+        helper().postMessage({ type: "more", id: ++moreSeq, query: f.askedQuery, set: r.set });
+      } catch (e) { showMore({ skills: [], error: e.message }); }
+    }
+    function showMore(res) {
+      if (!moreModal || !f.moreFor) return;
+      var r = f.moreFor, body = moreModal.body;
+      body.textContent = "";
+      if (res.error) { body.appendChild(el("p", "form-alert", "Could not check: " + res.error + ".")); return; }
+      body.appendChild(el("p", "note-text", res.skills.length
+        ? "Set #" + (r.rank + 1) + " can also have one of these " + res.skills.length + " skills, with all " + asked().length +
+          " of yours kept (cheapest first: decorations in its free slots, or a cuff in its free cuff room). Load with one to put it in the builder."
+        : "Set #" + (r.rank + 1) + " has no room for another skill: its free slots and cuff room add none without losing one of yours."));
+      var list = el("ul", "sb-more-list");
+      list.id = "sb-more-list";
+      res.skills.forEach(function (x) {
+        var li = el("li", "sb-more-item");
+        li.setAttribute("data-skill", x.skill);
+        li.appendChild(el("strong", "sb-more-name", x.name));
+        var what = x.decos.concat(x.cuffs).map(function (id) { var d = host.data.items[id]; return d ? d.name : "#" + id; });
+        li.appendChild(el("span", "sb-more-what", " + " + what.join(", ") + (x.slots ? " (" + x.slots + " slot" + (x.slots === 1 ? "" : "s") + ")" : " (cuff)")));
+        var use = el("button", "ghost-btn small", "Load with it");
+        use.type = "button";
+        use.addEventListener("click", function () {
+          afterMore = function () { loadResult(x.set, "Loaded set #" + (r.rank + 1) + " with " + x.name + " from Find sets into the builder."); };
+          moreModal.close();
+        });
+        li.appendChild(use);
+        list.appendChild(li);
+      });
+      body.appendChild(list);
+    }
+
+    /** Loads a result's set into the builder; decorations for "any weapon" are named in the note (they need a weapon). */
+    function loadResult(set0, note) {
+      var set = set0, wd = !set.weapon[1] ? set.weapon[3] : [];
+      if (wd.length) { set = Calc.normalize(JSON.parse(JSON.stringify(set))); set.weapon[3] = []; }
+      host.loadSet(set, note + (wd.length
+        ? " Pick a weapon with " + f.askedSlots + " slot" + (f.askedSlots === 1 ? "" : "s") + " and put in it: " +
+          wd.map(function (id) { var d = host.data.items[id]; return d ? d.name : "#" + id; }).join(", ") + "." : ""));
     }
 
     function rarityClass(rarity) {
@@ -1494,6 +1742,10 @@
       var box = document.getElementById("sb-find-progress");
       if (!box) return;
       box.textContent = "";
+      if (f.again && !f.running) {
+        box.appendChild(el("span", "sb-progress-text", "Your skills changed: searching again with the new list."));
+        return;
+      }
       if (!f.running) return;
       var g = f.progress || {};
       var p = el("progress");
@@ -1523,6 +1775,7 @@
       box.appendChild(searchPanel());
       box.appendChild(pickerPanel());
       box.appendChild(resultsPanel());
+      renderCats();
       renderTrees();
       renderProgress();
       var grid = document.getElementById("sb-find-trees");

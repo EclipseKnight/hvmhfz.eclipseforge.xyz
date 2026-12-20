@@ -97,6 +97,8 @@ function sorted(o) { const r = {}; Object.keys(o).sort().forEach(function (k) { 
 
 const SLOTS = ["head", "chest", "arms", "waist", "legs"];
 const index = readJson("data/armor/index.json");
+const decoSourcesJson = readJson("data/armor/deco-sources.json");
+const RankJs = require(path.join(ROOT, "js/armor-rank.js"));
 const rulesJson = readJson("data/armor/rules.json");
 const rules = Rules.make(rulesJson);
 const pieces = {};
@@ -106,7 +108,7 @@ SLOTS.forEach(function (s) { pieces[s] = readJson("data/armor/" + s + ".json"); 
 function pieceObj(row) {
   return row && { id: row[0], name: row[1], rarity: row[2], defence: row[3], slots: row[4], maxSlots: row[5],
                   res: row[6], flags: row[7], maxLevel: row[8], skills: row[9], auto: row[10], obtainable: !!row[11],
-                  defGrowth: row[12], slotGrowth: row[13], limitKind: row[14], zenith: row[15], sp: !!row[17] };
+                  defGrowth: row[12], slotGrowth: row[13], limitKind: row[14], zenith: row[15], craft: row[16] || 0, sp: !!row[17] };
 }
 const pieceById = {};
 SLOTS.forEach(function (s) { pieceById[s] = {}; pieces[s].pieces.forEach(function (p) { pieceById[s][p[0]] = p; }); });
@@ -1184,6 +1186,51 @@ async function run(chromium) {
             (await pg.evaluate(function () { return window.__sbSent.some(function (m) { return m.type === "stop"; }); })),
             V + " Stop sends stop and shows the sets found so far as a partial list");
 
+      // after Stop the category tabs still switch, with and without a word in the skill search (player report 20 Dec
+      // 2026: with "stylish" typed the tabs lit up but the list stayed the same); a new word goes back to All
+      const catsShown = function () {
+        return pg.$$eval("#sb-find-trees .sb-skill-cat", function (l) { return l.map(function (x) { return x.getAttribute("data-cat"); }).join(","); });
+      };
+      await pg.fill("#sb-find-q", "");
+      await pg.click('[data-focus="find|cat|zenith"]');
+      const zOnly = await catsShown();
+      await pg.click('[data-focus="find|cat|other"]');
+      const oOnly = await catsShown();
+      await pg.fill("#sb-find-q", "stylish");
+      const wordAll = await catsShown();
+      const allPressed = await pg.getAttribute('[data-focus="find|cat|all"]', "aria-pressed");
+      await pg.click('[data-focus="find|cat|zenith"]');
+      const wordZ = await catsShown();
+      const zCount = await pg.textContent('[data-focus="find|cat|zenith"]');
+      await pg.click('[data-focus="find|cat|gunner"]');
+      const wordNone = await pg.textContent("#sb-find-trees");
+      check(zOnly === "zenith" && oOnly === "other" && allPressed === "true" && wordAll.split(",").length > 1 && wordZ === "zenith" &&
+            /Zenith\s*2/.test(zCount) && /No Gunner skill matches .stylish.; 4 in other categories/.test(wordNone),
+            V + " after Stop the tabs switch, and narrow a word's matches " + JSON.stringify([zOnly, oOnly, allPressed, wordAll, wordZ, zCount, wordNone]));
+      await pg.click('[data-focus="find|cat|all"]');
+      await pg.fill("#sb-find-q", "");
+
+      // a skill added after the (stopped) results searches again with the new list, after a short pause
+      const searches = async function () { return pg.evaluate(function () { return window.__sbSent.filter(function (m) { return m.type === "search"; }).length; }); };
+      const searchesBefore = await searches();
+      const wantedBefore = (await pg.$$("#sb-find-wanted .sb-want")).length;
+      await pg.fill("#sb-find-q", "Hunger");
+      await pg.click('#sb-find-trees .sb-skill-pick:has(.sb-skill-pick-name:text-is("Hunger")) .sb-level-chip >> nth=0');
+      await pg.fill("#sb-find-q", "");
+      check(/Your skills changed: searching again/.test(await pg.textContent("#sb-find-progress")) && !(await pg.$(".sb-result")),
+            V + " a skill added after the results clears them and says it searches again");
+      await pg.waitForSelector("#sb-find-cancel");
+      const lastQ = await pg.evaluate(function () { return window.__sbSent.filter(function (m) { return m.type === "search"; }).pop().query; });
+      check((await searches()) === searchesBefore + 1 && lastQ.wanted.length === wantedBefore + 1, V + " ... with the new list (" + lastQ.wanted.length + ")");
+      // and one removed while it runs: the running search ends, one new search with 3 skills starts
+      await pg.click('#sb-find-wanted .sb-want:last-child .sb-want-x');
+      await pg.waitForFunction(function (n) { return window.__sbSent.filter(function (m) { return m.type === "search"; }).length === n; }, searchesBefore + 2);
+      const q3 = await pg.evaluate(function () { return window.__sbSent.filter(function (m) { return m.type === "search"; }).pop().query; });
+      check(q3.wanted.length === wantedBefore, V + " a skill removed while the search runs starts it again with the skills left");
+      await pg.waitForSelector(".sb-result");
+      check(q3.weaponSlots === 3 && q3.tiers === null && Array.isArray(q3.excludeSources) && !q3.excludeSources.length,
+            V + " the query asks for 3 weapon slots, every tier and source by default " + JSON.stringify([q3.weaponSlots, q3.tiers, q3.excludeSources]));
+
       // an automatic skill above the wanted level meets it (the stand-in gives the Gore Helm, automatic Focus+2, for
       // Focus+1): the card's bar agrees with the calculator and the engine (js/armor-search.js meets)
       await pg.click('[data-focus="find|clear"]');
@@ -1254,10 +1301,11 @@ function level(treeName, points) {
 const WANT_LS = [level("Attack", 25), level("Sharpness", 10), level("Evasion", 20)];
 const BLOCKER = level("Power Sword", 20);   // Power Sword+3: no Long Sword set reaches it (dev/check-armor-search.js data)
 
-/** What the calculator says about a card's set (its data-set): defence, wanted skills met, problems, pieces. */
-function judge(code, wanted) {
+/** What the calculator says about a card's set (its data-set): defence, wanted skills met, problems, pieces. The
+    decorations of "any weapon" (no weapon picked: Find sets' weapon slots, 3 by default) fit up to wslots. */
+function judge(code, wanted, wslots) {
   const set = Calc.decode(code);
-  const r = Calc.compute(set, ctxWith(""));
+  const r = Calc.compute(set, Object.assign(ctxWith(""), { anyWeaponSlots: wslots === undefined ? 3 : wslots }));
   const met = wanted.map(function (w) {
     return r.active.some(function (a) {
       if (a.dropped || !a.works || a.tree !== w.tree || a.negative) return false;
@@ -1291,6 +1339,9 @@ async function realSearch(browser, base, view, shots) {
     await pg.screenshot({ path: path.join(shots, view.name + "-" + name + ".png"), fullPage: true });
     await nav.evaluate(function (n) { n.remove(); });
   }
+  const setInAddressOf = async function (p) {
+    return Calc.decode(await p.evaluate(function () { return (/#s=([^&]+)/.exec(location.hash) || [])[1] || ""; }));
+  };
   const lastQuery = function () {
     return pg.evaluate(function () { return window.__sbSent.filter(function (m) { return m.type === "search"; }).pop().query; });
   };
@@ -1327,10 +1378,10 @@ async function realSearch(browser, base, view, shots) {
     if (!(await pg.evaluate(function () { return document.querySelector(".sb-find-filters").open; }))) await pg.click(".sb-find-filters-sum");
     await pg.click('[data-focus="find|class|' + cls + '"]');
   }
-  function allConfirmed(list, wanted, what, gunner) {
+  function allConfirmed(list, wanted, what, gunner, wslots) {
     let bad = null;
     list.forEach(function (c, i) {
-      const j = judge(c.set, wanted);
+      const j = judge(c.set, wanted, wslots);
       if (bad) return;
       if (j.def !== c.def) bad = "#" + (i + 1) + " defence " + c.def + " vs calculator " + j.def;
       else if (j.problems.length) bad = "#" + (i + 1) + " problems " + j.problems.join("; ");
@@ -1760,6 +1811,63 @@ async function realSearch(browser, base, view, shots) {
         V + " un-keep: the search picks its own cuffs again and still reaches Skill Slots Up+4 (" + list.length + " cards)");
   await pg.click('[data-focus="find|clear"]');
   for (const k of ["weapon", "head", "chest", "arms", "waist", "legs"]) await pg.click('#sb-find-pieces .sb-pin [data-focus="find|keep|' + k + '"]');
+
+  // gear tiers, decoration sources and weapon slots (player requests 20 Dec 2026): from All a tier chip means only
+  // that tier; the query carries them and every card follows them
+  await weaponClass(7);
+  await want(level("Attack", 25));
+  await want(level("Evasion", 20));
+  await pg.click('[data-focus="find|tier|gp"]');
+  await pg.click('[data-focus="find|source|raviente"]');
+  await pg.click('[data-focus="find|wslots|0"]');
+  check(/only GP/.test(await pg.textContent(".sb-find-filters-now")) && /no Raviente decorations/.test(await pg.textContent(".sb-find-filters-now")) &&
+        /0 weapon slots/.test(await pg.textContent(".sb-find-filters-now")), V + " the filters' summary names the tier, source and weapon slots: " +
+        await pg.textContent(".sb-find-filters-now"));
+  await shot("find-filters");
+  await searched();
+  q = await lastQuery();
+  list = await cards();
+  const ravi = new Set(decoSourcesJson.sources.find(function (x) { return x[0] === "raviente"; })[2]);
+  let tierBad = null;
+  list.forEach(function (c, i) {
+    const s = Calc.decode(c.set);
+    s.armour.forEach(function (a) {
+      const p = a[1] ? pieceObj(pieceById[a[0]][a[1]]) : null;
+      if (p && RankJs.tier(Object.assign({}, p, { craft: RankJs.pieceCraft(p.craft, p.rarity, p.limitKind) })) !== "gp") tierBad = tierBad || "#" + (i + 1) + " " + p.name;
+      a[3].forEach(function (d) { if (ravi.has(d)) tierBad = tierBad || "#" + (i + 1) + " Raviente decoration " + d; });
+    });
+    if (s.weapon[3].length) tierBad = tierBad || "#" + (i + 1) + " weapon decorations with 0 weapon slots";
+  });
+  check(JSON.stringify(q.tiers) === '["gp"]' && q.excludeSources.indexOf("raviente") !== -1 && q.weaponSlots === 0,
+        V + " the query has the tier, the source left out and 0 weapon slots " + JSON.stringify([q.tiers, q.excludeSources, q.weaponSlots]));
+  check(list.length > 0 && !tierBad, V + " GP only, no Raviente decorations, no weapon slots: " + list.length + " cards " + (tierBad || ""));
+  allConfirmed(list, [level("Attack", 25), level("Evasion", 20)], "GP only", false, 0);
+  // 3 weapon slots: the sets found are searched again (a filter that changes which sets exist) and fill them
+  await pg.click('[data-focus="find|wslots|3"]');
+  await pg.waitForSelector("#sb-find-results .sb-find-count", { timeout: 30000 });
+  q = await lastQuery();
+  list = await cards();
+  check(q.weaponSlots === 3, V + " weapon slots 3 searches again with them");
+  allConfirmed(list, [level("Attack", 25), level("Evasion", 20)], "GP only, 3 weapon slots", false, 3);
+  check(/Any Long Sword with 3 slots/.test(await pg.textContent('.sb-result[data-index="0"]')), V + " the card names the weapon's slots it fills");
+  // more skills that fit the first set (Athena's additional skills): a list, and Load with it puts set and skill in
+  await pg.click('.sb-result[data-index="0"] .sb-result-more');
+  await pg.waitForSelector("#sb-more-list li", { timeout: 30000 });
+  const moreN = (await pg.$$("#sb-more-list li")).length;
+  const moreFirst = await pg.textContent("#sb-more-list li:first-child .sb-more-name");
+  await shot("find-more-skills");
+  const hashBefore = await pg.evaluate(function () { return location.hash; });
+  await pg.click("#sb-more-list li:first-child button");
+  await pg.waitForFunction(function () { return document.getElementById("sb-app").getAttribute("data-view") === "equip"; });
+  await pg.waitForFunction(function (h) { return location.hash !== h; }, hashBefore);
+  const withMore = await setInAddressOf(pg);
+  const mr = Calc.compute(withMore, Object.assign(ctxWith(""), { anyWeaponSlots: 3 }));
+  check(moreN > 0 && mr.active.some(function (a) { return !a.dropped && a.name === moreFirst; }) && !mr.problems.length,
+        V + " More skills that fit lists " + moreN + " skills; Load with it gives a set with " + moreFirst + " " +
+        JSON.stringify([withMore, mr.problems, mr.active.map(function (a) { return a.name + (a.dropped ? "(dropped)" : ""); })]));
+  await pg.click("#sb-tab-find");
+  await pg.click('[data-focus="find|tier|all"]');
+  await pg.click('[data-focus="find|source|raviente"]');
 
   const over = await pg.evaluate(function () {
     const m = document.querySelector("main") || document.body;

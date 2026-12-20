@@ -197,14 +197,15 @@ function problemsOf(res, q, need) {
       if (p && ((p.limitKind & 3) || p.rarity >= 8)) out.push(p.name + " (G-rank or Zenith) for an HR hunter");
       a[3].forEach(function (d) {
         const it = D.items[d];
-        if (it.zenith || / G(F|X)?\d*$/.test(it.name)) out.push(it.name + " (a G-rank or Zenith decoration) for an HR hunter");
+        if (it.zenith || / G(F|X)?\d*$|^G\s/.test(it.name)) out.push(it.name + " (a G-rank or Zenith decoration) for an HR hunter");
       });
     });
   }
   if (hunter && hunter.gr && hunter.gr < Rank.ZENITH_GR && !q.ownedOnly) {
     res.set.armour.forEach(function (a) {
       const p = a[1] ? D.byId[a[0]][a[1]] : null;
-      if (p && (p.limitKind & 2)) out.push(p.name + " (Zenith) below GR " + Rank.ZENITH_GR);
+      // ZP lines (armour spheres, no Zenith monster material) keep the data's rank (player report 20 Dec 2026)
+      if (p && (p.limitKind & 2) && p.tier !== "zp") out.push(p.name + " (Zenith) below GR " + Rank.ZENITH_GR);
     });
   }
   // kept cuffs: in every result, first, in their order (the search adds cuffs after them)
@@ -311,12 +312,16 @@ console.log("rank rule");
         JSON.stringify(Rank.pieceCraft(["gr", 50, 7, "r"], 9, 1)) === '["gr",50,7,"r"]', "HR pieces, GR pieces and never-offered pieces keep theirs");
   check(Rank.text(Rank.pieceCraft(["hr", 100, 5, "u"], 11, 1)) === "GR 1" && /G-rank upgrade of an HR piece/.test(Rank.title(["gr", 1, 7, "G"])),
         "a G-rank upgrade's list text and tooltip");
-  check(JSON.stringify(Rank.pieceCraft(["gr", 1, 7, "U"], 12, 2)) === '["gr",200,7,"Z"]' &&
+  // a Zenith line made with armour spheres (ZP, how U: its materials first at GR 1) keeps the data's rank: upgrades
+  // read no rank in the client (player report 20 Dec 2026, "ZP has no GR requirement"); other Zenith pieces below
+  // GR 200 (how u, r ...) still need GR 200
+  check(JSON.stringify(Rank.pieceCraft(["gr", 1, 7, "U"], 12, 2)) === '["gr",1,7,"U"]' &&
+        JSON.stringify(Rank.pieceCraft(["gr", 1, 7, "u"], 12, 2)) === '["gr",200,7,"Z"]' &&
         JSON.stringify(Rank.pieceCraft(["gr", 300, 7, "U"], 12, 2)) === '["gr",300,7,"U"]',
-        "a Zenith upgrade whose materials drop at GR 1 still needs GR 200; one at GR 300 keeps it");
+        "a ZP (armour-sphere) Zenith upgrade keeps GR 1; another Zenith piece below GR 200 needs it; one at GR 300 keeps it");
   // from the data files as they are: G-rank and Zenith upgrades of HR pieces (how u, or U when their upgrade
   // materials raised them, dev/armor_upgrade_rank.py) that the data puts below their menu's need get it from pieceCraft
-  let gUp = 0, zUp = 0, hrG = 0, zLow = 0;
+  let gUp = 0, zUp = 0, hrG = 0, zLow = 0, zpLow = 0;
   SLOTS.forEach(function (s) {
     const f = {};
     pieceFiles[s].fields.forEach(function (n, i) { f[n] = i; });
@@ -326,7 +331,7 @@ console.log("rank rule");
       const p = D.byId[s][r[f.id]];
       if (r[f.limitKind] & 2) {
         if (craft[0] === "hr" || craft[1] < Rank.ZENITH_GR) zUp++;
-        if (Rank.fits(p.craft, h(7, Rank.ZENITH_GR - 1))) zLow++;
+        if (Rank.fits(p.craft, h(7, Rank.ZENITH_GR - 1))) { if (p.tier === "zp") zpLow++; else zLow++; }
       } else if ((r[f.limitKind] & 1) && craft[0] === "hr" && /^[uU]$/.test(craft[3])) gUp++;
       if (Rank.fits(p.craft, h(6, 0)) && ((r[f.limitKind] & 3) || r[f.rarity] >= 8)) hrG++;
     });
@@ -334,8 +339,11 @@ console.log("rank rule");
   check(gUp > 100, "obtainable G-rank upgrades the data puts at an HR band: " + gUp);
   check(zUp > 1000, "Zenith pieces the data puts below GR " + Rank.ZENITH_GR + ": " + zUp);
   check(hrG === 0, hrG + " G-rank, Zenith or rarity 8+ pieces still fit an HR300-998 hunter");
-  check(zLow === 0, zLow + " Zenith pieces fit a GR " + (Rank.ZENITH_GR - 1) + " hunter");
+  check(zLow === 0, zLow + " Zenith pieces other than ZP fit a GR " + (Rank.ZENITH_GR - 1) + " hunter");
+  check(zpLow > 1000, "ZP pieces fit a GR " + (Rank.ZENITH_GR - 1) + " hunter: " + zpLow);
   const item = function (name, kind, zenith, gCuff) { return { name: name, kind: kind || "d", zenith: zenith || 0, gCuff: !!gCuff }; };
+  check(!Rank.itemFits(item("G Attack・Realms"), h(5, 0)) && !Rank.itemFits(item("G Fire Res"), h(6, 0)) && Rank.itemFits(item("G Attack・Realms"), h(7, 1)) &&
+        Rank.itemFits(item("Guard 1 Deco"), h(5, 0)), "G-rank decorations named \"G ...\" need G Rank");
   check(!Rank.itemFits(item("Hermit G"), h(5, 0)) && !Rank.itemFits(item("Abi BM GX3"), h(7, 0)) &&
         !Rank.itemFits(item("W.Monoblos BM GF"), h(6, 0)) && !Rank.itemFits(item("SnS・G", "c", 0, true), h(5, 0)) &&
         !Rank.itemFits(item("Skill Slots Up SZ", "c", 1, true), h(5, 0)) && !Rank.itemFits(item("SnS・G", "c", 0, true), h(7, 49)),
@@ -476,14 +484,18 @@ ZEN.forEach(function (c) {
   const zw = out.stats.wanted.filter(function (w) { return w.zenith; });
   check(zw.length === 1, c[0] + ": the Zenith skill in stats.wanted");
   const req = R.raw.zenith.skills[c[1].wanted[0].zenith].requires_tree;
-  if (req) check(out.stats.wanted.some(function (w) { return w.tree === req; }), c[0] + ": the tree it needs is searched for too");
+  // the tree it needs is searched for, or (Athena round, 20 Dec 2026) the passes aim for every tree that lights it
+  // (rules zenithLit: a skill of the tree or one that includes one): either way each result has it lit
+  if (req) check(out.results.length > 0 && out.results.every(function (r) { return r.met; }) &&
+                 (out.stats.wanted.some(function (w) { return w.tree === req; }) || out.stats.passes.length > 1),
+                 c[0] + ": the tree it needs (or one that lights it) is searched for too");
 });
 check(run("Zenith, points level: Earplugs Up 2 points", ZEN[3][1]).stats.wanted.some(function (w) { return w.zenith && w.need === 2; }),
       "a Zenith level asks for that many points");
 [["Guard Up+1", { weaponClass: ls }, "works only with a weapon that guards"],
  ["Stylish Up", { weaponClass: 10 }, "works only with a blademaster weapon"],
  ["Skill Slots Up+1", { weaponClass: ls, rankMax: { band: 5, gr: 0 } }, "needs Zenith pieces, which need GR 200"],
- ["Skill Slots Up+2", { weaponClass: ls, rankMax: { band: 7, gr: 199 } }, "needs 2 Zenith levels: Zenith pieces need GR 200, and a Zenith cuff gives 1 level"],
+ ["Skill Slots Up+2", { weaponClass: ls, rankMax: { band: 7, gr: 199 }, tiers: ["z", "zf", "zy", "zx"] }, "needs 2 Zenith levels: Zenith pieces need GR 200, and a Zenith cuff gives 1 level"],
  ["Skill Slots Up+1", { weaponClass: ls, allowZenith: false }, "needs Zenith pieces, which the filters leave out"]].forEach(function (c) {
   const out = Search.search(Object.assign({ wanted: [{ zenith: zenith(c[0]) }] }, c[1]));
   check(!out.results.length && out.stats.impossible.length === 1 && out.stats.impossible[0].zenith === zenith(c[0]) &&
@@ -492,8 +504,9 @@ check(run("Zenith, points level: Earplugs Up 2 points", ZEN[3][1]).stats.wanted.
 const zbad = Search.search({ wanted: [{ zenith: 999 }], weaponClass: ls });
 check(!zbad.results.length && zbad.stats.impossible[0].problem === "unknown Zenith skill", "an unknown Zenith skill is reported");
 // nothing meets both: the partial result names the Zenith skill as "z" + id
-// (a Zenith cuff can give Drug Knowledge Up, but nothing here reaches the skill that lights it)
-const zpart = run("Zenith blocked by fixed pieces", { wanted: [{ zenith: zenith("Drug Knowledge Up") }].concat(wanted(["Fire Res+10"])), weaponClass: ls,
+// (a Zenith cuff can give Drug Knowledge Up, but nothing here reaches a skill that lights it with Fire Res+20; with
+// Fire Res+10 one does since lighting takes other trees too, 20 Dec 2026)
+const zpart = run("Zenith blocked by fixed pieces", { wanted: [{ zenith: zenith("Drug Knowledge Up") }].concat(wanted(["Fire Res+20"])), weaponClass: ls,
   gender: "male", fixed: { head: 53, chest: 0, arms: 0, waist: 0, legs: 0 }, timeLimitMs: 3000 }, { partial: true });
 check(zpart.stats.relaxed && zpart.results.length && zpart.results.every(function (r) { return !r.met && r.missing[0] === "z" + zenith("Drug Knowledge Up"); }),
       "a Zenith skill no set can reach is named in missing");
@@ -569,9 +582,14 @@ const players = run("players' 13 skills (IMG_9072)", { wanted: [{ zenith: zenith
 check(players.stats.complete && !players.truncated, "players' 13 skills: the search finishes (complete)");
 check(players.results.length === 50 && players.results[0].defence === 2214, "players' 13 skills: 50 sets, the best with 2214 defence (got " +
       (players.results[0] ? players.results[0].defence : "none") + ")");
-const gr199 = run("Skill Slots Up+1 at GR 199 (a Zenith cuff)", { wanted: [{ zenith: zenith("Skill Slots Up+1") }], weaponClass: ls, rankMax: { band: 7, gr: 199 } });
+const gr199 = run("Skill Slots Up+1 at GR 199, no ZP (a Zenith cuff)", { wanted: [{ zenith: zenith("Skill Slots Up+1") }], weaponClass: ls,
+  rankMax: { band: 7, gr: 199 }, tiers: ["g", "gf", "gx", "gp", "z", "zf", "zy", "zx"] });
 check(gr199.results.every(function (r) { return r.set.cuffs.some(function (c) { return D.items[c].zenith === zenith("Skill Slots Up+1"); }); }),
-      "below GR 200 Skill Slots Up+1 comes from a Zenith cuff");
+      "below GR 200, without ZP pieces, Skill Slots Up+1 comes from a Zenith cuff");
+const gr199zp = run("Skill Slots Up+2 at GR 199 (ZP pieces)", { wanted: [{ zenith: zenith("Skill Slots Up+2") }], weaponClass: ls, rankMax: { band: 7, gr: 199 } });
+check(gr199zp.results.length > 0 && gr199zp.results.every(function (r) {
+  return r.met && r.set.armour.every(function (a) { const p = a[1] ? D.byId[a[0]][a[1]] : null; return !p || !(p.limitKind & 2) || p.tier === "zp"; });
+}), "at GR 199 Skill Slots Up+2 comes from ZP pieces (no GR 200 need), no other Zenith piece");
 
 /* ---- kept cuffs (player report 10 Dec, round 4: the builder's cuffs had no Keep in Find sets). The player's set:
    Divine Caduceus (Tonfa, Skill Slots Up+1), five ZX pieces (three Zenith skills of their own, Skill Slots Up+1 on

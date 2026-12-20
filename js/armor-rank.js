@@ -19,9 +19,11 @@
    Upgrades read no rank in the client, so a G-rank or Zenith piece upgraded from an HR line carries that line's HR
    band in the data, or the rank where its upgrade materials drop (how U), which for a Zenith line can be GR 1 (armour
    spheres). pieceCraft() raises them to the menu's own need: GR 1 for G-rank pieces (the client's G-rank piece flag,
-   or rarity 8 and up: no HR armour is rarer than 7) and GR 200 for Zenith pieces (Zenith monsters open at GR 200).
+   or rarity 8 and up: no HR armour is rarer than 7) and GR 200 for Zenith pieces (Zenith monsters open at GR 200),
+   except the ZP lines made with armour spheres (how U: they keep the GR their materials need; player report 20 Dec
+   2026).
    Decorations and cuffs have no smithy rank in the data: itemFits() keeps an HR hunter (a band, no GR) off G cuffs,
-   Zenith decorations and the G-rank ones (named "... G", "... GF", "... GX1" to "GX5"), and a hunter below GR 50 off
+   Zenith decorations and the G-rank ones (named "... G", "... GF", "... GX1" to "GX5", "G ..."), and a hunter below GR 50 off
    G cuffs. A cuff is a G cuff by the client's flag (index.json gCuff: item row +0x1e, and every SZ, PZ and Hiden cuff;
    hvmhfz_re part 360); 930 S and 1,061 P cuffs need no G Rank. */
 (function (root) {
@@ -30,7 +32,9 @@
   var G_BAND = 7;
   var ZENITH_GR = 200;
   var G_RARITY = 8, ZENITH_RARITY = 12;
-  var G_ITEM = /\sG(F|X)?\d*$/;   // "Hermit G", "W.Monoblos BM GF", "Abi BM GX3"
+  // "Hermit G", "W.Monoblos BM GF", "Abi BM GX3"; "G Attack・Realms", "G Fire Res" (50 G-rank decorations from the
+  // Road shop, G-rank quests and the smithy, named G first: an HR hunter got them before 20 Dec 2026)
+  var G_ITEM = /\sG(F|X)?\d*$|^G\s/;
   var G_CUFF_GR = 50;              // the save's G-cuff bit is set from GR 50 (rules.json g_cuff_gr, hvmhfz_re part 360)
   var HOW = {
     r: "listed from this rank, earlier once you have had one of its materials",
@@ -71,11 +75,39 @@
     if (!craft) return craft;
     var zenith = (limitKind & 2) || (craft[0] === "hr" && rarity >= ZENITH_RARITY);
     if (craft[0] === "gr") {
-      if (!zenith || craft[1] >= ZENITH_GR) return craft;
+      // a Zenith line made with armour spheres (ZP: how U, its materials first obtained at that GR; player report 20
+      // Dec 2026, "ZP has no GR requirement"): upgrades read no rank in the client, so it keeps the data's rank
+      if (!zenith || craft[1] >= ZENITH_GR || craft[3] === "U") return craft;
     } else if (!zenith && !(limitKind & 1) && !(rarity >= G_RARITY)) return craft;
     var out = ["gr", zenith ? ZENITH_GR : 1, G_BAND, zenith ? "Z" : "G"];
     if (craft.length > 5) out.push(craft[4], craft[5]);
     return out;
+  }
+
+  /** Gear tiers for Find sets' tier filter (player request 20 Dec 2026: Low, High, Elite HR5 / HR6, G, GF, GX, GP,
+      Z, ZF, ZY, ZX, ZP), from the data: Sky Corridor armour by its flag (limitKind 4); G-rank and Zenith pieces by the
+      series mark in the game's own piece name ("Pietra GF Helm", "Nerihi Headguard ZX", "Evol ZP Head・White");
+      other G-rank pieces (the G-rank flag, rarity 8 and up, GS) are "G"; the rest by the rank the smithy needs
+      (pieceCraft; a zenny-only upgrade keeps its base piece's rank, so some HS lines are Low): HR bands 1-2 Low, 3-4 High, 5 HR5 (Exotic armour is HR100+ too), 6-7 and G Rank HR6 (HR-type
+      pieces, rarity 7 at most, whose upgrade materials come only in G Rank). A piece the smithy never offers (owned
+      only) goes by its rarity. */
+  var TIERS = [["low", "Low", "HR1-30"], ["high", "High", "HR31-99"], ["hr5", "HR5", "HR100-299, Exotic"],
+               ["hr6", "HR6", "HR300 and up, and HR-type gear made only in G Rank"], ["g", "G", "G rank: G, GS and other G-rank pieces"], ["gf", "GF", "G rank GF"],
+               ["gx", "GX", "G rank GX"], ["gp", "GP", "G rank GP"], ["z", "Z", "Zenith Z"], ["zf", "ZF", "Zenith ZF"],
+               ["zy", "ZY", "Zenith ZY"], ["zx", "ZX", "Zenith ZX"], ["zp", "ZP", "Zenith ZP (armour-sphere lines)"],
+               ["sky", "Sky Corridor", "Sky Corridor armour"]];
+  var SERIES = /\s(ZP|ZX|ZY|ZF|Z|GP|GX|GF|G)(?=\s|$|\[|【|・)/;   // a word after the series name ("G・Knight" is a name)
+  /** The tier id of a piece {name, rarity, limitKind, craft (the site's: pieceCraft)}. */
+  function tier(p) {
+    var lk = p.limitKind || 0, m = SERIES.exec(p.name || ""), mark = m ? m[1].toLowerCase() : "";
+    if (lk & 4) return "sky";
+    var craft = p.craft;
+    if ((lk & 2) || (p.rarity >= ZENITH_RARITY && !(craft && craft[0] === "gr"))) return mark.charAt(0) === "z" ? mark : "z";
+    if (mark.charAt(0) === "g") return mark;
+    if ((lk & 1) || p.rarity >= G_RARITY) return "g";
+    // an HR-type piece (rarity 7 at most, no G-rank flag) whose upgrade materials come only in G Rank: band 7
+    var band = craft ? craft[2] : p.rarity <= 3 ? 1 : p.rarity <= 6 ? 3 : 5;
+    return band <= 2 ? "low" : band <= 4 ? "high" : band === 5 ? "hr5" : "hr6";
   }
 
   /** A G-rank decoration (by its name: no smithy rank in the data), a Zenith decoration or a G cuff. */
@@ -143,7 +175,7 @@
 
   var api = { G_BAND: G_BAND, ZENITH_GR: ZENITH_GR, G_CUFF_GR: G_CUFF_GR, bandOfHr: bandOfHr, hunter: hunter, fits: fits, gsrOf: gsrOf,
               pieceCraft: pieceCraft, gItem: gItem, itemFits: itemFits, text: text, title: title, order: order,
-              bandLabel: bandLabel };
+              bandLabel: bandLabel, TIERS: TIERS, tier: tier };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ArmorRank = api;
 })(typeof self !== "undefined" ? self : this);

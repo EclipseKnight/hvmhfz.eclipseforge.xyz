@@ -81,6 +81,7 @@
                   sp: f.sp !== undefined && !!r[f.sp] };   // an SP piece: only it takes SP decorations (part 404)
         // a G-rank or Zenith upgrade of an HR piece needs G Rank (js/armor-rank.js pieceCraft)
         if (p.craft) p.craft = Rank.pieceCraft(p.craft, p.rarity, p.limitKind);
+        p.tier = Rank.tier(p);   // gear tier (query tiers)
         p.row = Calc.armourRow(p);
         pieces[slot].push(p);
         byId[slot][p.id] = p;
@@ -108,6 +109,10 @@
       it.row = Calc.decoRow(it);
       items[it.item] = it;
     });
+    // decoration and cuff sources a query may leave out (data/armor/deco-sources.json, query excludeSources)
+    ((src.decoSources && src.decoSources.sources) || []).forEach(function (row) {
+      row[2].forEach(function (id) { var it = items[id]; if (it) (it.sources || (it.sources = [])).push(row[0]); });
+    });
     D = { R: R, index: src.index, version: src.index.version || "", pieces: pieces, byId: byId, items: items,
           craft: SLOTS.every(function (s) { return src.pieces[s].fields.indexOf("craft") !== -1; }),
           decos: decos, types: src.weaponTypes ? src.weaponTypes.types : null, weapons: {} };
@@ -134,10 +139,11 @@
   function loadData(getJson, query) {
     var base = D ? Promise.resolve(D) : Promise.all([
       getJson("data/armor/rules.json"), getJson("data/armor/index.json"), getJson("data/weapons/index.json")
-    ].concat(SLOTS.map(function (s) { return getJson("data/armor/" + s + ".json"); }))).then(function (all) {
+    ].concat(SLOTS.map(function (s) { return getJson("data/armor/" + s + ".json"); }),
+             [getJson("data/armor/deco-sources.json").catch(function () { return null; })])).then(function (all) {
       var pieces = {};
       SLOTS.forEach(function (s, i) { pieces[s] = all[3 + i]; });
-      return setData({ rules: all[0], index: all[1], weaponTypes: all[2], pieces: pieces });
+      return setData({ rules: all[0], index: all[1], weaponTypes: all[2], pieces: pieces, decoSources: all[3 + SLOTS.length] });
     });
     return base.then(function () {
       var cls = query ? int(query.weaponClass, -1) : -1;
@@ -223,6 +229,50 @@
     return { zenith: zid, zgroup: row.group, need: need, requires: requires };
   }
 
+  /** The ways to light a Zenith skill that needs a tree: per tree, the lowest positive level from which every level
+      lights it (the game's lit rule, js/armor-rules.js zenithLit: a skill of the needed tree, or one that includes
+      one): [{skill, tree, need}], the needed tree's own first. */
+  function lightWays(zid, cls) {
+    var R = D.R, need = R.zenithNeeds(zid), out = [];
+    R.trees.forEach(function (t) {
+      var lv = positiveLevels(t);
+      for (var i = 0; i < lv.length; i++) {
+        if (lv.slice(i).every(function (l) { return R.zenithLit(zid, [l.skill], cls); })) {
+          if (lv[i].points < 1000) out.push({ skill: lv[i].skill, tree: t.id, need: lv[i].points });
+          break;
+        }
+      }
+    });
+    out.sort(function (a, b) { return (b.tree === need) - (a.tree === need) || a.tree - b.tree; });
+    return out;
+  }
+
+  /** The wanted lists for every combination of the ways to light (Q.alts): Q.wanted plus one way per Zenith skill,
+      as an implicit want (merged into a wanted tree: the higher need); combinations that end up alike once. */
+  function wantedWays(Q, skip) {
+    var lists = [Q.wanted.slice()], seen = {};
+    Q.alts.forEach(function (g) {
+      if (g.zenith === skip) return;
+      var next = [];
+      lists.forEach(function (list) {
+        g.ways.forEach(function (way) {
+          var had = list.filter(function (w) { return w.tree === way.tree; })[0];
+          var l2 = list.slice();
+          if (had) { if (had.need < way.need) l2[l2.indexOf(had)] = Object.assign({}, had, { need: way.need }); }
+          else l2.push({ skill: way.skill, tree: way.tree, need: way.need, implicit: true });
+          next.push(l2);
+        });
+      });
+      lists = next;
+    });
+    return lists.filter(function (l) {
+      var k = l.filter(function (w) { return w.tree; }).map(function (w) { return w.tree + ":" + w.need; }).sort().join(",");
+      if (seen[k]) return false;
+      seen[k] = true;
+      return true;
+    });
+  }
+
   /** Zenith points of a Zenith skill id in a group (0 when it is of another group). */
   function zenithPoints(zid, group) {
     var row = zid ? D.R.raw.zenith.skills[zid] : null;
@@ -240,6 +290,9 @@
       ownedOnly: !!q.ownedOnly, inv: null,
       allowZenith: q.allowZenith !== false, allowTowerDecos: q.allowTowerDecos !== false,
       fixed: {}, exPiece: {}, exItem: {},
+      // gear tiers allowed (js/armor-rank.js TIERS ids; null = all) and decoration sources left out (deco-sources.json)
+      tiers: Array.isArray(q.tiers) ? q.tiers.reduce(function (m, t) { m[t] = true; return m; }, {}) : null,
+      exSources: (q.excludeSources || []).reduce(function (m, t) { m[t] = true; return m; }, {}),
       maxResults: Math.max(1, Math.min(MAX_RESULTS, int(q.maxResults, DEFAULT_RESULTS))),
       // no time limit unless the caller sets one (tests): the search ends when every set is ruled in or out
       timeLimitMs: q.timeLimitMs ? Math.max(50, int(q.timeLimitMs, 0)) : 0,
@@ -256,6 +309,9 @@
       Q.weapon = (D.weapons[cls] || {})[weaponId] || null;
       if (!Q.weapon) throw new Error("Unknown weapon " + weaponId + " of class " + cls + " (or its data is not loaded)");
     }
+    // no weapon kept: the decoration slots of the weapon the hunter will use (0-3, as Athena's search asks), filled
+    // by the search; the set names them as "any weapon" (Calc.ANY_WEAPON) with those slots
+    Q.weaponSlots = Q.weapon ? 0 : Math.max(0, Math.min(Calc.MAX_DECOS, int(q.weaponSlots, 0)));
     if (Q.ownedOnly) {
       if (!q.owned) throw new Error("\"Only what I own\" needs the character import (owned)");
       Q.inv = Owned.inventory(q.owned, function () { return -1; });
@@ -304,8 +360,24 @@
     });
     // a Zenith skill with a required tree is lit only while a positive skill of that tree is: aim for its lowest
     // one too (an implicit want: not counted as met or missing on its own)
+    // ... unless a wanted skill already lights it, at its level and every higher one of its tree (the game's lit rule
+    // also takes a skill that includes one of the needed tree: Fortification+2 lights Guard Up; community set 2,
+    // 20 Dec 2026, was refused as 16 skills needing Skill Slots Up+3)
+    var lights = function (zid, w) {
+      if (!w.tree || w.implicit) return false;
+      var lv = positiveLevels(D.R.tree(w.tree)).filter(function (l) { return l.points >= w.need; });
+      return lv.length > 0 && lv.every(function (l) { return D.R.zenithLit(zid, [l.skill], cls); });
+    };
+    // When no wanted skill lights it and other trees can (Earplugs Up: Hearing, Three Worlds or Grace), each way is a
+    // pass of its own (Q.alts; start() runs every combination into one result list): forcing the required tree lost
+    // sets (proof check, 20 Dec 2026: Fred's list without Unaffected+3 found nothing, though Unaffected still lights
+    // Earplugs Up and Quake Res Up).
+    Q.alts = [];
     Q.wanted.forEach(function (z) {
       if (!z.requires || byTree[z.requires.tree]) return;
+      if (Q.wanted.some(function (w) { return lights(z.zenith, w); })) { z.requires = null; return; }
+      var alts = lightWays(z.zenith, cls);
+      if (alts.length > 1) { Q.alts.push({ zenith: z, ways: alts }); return; }
       byTree[z.requires.tree] = { skill: z.requires.skill, tree: z.requires.tree, need: z.requires.need, implicit: true };
       Q.wanted.push(byTree[z.requires.tree]);
     });
@@ -352,6 +424,7 @@
   /** How many of an item the query may use: Infinity, or what the character has for "only what I own". */
   function itemCount(Q, it) {
     if (Q.exItem[it.item]) return 0;
+    if (it.sources) for (var s = 0; s < it.sources.length; s++) if (Q.exSources[it.sources[s]]) return 0;
     if (!Q.allowZenith && it.zenith) return 0;
     if (Q.ownedOnly) {
       var own = Q.inv.items[it.item];
@@ -383,6 +456,7 @@
       if (!R.canWear(p.flags, Q.gender)) return;
       if (Q.kind && !R.kindFits(p.flags, Q.kind)) return;
       if (!Q.allowZenith && ((p.limitKind & 2) || p.zenith)) return;
+      if (Q.tiers && !Q.tiers[p.tier]) return;
       if (!Q.ownedOnly && !Rank.fits(p.craft, Q.rank)) return;   // what the character owns needs no smithy
       out.push(pieceAt(p, level));
     });
@@ -1114,7 +1188,13 @@
       }
       return out;
     }
-    return { fill: fill, rootBound: rootBound, rate: rate, cuffBest: cuffBest, multi: multi, stats: stats };
+    /** What an earlier fill (on points, exact) already says of these totals and bins: {lb: the fewest slots a fill
+        takes (no fill has fewer)}, or null when none was asked yet. */
+    function known(miss, bins) {
+      var was = cache.get(Array.prototype.join.call(miss, ",") + "|" + bins.join(","));
+      return was ? { lb: was.sol ? was.sol.slotsUsed : was.lb } : null;
+    }
+    return { fill: fill, rootBound: rootBound, known: known, rate: rate, cuffBest: cuffBest, multi: multi, stats: stats };
   }
 
   /** Puts decorations into bins ([{owner, cap, sp}]): an SP decoration only in an SP piece's bin. Exact (a small
@@ -1145,7 +1225,7 @@
 
   /** calc's tables on the loaded data with the query's weapon. */
   function tablesFor(Q) {
-    var w = Q.weapon;
+    var w = Q.weapon || (Q.weaponSlots ? Calc.anyWeapon(Q.weaponSlots) : null);
     var wrow = w ? { "class": Q.cls, zenith: w.zenith || 0, tower: w.tower ? 1 : 0, slots: w.slots, auto: w.auto || 0 } : null;
     return {
       R: D.R,
@@ -1227,7 +1307,7 @@
     var limitBound = needSlots > room.base;
     var need = armourWanted.map(function (w) { return w.need; });
     var weapon = Q.weapon;
-    var wCap = weapon && !weapon.tower ? weapon.slots : 0;
+    var wCap = weapon ? (weapon.tower ? 0 : weapon.slots) : Q.weaponSlots;
     var wDef = weapon ? weapon.defense || 0 : 0;
     var T = tablesFor(Q);
 
@@ -1780,7 +1860,7 @@
     if (Q.cuffRoom.zenith) zcols.forEach(function (i) { pts[0][i] += zenithPoints(Q.cuffRoom.zenith, armourWanted[i].zgroup); });
     var depth = 0, finished = false;
     var stats = { unsettled: 0, nodes: 0, leaves: 0, sets: 0, crowded: 0, filled: 0, checked: 0, rejected: 0, found: 0, cut: 0, dropped: 0,
-                  canBind: canBind, bankCut: 0, bankDefCut: 0, bankFreeCut: 0, defCut: 0, bandSkip: 0, feasCut: 0, bankAdded: 0, lpCut: 0, lateCut: 0, tieCut: 0, bands: 1 };
+                  canBind: canBind, bankCut: 0, bankDefCut: 0, bankFreeCut: 0, defCut: 0, bandSkip: 0, feasCut: 0, bankAdded: 0, lpCut: 0, knownCut: 0, lateCut: 0, tieCut: 0, bands: 1 };
     // the first bank vectors: each column alone (its best decoration rate) and the Zenith columns (each piece and
     // the cuff give a group's point at most once: every subset of them, at most 5 groups)
     (function () {
@@ -1929,6 +2009,9 @@
       if (weapon) {
         calcSet.weapon = { kind: R.weaponKind(Q.cls) === "gunner" ? "ranged" : "melee", id: weapon.id,
                            decos: weapon.tower ? new Array(weapon.slots).fill(0).concat(gems) : set.weapon[3] };
+      } else if (set.weapon[3].length) {
+        // decorations in the slots of "any weapon" (query weaponSlots)
+        calcSet.weapon = { kind: R.weaponKind(Q.cls) === "gunner" ? "ranged" : "melee", id: Calc.ANY_WEAPON, decos: set.weapon[3] };
       }
       set.armour.forEach(function (a) { if (a[1]) calcSet.armour[a[0]] = { id: a[1], level: a[2], decos: a[3] }; });
       var res = Calc.calc(T, calcSet);
@@ -2023,8 +2106,12 @@
       var w = worst();
       // the most slots a fill may use: all, unless the best members only tie the worst kept result's defence
       var maxUsed = w && def[N] + wDef === w.defence ? capacity - w.freeSlots : capacity;
-      // the LP first: when it rules the leaf out, its dual joins the bank (it may rule out branches like this one)
-      var rb = filler.rootBound(miss, binArr, maxUsed);
+      // a fill of the same totals and bins asked before (many leaves repeat one: 3 weapon slots, a few skills) answers
+      // without the LP; else the LP: when it rules the leaf out, its dual joins the bank (it may rule out branches
+      // like this one)
+      var kn = filler.known(miss, binArr);
+      if (kn && kn.lb > maxUsed) { stats.knownCut++; return; }
+      var rb = kn || filler.rootBound(miss, binArr, maxUsed);
       if (rb.lb > maxUsed) {
         stats.lpCut++;
         if (rb.lb !== Infinity && rb.y && rb.y.some(function (v) { return v > 0; })) addBank(rb.y);
@@ -2391,9 +2478,58 @@
   /** How a result names a wanted skill in missing: its skill id, or "z" + the Zenith skill id. */
   function wantedKey(w) { return w.zgroup ? "z" + w.zenith : w.skill; }
 
+  /** The wanted normal skills no set of these filters can reach on its own, whatever the other wants: per tree the
+      most points of the best piece per slot with its slots full of the best decoration (points per slot, rounded
+      up: an upper bound), the weapon's slots, the kept cuffs and the best cuffs the room leaves. A want an automatic
+      skill or a Road gem meets is reachable. [{skill, tree, need, most}] (most < need), for the page's "why". */
+  function unreachable(Q, allowed, gem) {
+    var out = [];
+    var decos = D.decos.filter(function (it) { return (it.kind === "d" && it.slots >= 1 && it.slots <= 3) && itemCount(Q, it) > 0; });
+    var cuffs = D.decos.filter(function (it) { return it.kind === "c" && freeCuffFits(Q, it); });
+    function pts(skills, tree) { var v = 0; (skills || []).forEach(function (pr) { if (pr[0] === tree) v += pr[1]; }); return v; }
+    Q.wanted.forEach(function (w) {
+      if (!w.tree || gem.covered[w.tree]) return;
+      var ratio = 0, ratioSp = 0;
+      decos.forEach(function (it) {
+        var r = pts(it.skills, w.tree) / it.slots;
+        if (r > ratioSp) ratioSp = r;
+        if (!it.sp && r > ratio) ratio = r;
+      });
+      var most = 0, auto = false;
+      SLOTS.forEach(function (slot) {
+        var best = -Infinity;
+        allowed[slot].forEach(function (c) {
+          if (!c.p) { best = Math.max(best, 0); return; }
+          var l = c.p.auto && D.R.treeOf(c.p.auto) === w.tree ? positiveLevels(D.R.tree(w.tree)).filter(function (x) { return x.skill === c.p.auto; })[0] : null;
+          if (l && l.points >= w.need && !(Q.cls >= 0 && D.R.noEffect(c.p.auto, Q.cls))) auto = true;
+          best = Math.max(best, pts(c.p.skills, w.tree) + Math.ceil(c.slots * (c.p.sp ? ratioSp : ratio)));
+        });
+        most += best === -Infinity ? 0 : best;
+      });
+      if (auto) return;
+      var wSlots = Q.weapon ? (Q.weapon.tower ? 0 : Q.weapon.slots) : Q.weaponSlots;
+      most += Math.ceil(wSlots * ratio);
+      Q.cuffs.forEach(function (it) { most += pts(it.skills, w.tree); });
+      var room = Q.cuffRoom, bestCuffs = 0;
+      cuffs.forEach(function (a, i) {
+        var pa = pts(a.skills, w.tree);
+        if (room.count >= 1) bestCuffs = Math.max(bestCuffs, pa);
+        if (room.count >= 2) cuffs.slice(i + 1).forEach(function (b) {
+          if (a.slots + b.slots > room.points || (!a.slots && !b.slots && room.hiden < 2)) return;
+          bestCuffs = Math.max(bestCuffs, pa + pts(b.skills, w.tree));
+        });
+      });
+      most += bestCuffs;
+      if (most < w.need) out.push({ skill: w.skill, tree: w.tree, need: w.need, most: Math.max(0, most), implicit: !!w.implicit });
+    });
+    return out;
+  }
+
   /** A result for the caller: the set checked by the page's calculator, with its skills and numbers. */
   function finishResult(Q, e) {
-    var r = Calc.compute(e.set, ctxFor(Q.gender));
+    var ctx = ctxFor(Q.gender);
+    ctx.anyWeaponSlots = Q.weaponSlots;
+    var r = Calc.compute(e.set, ctx);
     var c = r.calc;
     var missing = Q.visible.filter(function (w) { return !meets(c, w, Q.cls); }).map(wantedKey);
     var skills = r.active.filter(function (s) { return !s.dropped; });
@@ -2427,24 +2563,37 @@
     var gem = chooseGems(Q);
     var armourWanted = armourFor(Q, Q.wanted, gem);
     if (!Q.impossible.length) zenithCheck(Q, allowed, armourWanted);
+    // wants no set of these filters reaches on its own: no set meets them all, and only the pass without the one
+    // such want (when there is just one) can find sets that miss one skill
+    var cannot = Q.impossible.length ? [] : unreachable(Q, allowed, gem);
     var passes = [], passIndex = 0, relaxed = false, done = false, stopped = false, cancelled = false, timedOut = false;
     var keep = makeKeep(Q.maxResults, Q.visible.length);
     var lastProgress = 0, foundBefore = 0;
     var allStats = [];
     var names = [];   // per pass: the wanted skill it leaves out (relaxed passes)
 
-    if (Q.wanted.length && !Q.impossible.length) { passes.push(makePass(Q, allowed, armourWanted, gem.gems, keep)); names.push(null); }
+    if (Q.wanted.length && !Q.impossible.length && !cannot.length) {
+      wantedWays(Q).forEach(function (list) { passes.push(makePass(Q, allowed, armourFor(Q, list, gem), gem.gems, keep)); names.push(null); });
+    }
+    if (cannot.length && Q.visible.length > 1) relax();
 
     function relax() {
       // nothing meets every wanted skill: once more without each wanted skill in turn
       relaxed = true;
       keep = makeKeep(Q.maxResults, Q.visible.length - 1);
       Q.visible.forEach(function (w) {
+        // a set without w still misses the others no set reaches
+        if (cannot.some(function (c) { return c.tree !== w.tree && !(c.implicit && w.requires && w.requires.tree === c.tree); })) return;
         // without w (and the tree only w's Zenith skill needed); one skill fewer may need less Skill Slots Up
         var rest = Q.wanted.filter(function (x) {
           if (x === w) return false;
           return !(x.implicit && w.requires && w.requires.tree === x.tree &&
                    !Q.visible.some(function (o) { return o !== w && o.requires && o.requires.tree === x.tree; }));
+        });
+        // the ways to light the other Zenith skills: the needed tree's (a partial list; the calculator decides)
+        Q.alts.forEach(function (g) {
+          if (g.zenith === w || rest.some(function (x) { return x.tree === g.ways[0].tree; })) return;
+          rest.push({ skill: g.ways[0].skill, tree: g.ways[0].tree, need: g.ways[0].need, implicit: true });
         });
         passes.push(makePass(Q, allowed, armourFor(Q, rest, gem), gem.gems, keep));
         names.push(wantedKey(w));
@@ -2516,7 +2665,7 @@
           }),
           // the Skill Slots Up the wanted normal skills need at best (13 skills or more), and how many they are
           slotsUp: slotsUpNeed(Q.wanted, gem),
-          impossible: Q.impossible, notes: Q.notes, relaxed: relaxed, complete: complete, stopped: stopped,
+          impossible: Q.impossible, notes: Q.notes, relaxed: relaxed, unreachable: cannot, complete: complete, stopped: stopped,
           timedOut: timedOut, cancelled: cancelled, unsettled: unsettled, found: found(), gems: gem.gems, invalid: invalid,
           passes: allStats
         },
@@ -2526,6 +2675,120 @@
     }
 
     return { step: runSteps, result: result, stop: stop, cancel: function () { cancelled = true; stop(); } };
+  }
+
+  /**
+   * "More skills that still fit" (Athena's additional skills): for one set (a search result), the skills of other
+   * trees that its free decoration slots (pieces, the kept or "any" weapon) and free cuff room can still turn on,
+   * with every wanted skill still met and the new skill not pushed out by the skill limit. Per tree the cheapest
+   * addition (fewest slots, then fewest cuffs) of up to MORE_ITEMS items, checked by the page's calculator.
+   * Returns {skills: [{skill, tree, name, points, decos: [item], cuffs: [item], slots, set}], ms}.
+   */
+  var MORE_ITEMS = 4, MORE_STEPS = 4000;
+  function moreSkills(query, rawSet) {
+    var t0 = now(), R = D.R;
+    var Q = readQuery(query);
+    var set = Calc.normalize(rawSet);
+    var ctx = ctxFor(Q.gender);
+    ctx.anyWeaponSlots = Q.weaponSlots;
+    var base = Calc.compute(set, ctx);
+    if (base.problems.length) return { skills: [], ms: Math.round(now() - t0), error: base.problems[0] };
+    var wantedTrees = {};
+    Q.wanted.forEach(function (w) { if (w.tree) wantedTrees[w.tree] = true; });
+    function ok(c) { return Q.visible.every(function (w) { return meets(c.calc, w, Q.cls); }); }
+    if (!ok(base)) return { skills: [], ms: Math.round(now() - t0) };
+    // free decoration room: [{where: armour index | "weapon", room, sp}]
+    var bins = [];
+    base.pieces.forEach(function (p, k) {
+      if (p.piece && p.slots.value - p.decos.used > 0) bins.push({ where: k, room: p.slots.value - p.decos.used, sp: !!p.piece.sp });
+    });
+    var anyWeapon = !set.weapon[1] && Q.weaponSlots > 0;
+    if (base.weaponSlots && !base.weaponSlots.tower && base.weaponSlots.capacity > base.weaponSlots.used) {
+      bins.push({ where: "weapon", room: base.weaponSlots.capacity - base.weaponSlots.used, sp: false });
+    } else if (anyWeapon && !base.weapon) bins.push({ where: "weapon", room: Q.weaponSlots, sp: false });
+    var room = cuffRoom(set.cuffs.map(function (id) { return D.items[id]; }).filter(Boolean));
+    var maxBin = bins.reduce(function (m, b) { return Math.max(m, b.room); }, 0);
+    var active = {};
+    base.active.forEach(function (a) { if (!a.dropped && !a.negative) active[a.tree] = true; });
+    var out = [];
+    R.trees.forEach(function (t) {
+      if (wantedTrees[t.id] || active[t.id] || !/[A-Za-z]/.test(t.name)) return;
+      var levels = positiveLevels(t);
+      if (!levels.length || levels[0].points >= 1000) return;
+      if (Q.cls >= 0 && R.noEffect(levels[0].skill, Q.cls)) return;
+      if (Q.cls < 0 && R.isTechTree(t.id)) return;   // a Tech skill works only with its weapon class: none picked
+      var want = { skill: levels[0].skill, tree: t.id, need: levels[0].points };
+      var have = 0;
+      base.trees.forEach(function (x) { if (x.tree === t.id) have = x.total; });
+      var gives = function (it) { var v = 0; it.skills.forEach(function (pr) { if (pr[0] === t.id) v += pr[1]; }); return v; };
+      var cands = D.decos.filter(function (it) {
+        if (it.kind === "c") return room.count > 0 && it.slots <= room.points && (it.slots > 0 || room.hiden > 0) && itemCount(Q, it) > 0 && gives(it) > 0;
+        return it.kind === "d" && it.slots >= 1 && it.slots <= maxBin && itemCount(Q, it) > 0 && gives(it) > 0 &&
+          (!it.sp || bins.some(function (b) { return b.sp; }));
+      }).sort(function (a, b) { return gives(b) - gives(a) || a.slots - b.slots || a.item - b.item; });
+      if (!cands.length) return;
+      var best = null, steps = 0, picks = [];
+      function cost(list) {
+        var sl = 0, cu = 0;
+        list.forEach(function (it) { if (it.kind === "c") cu++; else sl += it.slots; });
+        return sl * 4 + cu;
+      }
+      function tryList(list) {
+        // place the decorations (SP ones only in SP bins), add the cuffs, ask the calculator
+        var decos = list.filter(function (it) { return it.kind !== "c"; }).sort(function (a, b) { return b.sp - a.sp || b.slots - a.slots; });
+        var left = bins.map(function (b) { return b.room; }), put = [];
+        var placed = (function go(k) {
+          if (k === decos.length) return true;
+          for (var i = 0; i < bins.length; i++) {
+            if (left[i] < decos[k].slots || (decos[k].sp && !bins[i].sp)) continue;
+            left[i] -= decos[k].slots; put[k] = i;
+            if (go(k + 1)) return true;
+            left[i] += decos[k].slots;
+          }
+          return false;
+        })(0);
+        if (!placed) return null;
+        var cu = list.filter(function (it) { return it.kind === "c"; });
+        var pts = 0, hid = 0;
+        cu.forEach(function (it) { pts += it.slots; if (!it.slots) hid++; });
+        if (cu.length > room.count || pts > room.points || hid > room.hiden) return null;
+        var ns = Calc.normalize(JSON.parse(JSON.stringify(set)));
+        decos.forEach(function (it, k) {
+          var b = bins[put[k]];
+          if (b.where === "weapon") ns.weapon[3].push(it.item); else ns.armour[b.where][3].push(it.item);
+        });
+        cu.forEach(function (it) { ns.cuffs.push(it.item); });
+        var c = Calc.compute(ns, ctx);
+        if (c.problems.length || !ok(c) || !meets(c.calc, want, Q.cls)) return null;
+        return ns;
+      }
+      (function dfs(from, sum) {
+        if (++steps > MORE_STEPS) return;
+        if (sum + have >= want.need) {
+          var c0 = cost(picks);
+          if (!best || c0 < best.cost) {
+            var ns = tryList(picks);
+            if (ns) best = { cost: c0, list: picks.slice(), set: ns };
+          }
+          return;
+        }
+        if (picks.length >= MORE_ITEMS) return;
+        for (var i = from; i < cands.length; i++) {
+          var it = cands[i];
+          if (it.kind === "c" && picks.indexOf(it) !== -1) continue;   // a cuff once
+          picks.push(it);
+          if (!best || cost(picks) < best.cost) dfs(it.kind === "c" ? i + 1 : i, sum + gives(it));
+          picks.pop();
+        }
+      })(0, 0);
+      if (!best) return;
+      out.push({ skill: want.skill, tree: t.id, name: R.skillName(want.skill), points: want.need,
+                 decos: best.list.filter(function (it) { return it.kind !== "c"; }).map(function (it) { return it.item; }),
+                 cuffs: best.list.filter(function (it) { return it.kind === "c"; }).map(function (it) { return it.item; }),
+                 slots: best.list.reduce(function (n, it) { return n + (it.kind === "c" ? 0 : it.slots); }, 0), set: best.set });
+    });
+    out.sort(function (a, b) { return a.slots - b.slots || a.cuffs.length - b.cuffs.length || a.name.localeCompare(b.name); });
+    return { skills: out, ms: Math.round(now() - t0) };
   }
 
   /** Runs a whole search: {results, stats, truncated}. */
@@ -2541,7 +2804,7 @@
   }
 
   var ArmorSearch = { setData: setData, loadData: loadData, addWeapons: addWeapons, start: start, search: search,
-                      failed: failed, resolveWanted: function (w, cls) { return resolveWanted(w, int(cls, -1)); },
+                      failed: failed, moreSkills: moreSkills, resolveWanted: function (w, cls) { return resolveWanted(w, int(cls, -1)); },
                       data: function () { return D; } };
   if (node) module.exports = ArmorSearch;
   else root.ArmorSearch = ArmorSearch;

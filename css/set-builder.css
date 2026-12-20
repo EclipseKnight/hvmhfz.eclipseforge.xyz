@@ -497,3 +497,12 @@ main.page.wrap.wide.sb-page{max-width:1600px}
   .sb-tree{padding:2px 0 6px}
   .sb-summary .bui-btn{min-height:40px}
 }
+
+/* Find sets: category tabs with the word's match counts; gear tiers; more skills that fit (20 Dec 2026) */
+.sb-cats .sb-cat-count{opacity:.75;font-variant-numeric:tabular-nums}
+.sb-cats .chip.sb-chip.is-empty{opacity:.5}
+.sb-tier-chips .chip.sb-chip{text-transform:none;letter-spacing:.02em}
+.sb-more-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.sb-more-item{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 10px;border:1px solid rgba(232,200,119,.25);border-radius:6px}
+.sb-more-name{color:inherit;font-weight:700}
+.sb-more-what{flex:1 1 220px;font-size:.85rem;opacity:.85}

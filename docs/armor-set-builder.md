@@ -23,6 +23,8 @@ use (A: decoded rules in `hvmhfz_re`; C: the API's `/builder` and "missing" endp
 | `js/armor-search.js`, `js/armor-search-worker.js` | The skill search (no page code; node runs it) and its Web Worker; see "Skill search" |
 | `dev/check-armor-search.js` | The skill search: known sets, every result checked by the calculator, the query's limits, time budget, the worker in headless Chromium |
 | `dev/check-armor-search-brute.js`, `dev/bench-armor-search.js` | The search against brute force on small worlds; timings on the reported lists ("Exhaustive search and SP decorations") |
+| `dev/check-armor-search-proof.js` | The players' reported lists proved: brute force on small worlds cut around them, monotonicity, known-good sets ("Athena round, 20 Dec 2026") |
+| `dev/make-deco-sources.py`, `data/armor/deco-sources.json` | The decorations and cuffs of a source (Raviente, Festival, Road shop only) for Find sets' Decorations filter; `--check` says whether the file is current |
 
 Data: `data/armor/<slot>.json` (one per armour slot, about 1.2 MB, 180 KB gzipped, loaded when the slot is first
 opened or a link needs it), `data/armor/index.json` (decorations, Road gems, cuffs with their size, kind and G flag,
@@ -406,6 +408,91 @@ prints one piece's chain, every material's rank and source, and the result.
   its base, and the colour swap Rath Soul Helm), a few pieces that must not move, and that
   every piece keeps hvmhfz_re's rank except upgrades, which only go up.
 
+## Athena round (20 Dec 2026, players' bug and feature threads)
+
+Bug thread "Possible set in set searcher got no results" (Fred, Powerghost, 18-20 Dec) and feature thread "Make set
+searcher work like Athena's armour set search". What changed and why:
+
+- **Zenith skills lit another way.** A Zenith skill that needs a tree (Earplugs Up: Hearing) is lit by any listed
+  skill of that tree *or one that includes a skill of it* (`ArmorRules.zenithLit`, `rules.json` `skill_includes`:
+  Unaffected (Three Worlds) lights Earplugs Up, Quake Res Up and Wind Res Up; Fortification+2 lights Guard Up). The
+  search always added the needed tree's lowest skill as an implicit want, so it asked one skill (and its points) too
+  many: Powerghost's lists showed fewer free slots than they have, community set 2 (Lance, 15 skills) was refused as
+  "16 skills, Skill Slots Up+3", and Fred's list with Unaffected left out found nothing. Now: no implicit want when a
+  wanted skill lights it at its level and every higher one; otherwise every way to light it (`lightWays`: per tree
+  the lowest level from which every level lights it) is a pass of its own into one result list (`wantedWays`,
+  combinations that end up alike once). The relaxed passes (nothing meets every skill) aim for the needed tree only
+  (a partial list; the calculator still decides).
+- **Weapon slots** (query `weaponSlots`, page Filters, 3 by default): before, a weapon not kept added no slots.
+- **Unreachable skills** (`stats.unreachable`, `[{skill, tree, need, most, implicit}]`): a wanted skill whose upper
+  bound (best piece per slot with every slot full of the best decoration per slot, rounded up, the weapon slots, kept
+  cuffs and the best free cuffs) is below its need. No main pass runs; the relaxed passes run only without that skill
+  (none when two or more are unreachable). The page says "X blocks it: these filters give it at most N of the M
+  points it needs".
+- **Ranks**: ZP pieces (armour-sphere lines, how `U`: their materials first at GR 1) keep the data's rank instead of
+  GR 200 (Powerghost: "ZP ... doesn't have GR requirements"; upgrades read no rank in the client); other Zenith pieces
+  still need GR 200. G-rank decorations named "G ..." (50, e.g. G Attack・Realms: Road shop, G-rank quests) need G Rank
+  like "... G" / "GX" ones (`ArmorRank.gItem`).
+- **Gear tiers** (`ArmorRank.tier`, `TIERS`), from the data, not by hand: Sky Corridor by its flag; G-rank and Zenith
+  pieces by the series mark in the game's piece name (G, GF, GX, GP, Z, ZF, ZY, ZX, ZP); other G-rank pieces (flag,
+  rarity 8+, GS) "G"; the rest by the smithy's rank band (`pieceCraft`): 1-2 Low, 3-4 High, 5 HR5 (Exotic is HR100+
+  too), 6-7 HR6 (and HR-type pieces made only in G Rank). Counts on 20 Dec (obtainable pieces, five slots): Low
+  13,600, High 1,600, HR5 3,183, HR6 2,958, G 5,365, GF 2,629, GX 2,589, GP 2,458, Z/ZF/ZY/ZX 442 each, ZP 1,730,
+  Sky Corridor 420. A zenny-only upgrade keeps its base piece's band, so some rarity 7 HS lines are Low. ZF and ZY stay
+  apart (each its own series in the data). The page's chips: from All, a tap means "only this tier"; then taps add or
+  remove tiers; none on refuses to search.
+- **Decoration sources** (`dev/make-deco-sources.py`): Raviente (40: refined from Raviente armour, or named so),
+  Festival (96: every recipe needs a Hunter Festival prize material), Road shop only (363). The data has no mark for
+  "Musou" decorations (Musou quests reward materials that other quests and monsters give too), so there is no Musou
+  filter yet.
+- **More skills that fit** (`ArmorSearch.moreSkills(query, set)`, worker message `more`): for one result, per other
+  tree the cheapest addition (fewest slots, then cuffs; at most 4 items) of decorations in its free slots (pieces, the
+  kept or "any" weapon) and cuffs in its free cuff room that turns the tree's first skill on with every wanted skill
+  still met, checked by the calculator; Tech skills only with a weapon class. The page shows them in a modal (a
+  helper worker, not the search's); Load with it loads after the modal closed (the modal's history entry, then the
+  address). Athena's MH3U "extra skills" sort and "related skills" are the nearest; this one is per set.
+- **Page**: the category tabs narrow a typed word's matches (a new word goes back to All; each tab shows its count);
+  a wanted skill added or removed while a search runs, or after sets show, ends the search and starts a new one 0.7 s
+  later (several taps make one search); no skill left clears the results. Sorts: resistances (the five added up),
+  lowest rarity (the pieces' rarities added up). A card's weapon line: "Any Long Sword with 3 slots" and its
+  decorations; Load into builder names them in the note (the builder needs a weapon to hold them).
+
+**Proof** (`node dev/check-armor-search-proof.js worlds` in two halves with `CASE=0,1,2,3,4,5` and
+`CASE=6,7,8,9,10,11`, about 7 minutes each; `lists`, about 5 minutes): 12 small worlds cut around the reported lists
+(Powerghost's 13 and 14 skills, Fred's 14 with five kept Zenith pieces, with weapon slots, GP only, Z only, sources
+left out, HR5, a Lance with a kept Zenith weapon): the engine's top 6 equals the brute force's (every piece
+combination, every decoration multiset and cuff pair, judged by `ArmorCalc.compute` only), and per world one wanted
+skill fewer, 3 weapon slots and every tier never lose a set (223 checks). On the full data the reported lists in
+pairs are monotone (13, +Vampirism, +Thunder Clad, +both: every list complete) and both community sets' own skills
+with their weapon kept give a set at least as good (Lance 2205/2 free against its 2205/0; Road Comfort 2205/4
+against 2120/3; these 20-21 skill lists take 35 s and 200 s and leave 45 and 173 sets unsettled).
+
+Timings (node, dev VM; before = 19 Dec engine; after = this one, 0 weapon slots like before, then 3):
+
+| Case | Before | After, 0 slots | After, 3 slots |
+|---|---|---|---|
+| 9072 (13 skills) | 14.5 s, best 2214 free 4 | 6.5 s, free 7 | 7.1 s, free 10 |
+| 9073 +Vampirism (14) | 16.1 s, free 3 | 9.2 s, free 6 | 9.8 s, free 9 |
+| 9075 +Thunder Clad (14) | 19.9 s, free 3 | 9.0 s, free 6 | 9.4 s, free 9 |
+| 9074 +both (15) | 29.5 s, free 2 | 14.7 s, free 5 | 15.5 s, free 8 |
+| 0586 kept five (14) | 1.1 s, free 0 | 0.3 s, free 5 | 0.35 s, free 8 |
+| 3 skills (LS) | 0.53 s | 0.63 s | 0.77 s |
+| 5 skills (LS) | 2.1 s | 2.0 s | 23-28 s (best 1934, free 0) |
+| HR band 5 | 0.22 s | 0.23 s | 0.29 s |
+| Bow, gunner, Tech | 0.37 s | 0.44 s | 0.53 s |
+| page: LS AuL+Razor+Evasion | 0.62 s | 0.57 s | 0.72 s |
+| page: Bow AuL | 0.72 s | 0.82 s | 0.92 s |
+
+Slow with weapon slots: short lists that decorations must fill almost alone (Health+50, Attack Up Very Large, Razor
+Sharp +1, Evasion+1, with or without Guard+2): 1-2 s with 0 weapon slots, 15-28 s with 3. The extra 3-slot bin makes
+the LP bound loose by one slot (e.g. 40 and 44 points missing, six 3-slot bins: the LP says 17-18 slots, a real fill
+needs 19), so about a million class combinations pass it and have no fill. A leaf now first asks the fill cache
+(`filler.known`, `stats.knownCut`: the same totals and bins were filled before, exact): that skips the LP for 99% of
+them (40 s to 25 s); the walk to them is what is left. A tighter integer bound would be the next step.
+
+Slow: a Z-only search (every Z piece of a slot has the same defence, so the top 50 has many ties to settle): Skill
+Slots Up+2 and 3 skills 13.8 s (1.0 s with every tier).
+
 ## Not built yet
 
 Upgrade lines on this page (each piece links to its equipment page, which shows the line and materials).
@@ -445,6 +532,9 @@ Query (every field but `wanted` optional):
 | `fixed: {slot: id}` | That piece in that slot whatever the filters (id 0 = leave the slot empty) |
 | `fixedCuffs: [id]` | Skill cuffs in every result whatever the filters, first and in this order; the search adds cuffs only in the places and size points they leave (part 360: 2 places, 2 size points, one Hiden cuff). Their points count from the start, the first one with a Zenith skill is the cuff Zenith source (a free SZ / PZ cuff then gives none), and a kept Hiden cuff is the only one whose Tech skill takes no slot. A cuff that does not fit beside the earlier ones, or is not a cuff, is left out with a note in `stats.notes` ("Kept cuff Skill Slots Up SZ needs 2 cuff slots, 0 left and was left out") |
 | `exclude: [...]` | A number = that piece id in every slot; `"head:123"` = one slot's piece; `"item:5803"` = a decoration or cuff |
+| `weaponSlots` | 0-3 (default 0): with no weapon kept, the decoration slots of the weapon the hunter will use (Athena's "weapon slots"). The set keeps weapon id 0 with those decorations; `ArmorCalc.compute` reads them as "any weapon with N slots" when its ctx has `anyWeaponSlots` (`ArmorCalc.anyWeapon`: no defence, no Zenith or automatic skill; inside a calculation its id is `ArmorCalc.ANY_WEAPON`). A kept weapon uses its own slots. The page sends 3 by default |
+| `tiers` | Gear tier ids (`ArmorRank.TIERS`, below), null = all: pieces of other tiers are left out (kept pieces always count) |
+| `excludeSources` | Decoration source ids of `data/armor/deco-sources.json` (`raviente`, `festival`, `road`): their decorations and cuffs are left out (owned ones too) |
 | `maxResults` | Default 50, at most 200 |
 | `timeLimitMs` | None by default (owner, 18 Dec 2026: the search runs until every set is ruled in or out). Tests may set one: a search that hits it returns what it has with `truncated: true`, `stats.timedOut` |
 

@@ -2436,7 +2436,9 @@
       find = window.SetBuilderFind.create({
         box: findBox, data: data, mine: mine, getSet: function () { return state.set; },
         gender: function () { return state.gender; },
-        loadForSet: loadForSet, compute: compute, typeOf: typeOf, weaponIcon: weaponIcon, pieceIcon: pieceIcon,
+        loadForSet: loadForSet, typeOf: typeOf,
+        // extra: more ctx for js/armor-calc.js compute (Find sets: anyWeaponSlots, the weapon slots a result fills)
+        compute: function (set, extra) { return Calc.compute(set, Object.assign(ctx(), extra || {})); }, weaponIcon: weaponIcon, pieceIcon: pieceIcon,
         itemIcon: itemIcon, colourOf: colourOf, treeName: treeName, thresholds: thresholds, deltaNode: deltaNode,
         piece: function (slot, id) { return ctx().piece(slot, id); },
         rank: hunterRank, rankControls: rankControls, rankText: function (craft) { return Rank.text(craft, rankClasses()); },

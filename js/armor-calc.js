@@ -452,6 +452,8 @@
     // weapon
     var weapon = cls >= 0 && set.weapon[1] ? ctx.weapon(cls, set.weapon[1]) : null;
     if (cls >= 0 && set.weapon[1] && !weapon) problems.push("Unknown weapon " + set.weapon[1]);
+    // Find sets' "weapon slots" (no weapon picked): decorations in any weapon with that many slots (ctx.anyWeaponSlots)
+    if (!set.weapon[1] && set.weapon[3].length && ctx.anyWeaponSlots) weapon = anyWeapon(ctx.anyWeaponSlots);
     var weaponSlots = null;
     if (weapon) {
       weaponSlots = weapon.tower ? towerPlaces(set.weapon[3], weapon.slots, weapon.name)
@@ -617,7 +619,16 @@
     };
   }
 
-  var ArmorCalc = { VERSION: VERSION, SLOTS: SLOTS, RES: RES, MAX_DECOS: MAX_DECOS, normalize: normalize,
+  /** "Any weapon" with n decoration slots (Find sets' weapon slots, when no weapon is picked): no defence, no
+      Zenith or automatic skill; its id ANY_WEAPON is only used inside a calculation (the set format keeps id 0). */
+  var ANY_WEAPON = "any";
+  function anyWeapon(n) {
+    var slots = Math.max(0, Math.min(MAX_DECOS, n | 0));
+    return { id: ANY_WEAPON, name: "Any weapon with " + slots + " slot" + (slots === 1 ? "" : "s"), slots: slots,
+             defense: 0, zenith: 0, tower: false, auto: 0, any: true };
+  }
+
+  var ArmorCalc = { VERSION: VERSION, ANY_WEAPON: ANY_WEAPON, anyWeapon: anyWeapon, SLOTS: SLOTS, RES: RES, MAX_DECOS: MAX_DECOS, normalize: normalize,
                     empty: empty, encode: encode, decode: decode, calc: calc, tablesFromRe: tablesFromRe,
                     compute: compute, armourRow: armourRow, decoRow: decoRow };
   if (typeof module !== "undefined" && module.exports) module.exports = ArmorCalc;
