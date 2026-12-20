@@ -46,6 +46,7 @@ const CASES = {
   "9074 +both (15)": { wanted: BASE11.concat([w("Vampirism+1", 10), w("Thunder Clad", 10)]) },
   // the common searches of dev/check-armor-search.js
   "3 skills (LS)": { wanted: names(["Attack Up Large", "Sharpness+1", "Evasion+2"]), weaponClass: 7, gender: "male", hunterType: "blade" },
+  "4 skills (LS)": { wanted: names(["Health+50", "Attack Up Very Large", "Razor Sharp +1", "Evasion+1"]), weaponClass: 7, gender: "male", hunterType: "blade" },
   "5 skills (LS)": { wanted: names(["Health+50", "Attack Up Very Large", "Razor Sharp +1", "Evasion+1", "Guard+2"]), weaponClass: 7, gender: "male", hunterType: "blade" },
   "HR band 5": { wanted: names(["Attack Up Large", "Critical Eye +3", "Evasion+2"]), weaponClass: 7, hunterType: "blade", rankMax: { band: 5, gr: 0 } },
   "Bow, gunner, Tech": { wanted: names(["Attack Up Large", "Evasion+2", "Bow Tech (Expert)"]), weaponClass: 10, gender: "male", hunterType: "gunner" },

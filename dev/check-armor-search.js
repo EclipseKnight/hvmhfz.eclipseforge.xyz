@@ -59,7 +59,8 @@ const Calc = require(path.join(ROOT, "js/armor-calc.js"));
 const Search = require(path.join(ROOT, "js/armor-search.js"));
 const Rank = require(path.join(ROOT, "js/armor-rank.js"));
 // 5000 ms (was 3000): since 18 Dec 2026 the search is exhaustive (it proves no better set exists, owner's request);
-// "5 skills" takes about 2-2.5 s on the idle dev VM and up to 4.5 s when other tasks load its 4 CPUs
+// "5 skills" took about 2-2.5 s on the idle dev VM (up to 4.5 s when other tasks load its 4 CPUs), about 1 s since
+// 20 Dec
 const BUDGET_MS = Number(process.env.BUDGET_MS) || 5000;
 const BROWSER_BUDGET_MS = Number(process.env.BROWSER_BUDGET_MS) || 8000;
 let failed = 0;
@@ -117,7 +118,9 @@ let spChecked = 0;
 /** Problems of a result against its query (empty = fine). need: [{skill, tree, need}] from stats.wanted. */
 function problemsOf(res, q, need) {
   const out = [];
-  const r = Calc.compute(res.set, ctxWith(q.gender));
+  const ctx = ctxWith(q.gender);
+  ctx.anyWeaponSlots = q.weaponId ? 0 : q.weaponSlots || 0;   // (query weaponSlots: "any weapon" with that many slots)
+  const r = Calc.compute(res.set, ctx);
   r.problems.forEach(function (p) { out.push("calculator: " + p); });
   spChecked++;
   spMisplaced(res.set).forEach(function (p) { out.push("SP decoration outside an SP piece: " + p); });
@@ -659,7 +662,55 @@ let threw = false;
 try { Search.search({ wanted: wanted(["Evasion+1"]), ownedOnly: true, owned: null }); } catch (e) { threw = true; }
 check(threw, "\"only what I own\" without a character import is refused");
 check(run("progress", COMMON[0][1]).progressCalls >= 1, "progress is reported");
+// the sets so far (job.partial, the worker's "partial"): while the search runs, valid sets marked partial; none again
+// until the list changes; the final list is at least as good. 5 skills with 3 weapon slots runs long enough
+(function () {
+  const q = Object.assign({}, COMMON[2][1], { weaponSlots: 3 });
+  const job = Search.start(q);
+  let part = null, steps = 0, finished = false;
+  while (!part && !finished) { finished = job.step(20); steps++; if (!finished) part = job.partial(); }
+  check(!!part, "partial: the sets so far while the search runs (" + steps + " steps)");
+  if (!part) return;
+  const again = job.partial();
+  while (!job.step(1000)) { /* to the end */ }
+  const fin = job.result();
+  check(part.partial && part.truncated && part.stats.partial && part.results.length > 0, "partial: marked partial, with sets");
+  check(again === null || again.results.length >= part.results.length, "partial: nothing new, or the list grew");
+  part.results.forEach(function (res, i) {
+    const p = problemsOf(res, q, fin.stats.wanted);
+    if (p.length) check(false, "partial result " + i + ": " + p.slice(0, 3).join("; "));
+  });
+  check(ranked(part.results), "partial: ranked");
+  check(job.partial() === null, "partial: none once the search is done");
+  check(fin.stats.complete && fin.results.length && fin.results[0].defence >= part.results[0].defence,
+        "partial: the final best is at least the best so far (" + fin.results[0].defence + " >= " + part.results[0].defence + ")");
+  console.log("  partial: " + part.results.length + " sets so far after " + steps + " steps of 20 ms, best def " + part.results[0].defence +
+              "; final best def " + fin.results[0].defence);
+})();
 check(Search.failed(new Error("x")).stats.error === "x", "failed() has the search result's shape");
+
+/* ---- a wanted skill's surplus (20 Dec 2026, task set-search-speed): Health 2 Deco takes 2 Evasion. Five kept pieces
+   that give Evasion 13 of the 10 needed: nine Health 2 Decos (-18) and three Nimble G (+15) leave 3 of 15 slots free.
+   The fill used to read the met Evasion as exactly 10 and paid for the 3 extra points with a fourth Nimble G (2 free);
+   a want an automatic skill meets was read the same way, so sets that lean on one were missed (the "4 skills" and "5
+   skills" lists with weapon slots: best defence 1946 and 1934 before, 2122 and 2100 now) ---- */
+console.log("surplus of a wanted skill");
+(function () {
+  const ev = R.treeOf(skill("Evasion+1")), hp = R.treeOf(skill("Health+50"));
+  function pts(p, t) { let v = 0; p.skills.forEach(function (pr) { if (pr[0] === t) v += pr[1]; }); return v; }
+  const ok = function (p) { return p.obtainable && (p.flags & 1) && (p.flags & 4) && !p.sp && R.slotsAt(p.row, p.maxLevel) === 3 && !pts(p, hp); };
+  const evAt = { head: 8, chest: 5, arms: 0, waist: 0, legs: 0 }, fixed = {};
+  SLOTS.forEach(function (s) {
+    const p = D.pieces[s].filter(ok).filter(function (x) {
+      return pts(x, ev) === evAt[s] && x.skills.every(function (pr) { return pr[0] === ev || pr[1] >= 0; });
+    }).sort(function (a, b) { return a.id - b.id; })[0];
+    fixed[s] = p.id;
+  });
+  const res = run("five kept pieces with 3 Evasion over the need: Health+50, Evasion+1",
+                  { wanted: wanted(["Health+50", "Evasion+1"]), weaponClass: ls, gender: "male", hunterType: "blade", fixed: fixed, maxResults: 3 });
+  check(res.results.length && res.results[0].freeSlots === 3, "the surplus Evasion pays for part of the Health 2 Decos: 3 free slots (got " +
+        (res.results[0] && res.results[0].freeSlots) + ")");
+})();
 
 /* ---- SP decorations (hvmhfz_re part 404) ---- */
 console.log("SP decorations");
@@ -722,7 +773,8 @@ async function browser(chromium) {
         w.onerror = function (e) { resolve({ error: e.message }); };
         w.onmessage = function (e) {
           const m = e.data;
-          log.push({ type: m.type, phase: phase, done: m.done, total: m.total });
+          log.push({ type: m.type, phase: phase, done: m.done, total: m.total,
+                     n: m.result && m.result.results ? m.result.results.length : 0, partial: !!(m.result && m.result.partial) });
           if (m.type !== "done") return;
           if (phase === "first") {
             phase = "second";
@@ -757,6 +809,10 @@ async function browser(chromium) {
       });
       check(got.ms <= BROWSER_BUDGET_MS, "worker: data and search took " + Math.round(got.ms) + " ms (budget " + BROWSER_BUDGET_MS + ")");
       check(got.log.some(function (l) { return l.type === "progress" && l.done <= l.total; }), "worker: sends progress");
+      // the sets so far: from 0.6 s into a search, at most once a second while the list changes
+      const parts = got.log.filter(function (l) { return l.type === "partial" && l.phase === "first"; });
+      check(parts.every(function (l) { return l.n > 0 && l.partial; }), "worker: the sets so far are marked partial, with sets");
+      console.log("  worker: " + parts.length + " lists of the sets so far before the answer");
       check(!got.log.some(function (l) { return l.phase === "cancelled" && l.type === "done"; }), "worker: a cancelled search sends no answer");
       check(got.after > 0, "worker: the search after a cancel answers");
       console.log("  worker: " + out.results.length + " results, " + Math.round(got.ms) + " ms with the data load");

@@ -8,6 +8,10 @@
                                             {type: "more", id, result: {skills, ms, error}}
    Messages out:  {type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms, band}
                                                     now and then while it runs (js/armor-search.js start)
+                  {type: "partial", result}         the best sets found so far, while it runs ({results, partial:
+                                                    true, truncated, stats}: the list can still change), from
+                                                    PARTIAL_FIRST_MS on, at most every PARTIAL_MS and only when the
+                                                    list changed, so a long search is usable before it ends
                   {type: "done", result}            {results, stats, truncated}; when the search could not run
                                                     (data did not load, bad query) results is empty and
                                                     stats.error says why
@@ -27,6 +31,7 @@ importScripts("armor-rules.js" + SCRIPT_V, "armor-calc.js" + SCRIPT_V, "armor-ow
   "use strict";
 
   var STEP_MS = 40;
+  var PARTIAL_FIRST_MS = 600, PARTIAL_MS = 1000;   // the sets so far: not for a search that ends at once, then 1 a second
   var run = 0;          // the current search's number; an older one stops at its next step
   var current = null;   // the running search's job, for "stop"
 
@@ -41,17 +46,20 @@ importScripts("armor-rules.js" + SCRIPT_V, "armor-calc.js" + SCRIPT_V, "armor-ow
     if (my === run) self.postMessage({ type: "done", result: result });
   }
 
-  function pump(my, job) {
+  function pump(my, job, at) {
     if (my !== run) return;
-    var finished;
+    var finished, part = null, t;
     try {
       finished = job.step(STEP_MS);
+      t = Date.now();
+      if (!finished && t - at.start >= PARTIAL_FIRST_MS && t - at.partial >= PARTIAL_MS) part = job.partial();
     } catch (err) {
       done(my, ArmorSearch.failed(err));
       return;
     }
-    if (finished) { current = null; done(my, job.result()); }
-    else setTimeout(function () { pump(my, job); }, 0);
+    if (finished) { current = null; done(my, job.result()); return; }
+    if (part) { at.partial = t; self.postMessage({ type: "partial", result: part }); }
+    setTimeout(function () { pump(my, job, at); }, 0);
   }
 
   self.onmessage = function (event) {
@@ -79,7 +87,7 @@ importScripts("armor-rules.js" + SCRIPT_V, "armor-calc.js" + SCRIPT_V, "armor-ow
         if (my === run) self.postMessage(Object.assign({ type: "progress" }, p));
       });
       current = job;
-      pump(my, job);
+      pump(my, job, { start: Date.now(), partial: 0 });
     }).catch(function (err) { done(my, ArmorSearch.failed(err)); });
   };
 })();

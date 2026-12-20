@@ -444,9 +444,9 @@
       var fp = D.byId[slot][Q.fixed[slot]];
       return [pieceAt(fp, Q.ownedOnly && Q.inv.pieces[slot][fp.id] ? Q.inv.pieces[slot][fp.id] : fp.maxLevel)];
     }
-    var out = [];
+    var out = [], anyEx = Object.keys(Q.exPiece).length > 0;
     D.pieces[slot].forEach(function (p) {
-      if (Q.exPiece[slot + ":" + p.id]) return;
+      if (anyEx && Q.exPiece[slot + ":" + p.id]) return;
       var level = p.maxLevel || 1;
       if (Q.ownedOnly) {
         var own = Q.inv.pieces[slot][p.id];
@@ -465,8 +465,10 @@
   }
 
   function pieceAt(p, level) {
-    return { slot: p.slot, p: p, level: level, def: D.R.defenceAt(p.row, level), slots: D.R.slotsAt(p.row, level),
-             rank: (p.limitKind & 1) + ((p.limitKind >> 1) & 1) };
+    // a piece's defence and slots at a level, worked out once per data (the next search asks again)
+    var at = p.atLevel || (p.atLevel = {}), x = at[level];
+    if (!x) x = at[level] = { def: D.R.defenceAt(p.row, level), slots: D.R.slotsAt(p.row, level) };
+    return { slot: p.slot, p: p, level: level, def: x.def, slots: x.slots, rank: (p.limitKind & 1) + ((p.limitKind >> 1) & 1) };
   }
 
   function emptyPiece(slot) { return { slot: slot, p: null, level: 1, def: 0, slots: 0, rank: 0 }; }
@@ -818,7 +820,8 @@
 
     /** The bound a node's dual point gives at a child node (one item more, as many left out or more, less room): the
         child's items are among the node's, each with no more points in what is missing, so the point stays inside
-        the child's dual constraints and its objective there is a valid bound (weak duality), with no simplex. */
+        the child's dual constraints and its objective there is a valid bound (weak duality), with no simplex. Not
+        below an item that takes points from a wanted column (a column then misses more: makeFiller NO_QUICK). */
     function quick(dual, miss, ctx) {
       var z = 0, rT = dual.rT, rK = dual.rK, val = dual.val;
       for (var j = 0; j < rT.length; j++) {
@@ -918,6 +921,10 @@
     // per column: whether no item takes points from it (then a covered column's surplus never matters)
     var colNonneg = [];
     for (var u0 = 0; u0 < W; u0++) colNonneg.push(cands.every(function (c) { return c.pts[u0] >= 0; }));
+    // items that take points from a wanted column: below one, a column can need more than at the node above, so an
+    // ancestor's dual point may leave the child's dual constraints (quick then has no valid bound: NO_QUICK)
+    var takes = new Uint8Array(NC), NO_QUICK = {};
+    cands.forEach(function (c, k) { for (var u = 0; u < W; u++) if (c.pts[u] < 0) takes[k] = 1; });
     var value = new Float64Array(NC);   // an item's points in all, for ties in the branch order
     cands.forEach(function (c, k) { var s = 0; for (var u = 0; u < W; u++) s += Math.max(0, c.pts[u]); value[k] = s / (c.size || 0.5); });
     byCol.forEach(function (list) { list.sort(function (a, b) { return value[b] - value[a] || a - b; }); });
@@ -1071,12 +1078,14 @@
         if (tot) addSide(ki, 1);
         used[ki]++;
         pick.push(c);
+        if (takes[ki]) duals.push(NO_QUICK);   // (it takes points: the duals above stop being valid below, see quick)
         if (c.cuff) rec(slots, spUsed, cu + 1, cp + c.csize, ch + (c.csize ? 0 : 1), pd);
         else {
           (c.sp ? s : n)[c.size - 1]++;
           rec(slots + c.size, spUsed + (c.sp ? c.size : 0), cu, cp, ch, pd);
           (c.sp ? s : n)[c.size - 1]--;
         }
+        if (takes[ki]) duals.pop();
         pick.pop();
         used[ki]--;
         if (tot) addSide(ki, -1);
@@ -1131,6 +1140,7 @@
         // the duals of the node's nearest ancestors first (items only drop out and room only shrinks down a branch, so
         // they stay valid): often enough, and no simplex
         for (var a2 = duals.length - 1; a2 >= 0 && a2 >= duals.length - QUICK_DEPTH; a2--) {
+          if (duals[a2] === NO_QUICK) break;
           if (slots + Math.ceil(lp.quick(duals[a2], d, ctx) - 1e-6) > lim) { stats.quick++; return; }
         }
         var r = null;
@@ -1194,7 +1204,15 @@
       var was = cache.get(Array.prototype.join.call(miss, ",") + "|" + bins.join(","));
       return was ? { lb: was.sol ? was.sol.slotsUsed : was.lb } : null;
     }
-    return { fill: fill, rootBound: rootBound, known: known, rate: rate, cuffBest: cuffBest, multi: multi, stats: stats };
+    /** Notes that no fill of these totals and bins uses fewer than lb slots (rootBound said so): known() then answers
+        it. */
+    function noteBound(miss, bins, lb) {
+      var key = Array.prototype.join.call(miss, ",") + "|" + bins.join(","), was = cache.get(key);
+      if (was && (was.sol || was.lb >= lb)) return;
+      if (cache.size >= FILL_CACHE_MAX) cache.clear();
+      cache.set(key, { sol: null, lb: lb });
+    }
+    return { fill: fill, rootBound: rootBound, known: known, noteBound: noteBound, rate: rate, cuffBest: cuffBest, multi: multi, stats: stats };
   }
 
   /** Puts decorations into bins ([{owner, cap, sp}]): an SP decoration only in an SP piece's bin. Exact (a small
@@ -1386,20 +1404,33 @@
         fillHi[k] = Math.ceil((dHi[k] || 0) * maxCap) + Q.cuffRoom.count * (cHi[k] || 0);
       });
     })();
+    // per wanted column: the most points any fill (decorations in every slot, the free cuffs) can take from it. A set's
+    // surplus over a need counts for the fill (a decoration that takes 2 Evasion is free while the pieces give 2 more
+    // than needed), up to this: more surplus than that is the same to every fill
+    var fillTake = need.map(function (_, t) {
+      var dLo = 0, cLo = 0;
+      dc.all.concat(dc.exact).forEach(function (c) {
+        if (c.cuff) cLo = Math.min(cLo, c.pts[t]);
+        else dLo = Math.min(dLo, c.pts[t] / c.size);
+      });
+      return Math.ceil(-dLo * maxCap) - Q.cuffRoom.count * cLo;
+    });
     // per slot and tree: the least and most points of its pieces (0 when a piece has none)
     var pLo = [], pHi = [];
     lists0.forEach(function (list) {
       var lo = {}, hi = {}, has = {};
       list.forEach(function (c) {
         if (!c.p) return;
-        var seen = {};
-        c.p.skills.forEach(function (pr) { seen[pr[0]] = (seen[pr[0]] || 0) + pr[1]; });
-        Object.keys(seen).forEach(function (k) {
-          var v = seen[k];
+        var sk = c.p.skills;
+        for (var a = 0; a < sk.length; a++) {   // each tree once, its points added up
+          var k = sk[a][0], v = sk[a][1], q;
+          for (q = 0; q < a && sk[q][0] !== k; q++) { /* seen before? */ }
+          if (q < a) continue;
+          for (q = a + 1; q < sk.length; q++) if (sk[q][0] === k) v += sk[q][1];
           has[k] = (has[k] || 0) + 1;
           lo[k] = lo[k] === undefined ? v : Math.min(lo[k], v);
           hi[k] = hi[k] === undefined ? v : Math.max(hi[k], v);
-        });
+        }
       });
       Object.keys(has).forEach(function (k) { if (has[k] < list.length) { lo[k] = Math.min(lo[k], 0); hi[k] = Math.max(hi[k], 0); } });
       pLo.push(lo); pHi.push(hi);
@@ -1414,13 +1445,7 @@
       for (var k = 0; k < N; k++) if (k !== s) v += pHi[k][tree] || 0;
       return v;
     }
-    var reachedMemo = new Map();
-    function reached(tree, x) {
-      var k = tree * 100000 + x;
-      var v = reachedMemo.get(k);
-      if (v === undefined) { v = !!R.skillFor(tree, x); reachedMemo.set(k, v); }
-      return v;
-    }
+    function reached(tree, x) { return !!R.skillFor(tree, x); }   // (a few comparisons: cheaper than a memo)
 
     // Whether the limit can push a wanted skill out at all: the wanted normal skills and the most other skills
     // before the last wanted one (each needs its tree's points to reach a skill) against the base limit (10). When
@@ -1564,13 +1589,31 @@
       P.forEach(function (c, i) { c.unw.forEach(function (pr) { var ti = treeAt[pr[0]]; if (ti !== undefined) vals[ti][i] += pr[1]; }); });
       // per tree and value of a: everything (no AND needed) or its set
       var unwSet = unwList.map(function (tree, ti) {
-        var m = new Map();
+        var m = new Map(), byVal = null;   // byVal: the pieces of each value in the tree (few values)
         return function (va) {
           var b = m.get(va);
           if (b === undefined) {
+            if (!byVal) {
+              // the pieces with points in the tree by value; the rest (most) have 0
+              byVal = new Map();
+              var zero = new Int32Array(words), vt = vals[ti];
+              zero.fill(-1);
+              for (var i = 0; i < n; i++) {
+                if (!vt[i]) continue;
+                var bv = byVal.get(vt[i]);
+                if (!bv) { bv = new Int32Array(words); byVal.set(vt[i], bv); }
+                bv[i >> 5] |= 1 << (i & 31);
+                zero[i >> 5] &= ~(1 << (i & 31));
+              }
+              if (n & 31) zero[words - 1] &= (1 << (n & 31)) - 1;
+              byVal.set(0, zero);
+            }
             b = new Int32Array(words);
             var all = true;
-            for (var i = 0; i < n; i++) { if (subsetOk(tree, vals[ti][i], va)) b[i >> 5] |= 1 << (i & 31); else all = false; }
+            byVal.forEach(function (bits, vb) {
+              if (!subsetOk(tree, vb, va)) { all = false; return; }
+              for (var x = 0; x < words; x++) b[x] |= bits[x];
+            });
             if (all) b = null;
             m.set(va, b);
           }
@@ -1595,18 +1638,19 @@
           var w2 = (end + 31) >> 5;
           for (var x = 0; x < w2; x++) acc[x] = -1;
           if (end & 31) acc[w2 - 1] = (1 << (end & 31)) - 1;
-          var andWith = function (bits) { for (var y = 0; y < w2; y++) acc[y] &= bits[y]; };
+          var live = true;   // (none left: no beater, the rest of the ANDs is skipped)
+          var andWith = function (bits) { var any = 0; for (var y = 0; y < w2; y++) any |= (acc[y] &= bits[y]); live = any !== 0; };
           andWith(setOf("s" + a.slots, function (c) { return c.slots >= a.slots; }));
-          if (a.lim.g) andWith(setOf("g", function (c) { return c.lim.g >= 1; }));
-          if (a.lim.z) andWith(setOf("z", function (c) { return c.lim.z >= 1; }));
-          if (a.lim.ssu) andWith(setOf("u" + a.lim.ssu, function (c) { return c.lim.ssu >= a.lim.ssu; }));
-          if (spDecos && a.sp) andWith(setOf("sp", function (c) { return c.sp >= 1; }));
-          for (var t = 0; t < W; t++) {
+          if (live && a.lim.g) andWith(setOf("g", function (c) { return c.lim.g >= 1; }));
+          if (live && a.lim.z) andWith(setOf("z", function (c) { return c.lim.z >= 1; }));
+          if (live && a.lim.ssu) andWith(setOf("u" + a.lim.ssu, function (c) { return c.lim.ssu >= a.lim.ssu; }));
+          if (live && spDecos && a.sp) andWith(setOf("sp", function (c) { return c.sp >= 1; }));
+          for (var t = 0; live && t < W; t++) {
             var th = Math.min(a.pts[t], cap[t]);
             if (th <= -BIG) continue;
             andWith(setOf("p" + t + ":" + th, function (c) { return c.pts[t] >= th; }));
           }
-          for (var ti = 0; ti < unwList.length; ti++) {
+          for (var ti = 0; live && ti < unwList.length; ti++) {
             var bits = unwSet[ti](vals[ti][i]);
             if (bits) andWith(bits);
           }
@@ -1820,10 +1864,13 @@
           cntAt[k] = countDefAtLeast(k, thrP - def[dd] - (sufDef[dd] - maxDefAt0[k]));
           if (!cntAt[k]) { childLen[dd] = 0; return; }
         }
-        for (var j = 0; j < bank.length; j++) {
+        for (var j0 = 0; j0 <= bank.length; j0++) {
+          // the vector that cut a node last first (then all in order)
+          var j = j0 === 0 ? lastNodeCut : j0 - 1;
+          if (j >= bank.length || (j0 > 0 && j === lastNodeCut)) continue;
           var e0 = bank[j], tot = e0.acc[dd] + e0.h;
           for (k = dd; k < N; k++) tot += e0.pm[k][cntAt[k] - 1];
-          if (tot < -1e-7) { e0.hits++; stats.bankDefCut++; childLen[dd] = 0; return; }
+          if (tot < -1e-7) { e0.hits++; stats.bankDefCut++; childLen[dd] = 0; lastNodeCut = j; return; }
         }
       }
       if (thr > -Infinity) n = countDefAtLeast(dd, thr);
@@ -1832,13 +1879,19 @@
 
     /** The bank's verdict on the path with class i at depth dd: -1 = no valid set below, else the most free slots a
         set below can keep (Infinity: no bound). */
+    var lastCut = new Int32Array(N + 1), lastNodeCut = 0;   // per depth: the vector that cut last (tried first: it often cuts again)
     function bankCheck(dd, i) {
-      var fub = Infinity;
-      for (var k = 0; k < bank.length; k++) {
-        var e = bank[k], a = e.acc[dd] + e.g[dd][i];
+      var fub = Infinity, e, k = lastCut[dd];
+      if (k < bank.length) {
+        e = bank[k];
+        if (e.acc[dd] + e.g[dd][i] + e.rem[dd + 1] + e.h < -1e-7) { e.hits++; return -1; }
+      }
+      for (k = 0; k < bank.length; k++) {
+        e = bank[k];
+        var a = e.acc[dd] + e.g[dd][i];
         e.acc[dd + 1] = a;
         var slack = a + e.rem[dd + 1] + e.h;
-        if (slack < -1e-7) { e.hits++; return -1; }
+        if (slack < -1e-7) { e.hits++; lastCut[dd] = k; return -1; }
         if (e.lam > 0) fub = Math.min(fub, slack / e.lam);
       }
       return fub;
@@ -2102,7 +2155,8 @@
       var capacity = 3 * binArr[0] + 2 * binArr[1] + binArr[2];
       var hasSp = spDecos && binArr[3] + binArr[4] + binArr[5] > 0;
       var miss = new Int32Array(W);
-      for (var t = 0; t < W; t++) miss[t] = Math.max(0, Math.min(need[t] - pts[N][t], 1 << 15));
+      // what each column still needs; a surplus as a negative number (down to what a fill can take: fillTake)
+      for (var t = 0; t < W; t++) miss[t] = Math.max(-fillTake[t], Math.min(need[t] - pts[N][t], 1 << 15));
       var w = worst();
       // the most slots a fill may use: all, unless the best members only tie the worst kept result's defence
       var maxUsed = w && def[N] + wDef === w.defence ? capacity - w.freeSlots : capacity;
@@ -2112,6 +2166,8 @@
       var kn = filler.known(miss, binArr);
       if (kn && kn.lb > maxUsed) { stats.knownCut++; return; }
       var rb = kn || filler.rootBound(miss, binArr, maxUsed);
+      // (a bound within maxUsed holds for every fill; past it, only that none uses maxUsed slots or fewer)
+      if (!kn) filler.noteBound(miss, binArr, rb.lb > maxUsed ? maxUsed + 1 : rb.lb);
       if (rb.lb > maxUsed) {
         stats.lpCut++;
         if (rb.lb !== Infinity && rb.y && rb.y.some(function (v) { return v > 0; })) addBank(rb.y);
@@ -2327,7 +2383,7 @@
 
   /** The kept results, best first, at most max. needMet = how many wanted skills a result must meet. */
   function makeKeep(max, needMet) {
-    var keep = { list: [], max: max, needMet: needMet, seen: {} };
+    var keep = { list: [], max: max, needMet: needMet, seen: {}, version: 0 };   // version: counts the changes
     keep.add = function (e) {
       if (keep.seen[e.key]) return;
       var list = keep.list;
@@ -2336,6 +2392,7 @@
       while (lo < hi) { var mid = (lo + hi) >> 1; if (rank(list[mid], e) <= 0) lo = mid + 1; else hi = mid; }
       list.splice(lo, 0, e);
       keep.seen[e.key] = true;
+      keep.version++;
       if (list.length > max) delete keep.seen[list.pop().key];
     };
     return keep;
@@ -2487,40 +2544,62 @@
     var decos = D.decos.filter(function (it) { return (it.kind === "d" && it.slots >= 1 && it.slots <= 3) && itemCount(Q, it) > 0; });
     var cuffs = D.decos.filter(function (it) { return it.kind === "c" && freeCuffFits(Q, it); });
     function pts(skills, tree) { var v = 0; (skills || []).forEach(function (pr) { if (pr[0] === tree) v += pr[1]; }); return v; }
-    Q.wanted.forEach(function (w) {
-      if (!w.tree || gem.covered[w.tree]) return;
-      var ratio = 0, ratioSp = 0;
-      decos.forEach(function (it) {
-        var r = pts(it.skills, w.tree) / it.slots;
-        if (r > ratioSp) ratioSp = r;
-        if (!it.sp && r > ratio) ratio = r;
-      });
-      var most = 0, auto = false;
-      SLOTS.forEach(function (slot) {
-        var best = -Infinity;
-        allowed[slot].forEach(function (c) {
-          if (!c.p) { best = Math.max(best, 0); return; }
-          var l = c.p.auto && D.R.treeOf(c.p.auto) === w.tree ? positiveLevels(D.R.tree(w.tree)).filter(function (x) { return x.skill === c.p.auto; })[0] : null;
-          if (l && l.points >= w.need && !(Q.cls >= 0 && D.R.noEffect(c.p.auto, Q.cls))) auto = true;
-          best = Math.max(best, pts(c.p.skills, w.tree) + Math.ceil(c.slots * (c.p.sp ? ratioSp : ratio)));
+    var ws = Q.wanted.filter(function (w) { return w.tree && !gem.covered[w.tree]; });
+    var at = {};   // tree -> places in ws
+    ws.forEach(function (w, i) { (at[w.tree] || (at[w.tree] = [])).push(i); });
+    var ratio = ws.map(function () { return 0; }), ratioSp = ratio.slice();
+    decos.forEach(function (it) {
+      it.skills.forEach(function (pr) {
+        (at[pr[0]] || []).forEach(function (i) {
+          var r = pts(it.skills, pr[0]) / it.slots;
+          if (r > ratioSp[i]) ratioSp[i] = r;
+          if (!it.sp && r > ratio[i]) ratio[i] = r;
         });
-        most += best === -Infinity ? 0 : best;
       });
-      if (auto) return;
+    });
+    // per slot and wanted skill: the most of its best piece (its points and its slots full of the best decoration);
+    // whether a piece's automatic skill meets it
+    var most = ws.map(function () { return 0; }), auto = ws.map(function () { return false; });
+    var p = new Float64Array(ws.length);
+    SLOTS.forEach(function (slot) {
+      var best = ws.map(function () { return -Infinity; });
+      allowed[slot].forEach(function (c) {
+        var i;
+        if (!c.p) { for (i = 0; i < ws.length; i++) best[i] = Math.max(best[i], 0); return; }
+        p.fill(0);
+        c.p.skills.forEach(function (pr) { var a = at[pr[0]]; if (a) for (var q = 0; q < a.length; q++) p[a[q]] += pr[1]; });
+        var autoTree = c.p.auto ? D.R.treeOf(c.p.auto) : null;
+        for (i = 0; i < ws.length; i++) {
+          var w = ws[i];
+          if (autoTree === w.tree && !auto[i]) {
+            var l = positiveLevels(D.R.tree(w.tree)).filter(function (x) { return x.skill === c.p.auto; })[0];
+            if (l && l.points >= w.need && !(Q.cls >= 0 && D.R.noEffect(c.p.auto, Q.cls))) auto[i] = true;
+          }
+          var v = p[i] + Math.ceil(c.slots * (c.p.sp ? ratioSp[i] : ratio[i]));
+          if (v > best[i]) best[i] = v;
+        }
+      });
+      for (var i = 0; i < ws.length; i++) most[i] += best[i] === -Infinity ? 0 : best[i];
+    });
+    ws.forEach(function (w, wi) {
+      if (auto[wi]) return;
+      var ratio1 = ratio[wi], most1 = most[wi];
       var wSlots = Q.weapon ? (Q.weapon.tower ? 0 : Q.weapon.slots) : Q.weaponSlots;
-      most += Math.ceil(wSlots * ratio);
-      Q.cuffs.forEach(function (it) { most += pts(it.skills, w.tree); });
+      most1 += Math.ceil(wSlots * ratio1);
+      Q.cuffs.forEach(function (it) { most1 += pts(it.skills, w.tree); });
+      // the best cuff, or two (a cuff with no points in the tree adds nothing to a pair)
       var room = Q.cuffRoom, bestCuffs = 0;
-      cuffs.forEach(function (a, i) {
-        var pa = pts(a.skills, w.tree);
-        if (room.count >= 1) bestCuffs = Math.max(bestCuffs, pa);
-        if (room.count >= 2) cuffs.slice(i + 1).forEach(function (b) {
-          if (a.slots + b.slots > room.points || (!a.slots && !b.slots && room.hiden < 2)) return;
-          bestCuffs = Math.max(bestCuffs, pa + pts(b.skills, w.tree));
-        });
+      var pos = cuffs.map(function (it) { return { it: it, v: pts(it.skills, w.tree) }; }).filter(function (x) { return x.v > 0; });
+      pos.forEach(function (a, i) {
+        if (room.count >= 1) bestCuffs = Math.max(bestCuffs, a.v);
+        if (room.count >= 2) for (var j = i + 1; j < pos.length; j++) {
+          var b = pos[j];
+          if (a.it.slots + b.it.slots > room.points || (!a.it.slots && !b.it.slots && room.hiden < 2)) continue;
+          bestCuffs = Math.max(bestCuffs, a.v + b.v);
+        }
       });
-      most += bestCuffs;
-      if (most < w.need) out.push({ skill: w.skill, tree: w.tree, need: w.need, most: Math.max(0, most), implicit: !!w.implicit });
+      most1 += bestCuffs;
+      if (most1 < w.need) out.push({ skill: w.skill, tree: w.tree, need: w.need, most: Math.max(0, most1), implicit: !!w.implicit });
     });
     return out;
   }
@@ -2546,7 +2625,8 @@
   }
 
   /**
-   * Starts a search: start(query, onProgress) -> {step(budgetMs) -> true when done, result(), stop(), cancel()}.
+   * Starts a search: start(query, onProgress) -> {step(budgetMs) -> true when done, result(), partial(), stop(),
+   * cancel()}. partial(): while it runs, the best sets so far ({results, partial: true, stats}), null when unchanged.
    * The search is exhaustive: it ends when every armour combination has been ruled in or out (stats.complete),
    * however long that takes, unless the caller stops it (stop(): the result holds the best sets found so far,
    * stats.stopped) or the query sets a time limit (timeLimitMs, for tests: stats.timedOut). The Web Worker runs it
@@ -2647,12 +2727,32 @@
       if (passIndex < passes.length) closePass();
     }
 
-    function result() {
+    /** The kept sets as results (the page's calculator has the last word: a set it finds a problem in is a bug here,
+        counted in invalid). */
+    function keptResults() {
       var results = keep.list.map(function (e) { return finishResult(Q, e); });
-      // the page's calculator has the last word; a set it finds a problem in is a bug here, counted in stats
       var invalid = results.filter(function (r) { return r.problems.length; }).length;
       results = results.filter(function (r) { return !r.problems.length; });
       results.forEach(function (r) { delete r.problems; });
+      return { results: results, invalid: invalid };
+    }
+
+    /** While the search runs: the best sets found so far, as result() gives them but marked partial (the list can still
+        change; a set below may yet be beaten), or null when the kept list has not changed since the last call. */
+    var lastKeep = null, lastVersion = -1;
+    function partial() {
+      if (done || (keep === lastKeep && keep.version === lastVersion)) return null;
+      lastKeep = keep;
+      lastVersion = keep.version;
+      if (!keep.list.length) return null;
+      var kr = keptResults();
+      return { results: kr.results, partial: true, truncated: true,
+               stats: { ms: Math.round(now() - t0), partial: true, relaxed: relaxed, found: found(), invalid: kr.invalid,
+                        impossible: Q.impossible, notes: Q.notes, unreachable: cannot } };
+    }
+
+    function result() {
+      var kr = keptResults(), results = kr.results, invalid = kr.invalid;
       var unsettled = allStats.reduce(function (n, p) { return n + (p.unsettled || 0); }, 0);
       var complete = !stopped && !timedOut && !cancelled && !unsettled;
       return {
@@ -2674,7 +2774,7 @@
       };
     }
 
-    return { step: runSteps, result: result, stop: stop, cancel: function () { cancelled = true; stop(); } };
+    return { step: runSteps, result: result, partial: partial, stop: stop, cancel: function () { cancelled = true; stop(); } };
   }
 
   /**

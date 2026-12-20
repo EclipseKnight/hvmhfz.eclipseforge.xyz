@@ -10,6 +10,9 @@
      page -> worker  {type: "search", query}; Stop sends {type: "stop"} (the worker ends the search and sends the
                      sets found so far as its "done", stats.stopped); a new search ends the worker at once
      worker -> page  {type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms, band} ...
+                     {type: "partial", result} (the best sets so far while it runs, about once a second when they
+                     change: shown as cards marked "so far", never with a "no set" claim, so a long search is usable
+                     before it ends)
                      {type: "done", result: {results: [{set, skills, extraSkills, defence, res, freeSlots, score,
                      met, missing}], stats, truncated}} ({type: "error", message} too). stats: ms, impossible
                      [{skill, problem}], relaxed (nothing met every skill: the results each miss one, named in
@@ -42,7 +45,7 @@
 (function () {
   "use strict";
 
-  var WORKER_URL = "/js/armor-search-worker.js?v=11";
+  var WORKER_URL = "/js/armor-search-worker.js?v=12";
   var MAX_RESULTS = 50;
   var MAX_COMPARE = 3;
   var PAGE = 12;                // result cards shown before "Show more"
@@ -385,10 +388,12 @@
       }, function () { f.engine = false; return false; });
     }
 
+    var shownTurn = 0;   // counts the lists shown: a list whose pieces load after a newer one (or a new search) is dropped
     function endWorker() {
       if (f.worker) f.worker.terminate();
       f.worker = null;
       f.running = false;
+      shownTurn++;
     }
 
     function search() {
@@ -421,6 +426,7 @@
           if (w !== f.worker) return;
           var m = e.data || {};
           if (m.type === "progress") { f.progress = m; renderProgress(); }
+          else if (m.type === "partial") showSets(m.result, false);
           else if (m.type === "done") finish(m.result);
           else if (m.type === "error") fail(m.message || "the search stopped");
         };
@@ -449,10 +455,22 @@
 
     function finish(result) {
       endWorker();
-      f.result = result || { results: [] };
-      var list = (f.result.results || []).slice(0, MAX_RESULTS).filter(function (r) { return r && r.set; });
+      showSets(result, true);
+    }
+
+    /** The sets of a result as cards: the final one (done), or the best so far while the search runs (partial: only
+        the results panel is drawn again, the picks to compare follow their sets). */
+    function showSets(result, final) {
+      if (!final && !f.running) return;
+      var turn = ++shownTurn;
+      var list = ((result || {}).results || []).slice(0, MAX_RESULTS).filter(function (r) { return r && r.set; });
       var sets = list.map(function (r) { return Calc.normalize(r.set); });
+      // the sets picked to compare, by their set (a new list puts them elsewhere or drops them)
+      var picked = (f.compare || []).map(function (i) { return f.shown && f.shown[i] ? Calc.encode(f.shown[i].set) : null; });
+      if (final) { f.result = result || { results: [] }; f.shown = null; }
       Promise.all(sets.map(host.loadForSet)).then(function () {
+        if (turn !== shownTurn || (!final && !f.running)) return;   // a later answer (or another search) came first
+        if (!final) f.result = result;
         f.shown = list.map(function (r, i) {
           var c = host.compute(sets[i], { anyWeaponSlots: f.askedSlots || 0 });
           // the weapon slots asked for count as free when the set put nothing in them (no "any weapon" then)
@@ -461,12 +479,18 @@
                    res: RES_ORDER.reduce(function (n, k) { return n + c.res[k]; }, 0),
                    rarity: c.pieces.reduce(function (n, p) { return n + (p.piece ? p.piece.rarity : 0); }, 0) };
         });
+        if (picked.some(Boolean)) {
+          var codes = f.shown.map(function (r) { return Calc.encode(r.set); });
+          f.compare = picked.map(function (code) { return code ? codes.indexOf(code) : -1; }).filter(function (i) { return i >= 0; });
+        }
+        if (!final) { renderResults(); return; }
         render();
         if (!wideScreen()) {
           var box = document.getElementById("sb-find-results");
           if (box && box.scrollIntoView) box.scrollIntoView({ block: "start" });
         }
       }, function () {
+        if (turn !== shownTurn || !final) return;   // (sets so far: the next answer tries again)
         f.error = "Could not load the pieces of the results. Try again.";
         render();
       });
@@ -1357,9 +1381,11 @@
       if (!f.shown) { box.appendChild(el("p", "sb-find-empty", "Loading the pieces of the sets found.")); return box; }
       var head = el("div", "sb-find-head");
       var n = f.shown.length;
-      head.appendChild(el("h2", "sb-find-count", n ? n + (n === 1 ? " set found" : " sets found") : "No set found"));
+      var soFar = !!f.result.partial;   // the best sets so far, while the search runs
+      head.appendChild(el("h2", "sb-find-count", soFar ? "Best " + n + (n === 1 ? " set" : " sets") + " so far"
+        : n ? n + (n === 1 ? " set found" : " sets found") : "No set found"));
       var stats = f.result.stats || {};
-      if (stats.ms !== undefined) head.appendChild(el("span", "sb-find-time", (stats.ms / 1000).toFixed(1) + " s"));
+      if (stats.ms !== undefined && !soFar) head.appendChild(el("span", "sb-find-time", (stats.ms / 1000).toFixed(1) + " s"));
       if (n > 1) {
         var sorts = el("div", "sb-chips sb-sorts");
         sorts.setAttribute("role", "group");
@@ -1371,7 +1397,13 @@
         head.appendChild(sorts);
       }
       box.appendChild(head);
-      verdict(box);
+      if (soFar) {
+        var sf = el("p", "sb-find-note sb-find-cap", "Still searching: these are the best sets found so far, and better ones may " +
+          "still come. You can look at them, compare or load one now; the list updates as the search goes on.");
+        sf.id = "sb-find-sofar";
+        sf.setAttribute("role", "status");
+        box.appendChild(sf);
+      } else verdict(box);
       if (!n) return box;
       if (f.compare.length) box.appendChild(compareBar());
       var grid = el("div", "sb-results");
@@ -1761,6 +1793,20 @@
           (g.relaxed ? ". Nothing has every skill: now trying without " + (g.without ? nameOf(g.without) : "one") + " (" + g.pass + " of " + g.passes + ")" : "") +
           ". It takes as long as it needs; Stop shows the best found so far.";
       box.appendChild(el("span", "sb-progress-text", text));
+    }
+
+    /** Draws the results panel again (the sets so far), keeping the focus there. */
+    function renderResults() {
+      var old = document.getElementById("sb-find-results");
+      if (!old) { render(); return; }
+      var focus = document.activeElement && old.contains(document.activeElement) && document.activeElement.getAttribute("data-focus");
+      var fresh = resultsPanel();
+      old.parentNode.replaceChild(fresh, old);
+      if (focus) {
+        var again = fresh.querySelector('[data-focus="' + focus + '"]');
+        if (again && !again.disabled) again.focus({ preventScroll: true });
+      }
+      if (cmpModal && cmpModal.isOpen()) fillCompare();
     }
 
     function render() {

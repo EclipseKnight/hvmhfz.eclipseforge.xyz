@@ -1179,6 +1179,11 @@ async function run(chromium) {
       await pg.waitForFunction(function () { return /found so far/.test(document.getElementById("sb-find-progress").textContent); });
       check(/1 matching set found so far/.test(await pg.textContent("#sb-find-progress")) && /Stop/.test(await pg.textContent("#sb-find-cancel")),
             V + " the progress shows the sets found so far, with Stop: " + (await pg.textContent("#sb-find-progress")));
+      // the sets so far show as cards while it runs (the worker's "partial"), with no "no set" claim
+      await pg.waitForSelector("#sb-find-sofar");
+      check((await pg.$$(".sb-result")).length === 1 && /Best 1 set so far/.test(await pg.textContent("#sb-find-results .sb-find-count")) &&
+            !(await pg.$("#sb-find-blocked")) && !!(await pg.$("#sb-find-cancel")),
+            V + " the best sets so far show as cards while the search runs: " + (await pg.textContent("#sb-find-results .sb-find-count")));
       await pg.click("#sb-find-cancel");
       await pg.waitForSelector("#sb-find-truncated");
       check(/stopped the search, so this list is partial/.test(await pg.textContent("#sb-find-truncated")) && !(await pg.$("#sb-find-cancel")) &&

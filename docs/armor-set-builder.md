@@ -264,8 +264,9 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
   it" with "Search without X". No result at all: "Nothing gives X with these filters" (one skill) or "No set reaches
   these N skills ..." (", not even with one of them left out" only when the engine searched again without each,
   `stats.relaxed`), with what to try; said only when the search tried every set (`stats.complete`, not
-  `truncated`). The page sets no time limit (owner, 18 Dec 2026): while it runs it shows the sets found so far, the
-  share walked and the time, with a Stop button. A stopped search says its list is partial ("You stopped the search
+  `truncated`). The page sets no time limit (owner, 18 Dec 2026): while it runs it shows how many sets it found, the
+  share walked and the time, with a Stop button, and from 0.6 s on the best sets so far as cards ("Best N sets so
+  far", "Still searching", no verdict; the worker's `partial`). A stopped search says its list is partial ("You stopped the search
   ...") and makes no "no set" claim; so does one with sets it could not rule in or out (`stats.unsettled`, see
   "Exhaustive search"). Caps said plainly: 50 results shown when the engine found more, the engine's notes.
 
@@ -281,7 +282,7 @@ Messages (the interface agreed with the armor-search lane):
 | Direction | Message |
 |---|---|
 | page to worker | `{type: "search", query}`; `{type: "cancel"}` to stop (the page ends the worker at once) |
-| worker to page | `{type: "progress", done, total}` ..., then `{type: "done", result: {results: [{set, skills, extraSkills, defence, res, freeSlots, score, met, missing}], stats, truncated}}`; `{type: "error", message}` is shown as it is |
+| worker to page | `{type: "progress", done, total}` ... and `{type: "partial", result}` (the best sets so far, same shape, `partial: true`) ..., then `{type: "done", result: {results: [{set, skills, extraSkills, defence, res, freeSlots, score, met, missing}], stats, truncated}}`; `{type: "error", message}` is shown as it is |
 
 `query`: `wanted: [{skill, level, tree}]` (skill = the skill id of the level picked, level = its points threshold,
 always 10 or more so the engine reads it as points, tree = its tree; a Zenith skill is `{zenith, level}`: its id and
@@ -488,10 +489,69 @@ Sharp +1, Evasion+1, with or without Guard+2): 1-2 s with 0 weapon slots, 15-28 
 the LP bound loose by one slot (e.g. 40 and 44 points missing, six 3-slot bins: the LP says 17-18 slots, a real fill
 needs 19), so about a million class combinations pass it and have no fill. A leaf now first asks the fill cache
 (`filler.known`, `stats.knownCut`: the same totals and bins were filled before, exact): that skips the LP for 99% of
-them (40 s to 25 s); the walk to them is what is left. A tighter integer bound would be the next step.
+them (40 s to 25 s); the walk to them is what is left. A tighter integer bound would be the next step. (The real
+cause was another: see "Short lists with weapon slots" below; they take 0.4 s now.)
 
 Slow: a Z-only search (every Z piece of a slot has the same defence, so the top 50 has many ties to settle): Skill
 Slots Up+2 and 3 skills 13.8 s (1.0 s with every tier).
+
+### Short lists with weapon slots (20 Dec 2026, task `set-search-speed`)
+
+The lead's brief: with 3 weapon slots (the page's default) "5 skills (LS)" took 23-28 s and the 4 skill list without
+Guard+2 15 s; make them fast again without losing exactness, and show sets while a search runs.
+
+- **The cause was an exactness bug**, older than weapon slots (the 19 Dec engine has it too): the decoration fill
+  read every met wanted skill as exactly met (`miss` clamped at 0). Health 2 Deco gives 4 Health and takes 2
+  Evasion, so a fill with nine of them had to buy back 18 Evasion even when the pieces gave more than the need, and
+  even when an automatic skill (a GX piece's Evasion+2 or Guard+2) met the want whatever the points. Those sets
+  looked one or more slots short; the best real ones (defence 2122 and 2100, against 1946 and 1934 found) never
+  came up, so the worst kept result stayed low and the walk had to rule out about a million class combinations.
+  Now `leaf()` passes the surplus as a negative `miss` (down to `fillTake`: the most any fill's decorations and
+  cuffs can take from the column, so more surplus than that is one cache key). A want an automatic skill meets is
+  a column of `BIG` points, so its surplus is always the most. The proof check's brute force (`ArmorCalc.compute`
+  and the meets rule) agreed already; check `dev/check-armor-search.js` "surplus of a wanted skill" (five kept
+  pieces with 3 Evasion over the need: 3 free slots, 2 before).
+- **A second bound bug in the fill** (`makeFiller`, `quick`): a node reused its ancestors' LP dual points, valid
+  only while the columns miss no more below; an item that takes points from a wanted column breaks that (the
+  column misses more), so the bound could cut a fill that exists. Below such an item (`takes`) the older duals are
+  no longer used (`NO_QUICK`).
+- **Speed**: the leaf's LP bound is kept in the fill cache (`noteBound`: a repeated leaf needs no LP and adds no
+  bank vector twice); the bank tries first the vector that cut last at that depth (and at a whole node); setup per
+  search is about half (no memo Map for `reached`, `unreachable` in one pass per piece, the defence and slots of a
+  piece at a level computed once per data, the k-dominance bitsets per value instead of per piece, the AND chain
+  stopped when no beater is left).
+- **Tried and left out**: a memo of the walk's subtrees by state (exact: the clamped points, the bins; "no
+  completion above Y defence passes"). Before the fix it took "5 skills" from 24 s to 1.8 s; after it, it saved
+  nothing on any list tried, so it is not in the engine (less code to keep exact).
+- **Sets while it runs**: `job.partial()` (the kept list as results, `partial: true`, null when unchanged); the
+  worker posts it as `{type: "partial", result}` from 0.6 s into a search, at most once a second; the page shows the
+  cards as "Best N sets so far" with a "Still searching" note and no "no set" claim, redraws only the results panel,
+  and the sets picked to compare follow their sets. Before, the page showed only the count until the end or Stop.
+
+Timings (node, dev VM, each case the lower of two runs of the whole bench in one process; 19 Dec = engine
+`b4e4f9e63`, which has no weapon slots; today = `eddb0f0ca` with 3 weapon slots; after = this engine with 3; best =
+defence / free slots of the first set, every run complete):
+
+| Case | 19 Dec | Today (3 slots) | After (3 slots) |
+|---|---|---|---|
+| 9072 (13 skills) | 13.27 s (2214/4) | 6.53 s (2214/10) | 6.08 s (2214/10) |
+| 9073 +Vampirism (14) | 15.73 s (2214/3) | 9.13 s (2214/9) | 8.65 s (2214/9) |
+| 9075 +Thunder Clad (14) | 19.74 s (2214/3) | 8.83 s (2214/9) | 8.46 s (2214/9) |
+| 9074 +both (15) | 28.51 s (2214/2) | 14.62 s (2214/8) | 13.79 s (2214/8) |
+| 3 skills (LS) | 0.41 s (2222/2) | 0.61 s (2222/5) | 0.27 s (2222/5) |
+| 4 skills (LS) | 0.79 s (1926/1) | 14.53 s (1946/0) | 0.40 s (2122/0) |
+| 5 skills (LS) | 2.00 s (1922/2) | 24.51 s (1934/0) | 0.41 s (2100/0) |
+| HR band 5 | 0.24 s (953/2) | 0.28 s (953/5) | 0.12 s (953/5) |
+| Bow, gunner, Tech | 0.39 s (2065/8) | 0.51 s (2065/11) | 0.23 s (2065/11) |
+| page: LS AuL+Razor+Evasion | 0.50 s (2222/4) | 0.66 s (2222/7) | 0.31 s (2222/7) |
+| page: Bow AuL | 0.62 s (2222/7) | 0.71 s (2222/10) | 0.57 s (2222/10) |
+| 0586 kept five (14) | 1.14 s (2205/0) | 0.27 s (2205/8) | 0.05 s (2205/8) |
+
+Still slow with 3 weapon slots (not in the bench; the same before this change): Lance, Guard+2, Health+50, Attack Up
+Large, Razor Sharp +1 about 40 s and not complete (0.6 s with 0 slots): 154 sets the calculator refuses with their
+cheapest fill (the skill limit), whose calculator-checked fill takes 6 million steps and leaves 71 unsettled
+(`CHECKED_FILL_STEPS`); and Long Sword, Attack Up Very Large, Razor Sharp +1, Evasion+2, Guard+2, Critical Eye +3
+5.5 s (0.65 s with 0). The 15 skill lists spend most of their time in the fill's LP (`dictSimplex`).
 
 ## Not built yet
 
@@ -507,7 +567,9 @@ kinds), every wanted skill active (not dropped by the skill limit) and working w
 
 **In a page**: `new Worker("/js/armor-search-worker.js")`, then post `{type: "search", query}`; it answers
 `{type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms}` now and then (`found` = matching
-sets so far, exact; `done / total` = an estimate of the share walked) and `{type: "done", result}` at the end.
+sets so far, exact; `done / total` = an estimate of the share walked), `{type: "partial", result}` (the best sets so
+far as results, `partial: true`, `truncated`; from 0.6 s into a search, at most once a second and only when they
+changed: `job.partial()` of `ArmorSearch.start`) and `{type: "done", result}` at the end.
 `{type: "stop"}` ends the search and answers `done` with the sets found so far (`stats.stopped`, `truncated`: the
 page says the list is partial and makes no "no set" claim); `{type: "cancel"}` drops it with no answer; a new
 `search` also drops the old one. The worker loads
@@ -603,7 +665,8 @@ it as it is.
 - **The fill** (`makeFiller`): an exact branch and bound for the fewest slots (then cuffs) with an LP lower bound
   (the LP relaxation with Chvatal-Gomory rows, solved as its dual by a small simplex; any dual point is a valid
   bound). Answers are cached (at most 20,000, then cleared: phone memory). When the calculator refuses a set's
-  cheapest fill (the skill limit), the cheapest fill it accepts is searched.
+  cheapest fill (the skill limit), the cheapest fill it accepts is searched. A column's surplus over its need counts
+  (a negative `miss`, since 20 Dec: "Short lists with weapon slots").
 - **One step cap remains**: that calculator-checked fill stops after 50,000 steps (`CHECKED_FILL_STEPS`), so the
   worker keeps hearing Stop. Such a set is counted in `stats.unsettled`; the result is then `complete: false` and
   the page says how many sets could not be ruled in or out and makes no "no set" claim. None of the cases below

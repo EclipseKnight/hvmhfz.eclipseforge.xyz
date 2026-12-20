@@ -2,6 +2,8 @@
    the Set builder checks serve in its place, so they test the Find sets tab against the worker's messages without
    depending on the engine's answers:
      {type: "search", query} -> {type: "progress", done, total} x3 -> {type: "done", result}
+                                (a slow search, below, also sends {type: "partial", result} with the first set after
+                                its first step: the best sets so far, as the real worker sends while it runs)
      {type: "cancel"}        -> nothing more for that search (as the real worker)
      {type: "stop"}          -> {type: "done"} at once with the first set only, stats.stopped, truncated (a partial
                                 list, as the real worker)
@@ -57,6 +59,9 @@ self.onmessage = function (e) {
   function tick() {
     step++;
     self.postMessage({ type: "progress", done: step * 100, total: 300, found: step, kept: step, pass: 1, passes: 1, relaxed: false, ms: step * 30 });
+    if (step === 1 && (query.wanted || []).length >= 4) {
+      self.postMessage({ type: "partial", result: { results: sets(query).slice(0, 1), partial: true, truncated: true, stats: { query: query, ms: 30, partial: true } } });
+    }
     if (step < 3) { timer = setTimeout(tick, (query.wanted || []).length >= 4 ? 1000 : 30); return; }
     running = null;
     // Focus+1 and one more skill: no set, and some sets could not be ruled in or out (unsettled: not complete);
