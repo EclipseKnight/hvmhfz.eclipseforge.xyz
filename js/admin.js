@@ -85,13 +85,26 @@
 
   /* ---------- the list ---------- */
 
+  /* Two ways to show the gifts. The API since 14f158f pages, filters and folds them (GET /api/admin/distributions with
+     parameters, /groups, /groups/{key}): the panel shows runs (one row per gift sent to many characters at once),
+     titles (every run of the same gift) or single gifts, with filter chips, a search, a sort and Previous/Next. An
+     older API ignores the parameters and answers the plain array: then the old table shows every gift, with a note. */
+  var GIFT_SOURCES = [["manual", "Manual"], ["bounty", "Bounty"], ["milestone", "Milestone"], ["event-tickets", "Event tickets"],
+    ["weekly-coins", "Weekly coins"], ["tournament", "Tournament"], ["road", "Hunting Road"]];
+  var GIFT_STATUSES = [["active", "Active"], ["ended", "Ended early"], ["expired", "Expired"]];
+  var GIFT_TYPES = [["personal", "Personal"], ["account-wide", "Everyone"]];
+  var GIFT_VIEWS = { run: "runs", title: "titles", single: "gifts" };
+  var gifts = { paged: null, view: "run", page: 0, size: 50, status: "all", source: "all", type: "all", q: "", sort: "newest", asked: 0 };
+  var giftOpen = [];       // the groups opened, the last one on screen: {key, fold, page}
+  var giftDetailAsked = 0;
+
   function who(gift) {
     if (gift.characterId === null || gift.characterId === undefined) return "Everyone";
     return (gift.characterName || "Character") + " (#" + gift.characterId + ")";
   }
 
   function itemsText(gift) {
-    return gift.items.map(function (item) {
+    return (gift.items || []).map(function (item) {
       var name = item.itemName || item.itemTypeName + (item.itemId ? " " + item.itemId : "");
       return name + " x" + num(item.quantity);
     }).join(", ") || "none";
@@ -103,46 +116,77 @@
     return (gift.ended ? "Ended " : "") + date;
   }
 
-  function renderList(gifts) {
+  // The game's colour codes (~C05) make names hard to read in a list; the details keep them.
+  function plainName(name) { return String(name || "").replace(/~C\d\d/g, "").trim() || "(no name)"; }
+
+  function labelOf(list, key) {
+    for (var i = 0; i < list.length; i++) if (list[i][0] === key) return list[i][1];
+    return key || "";
+  }
+
+  function plural(n, one, many) { return num(n) + " " + (Number(n) === 1 ? one : many); }
+
+  /** "Ends 3 Jan, 12:00" / "Ended early 2 Jan" / "Expired ..." / "No end", with the time in the viewer's zone. */
+  function whenNode(status, iso) {
+    var span = el("span", "gift-when");
+    var word = status === "ended" ? "Ended early " : status === "expired" ? "Expired " : "Ends ";
+    if (!iso) { span.textContent = status === "active" ? "No end" : labelOf(GIFT_STATUSES, status); return span; }
+    span.appendChild(document.createTextNode(word));
+    if (HAS_TIME && !isNaN(new Date(iso).getTime())) span.appendChild(HvTime.node(iso));
+    else span.appendChild(document.createTextNode(new Date(iso).toLocaleString()));
+    return span;
+  }
+
+  function statusBadge(status) {
+    return el("span", "badge gift-st-" + (status || "active"), labelOf(GIFT_STATUSES, status) || "Active");
+  }
+
+  function giftRow(gift) {
+    var row = el("tr", gift.ended ? "is-ended" : null);
+    row.appendChild(el("td", "rank", String(gift.id)));
+    var name = el("td", "cell-name");
+    name.appendChild(el("span", null, gift.eventName));
+    if (gift.description) name.appendChild(el("span", "admin-desc", gift.description));
+    row.appendChild(name);
+    row.appendChild(el("td", null, gift.typeName));
+    row.appendChild(el("td", null, who(gift)));
+    row.appendChild(el("td", "admin-items-cell", itemsText(gift)));
+    var claims = el("td", "num", num(gift.accepted));
+    claims.title = num(gift.claimants) + " characters, up to " + gift.timesAcceptable + " each";
+    row.appendChild(claims);
+    row.appendChild(timeCell(gift.deadline, ends(gift), null, gift.ended ? "Ended " : ""));
+    var action = el("td");
+    if (!gift.ended && can("gifts", "act")) {
+      var end = el("button", "ghost-btn small live-action", "End now");
+      end.type = "button";
+      end.addEventListener("click", function () { askEnd(gift, end); });
+      action.appendChild(end);
+    }
+    row.appendChild(action);
+    return row;
+  }
+
+  function emptyRow(body, text) {
+    var empty = el("tr");
+    var cell = el("td", "empty-cell", text);
+    cell.colSpan = 8;
+    empty.appendChild(cell);
+    body.appendChild(empty);
+  }
+
+  // The older API: every gift in one table, ended ones folded under one row (as before the paged list).
+  function renderList(list) {
     var body = $("gift-rows");
     clear(body);
-    $("gift-count").textContent = gifts.length + (gifts.length === 1 ? " gift" : " gifts");
-    if (!gifts.length) {
-      var empty = el("tr");
-      var cell = el("td", "empty-cell", "No gifts yet.");
-      cell.colSpan = 8;
-      empty.appendChild(cell);
-      body.appendChild(empty);
-      return;
-    }
-    function giftRow(gift) {
-      var row = el("tr", gift.ended ? "is-ended" : null);
-      row.appendChild(el("td", "rank", String(gift.id)));
-      var name = el("td", "cell-name");
-      name.appendChild(el("span", null, gift.eventName));
-      if (gift.description) name.appendChild(el("span", "admin-desc", gift.description));
-      row.appendChild(name);
-      row.appendChild(el("td", null, gift.typeName));
-      row.appendChild(el("td", null, who(gift)));
-      row.appendChild(el("td", "admin-items-cell", itemsText(gift)));
-      var claims = el("td", "num", num(gift.accepted));
-      claims.title = num(gift.claimants) + " characters, up to " + gift.timesAcceptable + " each";
-      row.appendChild(claims);
-      row.appendChild(timeCell(gift.deadline, ends(gift), null, gift.ended ? "Ended " : ""));
-      var action = el("td");
-      if (!gift.ended && can("gifts", "act")) {
-        var end = el("button", "ghost-btn small live-action", "End now");
-        end.type = "button";
-        end.addEventListener("click", function () { askEnd(gift, end); });
-        action.appendChild(end);
-      }
-      row.appendChild(action);
-      return row;
-    }
-
-    // Ended gifts are history: one row to open them, so the live ones stay at the top.
-    var ended = gifts.filter(function (gift) { return gift.ended; });
-    gifts.filter(function (gift) { return !gift.ended; }).forEach(function (gift) {
+    $("gift-browse").hidden = true;
+    $("gift-groups").hidden = true;
+    $("gift-pager").hidden = true;
+    $("gift-table").hidden = false;
+    $("gift-pending").hidden = false;
+    $("gift-count").textContent = list.length + (list.length === 1 ? " gift" : " gifts");
+    if (!list.length) { emptyRow(body, "No gifts yet."); return; }
+    var ended = list.filter(function (gift) { return gift.ended; });
+    list.filter(function (gift) { return !gift.ended; }).forEach(function (gift) {
       body.appendChild(giftRow(gift));
     });
     if (ended.length) {
@@ -185,8 +229,327 @@
       .catch(showError);
   }
 
+  function giftQuery() {
+    var parts = ["page=" + gifts.page, "size=" + gifts.size];
+    ["status", "type", "source", "sort"].forEach(function (key) {
+      var value = gifts[key];
+      if (value && value !== "all" && !(key === "sort" && value === "newest")) parts.push(key + "=" + encodeURIComponent(value));
+    });
+    if (gifts.q) parts.push("q=" + encodeURIComponent(gifts.q));
+    if (gifts.view !== "single") parts.push("fold=" + gifts.view);
+    return (gifts.view === "single" ? "/api/admin/distributions?" : "/api/admin/distributions/groups?") + parts.join("&");
+  }
+
+  /** Loads the list as it is set now (after a filter, a page, creating or ending a gift). The first call finds out
+      whether the API pages: an older one answers ?page=0&size=1 with every gift as an array. */
   function loadList() {
-    return request("/api/admin/distributions").then(renderList);
+    if (gifts.paged === false) return request("/api/admin/distributions").then(renderList);
+    if (gifts.paged === null) {
+      return request("/api/admin/distributions?page=0&size=1").then(function (data) {
+        if (Array.isArray(data)) { gifts.paged = false; renderList(data); return; }
+        gifts.paged = true;
+        $("gift-browse").hidden = false;
+        $("gift-pending").hidden = true;
+        return loadList();
+      });
+    }
+    var asked = ++gifts.asked;
+    var view = gifts.view;
+    $("gift-count").textContent = "Loading";
+    var reload = giftOpen.length ? loadGroup() : null;
+    return Promise.all([request(giftQuery()), reload]).then(function (answers) {
+      if (asked !== gifts.asked) return; // a newer filter or page was asked meanwhile
+      renderPaged(answers[0], view);
+    });
+  }
+
+  function giftChips(box, list, key, counts, all) {
+    clear(box);
+    [["all", "All"]].concat(list).forEach(function (pair) {
+      var chip = el("button", "chip", pair[1]);
+      chip.type = "button";
+      chip.setAttribute("data-value", pair[0]);
+      chip.setAttribute("aria-pressed", gifts[key] === pair[0] ? "true" : "false");
+      var n = pair[0] === "all" ? all : counts && counts[pair[0]];
+      chip.appendChild(el("span", "chip-count", n === undefined || n === null ? "" : num(n)));
+      chip.addEventListener("click", function () {
+        if (gifts[key] === pair[0]) return;
+        gifts[key] = pair[0];
+        gifts.page = 0;
+        loadList().catch(showError);
+      });
+      box.appendChild(chip);
+    });
+  }
+
+  function renderPaged(data, view) {
+    var counts = data.counts || {};
+    giftChips($("gift-f-status"), GIFT_STATUSES, "status", counts.status, counts.all);
+    giftChips($("gift-f-source"), GIFT_SOURCES, "source", counts.source, counts.all);
+    giftChips($("gift-f-type"), GIFT_TYPES, "type", counts.type, counts.all);
+    Array.prototype.forEach.call(document.querySelectorAll("#gift-view .chip"), function (chip) {
+      chip.setAttribute("aria-pressed", chip.getAttribute("data-view") === view ? "true" : "false");
+    });
+    var items = data.items || [];
+    var total = Number(data.total) || 0;
+    var filtered = gifts.status !== "all" || gifts.source !== "all" || gifts.type !== "all" || gifts.q;
+    $("gift-count").textContent = plural(total, GIFT_VIEWS[view].replace(/s$/, ""), GIFT_VIEWS[view]) + (filtered ? " match" : "");
+    $("gift-table").hidden = view !== "single";
+    $("gift-groups").hidden = view === "single";
+    if (view === "single") {
+      var body = $("gift-rows");
+      clear(body);
+      if (!items.length) emptyRow(body, filtered ? "No gift matches." : "No gifts yet.");
+      items.forEach(function (gift) { body.appendChild(giftRow(gift)); });
+    } else {
+      var box = $("gift-groups");
+      clear(box);
+      if (!items.length) box.appendChild(el("li", "empty-cell", filtered ? "Nothing matches." : "No gifts yet."));
+      items.forEach(function (group) { box.appendChild(groupCard(group, view)); });
+    }
+    var from = total ? data.page * data.size + 1 : 0;
+    var to = Math.min(total, data.page * data.size + items.length);
+    $("gift-pager").hidden = false;
+    $("gift-page").textContent = total ? num(from) + "-" + num(to) + " of " + num(total) : "0 of 0";
+    $("gift-prev").disabled = data.page <= 0;
+    $("gift-next").disabled = to >= total;
+  }
+
+  function groupLine(group, fold) {
+    var parts = [];
+    if (group.accountWide) parts.push("For every character, " + plural(group.claimed, "character", "characters") + " claimed");
+    else parts.push("Sent to " + plural(group.characters, "character", "characters") + ", " + num(group.claimed) + " claimed");
+    if (fold === "title") parts.push(plural(group.runs, "run", "runs"));
+    return parts.join(" · ");
+  }
+
+  function groupBadges(group, fold) {
+    var row = el("span", "badge-row gift-badges");
+    row.appendChild(statusBadge(group.status));
+    row.appendChild(el("span", "badge gift-src", labelOf(GIFT_SOURCES, group.source)));
+    row.appendChild(el("span", "badge", group.accountWide ? "Everyone" : "Personal"));
+    if (group.typeName) row.appendChild(el("span", "badge gift-list-name", group.typeName));
+    if (fold === "title" && group.runs > 1) row.appendChild(el("span", "badge", plural(group.runs, "run", "runs")));
+    return row;
+  }
+
+  function groupCard(group, fold) {
+    var card = el("li", "gift-card gift-" + (group.status || "active"));
+    card.setAttribute("data-key", String(group.key));
+    var main = el("div", "gift-card-main");
+    var top = el("div", "gift-card-top");
+    top.appendChild(el("strong", "gift-name", plainName(group.eventName)));
+    top.appendChild(el("span", "gift-ids", group.lastId && group.lastId !== group.key ? "#" + group.key + "-" + group.lastId : "#" + group.key));
+    main.appendChild(top);
+    main.appendChild(groupBadges(group, fold));
+    main.appendChild(el("div", "gift-items", itemsText(group)));
+    var meta = el("div", "gift-meta");
+    meta.appendChild(el("span", "gift-reach", groupLine(group, fold)));
+    meta.appendChild(whenNode(group.status, group.deadline));
+    main.appendChild(meta);
+    card.appendChild(main);
+    var open = el("button", "ghost-btn small gift-open", "Open");
+    open.type = "button";
+    open.setAttribute("aria-label", "Open " + plainName(group.eventName) + " #" + group.key);
+    open.addEventListener("click", function () { openGroup(group.key, fold, false); });
+    card.appendChild(open);
+    return card;
+  }
+
+  /* ---------- one group: its details and its characters ---------- */
+
+  function openGroup(key, fold, stacked) {
+    if (!stacked) giftOpen = [];
+    giftOpen.push({ key: key, fold: fold, page: 0 });
+    $("gift-list-panel").hidden = true;
+    $("gift-group-panel").hidden = false;
+    $("gg-alert").hidden = true;
+    $("gg-ok").hidden = true;
+    clear($("gg-facts"));
+    clear($("gg-rows"));
+    emptyRow($("gg-rows"), "Loading");
+    $("gg-title").textContent = (fold === "title" ? "Title" : "Run") + " #" + key;
+    $("gift-group-panel").scrollIntoView({ block: "start" });
+    return loadGroup().catch(groupFail);
+  }
+
+  function closeGroup() {
+    giftOpen.pop();
+    if (giftOpen.length) { loadGroup().catch(groupFail); return; }
+    $("gift-group-panel").hidden = true;
+    $("gift-list-panel").hidden = false;
+    $("gift-list-panel").scrollIntoView({ block: "start" });
+  }
+
+  function groupFail(error) {
+    if (error.message === "signin" || error.message === "forbidden") { showError(error); return; }
+    var box = $("gg-alert");
+    box.textContent = error.server ? error.message : "The API did not answer. Try again in a moment.";
+    box.hidden = false;
+  }
+
+  function loadGroup() {
+    var open = giftOpen[giftOpen.length - 1];
+    if (!open) return Promise.resolve();
+    var asked = ++giftDetailAsked;
+    var path = "/api/admin/distributions/groups/" + open.key + "?fold=" + open.fold + "&page=" + open.page + "&size=50";
+    // A group has no rank limits; for a run they are the same on every copy, so one gift of it tells them.
+    var limits = open.fold === "run" ? request("/api/admin/distributions?q=" + open.key + "&size=200").catch(function () { return null; }) : null;
+    return Promise.all([request(path), limits]).then(function (answers) {
+      if (asked !== giftDetailAsked) return;
+      var gift = null;
+      ((answers[1] && answers[1].items) || []).forEach(function (row) { if (row.id === open.key) gift = row; });
+      renderGroup(answers[0], open, gift);
+    });
+  }
+
+  function limitsText(gift) {
+    if (!gift) return null;
+    var parts = [];
+    [["HR", gift.minHr, gift.maxHr], ["SR", gift.minSr, gift.maxSr], ["GR", gift.minGr, gift.maxGr]].forEach(function (r) {
+      if (r[1] == null && r[2] == null) return;
+      parts.push(r[0] + " " + (r[1] == null ? "up" : r[1]) + " to " + (r[2] == null ? "any" : r[2]));
+    });
+    return parts.length ? parts.join(", ") : "None";
+  }
+
+  function fact(list, label, value) {
+    list.appendChild(el("dt", null, label));
+    var dd = el("dd");
+    if (value && value.nodeType) dd.appendChild(value); else dd.textContent = value;
+    list.appendChild(dd);
+  }
+
+  function renderGroup(data, open, gift) {
+    var group = data.group || {};
+    var fold = open.fold;
+    $("gg-title").textContent = plainName(group.eventName);
+    $("gg-back").textContent = giftOpen.length > 1 ? "Back to the title" : "Back to the list";
+    var facts = $("gg-facts");
+    clear(facts);
+    facts.appendChild(groupBadges(group, fold));
+    var list = el("dl", "gift-facts");
+    fact(list, fold === "title" ? "Title" : "Run", (fold === "title" ? "every run of this gift, " : "one sending, ") + "gifts #" + group.key + (group.lastId && group.lastId !== group.key ? " to #" + group.lastId : ""));
+    fact(list, "Name", group.eventName || "");
+    if (group.description) fact(list, "Description", group.description);
+    fact(list, "Gift list", group.typeName || String(group.type));
+    fact(list, "Items", itemsText(group));
+    fact(list, "Claims", "Up to " + group.timesAcceptable + " each" + (fold === "title" ? " (the lowest of its runs)" : ""));
+    if (fold === "run") fact(list, "Rank limits", limitsText(gift) || "Not known");
+    else fact(list, "Rank limits", "Open a run to see its limits");
+    fact(list, "Reach", groupLine(group, fold) + ", " + plural(group.claims, "claim", "claims") + " in all, " + plural(group.gifts, "gift row", "gift rows"));
+    fact(list, fold === "title" ? "Last deadline" : "Deadline", whenNode(group.status, group.deadline));
+    facts.appendChild(list);
+
+    // A title: its runs, newest first, each openable (the API lists at most 50 keys).
+    var runsBox = $("gg-runs-box");
+    var runs = $("gg-runs");
+    clear(runs);
+    runsBox.hidden = fold !== "title";
+    if (fold === "title") {
+      (group.runKeys || []).forEach(function (key) {
+        var li = el("li");
+        var button = el("button", "chip", "Run #" + key);
+        button.type = "button";
+        button.addEventListener("click", function () { openGroup(key, "run", true); });
+        li.appendChild(button);
+        runs.appendChild(li);
+      });
+      var more = (group.runs || 0) - (group.runKeys || []).length;
+      $("gg-runs-note").textContent = plural(group.runs, "run", "runs") + ", newest first" + (more > 0 ? "; the " + num(more) + " oldest are not listed (open them from a character below)" : "") + ".";
+    }
+
+    var end = $("gg-end");
+    var canEnd = fold === "run" && group.status === "active" && can("gifts", "act");
+    $("gg-actions").hidden = !canEnd;
+    end.disabled = false;
+    end.textContent = "End this run";
+    end.setAttribute("data-confirm", "Click again to end run #" + group.key);
+    end.setAttribute("data-key", String(group.key));
+
+    var body = $("gg-rows");
+    clear(body);
+    var members = data.characters || [];
+    if (!members.length) emptyRow(body, "No copies.");
+    members.forEach(function (m) {
+      var row = el("tr", m.status !== "active" ? "is-ended" : null);
+      row.appendChild(el("td", "rank", String(m.giftId)));
+      row.appendChild(el("td", null, m.characterId == null ? "Everyone" : (m.characterName || "Character") + " (#" + m.characterId + ")"));
+      // An account-wide copy is one row every character claims from: its count is claims, not one character's.
+      row.appendChild(el("td", null, !m.claims ? "Not yet" : m.characterId == null ? plural(m.claims, "claim", "claims") : "Claimed" + (m.claims > 1 ? " x" + num(m.claims) : "")));
+      var st = el("td");
+      st.appendChild(statusBadge(m.status));
+      row.appendChild(st);
+      var when = el("td");
+      when.appendChild(whenNode(m.status, m.deadline));
+      row.appendChild(when);
+      var runCell = el("td");
+      if (fold === "title") {
+        var go = el("button", "ghost-btn small", "Run #" + m.runKey);
+        go.type = "button";
+        go.addEventListener("click", function () { openGroup(m.runKey, "run", true); });
+        runCell.appendChild(go);
+      }
+      row.appendChild(runCell);
+      body.appendChild(row);
+    });
+    var total = Number(data.total) || 0;
+    var from = total ? data.page * data.size + 1 : 0;
+    var to = Math.min(total, data.page * data.size + members.length);
+    $("gg-count").textContent = plural(total, "copy", "copies");
+    $("gg-page").textContent = total ? num(from) + "-" + num(to) + " of " + num(total) : "0 of 0";
+    $("gg-prev").disabled = data.page <= 0;
+    $("gg-next").disabled = to >= total;
+    $("gg-pager").hidden = total <= data.size && data.page === 0;
+  }
+
+  function endRun() {
+    var open = giftOpen[giftOpen.length - 1];
+    var key = Number($("gg-end").getAttribute("data-key"));
+    if (!open || !key) return;
+    $("gg-end").disabled = true;
+    $("gg-alert").hidden = true;
+    request("/api/admin/distributions/groups/" + key + "/end", { method: "POST" })
+      .then(function (answer) {
+        $("gg-ok").textContent = "Run #" + key + " ended" + (answer && answer.ended !== undefined ? ": " + plural(answer.ended, "copy", "copies") + " closed." : ".");
+        $("gg-ok").hidden = false;
+        return loadList();
+      })
+      .catch(function (error) { $("gg-end").disabled = false; groupFail(error); });
+  }
+
+  function wireList() {
+    var timer = null;
+    Array.prototype.forEach.call(document.querySelectorAll("#gift-view .chip"), function (chip) {
+      chip.addEventListener("click", function () {
+        var view = chip.getAttribute("data-view");
+        if (view === gifts.view) return;
+        gifts.view = view;
+        gifts.page = 0;
+        loadList().catch(showError);
+      });
+    });
+    $("gift-q").addEventListener("input", function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        var q = $("gift-q").value.trim().slice(0, 100);
+        if (q === gifts.q) return;
+        gifts.q = q;
+        gifts.page = 0;
+        loadList().catch(showError);
+      }, 350);
+    });
+    $("gift-sort").addEventListener("change", function () {
+      gifts.sort = $("gift-sort").value;
+      gifts.page = 0;
+      loadList().catch(showError);
+    });
+    $("gift-prev").addEventListener("click", function () { gifts.page = Math.max(0, gifts.page - 1); loadList().catch(showError); });
+    $("gift-next").addEventListener("click", function () { gifts.page++; loadList().catch(showError); });
+    $("gg-back").addEventListener("click", function () { $("gg-ok").hidden = true; closeGroup(); });
+    $("gg-prev").addEventListener("click", function () { var o = giftOpen[giftOpen.length - 1]; o.page = Math.max(0, o.page - 1); loadGroup().catch(groupFail); });
+    $("gg-next").addEventListener("click", function () { giftOpen[giftOpen.length - 1].page++; loadGroup().catch(groupFail); });
+    $("gg-end").addEventListener("click", endRun);
   }
 
   /* ---------- the form ---------- */
@@ -2144,6 +2507,7 @@
         $("new-gift").hidden = !can("gifts", "act");
         $("gift-list-panel").hidden = false;
         wireForm();
+        wireList();
         return loadList();
       })
       .catch(showError);

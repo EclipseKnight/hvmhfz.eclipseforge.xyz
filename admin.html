@@ -27,7 +27,7 @@
     <link rel="stylesheet" href="/css/admin-reports.css?v=1" />
     <link rel="stylesheet" href="/css/admin-streamers.css?v=1" />
     <link rel="stylesheet" href="/css/bounties.css?v=2" />
-    <link rel="stylesheet" href="/css/admin.css?v=1" />
+    <link rel="stylesheet" href="/css/admin.css?v=2" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=7" defer></script>
     <script src="/js/tablesort.js?v=2" defer></script>
@@ -266,13 +266,70 @@
         </form>
       </section>
 
+      <!-- The list (js/admin.js "the list"): runs, titles or single gifts, paged by the API; an older API sends every gift
+           at once, then only the table shows, with #gift-pending. -->
       <section class="panel" id="gift-list-panel" hidden>
         <div class="panel-head"><h2>Gifts</h2><span class="panel-note" id="gift-count"></span></div>
-        <div class="table-wrap">
+        <p class="note-text gift-pending" id="gift-pending" hidden>Server update pending: every gift is listed at once until the API that pages and groups them is live.</p>
+        <div id="gift-browse" hidden>
+          <details class="fold admin-help"><summary><h3>How it works</h3></summary>
+            <p class="note-text">Most gifts are copies the server sends by itself, one per character: weekly gacha coins, event tickets, bounty and milestone rewards, Hunting Road prizes. <b>Runs</b> folds the copies sent together into one row (who got it, who claimed it); <b>Titles</b> folds every run of the same gift, such as each week's coins; <b>Single gifts</b> lists the rows one by one, where one gift can be ended. Open a run to see its characters or end all its copies still open.</p>
+          </details>
+          <div class="chips gift-view" id="gift-view" role="group" aria-label="Show">
+            <button type="button" class="chip" data-view="run" aria-pressed="true">Runs</button>
+            <button type="button" class="chip" data-view="title" aria-pressed="false">Titles</button>
+            <button type="button" class="chip" data-view="single" aria-pressed="false">Single gifts</button>
+          </div>
+          <div class="gift-filters">
+            <div class="field gift-search"><label for="gift-q">Search</label><input id="gift-q" type="search" maxlength="100" autocomplete="off" placeholder="Gift or character name, or an id" /></div>
+            <div class="field"><label for="gift-sort">Sort</label>
+              <select id="gift-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="deadline">Ends soonest</option></select>
+            </div>
+          </div>
+          <div class="gift-chiprow"><span class="gift-chiplabel">Status</span><div class="chips" id="gift-f-status" role="group" aria-label="Status"></div></div>
+          <div class="gift-chiprow"><span class="gift-chiplabel">Source</span><div class="chips" id="gift-f-source" role="group" aria-label="Source"></div></div>
+          <div class="gift-chiprow"><span class="gift-chiplabel">For</span><div class="chips" id="gift-f-type" role="group" aria-label="For"></div></div>
+        </div>
+        <ul class="gift-groups" id="gift-groups" hidden></ul>
+        <div class="table-wrap" id="gift-table">
           <table class="data-table admin-table">
             <thead><tr><th>#</th><th>Name</th><th>List</th><th>For</th><th>Items</th><th class="num">Claims</th><th>Ends</th><th></th></tr></thead>
             <tbody id="gift-rows"><tr><td colspan="8" class="empty-cell">Loading</td></tr></tbody>
           </table>
+        </div>
+        <div class="admin-pager" id="gift-pager" hidden>
+          <button type="button" class="ghost-btn small" id="gift-prev">Previous</button>
+          <span class="panel-note" id="gift-page"></span>
+          <button type="button" class="ghost-btn small" id="gift-next">Next</button>
+        </div>
+      </section>
+
+      <!-- One run or title, opened from the list: its details, a title's runs, its copies; "End this run" (two clicks). -->
+      <section class="panel" id="gift-group-panel" hidden>
+        <div class="panel-head"><h2 id="gg-title">Gift</h2><button type="button" class="ghost-btn small" id="gg-back">Back to the list</button></div>
+        <p class="form-alert" id="gg-alert" hidden></p>
+        <p class="road-ok" id="gg-ok" hidden></p>
+        <div id="gg-facts"></div>
+        <div class="admin-actions" id="gg-actions" hidden>
+          <button type="button" class="btn btn-primary live-action" id="gg-end">End this run</button>
+          <span class="note-text">Ends every copy of this run still open, now. Claims already made stay.</span>
+        </div>
+        <div id="gg-runs-box" hidden>
+          <p class="subhead">Runs</p>
+          <p class="note-text" id="gg-runs-note"></p>
+          <ul class="chip-list gift-runs" id="gg-runs"></ul>
+        </div>
+        <p class="subhead">Who got it <span class="panel-note" id="gg-count"></span></p>
+        <div class="table-wrap">
+          <table class="data-table admin-table" data-nosort>
+            <thead><tr><th>Gift #</th><th>Character</th><th>Claimed</th><th>Status</th><th>Ends</th><th><span class="visually-hidden">Run</span></th></tr></thead>
+            <tbody id="gg-rows"></tbody>
+          </table>
+        </div>
+        <div class="admin-pager" id="gg-pager" hidden>
+          <button type="button" class="ghost-btn small" id="gg-prev">Previous</button>
+          <span class="panel-note" id="gg-page"></span>
+          <button type="button" class="ghost-btn small" id="gg-next">Next</button>
         </div>
       </section>
       </div>
@@ -1351,7 +1408,7 @@
     <script src="/js/admin-bounties.js?v=2"></script>
     <script src="/js/admin-permissions.js?v=2"></script>
     <script src="/js/hr.js?v=1"></script>
-    <script src="/js/admin.js?v=18"></script>
+    <script src="/js/admin.js?v=19"></script>
     <script src="/js/search.js?v=12" defer></script>
       <script src="/js/sticky-tables.js?v=1" defer></script>
   </body>
