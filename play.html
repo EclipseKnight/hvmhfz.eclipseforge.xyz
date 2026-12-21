@@ -154,7 +154,7 @@
         <a class="tile route-tile" href="#windows"><span class="route-ics" aria-hidden="true"><span class="ic ic-windows"></span></span><span><strong>New on Windows</strong><span class="tile-meta">Client, patch, launcher, server and your first login.</span></span></a>
         <a class="tile route-tile" href="#linux"><span class="route-ics" aria-hidden="true"><span class="ic ic-linux"></span><span class="ic ic-steamdeck"></span></span><span><strong>Linux / Steam Deck</strong><span class="tile-meta">With Wine, or our installer on the Steam Deck.</span></span></a>
         <a class="tile route-tile" href="#android"><span class="route-ics" aria-hidden="true"><span class="ic ic-android"></span></span><span><strong>Android</strong><span class="tile-meta">With Winlator. Not tested by us yet.</span></span></a>
-        <a class="tile route-tile" href="/ps3.html"><span class="route-ics" aria-hidden="true"><span class="ic ic-console"></span></span><span><strong>PS3 (testing)</strong><span class="tile-meta">With CFW or HEN. Open to a few testers for now.</span></span></a>
+        <a class="tile route-tile" href="#ps3"><span class="route-ics" aria-hidden="true"><span class="ic ic-console"></span></span><span><strong>PS3 (testing)</strong><span class="tile-meta">With CFW or HEN. Open to a few testers for now.</span></span></a>
         <a class="tile route-tile" href="#transfer"><span class="route-ics" aria-hidden="true"><span class="ic ic-transfer"></span></span><span><strong>Bringing a character</strong><span class="tile-meta">From another server: get your file, then import it.</span></span></a>
       </nav>
 
@@ -658,6 +658,67 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
                 </tbody>
               </table>
             </div>
+          </details>
+        </div>
+        <p class="play-reset"><button type="button" class="ghost-btn small" hidden data-reset>Clear the ticks of this card</button></p>
+      </section>
+
+      <!-- PS3 (testing): moved here from ps3.html on 21 Dec 2026 (owner: "on the same play page as the others").
+           Sources: /root/mhfz/docs/ps3-support-research.md, hvmhfz_re docs/ps3-package.md, Erupe docs/hvmhfz-ps3.md
+           (live: PS3 on, SaveWrites off). Not yet confirmed on a real PS3: keep the "Testing" note until the first
+           tester's install, link and save are checked. No public download link while testing. -->
+      <section class="panel play-card" id="ps3" data-card="ps3" aria-labelledby="ps3-title">
+        <div class="panel-head">
+          <h2 id="ps3-title"><span class="ic ic-console" aria-hidden="true"></span>PS3 (testing)</h2>
+          <span class="panel-note play-progress" data-progress aria-live="polite"></span>
+        </div>
+        <p class="note-text"><strong>Testing:</strong> our server accepts PS3s now, but only a few testers have the package while we check that everything works on a real PS3. Want to help? See <a href="#ps3-help-test">Help us test</a>. We'll open it to everyone when the tests pass.</p>
+        <p class="note-text">Monster Hunter Frontier ran on the PS3 until Capcom closed the game in December 2019. A PS3 with custom firmware can still run it. Our PS3 package installs the whole game in one step and connects to Hunsterverse by itself: no DNS settings needed.</p>
+
+        <ol class="play-steps">
+          <li data-step="ps3-need" id="ps3-need">
+            <label><input type="checkbox" /> <span class="play-step-title">Check what you need</span></label>
+            <p><b>A PS3 with custom firmware (CFW) or HEN:</b> our package only installs on a hacked PS3. Your PS3 model and system version decide which one you can use; the <a href="https://consolemods.org/wiki/PS3:How_to_Hack_your_PS3" rel="noopener">ConsoleMods PS3 guide</a> explains it. Also: a USB stick formatted as FAT32 with 4 GB free (or an FTP connection to the PS3), about 8 GB free on the PS3's internal drive, and a PSN account to sign in with on the PS3.</p>
+          </li>
+          <li data-step="ps3-package" id="ps3-package">
+            <label><input type="checkbox" /> <span class="play-step-title">Get our PS3 package</span></label>
+            <p><code>HunsterverseFrontierZ-PS3.pkg</code>, 3.7 GB: the game program, the final (Z) game data with the community's English translation, and an address that points the game at our server. During testing, testers get it from us: <a href="#ps3-help-test">Help us test</a>.</p>
+          </li>
+          <li data-step="ps3-install" id="ps3-install">
+            <label><input type="checkbox" /> <span class="play-step-title">Install the package</span></label>
+            <p>Copy <code>HunsterverseFrontierZ-PS3.pkg</code> to the top folder of your USB stick (or with FTP to <code>/dev_hdd0/packages</code>). On the PS3, open <b>Package Manager</b> &gt; <b>Install Package Files</b>, pick the package and install it. It takes a while: it's 3.7 GB. It installs into the normal game folder, <code>/dev_hdd0/game/NPJB00301</code>, and changes no system files.</p>
+            <p>Already have Frontier installed from another server's package or the old 3-step install? We haven't tested installing over it yet. If the install refuses or the game misbehaves afterwards, tell us before you delete anything.</p>
+          </li>
+          <li data-step="ps3-start" id="ps3-start">
+            <label><input type="checkbox" /> <span class="play-step-title">Start the game and pick Hunsterverse</span></label>
+            <p>Sign in to PSN as usual, then start the game. The first time, it checks for updates with our server and downloads a small update (about 27 MB). Then pick the server <b>Hunsterverse</b>.</p>
+          </li>
+          <li data-step="ps3-link" id="ps3-link">
+            <label><input type="checkbox" /> <span class="play-step-title">Link your account</span></label>
+            <p>The first time, the game shows its account link screen (it says <b>Erupe ID</b>). Type a <b>new</b> Hunsterverse username and password: they make the account and link it to your PSN account in one go, so remember them. A PS3 plays on its own Hunsterverse account, so an account that already has PC characters is refused.</p>
+          </li>
+          <li data-step="ps3-play" id="ps3-play">
+            <label><input type="checkbox" /> <span class="play-step-title">Make your character and play</span></label>
+            <p>From then on the PS3 signs in by itself.</p>
+          </li>
+        </ol>
+
+        <div class="play-more">
+          <h3 class="play-more-head">More help</h3>
+
+          <details class="play-help" id="ps3-differences">
+            <summary>What differs from PC</summary>
+            <ul>
+              <li><b>Our client patch is coming to PS3.</b> Today the PS3 runs the community's English version of Capcom's game. We are porting our <a href="/features.html#patch">client patch</a> changes to the PS3 so it plays the same as PC; they reach testers as updates the game downloads by itself. Features that only make sense on a PC (mouse controls, the launcher) stay PC only.</li>
+              <li><b>Separate PS3 accounts.</b> PC characters can't be opened on a PS3, or the other way round. We're working on letting characters move between them later.</li>
+              <li><b>While we test, your saves are handled with extra care.</b> We keep a copy of every PS3 save, and the server never edits a PS3 save itself. So, for now, a PS3 character can't claim gifts that give RP, and can't donate RP to a guild or the tower. RP from quests is kept and added when this ends.</li>
+              <li><b>No website import or export</b> for PS3 characters yet. You can still see them on your account page.</li>
+            </ul>
+          </details>
+
+          <details class="play-help" id="ps3-help-test">
+            <summary>Help us test</summary>
+            <p>Have a PS3 with CFW or HEN? Tell us on our <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>: your PS3 model, its system version and CFW or HEN. We'll send you the package. Then tell us how it went: did it install, did the update finish, did the link work, and any error codes on screen.</p>
           </details>
         </div>
         <p class="play-reset"><button type="button" class="ghost-btn small" hidden data-reset>Clear the ticks of this card</button></p>

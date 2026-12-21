@@ -58,7 +58,7 @@
   {"page": "monster.html", "group": "Database", "label": "Monster", "title": "Monster · Hunsterverse", "current": "/monsters.html", "trail": [["Monsters", "/monsters.html"]], "item": true},
   {"page": "monsters.html", "group": "Database", "label": "Monsters", "title": "Monsters · Hunsterverse", "current": "/monsters.html"},
   {"page": "play.html", "group": "Guides", "label": "Play", "title": "How to play Monster Hunter Frontier ZZ · Hunsterverse", "current": "/play.html"},
-  {"page": "ps3.html", "group": "Guides", "label": "PS3 (testing)", "title": "Playing on PS3 (testing) · Hunsterverse", "current": "/play.html", "trail": [["Play", "/play.html"]]},
+  {"page": "ps3.html", "group": "Guides", "label": "PS3 guide (moved)", "title": "PS3 guide moved · Hunsterverse", "current": "/play.html", "trail": [["Play", "/play.html"]]},
   {"page": "privacy.html", "group": null, "label": "Privacy", "title": "Privacy · Hunsterverse", "current": null},
   {"page": "rules.html", "group": null, "label": "Rules", "title": "Rules · Hunsterverse", "current": null},
   {"page": "quest-editor.html", "group": "Tools", "label": "Quest builder", "title": "Quest builder · Hunsterverse", "current": "/quest-editor.html"},
