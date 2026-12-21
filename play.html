@@ -154,7 +154,7 @@
         <a class="tile route-tile" href="#windows"><span class="route-ics" aria-hidden="true"><span class="ic ic-windows"></span></span><span><strong>New on Windows</strong><span class="tile-meta">Client, patch, launcher, server and your first login.</span></span></a>
         <a class="tile route-tile" href="#linux"><span class="route-ics" aria-hidden="true"><span class="ic ic-linux"></span><span class="ic ic-steamdeck"></span></span><span><strong>Linux / Steam Deck</strong><span class="tile-meta">With Wine, or our installer on the Steam Deck.</span></span></a>
         <a class="tile route-tile" href="#android"><span class="route-ics" aria-hidden="true"><span class="ic ic-android"></span></span><span><strong>Android</strong><span class="tile-meta">With Winlator. Not tested by us yet.</span></span></a>
-        <a class="tile route-tile" href="#ps3"><span class="route-ics" aria-hidden="true"><span class="ic ic-console"></span></span><span><strong>PS3 (testing)</strong><span class="tile-meta">With CFW or HEN. Open to a few testers for now.</span></span></a>
+        <a class="tile route-tile" href="#ps3"><span class="route-ics" aria-hidden="true"><span class="ic ic-console"></span></span><span><strong>PS3 (testing)</strong><span class="tile-meta">With CFW or HEN. In testing: download and try it.</span></span></a>
         <a class="tile route-tile" href="#transfer"><span class="route-ics" aria-hidden="true"><span class="ic ic-transfer"></span></span><span><strong>Bringing a character</strong><span class="tile-meta">From another server: get your file, then import it.</span></span></a>
       </nav>
 
@@ -672,17 +672,25 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
           <h2 id="ps3-title"><span class="ic ic-console" aria-hidden="true"></span>PS3 (testing)</h2>
           <span class="panel-note play-progress" data-progress aria-live="polite"></span>
         </div>
-        <p class="note-text"><strong>Testing:</strong> our server accepts PS3s now, but only a few testers have the package while we check that everything works on a real PS3. Want to help? See <a href="#ps3-help-test">Help us test</a>. We'll open it to everyone when the tests pass.</p>
+        <p class="note-text"><strong>Testing:</strong> our server accepts PS3s now, and we are still checking that everything works on a real PS3. Things may break; please tell us how it goes: <a href="#ps3-help-test">Help us test</a>.</p>
         <p class="note-text">Monster Hunter Frontier ran on the PS3 until Capcom closed the game in December 2019. A PS3 with custom firmware can still run it. Our PS3 package installs the whole game in one step and connects to Hunsterverse by itself: no DNS settings needed.</p>
 
         <ol class="play-steps">
           <li data-step="ps3-need" id="ps3-need">
             <label><input type="checkbox" /> <span class="play-step-title">Check what you need</span></label>
-            <p><b>A PS3 with custom firmware (CFW) or HEN:</b> our package only installs on a hacked PS3. Your PS3 model and system version decide which one you can use; the <a href="https://consolemods.org/wiki/PS3:How_to_Hack_your_PS3" rel="noopener">ConsoleMods PS3 guide</a> explains it. Also: a USB stick formatted as FAT32 with 4 GB free (or an FTP connection to the PS3), about 8 GB free on the PS3's internal drive, and a PSN account to sign in with on the PS3.</p>
+            <p><b>A PS3 with custom firmware (CFW) or HEN:</b> our package only installs on a hacked PS3. Your PS3 model and system version decide which one you can use; the <a href="https://consolemods.org/wiki/PS3:How_to_Hack_your_PS3" rel="noopener">ConsoleMods PS3 guide</a> explains it (<a href="#ps3-hack-links">links below</a>). Also: a USB stick formatted as FAT32 with 4 GB free (or an FTP connection to the PS3), about 8 GB free on the PS3's internal drive, and a PSN account to sign in with on the PS3.</p>
+          </li>
+          <li data-step="ps3-hack" id="ps3-hack-links">
+            <label><input type="checkbox" /> <span class="play-step-title">Put CFW or HEN on your PS3 (if it has neither)</span></label>
+            <p>Follow the ConsoleMods guide for your model: it tells you whether your PS3 can take CFW or only HEN, and links each download it needs. Skip this step if your PS3 already runs CFW or HEN.</p>
+            <a class="btn btn-secondary btn-small" href="https://consolemods.org/wiki/PS3:How_to_Hack_your_PS3" rel="noopener">How to hack your PS3 (ConsoleMods)</a>
           </li>
           <li data-step="ps3-package" id="ps3-package">
             <label><input type="checkbox" /> <span class="play-step-title">Get our PS3 package</span></label>
-            <p><code>HunsterverseFrontierZ-PS3.pkg</code>, 3.7 GB: the game program, the final (Z) game data with the community's English translation, and an address that points the game at our server. During testing, testers get it from us: <a href="#ps3-help-test">Help us test</a>.</p>
+            <p><code>HunsterverseFrontierZ-PS3.pkg</code>, 3.7 GB: the game program, the final (Z) game data with the community's English translation, and an address that points the game at our server. Download it on a computer, then copy it to the USB stick in the next step. Your browser may call it an insecure download, because our game server sends it without HTTPS: keep it. To check the file, its SHA-256 is <code>076928b42a14c64e08364b97c42346d137d74b4b70fa37e7fa65aba0d354929a</code>.</p>
+            <!-- The package is served by nginx on the game VM (site frontier-server-ps3, /dl/<token>/, plain HTTP: the game
+                 host has no TLS). Built in /root/work/ps3-own-pkg/out (hvmhfz_re docs/ps3-package.md). -->
+            <a class="btn btn-secondary btn-small" href="http://frontier-server.hunsterverse.net/dl/5b1bb6d1eb304f9f51c44061/HunsterverseFrontierZ-PS3.pkg" download>HunsterverseFrontierZ-PS3.pkg (3.7 GB)</a>
           </li>
           <li data-step="ps3-install" id="ps3-install">
             <label><input type="checkbox" /> <span class="play-step-title">Install the package</span></label>
@@ -718,7 +726,7 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
 
           <details class="play-help" id="ps3-help-test">
             <summary>Help us test</summary>
-            <p>Have a PS3 with CFW or HEN? Tell us on our <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>: your PS3 model, its system version and CFW or HEN. We'll send you the package. Then tell us how it went: did it install, did the update finish, did the link work, and any error codes on screen.</p>
+            <p>Tried it? Tell us on our <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a> (#help-desk): your PS3 model, its system version and CFW or HEN, and how it went: did it install, did the update finish, did the link work, and any error codes on screen.</p>
           </details>
         </div>
         <p class="play-reset"><button type="button" class="ghost-btn small" hidden data-reset>Clear the ticks of this card</button></p>
