@@ -1,0 +1,24 @@
+# The site-only part of the yearly holiday seasons on the Holiday events page (holidays.html): names, the town
+# windows, the present and a line for players. dev/make-holidays.py joins it with hvmhfz_re, which is the one source
+# of which quest belongs to which season, its form and the season's window: data/holiday_quests.tsv and
+# data/holiday_quest_windows.tsv (docs/holiday-events.md 4 and 4.1, parts 405 and 433). One row per hvmhfz_re season.
+# key: hvmhfz_re's season name, also the page anchor (holidays.html#<key>).
+# town: the names of its windows in hvmhfz_re data/season_calendar.tsv (Mezeporta Square's decorations and town
+#   music, client patch v1.50 and later), comma-separated, or - (none).
+# campaigns: live event_campaigns ids that belong to the season (its present), or -.
+# about: one plain line for players.
+key	name	town	campaigns	about
+newyear	New Year	New Year	-	The New Year festival: the first hunts of the year, New Year gifts and Otoshidama.
+valentine	Valentine	Valentine	-	Chocolate recipes and the Fanged Valentine quests.
+hinamatsuri	Hinamatsuri (Doll Festival)	Hinamatsuri	-	The Doll Festival of 3 March: the doll stand and its quests.
+whiteday	White Day	White Day	-	The answer to Valentine: cookies, sweets and Porta treats.
+sakura	Cherry blossom	Cherry blossom	-	Spring and cherry blossom viewing (hanami).
+childrensday	Children's Day	Children's Day	-	Children's Day of 5 May and its carp streamers.
+junebride	June bride	June bride	-	Weddings in June: the ceremony site, candles and bouquets.
+tanabata	Tanabata	-	-	The star festival of 7 July. The town has no Tanabata look of its own: it wears its summer look.
+anniversary	Anniversary	-	-	The game's anniversary: MHF opened on 5 July 2007.
+summerfestival	Summer and summer festival	Summer,Summer festival	-	Summer, with a summer festival from late July to mid August.
+moonviewing	Moon viewing	Moon viewing	-	Autumn moon viewing: dumplings, moon rabbits and lanterns.
+halloween	Halloween	Halloween	-	Pumpkins, Jack and the Shakalaka.
+winter	Winter	-	-	Snowy hunts and Gu-ku snow games for the cold months.
+christmas	Christmas	Christmas	1225	Christmas in Mezeporta: the tree, Christmas quests and a present.

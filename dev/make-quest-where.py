@@ -5,7 +5,7 @@ dev/make-quest-pieces.py). Method and menu tree: dev/quest-where.md.
 
 Two steps, so a lead can rerun the second anywhere:
 
-  python3 dev/make-quest-where.py --collect [--stable ZIP] [--pre ZIP] [--re DIR] [--no-live]
+  python3 dev/make-quest-where.py --collect [--stable ZIP] [--pre ZIP] [--re DIR] [--no-live | --live-only]
       Reads the client patches and the live server (read-only) and writes dev/quest-where-inputs.json:
       - each patch zip's mhfo-hd.dll (the counter menus: action table 0x11925340, the root list of each counter,
         hvmhfz_re tools/quest/menu_lists.py), dat/mhfpac.bin (the menu labels, the client's own English text) and
@@ -16,6 +16,8 @@ Two steps, so a lead can rerun the second anywhere:
       - live (ssh hvmhfz-db, SELECT only): event_quests (what Erupe's ENUMERATE_QUEST serves), tournament_quests
         (Speedrun Cup), vs_bracket_quests (VS Bracket), scenario_counter (the Series Quest Counter) with hvmhfz_re
         data/series_quests.tsv (the quests each series' steps offer).
+      --live-only reads the live part again and keeps the patch part of the old inputs (no patch zips needed; use it
+      after a change to the live quest lists, such as the holiday quests of 19 Dec 2026).
   python3 dev/make-quest-where.py            # data/quest-where.json from dev/quest-where-inputs.json + data/quests.json
   python3 dev/make-quest-where.py --check    # change nothing; exit 1 when data/quest-where.json is not what it would
                                              # write (run by dev/check-quest-where.js)
@@ -502,6 +504,13 @@ def live_series(re_dir):
 
 def collect(args):
     re_dir = pathlib.Path(args.re)
+    if args.live_only:
+        data = json.loads(INPUTS.read_text(encoding="utf-8"))
+        data["live"] = collect_live(re_dir)
+        data["live_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        INPUTS.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print("%s: live part read again (%d event_quests rows)" % (INPUTS.relative_to(ROOT), len(data["live"]["event_quests"])))
+        return
     data = {"_about": "Inputs of dev/make-quest-where.py (its --collect): the counter menus and built-in quest lists "
                       "of each client patch, and the live server's quest lists. Regenerate, do not edit.",
             "collected": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
@@ -654,6 +663,7 @@ def main(argv):
     ap.add_argument("--pre-version", default="1.32")
     ap.add_argument("--re", default=str(RE_DIR))
     ap.add_argument("--no-live", action="store_true", help="--collect: keep the live part of the old inputs")
+    ap.add_argument("--live-only", action="store_true", help="--collect: read the live part only, keep the patch part")
     args = ap.parse_args(argv)
     if args.collect:
         collect(args)

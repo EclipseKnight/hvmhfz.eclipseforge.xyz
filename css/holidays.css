@@ -1,0 +1,30 @@
+/* Holiday events page (holidays.html, js/holidays.js). */
+.holiday-facts{margin:0;padding-left:1.2em;line-height:1.55;max-width:110ch}
+.holiday-facts li{margin:0 0 8px}
+.holiday-facts p{margin:0;display:inline}
+.holiday-facts p.holiday-always,.holiday-facts p.holiday-note{display:block;margin-top:2px;font-size:.88rem;color:var(--ink-soft)}
+.holiday-more{margin:10px 0 0}
+.holiday-contents{margin:0 0 16px;line-height:1.9}
+.holiday-head h2 a{color:inherit;text-decoration:none}
+.holiday-head h2 a:hover{text-decoration:underline}
+.holiday-chips{display:flex;flex-wrap:wrap;gap:6px}
+.badge.holiday-chip-live{background:rgba(46,91,78,.12);color:var(--teal);border-color:rgba(46,91,78,.4)}
+.badge.holiday-chip-next{background:rgba(183,138,51,.14);color:var(--gold-ink);border-color:rgba(127,87,18,.45)}
+.badge.holiday-chip-planned{background:transparent;color:var(--ink-soft)}
+/* on the dark panel heading */
+.panel-head .badge.holiday-chip-live{background:rgba(46,91,78,.55);color:#d3ece0;border-color:rgba(120,180,150,.55)}
+.panel-head .badge.holiday-chip-next{background:rgba(232,200,119,.14);color:var(--gold-bright);border-color:rgba(232,200,119,.45)}
+.panel-head .badge.holiday-chip-planned{background:rgba(241,229,200,.08);color:var(--text-light);border-color:rgba(232,200,119,.3)}
+.holiday-about{margin:0 0 10px;font-style:italic}
+.holiday-season{scroll-margin-top:90px}
+.holiday-quests{margin-top:10px}
+.holiday-quests td{white-space:normal;vertical-align:top}
+.holiday-quests td:first-child{min-width:180px}
+.holiday-qid{font-size:.78rem;color:var(--ink-soft)}
+.holiday-form-zenith,.holiday-form-hardcore,.holiday-form-supremacy,.holiday-form-musou,.holiday-form-g-form{font-weight:700;color:var(--wax)}
+.holiday-where{font-size:.86rem;overflow-wrap:anywhere}
+.holiday-checked{margin-top:16px}
+@media (max-width:640px){
+  .holiday-quests td:first-child{min-width:140px}
+  .holiday-facts{padding-left:1em}
+}

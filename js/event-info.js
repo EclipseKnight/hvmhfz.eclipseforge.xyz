@@ -255,7 +255,7 @@
     },
 
     event_quests: {
-      what: "The event quest list at the quest counter: seasonal events, Raviente, Diva Defense and the Cup and bracket quests. All 390 loaded quests are always listed; the pool is further down this page.",
+      what: "The event quest list at the quest counter: seasonal events, Raviente, Diva Defense and the Cup and bracket quests. Most are listed all the time; the holiday quests (Christmas, New Year, Valentine, Halloween and the other seasons) only in their season, every year. The pool is further down this page.",
       steps: [
         "Open the event quest list at the quest counter in town.",
         "Pick a quest and take it, alone or with a party.",
@@ -265,11 +265,11 @@
         "Each quest's own rewards, as its page shows them: monster materials and the items of its event.",
         "Clearing a Cup or bracket quest also counts for that tournament's prizes."
       ],
-      when: "Always listed: the pool does not rotate yet. The Cup and bracket quests appear only while they are on.",
+      when: "Most are always listed. The holiday quests come back every year in their season (their dates are on the Holiday events page), and the Cup and bracket quests appear only while they are on.",
       tips: [
         "Filter the pool by quest number or type."
       ],
-      links: [["Event quest pool", "#event-quests"], ["Quest catalog", "/quests.html"]]
+      links: [["Event quest pool", "#event-quests"], ["Holiday events", "/holidays.html"], ["Quest catalog", "/quests.html"]]
     }
   };
 

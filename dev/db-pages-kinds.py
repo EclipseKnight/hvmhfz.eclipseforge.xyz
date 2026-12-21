@@ -14,6 +14,7 @@ shows it, so a page says what players get on our server before the original game
 
 Same input, same bytes: no dates, no randomness, every list in a fixed order.
 """
+import datetime
 import json
 import re
 from urllib.parse import quote
@@ -80,6 +81,9 @@ class Kinds:
         self.skills_index = self.json("data/skills/index.json")
         self.weapon_ids = self.json("data/weapons/ids.json")
         self.hv_quests = self.json("data/hv/quests.json")
+        # holiday quests (data/holidays.json, dev/make-holidays.py): quest id -> (season, its quest entry)
+        self.holidays = {q["id"]: (season, q) for season in self.json("data/holidays.json")["seasons"]
+                         for q in season["quests"]}
         # which records get a page, decided once so every page links the others the same way
         self.item_pages = sorted(int(p.stem) for p in (root / "data" / "items").glob("*.json")
                                  if p.stem.isdigit() and self.item_wanted(self.item_detail(int(p.stem))))
@@ -544,6 +548,22 @@ class Kinds:
 
     # ---------- quests ----------
 
+    def holiday_line(self, season, q):
+        """The quest's season in words that stay true from year to year (the live row's yearly window)."""
+        e = self.e
+        rows = q.get("listed") or []
+        name = season["name"]
+        if any(not r["active"] for r in rows):
+            text = f"{name} quest, on the event quest list all year"
+        elif rows:
+            r = rows[0]
+            d = datetime.datetime.strptime(r["start"], "%Y-%m-%dT%H:%M:%SZ")
+            text = (f"{name} quest: on the event quest list every year from {d.day} {d.strftime('%b')} "
+                    f"{d.strftime('%H:%M')} UTC for {r['active']} days")
+        else:
+            text = f"{name} quest, not turned on on our server yet"
+        return e(text) + " · " + self.link(f"/holidays.html#{season['key']}", "Holiday events")
+
     def quest(self, qid):
         e = self.e
         q = self.quest_piece(qid // 1000)[str(qid)]
@@ -589,6 +609,8 @@ class Kinds:
             line = p["path"] + (f" ({'; '.join(more)})" if more else "")
             place_lines.append(f'<div class="quest-where-place">{e(line)}' + ("" if p.get("sure") is not False else " (not sure)") + "</div>")
         rows.append(("Where to take it on Hunsterverse", "".join(place_lines) or "A counter offers it"))
+        if qid in self.holidays:
+            rows.append(("Holiday event", self.holiday_line(*self.holidays[qid])))
         rows.append(("Area", e(q.get("area") or "-")))
         if objective:
             jp = f'<div class="cell-sub muted">{e(details["objectiveJp"])}</div>' if details.get("objectiveEn") and details.get("objectiveJp") else ""

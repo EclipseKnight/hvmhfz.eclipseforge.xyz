@@ -154,7 +154,34 @@
   // finished view is swapped as a whole (N.apply), item names (.drop-name) with the item rule.
   var N = window.HvNames || { show: function (t) { return t; }, apply: function (n) { return n; } };
 
-  function render(quest, details, links, gates) {
+  // A holiday quest (data/holidays.json, dev/make-holidays.py; js/holidays.js works out its dates): a badge in the
+  // heading and a box with the season's dates, linking the Holiday events page. Null for every other quest.
+  function holidayPanel(quest, holidays) {
+    var H = window.HvHolidays;
+    var hit = H && holidays && H.find(holidays, quest.id);
+    if (!hit) return null;
+    var now = Date.now();
+    var st = H.status(hit.season, now);
+    var panel = section(hit.season.name + " quest");
+    panel.id = "holiday";
+    var box = el("div", "cup-enter");
+    var listed = (hit.quest.listed || []).some(function (r) { return !r.active; });
+    box.appendChild(el("p", "cup-enter-head", "Part of the " + hit.season.name + " holiday event"));
+    box.appendChild(el("p", "cup-enter-where", listed ? "On the event quest list all year." : H.questLine(hit.season, now)));
+    if (st.town && st.town.current) {
+      box.appendChild(el("p", "cup-enter-where", "Mezeporta Square has its " + hit.season.name + " look now (client patch v" +
+        holidays.townPatch + " or later)."));
+    }
+    var more = el("p", "cup-enter-where");
+    more.appendChild(el("a", null, "Holiday events: every " + hit.season.name + " quest and its dates")).href = "/holidays.html#" + hit.season.key;
+    box.appendChild(more);
+    panel.appendChild(box);
+    var live = listed || st.quests.state === "live";
+    return { panel: panel, badge: hit.season.name + " quest" + (live ? " · live now" : st.quests.state === "scheduled" ? " · scheduled" : " · coming"),
+      live: live };
+  }
+
+  function render(quest, details, links, gates, holidays) {
     main.textContent = "";
     document.title = N.show(quest.name) + " · Hunsterverse";
     var placeholder = document.getElementById("quest-head");
@@ -178,11 +205,17 @@
       sub.appendChild(document.createTextNode(" "));
       sub.appendChild(el("a", "badge quest-gate quest-gate-" + gate.role, gate.badge)).href = "#hr-gate";
     }
+    var holiday = holidayPanel(quest, holidays);
+    if (holiday) {
+      sub.appendChild(document.createTextNode(" "));
+      sub.appendChild(el("a", "badge quest-holiday" + (holiday.live ? " good" : ""), holiday.badge)).href = "#holiday";
+    }
     head.appendChild(sub);
     main.appendChild(head);
     // our server's values first, where they differ from the original game (js/hv-values.js, data/hv/quests.json)
     if (window.HvValues) main.appendChild(window.HvValues.mount("quest", quest.id));
     if (gate) main.appendChild(gate.panel);
+    if (holiday) main.appendChild(holiday.panel);
 
     // A Speedrun Cup quest is only in the game's event list during a week it is the cup's quest: say whether
     // it is this week's, and how to find it (GET /api/public/tournament/standings, current.quests).
@@ -487,11 +520,13 @@
       }),
       MonsterLinks.load(),
       // Small (63 quests); a failure only leaves out the Key/Urgent Quest panel.
-      fetch("/data/quest-gates.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      fetch("/data/quest-gates.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+      // Small (14 seasons); a failure only leaves out the holiday badge.
+      fetch("/data/holidays.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (results) {
       var quest = (results[0].quests || {})[String(id)];
       if (!quest) { fail("No quest with id " + id + " on this server."); return; }
-      render(quest, quest.details, results[1], results[2]);
+      render(quest, quest.details, results[1], results[2], results[3]);
     }).catch(function (error) {
       fail("The quest could not be loaded (" + error.message + "). Check the connection and try again.",
         "Quest could not be loaded", load);

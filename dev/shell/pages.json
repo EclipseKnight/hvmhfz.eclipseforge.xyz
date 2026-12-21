@@ -14,6 +14,7 @@
   {"page": "faq.html", "group": "Guides", "label": "FAQ", "title": "FAQ: playing Monster Hunter Frontier ZZ · Hunsterverse", "current": "/faq.html"},
   {"page": "features.html", "group": "Guides", "label": "Features", "title": "Features: what you get · Hunsterverse", "current": "/features.html"},
   {"page": "events.html", "group": "Server", "label": "Events", "title": "Events · Hunsterverse", "current": "/events.html"},
+  {"page": "holidays.html", "group": "Server", "label": "Holiday events", "title": "Holiday events · Hunsterverse", "current": "/events.html", "trail": [["Events", "/events.html"]]},
   {"page": "guide-frontier-activities.html", "group": "Guides", "label": "Things to do", "title": "Things to do · Frontier guide · Hunsterverse", "current": "/guide-frontier.html", "trail": [["Frontier guide", "/guide-frontier.html"]]},
   {"page": "guide-frontier-armour.html", "group": "Guides", "label": "Armour, Decorations and Skills", "title": "Armour, Decorations and Skills · Frontier guide · Hunsterverse", "current": "/guide-frontier.html", "trail": [["Frontier guide", "/guide-frontier.html"], ["Gear and items", "/guide-frontier.html#gear"]]},
   {"page": "guide-frontier-basics.html", "group": "Guides", "label": "Basics and Getting Started", "title": "Basics and Getting Started · Frontier guide · Hunsterverse", "current": "/guide-frontier.html", "trail": [["Frontier guide", "/guide-frontier.html"], ["Getting started", "/guide-frontier.html#start"]]},

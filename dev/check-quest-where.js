@@ -90,10 +90,11 @@ function staticChecks() {
   const ev = new Set(inputs.live.event_quests.map((r) => String(r[0])));
   const missed = [...ev].filter((id) => w[id] && w[id].status !== "offered");
   check(missed.length === 0, "live event quests not offered: " + missed.join());
-  // Hand-checked (2026-11-25): the guide's "G Deco Quests" and "Special Material" tabs are not on our counters.
+  // Hand-checked (2026-11-25): the guide's "G Deco Quests" and "Special Material" tabs are not on our counters. A file
+  // of theirs that the live event list carries (40 Special Material quests since 29 Nov) is offered there.
   const byCat = (c) => quests.filter((q) => q.category === c).map((q) => String(q.id));
   for (const cat of ["G Decor Quest", "Special Material"]) {
-    const off = byCat(cat).filter((id) => w[id].status !== "not-offered");
+    const off = byCat(cat).filter((id) => w[id].status !== "not-offered" && !ev.has(id));
     check(byCat(cat).length > 60 && off.length === 0, cat + ": " + off.length + " not marked not offered: " + off.slice(0, 5));
   }
   check((w["21691"].hidden || []).includes("Order Quests > G Deco Quests"), "21691: not in the hidden G Deco Quests list");
