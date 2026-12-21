@@ -229,7 +229,7 @@
       when: "Always open. The floors rotate each week.",
       tips: [
         "Clears of hunters without a guild count since the client patch of 4 Nov: download the patch again, or let the launcher fetch it.",
-        "The game shows districts 1 and 2 in town; 3 and 4 are counted but not shown."
+        "All four districts show in game: Sky Corridor Info and District Progress, in the Sky Corridor menu at the Hunting Road counter."
       ],
       links: [["Sky Corridor", "/sky-corridor.html"], ["Guide: Sky Corridor Medals", "/guide-frontier-hunters-road.html#tower-medals"], ["Changelog, 3 Nov", "/changelog.html#d-2026-11-03-sky-corridor"]]
     },
