@@ -687,10 +687,10 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
           </li>
           <li data-step="ps3-package" id="ps3-package">
             <label><input type="checkbox" /> <span class="play-step-title">Get our PS3 package</span></label>
-            <p><code>HunsterverseFrontierZ-PS3.pkg</code>, 3.7 GB: the game program, the final (Z) game data with the community's English translation, and an address that points the game at our server. Download it on a computer, then copy it to the USB stick in the next step. Your browser may call it an insecure download, because our game server sends it without HTTPS: keep it. To check the file, its SHA-256 is <code>076928b42a14c64e08364b97c42346d137d74b4b70fa37e7fa65aba0d354929a</code>.</p>
-            <!-- The package is served by nginx on the game VM (site frontier-server-ps3, /dl/<token>/, plain HTTP: the game
-                 host has no TLS). Built in /root/work/ps3-own-pkg/out (hvmhfz_re docs/ps3-package.md). -->
-            <a class="btn btn-secondary btn-small" href="http://frontier-server.hunsterverse.net/dl/5b1bb6d1eb304f9f51c44061/HunsterverseFrontierZ-PS3.pkg" download>HunsterverseFrontierZ-PS3.pkg (3.7 GB)</a>
+            <p><code>HunsterverseFrontierZ-PS3.pkg</code>, 3.7 GB: the game program, the final (Z) game data with the community's English translation, and an address that points the game at our server. Download it on a computer, then copy it to the USB stick in the next step. If a download stops, your browser can resume it. To check the file, its SHA-256 is <code>076928b42a14c64e08364b97c42346d137d74b4b70fa37e7fa65aba0d354929a</code>.</p>
+            <!-- Served over HTTPS by the API (hvmhfz_rest_api README "PS3 package download": /var/lib/hvmhfz-api/ps3/ on
+                 hvmhfz-api, 2 downloads per address). Built in /root/work/ps3-own-pkg/out (hvmhfz_re docs/ps3-package.md). -->
+            <a class="btn btn-secondary btn-small" href="https://api.hvmhfz.eclipseforge.xyz/download/HunsterverseFrontierZ-PS3.pkg" download>HunsterverseFrontierZ-PS3.pkg (3.7 GB)</a>
           </li>
           <li data-step="ps3-install" id="ps3-install">
             <label><input type="checkbox" /> <span class="play-step-title">Install the package</span></label>
