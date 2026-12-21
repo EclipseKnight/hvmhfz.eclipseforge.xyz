@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Playing on PS3 (work in progress) · Hunsterverse</title>
-<meta name="description" content="Work in progress: we are testing whether Hunsterverse can support the PS3. How to prepare a PS3 for Monster Hunter Frontier Z: CFW or HEN, the NPJB00301 download, update 1.14 and our Z data pack." />
+<title>Playing on PS3 (testing) · Hunsterverse</title>
+<meta name="description" content="Testing: Hunsterverse accepts PS3 testers. How to install our PS3 package on a PS3 with CFW or HEN and link it to a Hunsterverse account." />
 <link rel="canonical" href="https://frontier.hunsterverse.net/ps3.html" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Hunsterverse" />
-<meta property="og:title" content="Playing on PS3 (work in progress) · Hunsterverse" />
-<meta property="og:description" content="Work in progress: we are testing whether Hunsterverse can support the PS3. How to prepare a PS3 for Monster Hunter Frontier Z: CFW or HEN, the NPJB00301 download, update 1.14 and our Z data pack." />
+<meta property="og:title" content="Playing on PS3 (testing) · Hunsterverse" />
+<meta property="og:description" content="Testing: Hunsterverse accepts PS3 testers. How to install our PS3 package on a PS3 with CFW or HEN and link it to a Hunsterverse account." />
 <meta property="og:url" content="https://frontier.hunsterverse.net/ps3.html" />
 <meta property="og:image" content="https://frontier.hunsterverse.net/assets/og/hunsterverse.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Playing on PS3 (work in progress) · Hunsterverse" />
-<meta name="twitter:description" content="Work in progress: we are testing whether Hunsterverse can support the PS3. How to prepare a PS3 for Monster Hunter Frontier Z: CFW or HEN, the NPJB00301 download, update 1.14 and our Z data pack." />
+<meta name="twitter:title" content="Playing on PS3 (testing) · Hunsterverse" />
+<meta name="twitter:description" content="Testing: Hunsterverse accepts PS3 testers. How to install our PS3 package on a PS3 with CFW or HEN and link it to a Hunsterverse account." />
 <meta name="twitter:image" content="https://frontier.hunsterverse.net/assets/og/hunsterverse.png" />
 <meta name="theme-color" content="#150e09" />
 <link rel="icon" href="/assets/favicon.png?v=3" />
@@ -139,28 +139,28 @@
 
 <main id="content" class="sheet">
 <!-- site-shell:crumbs: from dev/shell/pages.json, run python3 dev/site-shell.py -->
-<nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li>Guides</li><li><a href="/play.html">Play</a></li><li aria-current="page">PS3 (work in progress)</li></ol></nav>
+<nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li>Guides</li><li><a href="/play.html">Play</a></li><li aria-current="page">PS3 (testing)</li></ol></nav>
 <!-- /site-shell:crumbs -->
-<h1>Playing on PS3 (work in progress)</h1>
+<h1>Playing on PS3 (testing)</h1>
 
-<div class="box warn" id="wip">
-<p><b>Work in progress.</b> We're testing whether Hunsterverse can support PS3. You can't play on our server from a PS3 yet. These steps prepare your PS3; we'll update this page when PS3 sign-in opens.</p>
+<div class="box warn" id="testing">
+<p><b>Testing.</b> Our server accepts PS3s now, but only a few testers have the installer while we check that everything works on a real PS3. Want to help? See <a href="#help-test">Help us test</a>. We'll open it to everyone when the tests pass.</p>
 </div>
 
-<p class="lead">Monster Hunter Frontier ran on the PS3 until Capcom closed the game in December 2019. A PS3 can still run it, with custom firmware and the community's copy of the last game data. This page gets your PS3 ready for the day our server accepts it.</p>
-<p class="meta">Last updated <time datetime="2026-12-20">20 Dec 2026</time>. The install steps follow the community PS3 and Vita FAQ written for the Rain and Renewal servers (<a href="https://docs.google.com/document/d/1-3W_G_5YJZpR9t_3qQMBdZTkvWOlLQwN6J_f8QLVfb0" rel="noopener">community FAQ</a>), checked against the files themselves.</p>
-<!-- Sources: the community FAQ above (read as text 20 Dec 2026), /root/mhfz/docs/ps3-support-research.md, and the
-     Z data pack's own file list (USRDIR/i06/MHFUP_51.DAT), checked 20 Dec 2026 (task ps3-guide). Hunsterverse refuses
-     PS3 sign-ins today: don't add connection steps until our DNS and sign-in are live. -->
+<p class="lead">Monster Hunter Frontier ran on the PS3 until Capcom closed the game in December 2019. A PS3 with custom firmware can still run it. Our PS3 package installs the whole game in one step and connects to Hunsterverse by itself: no DNS settings needed.</p>
+<p class="meta">Last updated <time datetime="2026-12-21">21 Dec 2026</time>.</p>
+<!-- Sources: /root/mhfz/docs/ps3-support-research.md ("Installer PKG analysis"), hvmhfz_re docs/ps3-package.md, Erupe
+docs/hvmhfz-ps3.md (live 772b3bc, 20 Dec 2026 23:11 UTC: PS3 on, SaveWrites off). Not yet confirmed on a real PS3:
+keep the "Testing" box until the first tester's install, link and save are checked. The old 3-step install with the Z
+data pack (release ps3-zdata) is not needed with our package. -->
 
 <div class="toc" data-page-nav data-page-nav-label="PS3">
 <strong>Contents</strong>
 <ol>
 <li><a href="#need">What you need</a></li>
-<li><a href="#install">Install the game and update to 1.14</a></li>
-<li><a href="#zdata">Install our Z data pack</a></li>
-<li><a href="#differences">What will differ from PC</a></li>
-<li><a href="#connect">Connecting to Hunsterverse</a></li>
+<li><a href="#install">Install our PS3 package</a></li>
+<li><a href="#connect">Connect and link your account</a></li>
+<li><a href="#differences">What differs from PC</a></li>
 <li><a href="#help-test">Help us test</a></li>
 </ol>
 </div>
@@ -168,65 +168,52 @@
 <section id="need">
 <h2>What you need</h2>
 <ul>
-<li><b>A PS3 with custom firmware (CFW) or HEN.</b> The PS3 version got its data from Capcom's update server, which is gone, so the data has to be copied over by hand, and that needs CFW or HEN. Not sure how? Your PS3 model and system version decide which one you can use; the <a href="https://consolemods.org/wiki/PS3:How_to_Hack_your_PS3" rel="noopener">ConsoleMods PS3 guide</a> (the one the community FAQ points to) explains it.</li>
-<li><b>Room on the PS3's internal drive:</b> about 3.7 GB for the Z data, plus the game download (67 MB) and its update.</li>
-<li><b>A USB stick or an FTP connection</b> to copy files from your PC to the PS3.</li>
+<li><b>A PS3 with custom firmware (CFW) or HEN.</b> Our package only installs on a hacked PS3. Your PS3 model and system version decide which one you can use; the <a href="https://consolemods.org/wiki/PS3:How_to_Hack_your_PS3" rel="noopener">ConsoleMods PS3 guide</a> explains it.</li>
+<li><b>Our PS3 package</b> (<code>HunsterverseFrontierZ-PS3.pkg</code>, 3.7 GB). During testing, testers get it from us (<a href="#help-test">below</a>).</li>
+<li><b>A USB stick formatted as FAT32</b> with 4 GB free, or an FTP connection to the PS3.</li>
+<li><b>About 8 GB free on the PS3's internal drive</b> (the package, and the game it installs).</li>
 <li><b>A PSN account</b> to sign in with on the PS3: the game signs in with it.</li>
 </ul>
 </section>
 
 <section id="install">
-<h2>Install the game and update to 1.14</h2>
-<p>The game is the Japanese download of Monster Hunter Frontier G, title ID <code>NPJB00301</code>. It is free to download; the Z data comes after.</p>
+<h2>Install our PS3 package</h2>
+<p>The package holds the whole game: the game program, the final (Z) game data with the community's English translation, and an address that points the game at our server. It installs into the normal game folder, <code>/dev_hdd0/game/NPJB00301</code>, and changes no system files.</p>
 <ol>
-<li>Download the game's installer (PKG, 67 MB) from <a href="http://zeus.dl.playstation.net/cdn/JP0102/NPJB00301_00/PbgpsmYhebLcWadclRYBmwYCjLBrsXSNdcBHgYxmOmhFziXwjsIsfVuvWAqHDVZnZzfrNrPTOXsRpuWfUURfsUCukcJvzZejdWSRc.pkg" rel="noopener">Sony's own download server</a> (plain http, so your browser may ask before it keeps the file). If you have the Monster Hunter Frontier G disc, you can install from the disc instead.</li>
-<li>Install the PKG on your PS3: from a USB stick, or copy it to <code>/dev_hdd0/packages</code> and install it from there with your package manager.</li>
-<li>Open the Monster Hunter Frontier G launcher (its name is in Japanese, so it sits at the end of an alphabetical list) and install the <b>version 1.14</b> update it asks for. That takes about 10 minutes.</li>
-<li>When the Frontier G title screen shows, exit the game.</li>
+<li>Copy <code>HunsterverseFrontierZ-PS3.pkg</code> to the top folder of your USB stick (or with FTP to <code>/dev_hdd0/packages</code>).</li>
+<li>On the PS3, open <b>Package Manager</b> &gt; <b>Install Package Files</b>, pick the package and install it. It takes a while: it's 3.7 GB.</li>
+<li>Already have Frontier installed from another server's package or the old 3-step install? We haven't tested installing over it yet. If the install refuses or the game misbehaves afterwards, tell us before you delete anything.</li>
 </ol>
-<div class="box tip">
-<p>Do this before the Z data. Updating the game after copying the Z data puts old files back over the new ones, and the game then stops on its update screen. If that happened, uninstall the game and start again from step 1.</p>
-</div>
-</section>
-
-<section id="zdata">
-<h2>Install our Z data pack</h2>
-<p>The Z data is the game's last data from Capcom's update server, in the folder layout the PS3 uses (<code>NPJB00301</code>, game version 1.14). The community kept a copy after the servers closed; we host it here so you can get it from us. We checked every file against the game's own file list and replaced 45 damaged music files and one save icon with the exact files that list expects. Nothing else is changed. Details are in the pack's README.</p>
-<ol>
-<li>Download both parts:
-<table class="ps3-files">
-<thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA-256</th></tr></thead>
-<tbody>
-<tr><td><a class="btn btn-secondary btn-small" href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/ps3-zdata/PS3-Zdata-1.zip">PS3-Zdata-1.zip</a></td><td>1.9 GB</td><td><code>15a1eb6e43e61c10e886bc233f11647bd2494489c02e5308e38c5988631839f3</code></td></tr>
-<tr><td><a class="btn btn-secondary btn-small" href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/ps3-zdata/PS3-Zdata-2.zip">PS3-Zdata-2.zip</a></td><td>1.8 GB</td><td><code>d5fe4d54a1f882181e14b7049277186327b6d63c357f66dbc1bd397fb066f43a</code></td></tr>
-</tbody>
-</table>
-Also there: <a href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/ps3-zdata/README-PS3-ZDATA.txt">README</a>, <a href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/ps3-zdata/SHA256SUMS">SHA256SUMS</a> and <a href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/ps3-zdata/PS3-Zdata-files.sha256">the checksum of every file in the pack</a>.</li>
-<li>Extract both parts into the <b>same folder</b> on your PC. You get one folder, <code>NPJB00301</code>.</li>
-<li>Copy that <code>NPJB00301</code> folder to <code>/dev_hdd0/game/</code> on the PS3 with your file manager, and let it merge with (and replace files in) the <code>NPJB00301</code> folder that is already there. It is about 6,400 files and can take 15 to 30 minutes. If files fail to copy over FTP, use a USB stick.</li>
-<li>Start the game. The title screen should now say <b>Frontier Z</b>. If it still says Frontier G, the files didn't land in the right place: copy them again.</li>
-</ol>
-<p>The Z data is Capcom's data, for players who own the game. Monster Hunter Frontier is &copy; CAPCOM. Thanks to the community that preserved it.</p>
-</section>
-
-<section id="differences">
-<h2>What will differ from PC</h2>
-<p>When PS3 sign-in opens, the PS3 game will not be the same as ours on PC:</p>
-<ul>
-<li><b>Japanese.</b> The PS3 game is the Japanese version, and our English text is part of the PC client patch.</li>
-<li><b>No client patch features.</b> The mod menu, damage meter, bounty and guide windows, the endless Sky Corridor, weapon progression and our other <a href="/features.html#patch">client patch</a> changes are PC only: the PS3 runs Capcom's original game.</li>
-<li><b>Separate PS3 accounts.</b> A PS3 will play on its own Hunsterverse account, and PC characters can't be opened on a PS3, or the other way round. Capcom never let PC and PS3 share characters, and a save written by one could damage a character made on the other.</li>
-</ul>
 </section>
 
 <section id="connect">
-<h2>Connecting to Hunsterverse</h2>
-<p><b>Not yet.</b> A PS3 reaches a fan server through a DNS setting in its network settings and a PSN sign-in. Our server refuses PS3 sign-ins today. We will publish our DNS and sign-in steps here when PS3 sign-in opens.</p>
+<h2>Connect and link your account</h2>
+<ol>
+<li>Sign in to PSN as usual, then start the game.</li>
+<li>The game checks for updates with our server and downloads a small update (about 27 MB) the first time.</li>
+<li>Pick the server <b>Hunsterverse</b>.</li>
+<li>The first time, the game shows its account link screen (it says <b>Erupe ID</b>). Type a Hunsterverse username and password:
+<ul>
+<li>Use a <b>new</b> username for your PS3. A PS3 plays on its own Hunsterverse account, so an account that already has PC characters is refused.</li>
+<li>A new username and password make the account and link it to your PSN account in one go. Remember them.</li>
+</ul></li>
+<li>Make your character and play. From then on the PS3 signs in by itself.</li>
+</ol>
+</section>
+
+<section id="differences">
+<h2>What differs from PC</h2>
+<ul>
+<li><b>No client patch features.</b> The PS3 runs the community's English version of Capcom's game. The mod menu, damage meter, bounty and guide windows, the endless Sky Corridor, weapon progression and our other <a href="/features.html#patch">client patch</a> changes are PC only.</li>
+<li><b>Separate PS3 accounts.</b> PC characters can't be opened on a PS3, or the other way round. We're working on letting characters move between them later.</li>
+<li><b>While we test, your saves are handled with extra care.</b> We keep a copy of every PS3 save, and the server never edits a PS3 save itself. So, for now, a PS3 character can't claim gifts that give RP, and can't donate RP to a guild or the tower. RP from quests is kept and added when this ends.</li>
+<li><b>No website import or export</b> for PS3 characters yet. You can still see them on your account page.</li>
+</ul>
 </section>
 
 <section id="help-test">
 <h2>Help us test</h2>
-<p>Have a PS3 with CFW or HEN and want PS3 support here? Tell us on our <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>: your PS3 model, its system version and CFW or HEN, and whether the game reaches the Frontier Z title screen with our pack. Testers help us find out what the PS3 needs before anyone plays on it.</p>
+<p>Have a PS3 with CFW or HEN? Tell us on our <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>: your PS3 model, its system version and CFW or HEN. We'll send you the package. Then tell us how it went: did it install, did the update finish, did the link work, and any error codes on screen.</p>
 </section>
 </main>
 
