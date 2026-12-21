@@ -1958,7 +1958,7 @@ main.sheet > .breadcrumbs [aria-current]{color:var(--ink)}
 .wizard-step .backup-preview:empty{display:none}
 
 /* ---------- play page: four checklists (play.html, js/play.js) ---------- */
-.play-paths{margin:0 0 30px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.play-paths{margin:0 0 30px;grid-template-columns:repeat(5,minmax(0,1fr))}
 /* Play: three short answers under the path tiles (text boxes, not links: no hover lift) */
 .play-tips{margin:-10px 0 30px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
 .play-tips .tile:hover{border-color:var(--line);transform:none;box-shadow:0 1px 0 rgba(255,255,255,.6) inset}
@@ -2890,6 +2890,7 @@ main.sheet table.fields code{overflow-wrap:anywhere;white-space:normal}
 .ic-linux{--ic:url("/assets/icons/ui/linux.svg")}
 .ic-steamdeck{--ic:url("/assets/icons/ui/steamdeck.svg")}
 .ic-android{--ic:url("/assets/icons/ui/android.svg")}
+.ic-console{--ic:url("/assets/icons/ui/gamepad.svg")}
 .ic-discord{--ic:url("/assets/icons/ui/discord.svg")}
 .ic-github{--ic:url("/assets/icons/ui/github.svg")}
 .ic-download{--ic:url("/assets/icons/ui/download.svg")}
