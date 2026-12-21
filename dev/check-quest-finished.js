@@ -195,7 +195,10 @@ async function admin(browser, base) {
   check("admin: Finished testing filter", await page.isVisible("#quests-filter .chip[data-status='ready']"));
   await page.click("#quests-filter .chip[data-status='ready']");
   await until(page, () => /Polar/.test(document.getElementById("quests-body").textContent));
-  check("admin: asks for status=ready", api.calls.some((c) => c.path === "/api/admin/quest-submissions?status=ready"));
+  // The tab loads every quest once (?status=all) and the chip filters them on the page (admin panel v2, Dec 2026).
+  check("admin: asks for every quest", api.calls.some((c) => c.path === "/api/admin/quest-submissions?status=all"));
+  check("admin: Finished testing shows only finished quests", !(await text(page, "#quests-body")).includes("Still testing"),
+    await text(page, "#quests-body"));
   const row = await text(page, "#quests-body tr:has-text('Polar Sea')");
   check("admin: the row says finished testing", row.includes("finished testing"), row);
   check("admin: who finished v2, verdict and note", /Finished by author · v2 · has problems · .*“Boss never spawns in area 3\.”/.test(row), row);

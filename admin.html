@@ -27,7 +27,7 @@
     <link rel="stylesheet" href="/css/admin-reports.css?v=1" />
     <link rel="stylesheet" href="/css/admin-streamers.css?v=1" />
     <link rel="stylesheet" href="/css/bounties.css?v=2" />
-    <link rel="stylesheet" href="/css/admin.css?v=2" />
+    <link rel="stylesheet" href="/css/admin.css?v=3" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=7" defer></script>
     <script src="/js/tablesort.js?v=2" defer></script>
@@ -702,6 +702,7 @@
           <div class="panel-head"><h2>Custom quests</h2><span class="panel-note" id="quests-note"></span></div>
           <details class="fold admin-help"><summary><h3>How it works</h3></summary>
             <p class="note-text">A submitted quest is listed for its author straight away (others can join when the author posts it). Publishing makes it public; rejecting removes it. A quest in testing expires after 14 days without activity (its author can resubmit it at any time); a published quest stays until you retire it. When its author presses Finished testing, a quest leaves their in-game list and waits under Finished testing, with who finished it, their verdict and note. Custom quests pay their reward money; in testing they pay no item rewards and list none, and publishing makes them pay the author's rewards, so check those too. No leaderboard contribution.</p>
+            <p class="note-text"><b>Details</b> opens one quest: everything in its file (text, map, ranks, monsters, supply box, rewards with their chances, money, every other field), both files to download, its status history, and <b>Move to</b>, which puts it in another status with a note for the author: a published quest back to testing or pending, a retired one back in the game, a rejected, expired or deleted one back into testing. A quest back in testing is the author's only, with no item rewards, and has 14 days again. The game sees a move at the player's next look at the quest list. Discord posts a quest only the first time it is published; moving it away leaves the post. Authors are shown by their character's name.</p>
           </details>
           <p class="note-text" id="quests-slots"></p>
           <div class="chips" id="quests-filter" role="group" aria-label="Status">
@@ -715,14 +716,21 @@
             <button type="button" class="chip" data-status="deleted" aria-pressed="false">Deleted</button>
             <button type="button" class="chip" data-status="all" aria-pressed="false">All</button>
           </div>
+          <div class="gift-filters">
+            <div class="field gift-search"><label for="quests-search">Search</label><input id="quests-search" type="search" maxlength="100" autocomplete="off" placeholder="Title, author's character, #id or quest id" /></div>
+            <div class="field"><label for="quests-sort">Sort</label>
+              <select id="quests-sort"><option value="oldest">Oldest first</option><option value="newest">Newest first</option><option value="activity">Latest activity</option><option value="title">Title</option><option value="id">Quest id</option></select>
+            </div>
+          </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Quest</th><th>Account</th><th>Size</th><th>Submitted</th><th>Status</th><th>Note</th><th></th></tr></thead>
+              <thead><tr><th>Quest</th><th>Author</th><th class="num">Quest id</th><th>Submitted</th><th>Status</th><th>Note</th><th></th></tr></thead>
               <tbody id="quests-body"><tr><td colspan="7" class="empty-cell">Loading submissions.</td></tr></tbody>
             </table>
           </div>
           <nav id="quests-pager" hidden></nav>
         </section>
+        <section class="panel aq-detail" id="quest-detail" hidden aria-label="Quest details"></section>
       </div>
 
       <div class="tab-panel" id="panel-users" hidden>
@@ -1039,6 +1047,12 @@
             <button type="button" class="chip" data-status="approved" aria-pressed="false">Approved</button>
             <button type="button" class="chip" data-status="declined" aria-pressed="false">Declined</button>
             <button type="button" class="chip" data-status="all" aria-pressed="false">All</button>
+          </div>
+          <div class="gift-filters">
+            <div class="field gift-search"><label for="quests-search">Search</label><input id="quests-search" type="search" maxlength="100" autocomplete="off" placeholder="Title, author's character, #id or quest id" /></div>
+            <div class="field"><label for="quests-sort">Sort</label>
+              <select id="quests-sort"><option value="oldest">Oldest first</option><option value="newest">Newest first</option><option value="activity">Latest activity</option><option value="title">Title</option><option value="id">Quest id</option></select>
+            </div>
           </div>
           <button type="button" class="ghost-btn small" id="st-refresh">Refresh</button>
         </div>
@@ -1386,7 +1400,8 @@
     <!-- /site-shell:footer -->
 
     <script src="/js/time.js?v=1"></script>
-    <script src="/js/admin-quests.js?v=9"></script>
+    <script src="/js/admin-quest-view.js?v=1"></script>
+    <script src="/js/admin-quests.js?v=10"></script>
     <script src="/js/admin-events.js?v=3"></script>
     <script src="/js/admin-settings.js?v=4"></script>
     <script src="/js/admin-notices.js?v=5"></script>

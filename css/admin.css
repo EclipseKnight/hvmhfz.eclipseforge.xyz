@@ -89,3 +89,37 @@
   .gift-facts dd{margin-bottom:6px}
   .gift-chiplabel{min-width:0;width:100%}
 }
+/* Custom quests tab (js/admin-quests.js, js/admin-quest-view.js): status counts, the open row, Details. */
+#quests-filter .chip-n{opacity:.75;font-weight:400}
+#quests-body tr.aq-open td{background:rgba(183,138,51,.12)}
+.aq-detail[hidden]{display:none}
+.aq-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 6px}
+.aq-title{margin:0;font:700 1.1rem/1.3 var(--font-ui);overflow-wrap:anywhere;min-width:0}
+.aq-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:10px 0}
+.aq-facts dt{font:700 .68rem/1.6 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.aq-facts dd{margin:0;overflow-wrap:anywhere}
+.aq-text{white-space:pre-line}
+.aq-section{margin:18px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+.aq-h{margin:0 0 6px;font:700 .95rem/1.3 var(--font-ui)}
+.aq-sub{margin:12px 0 4px;font:700 .8rem/1.3 var(--font-ui);color:var(--ink-soft)}
+.aq-table td{white-space:normal;overflow-wrap:anywhere}
+.aq-move{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:6px}
+.aq-move-row{display:flex;flex-wrap:wrap;gap:4px 16px}
+.aq-move-row .field{margin-bottom:8px;min-width:180px}
+.aq-move-note{flex:1 1 280px}
+.aq-move-help{margin:0 0 8px}
+.aq-move-out:empty{display:none}
+.aq-history{margin:0 0 8px;padding-left:1.3em}
+.aq-history li{margin:0 0 4px;overflow-wrap:anywhere}
+.aq-when{color:var(--ink-soft)}
+.aq-note{font-style:italic}
+.aq-copybar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.aq-downloads{display:flex;flex-wrap:wrap;gap:6px}
+.aq-json{max-height:420px;overflow:auto;font-size:.75rem;white-space:pre-wrap;overflow-wrap:anywhere}
+@media (max-width:640px){
+  .aq-facts{grid-template-columns:minmax(0,1fr);gap:0}
+  .aq-facts dd{margin-bottom:6px}
+  .aq-move-row .field{min-width:0;width:100%}
+  .aq-move .btn,.aq-downloads .ghost-btn{min-height:44px}
+}
+#quests-body td.num .cell-sub{display:block}
