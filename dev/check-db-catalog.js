@@ -6,7 +6,7 @@
    the address (?slot=, ?q=, ?page=, defaults left out) and a reload restores them; ?q= alone still opens the
    catalog searching; a bad ?slot= or ?page= is ignored; with data/items/index.json failing the table shows an
    error row with a Try again button that works once the file answers; the results count is a polite live
-   region; Decorations and Cuffs list the item rows the set builder knows as such (data/armor/index.json), with
+   region; Decorations and Cuffs list the item rows the set builder knows as such (data/armor/index.json), and Items lists none of them (every filter, the count); a ?q= for a decoration or cuff opens its section; with
    the filters, the Sources column and the search; with a stubbed equipment answer, melee and ranged rows link to the weapon on the Weapons page
    (weapons.html?type=<slug>&w=<game id>, from data/weapons/ids.json; the API's id byte-swapped) and an id with
    no weapon ("Dummy") stays plain text; armour rows link to equipment.html?slot=&id= when
@@ -177,7 +177,49 @@ async function main() {
     await page.click('#catalog-slots .chip[data-slot="items"]');
     await page.waitForFunction(() => !/slot=/.test(location.search));
     await page.waitForTimeout(100);
-    check(Number((await total()).replace(/\D/g, "")) > 16000, tag + ": back on Items the whole list counts: " + await total());
+    const itemsAll = JSON.parse(fs.readFileSync(path.join(root, "data/items/index.json"), "utf8")).items;
+    const inSection = new Set(armour.decorations.map((x) => x[0]));
+    const itemsOnly = itemsAll.filter((r) => !inSection.has(r[0]));
+    check((await total()).replace(/,/g, "") === itemsOnly.length + " to browse.", tag + ": back on Items the list counts without decorations and cuffs (" + itemsOnly.length + "): " + await total());
+    // Items lists nothing the Decorations and Cuffs sections list, in every filter, and the counts add up.
+    for (const only of ["", "no_use", "no_source", "unreleased"]) {
+      await open(only ? "?only=" + only : "");
+      await page.waitForFunction(() => /entr/.test(document.getElementById("catalog-results").textContent));
+      const shown = await page.textContent("#catalog-results");
+      const status = JSON.parse(fs.readFileSync(path.join(root, "data/uses/status.json"), "utf8"));
+      const want = itemsOnly.filter((r) => !only || status[only].includes(r[0])).length;
+      check(shown.replace(/\D/g, "") === String(want), tag + ": Items" + (only ? " (" + only + ")" : "") + " counts " + want + ": " + shown);
+      let leaked = 0;
+      for (let pg = 0; pg < 3; pg++) {
+        const ids = await page.$$eval("#catalog-body tr td:nth-child(2)", (t) => t.map((c) => Number(c.textContent)));
+        leaked += ids.filter((id) => inSection.has(id)).length;
+        if (await page.$eval("#catalog-next", (b) => b.disabled)) break;
+        await page.click("#catalog-next");
+        await page.waitForTimeout(60);
+      }
+      check(leaked === 0, tag + ": Items" + (only ? " (" + only + ")" : "") + " lists no decoration or cuff");
+    }
+    // Searching Items for a decoration or cuff by name finds nothing there; a link with ?q= opens the section that has it.
+    await open("");
+    await page.fill("#catalog-search", "Tonfa True");
+    await page.waitForTimeout(500);
+    check(/Nothing matches/.test(await page.textContent("#catalog-body")) && !params().has("slot"), tag + ": typing a decoration name in Items finds nothing and does not jump");
+    for (const [q, id, slot] of [["Tonfa True", 13676, "decorations"], ["Whim PC2", 2302, "cuffs"], ["13676", 13676, "decorations"], ["2302", 2302, "cuffs"]]) {
+      await open("?q=" + encodeURIComponent(q));
+      await page.waitForFunction((n) => new URL(location.href).searchParams.get("slot") === n, slot);
+      await page.waitForSelector("#catalog-body a");
+      const got = await page.$$eval("#catalog-body tr td:nth-child(2)", (t) => t.map((c) => Number(c.textContent)));
+      check(got.includes(id) && (await page.getAttribute('#catalog-slots .chip[data-slot="' + slot + '"]', "aria-pressed")) === "true", tag + ": ?q=" + q + " lands on " + slot + " with " + id);
+    }
+    await open("?slot=decorations&q=" + encodeURIComponent("Tonfa True"));
+    await page.waitForSelector("#catalog-body a");
+    check((await page.$$eval("#catalog-body tr td:nth-child(2)", (t) => t.map((c) => Number(c.textContent)))).includes(13676), tag + ": the Decorations tab finds Tonfa True");
+    await open("?slot=cuffs&q=" + encodeURIComponent("Whim PC2"));
+    await page.waitForSelector("#catalog-body a");
+    check((await page.$$eval("#catalog-body tr td:nth-child(2)", (t) => t.map((c) => Number(c.textContent)))).includes(2302), tag + ": the Cuffs tab finds Whim PC2");
+    // a plain item search still stays in Items
+    await open("?q=potion");
+    check(!params().has("slot"), tag + ": ?q=potion stays in Items");
 
     itemsFail = true;
     await page.goto(base + "/items.html", { waitUntil: "load" });

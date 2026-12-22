@@ -197,7 +197,9 @@
   /* Decorations and Cuffs are the items the set builder lists as such (data/armor/index.json "decorations",
      dev/make-armor-data.py from the game's decoration table: kind "d" decoration, "g" Road gem (Tower Deco), "c"
      skill cuff). The game's own item type calls both "decoration", so the item list alone cannot tell them apart;
-     decoration materials without skills (Blackened Jewel ...) are in neither section. */
+     decoration materials without skills (Blackened Jewel ...) are in neither section. The Items section lists
+     everything the two sections do not (same table, one rule), so a decoration or cuff shows in exactly one place;
+     sigils and decoration materials have no section of their own and stay in Items. */
   var SECTION_KINDS = { decorations: { d: true, g: true }, cuffs: { c: true } };
   var kindsById = null;
   function loadKinds() {
@@ -212,8 +214,24 @@
     });
   }
   function sectionRows(rows) {
+    if (!kindsById) return rows;
     var kinds = SECTION_KINDS[state.slot];
-    return kinds && kindsById ? rows.filter(function (r) { return kinds[kindsById[r[0]]]; }) : rows;
+    return rows.filter(function (r) {
+      var kind = kindsById[r[0]];
+      return kinds ? kinds[kind] : !kind;   // Items: not a decoration, Road gem or cuff
+    });
+  }
+  /* A link or search for a decoration or cuff by name (?q= from another page) that finds nothing in Items opens
+     the section that has it; only on the first load, so typing in Items never jumps sections. */
+  var arrived = true;
+  function sectionFor(rows, q) {
+    var saved = state.slot, found = null;
+    ["decorations", "cuffs"].forEach(function (slot) {
+      state.slot = slot;
+      if (!found && itemMatches(sectionRows(rows), q).length) found = slot;
+    });
+    state.slot = saved;
+    return found;
   }
 
   /* data/uses/status.json (dev/make-use-data.py): the ids with no known use, no source on this server, and the
@@ -258,6 +276,11 @@
 
   function renderItems(rows) {
     var found = itemMatches(sectionRows(rows), state.q);
+    if (arrived && state.slot === "items" && state.q && !state.filter && !found.length) {
+      var other = sectionFor(rows, state.q);
+      if (other) { arrived = false; setSlot(other); return; }
+    }
+    arrived = false;
     if (state.filter && status) found = found.filter(function (r) { return status[state.filter][r[0]]; });
     var start = state.page * state.size;
     render({ total: found.length, size: state.size, items: found.slice(start, start + state.size).map(function (r) {
@@ -268,7 +291,8 @@
   function load() {
     if (isItems()) {
       var wanted = state.slot;
-      Promise.all([loadItems(), SECTION_KINDS[wanted] ? loadKinds() : null]).then(function (res) {
+      // Items works without the kinds table (it then lists every row); the other two need it.
+      Promise.all([loadItems(), SECTION_KINDS[wanted] ? loadKinds() : loadKinds().catch(function () { return null; })]).then(function (res) {
         if (state.slot === wanted) renderItems(res[0]);   // a slower answer for a section left meanwhile is dropped
       }).catch(showError);
       return;
@@ -298,18 +322,19 @@
     };
   }
 
-  document.querySelectorAll("#catalog-slots .chip").forEach(function (chip) {
-    chip.addEventListener("click", function () {
-      state.slot = chip.dataset.slot;
-      state.page = 0;
-      document.querySelectorAll("#catalog-slots .chip").forEach(function (other) {
-        other.setAttribute("aria-pressed", other === chip ? "true" : "false");
-      });
-      document.getElementById("catalog-src-head").hidden = !isItems();
-      document.getElementById("catalog-filters").hidden = !isItems();
-      saveState();
-      load();
+  function setSlot(slot) {
+    state.slot = slot;
+    state.page = 0;
+    document.querySelectorAll("#catalog-slots .chip").forEach(function (other) {
+      other.setAttribute("aria-pressed", other.dataset.slot === slot ? "true" : "false");
     });
+    document.getElementById("catalog-src-head").hidden = !isItems();
+    document.getElementById("catalog-filters").hidden = !isItems();
+    saveState();
+    load();
+  }
+  document.querySelectorAll("#catalog-slots .chip").forEach(function (chip) {
+    chip.addEventListener("click", function () { arrived = false; setSlot(chip.dataset.slot); });
   });
 
   function showFilter() {
@@ -328,6 +353,7 @@
   });
 
   document.getElementById("catalog-search").addEventListener("input", debounce(function (event) {
+    arrived = false;
     state.q = event.target.value.trim();
     state.page = 0;
     saveState();
