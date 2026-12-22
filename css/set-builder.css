@@ -334,6 +334,16 @@ main.page.wrap.wide.sb-page{max-width:1600px}
 .sb-rank-box{display:flex;flex-direction:column;gap:8px}
 .sb-rank-bands{margin:0}
 .sb-hunter-rank{margin-top:10px}
+/* Find sets: the rank row folded under What I can get (owner, 22 Dec 2026); its line says the rank when one is set */
+.sb-find-hunter .sb-canget{margin-bottom:4px}
+.sb-rank-fold-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-height:36px;padding:8px 0;cursor:pointer;list-style:none}
+.sb-rank-fold-sum::-webkit-details-marker{display:none}
+.sb-rank-fold-sum::before{content:"\25b8";color:var(--gold-ink);font-size:.8rem}
+.sb-rank-fold[open] > .sb-rank-fold-sum::before{content:"\25be"}
+.sb-rank-fold-label{font:700 .66rem var(--font-ui);letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft)}
+.sb-rank-fold-now{font:.8rem var(--font-ui);color:var(--ink-soft)}
+.sb-rank-fold.is-set .sb-rank-fold-now{color:var(--ink);font-weight:600}
+.sb-rank-fold > .sb-rank-box{padding:2px 0 4px}
 .sb-craft{font:600 .74rem var(--font-ui);white-space:nowrap}
 .sb-craft.is-warn{color:var(--wax)}
 .sb-craft.is-warn::before{content:"! "}

@@ -115,6 +115,7 @@
       cuffs: [],          // skill cuff item ids kept in every search (the engine's fixedCuffs), in the order kept
       exclude: [],        // [{key: "head:123" | "item:5803", name}]
       sort: "best", filtersOpen: null, limit: PAGE,
+      rankOpen: false,    // the rank row (HR band, GR, GSR) unfolded under What I can get
       engine: null, worker: null, running: false, progress: null, asked: null,
       result: null, shown: null, error: "", stopped: false, compare: [], notice: ""
     };
@@ -907,6 +908,7 @@
       var g = effGender();
       parts.push(g ? (g === "male" ? "Male" : "Female") : "Any gender");
       if (cls < 0 && f.hunterType !== "any") parts.push(f.hunterType === "gunner" ? "Gunner" : "Blademaster");
+      if (f.tiers) parts.push(f.tiers.length ? "only " + TIERS.filter(function (t) { return f.tiers.indexOf(t[0]) !== -1; }).map(function (t) { return t[1]; }).join(", ") : "no gear tier");
       var h = host.rank();
       if (host.canGet && host.canGet()) parts.push("what I can get");
       if (h && h.gr) parts.push("up to GR " + h.gr);
@@ -914,13 +916,38 @@
       if (h && h.gsr !== null) parts.push("GSR " + h.gsr);
       if (f.ownedOnly && imp()) parts.push("only what I own");
       if (!keptWeapon()) parts.push(f.weaponSlots + " weapon slot" + (f.weaponSlots === 1 ? "" : "s"));
-      if (f.tiers) parts.push(f.tiers.length ? "only " + TIERS.filter(function (t) { return f.tiers.indexOf(t[0]) !== -1; }).map(function (t) { return t[1]; }).join(", ") : "no gear tier");
       if (!f.allowZenith) parts.push("no Zenith");
       if (!f.allowTower) parts.push("no Road gems");
       if (decoSources && f.exSources.length) {
         parts.push("no " + decoSources.filter(function (d) { return f.exSources.indexOf(d[0]) !== -1; }).map(function (d) { return SOURCE_SHORT[d[0]] || d[0]; }).join(", ") + " decorations");
       }
       return parts.join(" · ");
+    }
+
+    /** The fold's line: the rank set (HR band or GR, GSR), or "any". */
+    function rankFoldText() {
+      var h = host.rank();
+      if (!h) return "any";
+      var t = h.gr ? "up to GR " + h.gr : h.band ? "up to " + window.ArmorRank.bandLabel(h.band, host.data.index.rank.bands) : "any HR";
+      return t + (h.gsr !== null ? ", GSR " + h.gsr : "");
+    }
+
+    /** The rank controls (the list filters' band chips, GR, GSR) folded under What I can get; a set rank shows on
+        the folded line, so the fold need not be opened to see it. */
+    function rankFold() {
+      var d = el("details", "sb-rank-fold" + (host.rank() ? " is-set" : ""));
+      d.id = "sb-find-rank";
+      d.open = f.rankOpen;
+      d.addEventListener("toggle", function () { f.rankOpen = d.open; });
+      var sum = el("summary", "sb-rank-fold-sum");
+      sum.setAttribute("data-focus", "find|rankfold");
+      sum.appendChild(el("span", "sb-rank-fold-label", "Rank"));
+      sum.appendChild(el("span", "sb-rank-fold-now", rankFoldText()));
+      sum.title = "The same rank as the Your set tab's list filters: only pieces the smithy offers at it (an HR band alone " +
+        "means no G-rank pieces and no G cuffs; G cuffs need GR 50); what your character owns always counts with Only what I own";
+      d.appendChild(sum);
+      d.appendChild(host.rankControls("find", host.rerender));
+      return d;
     }
 
     /** Whether a gear tier is on (no tier filter = all on). */
@@ -1001,13 +1028,8 @@
       wsg.title = "Decoration slots of the weapon you will use: the sets fill them as \u201cany weapon with N slots\u201d. Keep the builder's weapon to use its own slots and skills.";
       box.appendChild(wsg);
 
-      if (host.canGetControl) box.appendChild(group("Hunter", host.canGetControl("find", host.rerender), "is-wide"));
-      var rg = group("Rank (up to)", host.rankControls("find", host.rerender), "is-wide");
-      rg.title = "The same rank as the Your set tab's list filters: only pieces the smithy offers at it (an HR band alone " +
-        "means no G-rank pieces and no G cuffs; G cuffs need GR 50); what your character owns always counts with Only what I own";
-      box.appendChild(rg);
-
-      // gear tiers (player request 20 Dec 2026): from the data, js/armor-rank.js tier(); kept pieces always count
+      // gear tiers (player request 20 Dec 2026): from the data, js/armor-rank.js tier(); kept pieces always count.
+      // The main tier choice, shown before What I can get and its folded rank (owner, 22 Dec 2026)
       var tiers = el("div", "sb-chips sb-tier-chips");
       tiers.id = "sb-find-tiers";
       tiers.setAttribute("role", "group");
@@ -1028,6 +1050,13 @@
       var tg = group("Gear tiers", tiers, "is-wide");
       tg.title = "Only pieces of the tiers picked (pieces you keep always count). All = no tier filter.";
       box.appendChild(tg);
+
+      // What I can get, with the old "Rank (up to)" row (band chips, GR, GSR) folded under it: a loaded character
+      // fills it; the fold's line says the rank when one is set (owner, 22 Dec 2026)
+      var hunter = el("div", "sb-find-hunter");
+      if (host.canGetControl) hunter.appendChild(host.canGetControl("find", host.rerender));
+      hunter.appendChild(rankFold());
+      box.appendChild(group("Hunter", hunter, "is-wide"));
 
       var opts = el("div", "sb-checks");
       var i = imp();

@@ -197,8 +197,10 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
 
 - **Top, full width**: the wanted skills as chips (× removes one), the room counter, Find
   sets / Cancel / Clear skills, progress; then the filters, folded on screens below 1200 px with a one-line summary:
-  weapon class (defaults to the builder's), gender, hunter type (set by the class when there is one), "What I can
-  get" and the rank (the list filters', shared: see "Rank needed to craft"), only what I own
+  weapon class (defaults to the builder's), gender, hunter type (set by the class when there is one), weapon slots,
+  the gear tiers (the main tier choice, see "Rank needed to craft"), "What I can get" with the rank (the list filters',
+  shared) folded under it (owner, 22 Dec 2026: "Rank" and a line, "any" or e.g. "up to GR 500, GSR 300", so a rank
+  set by a loaded character or the list filters shows while folded; it opens to the band chips, GR and GSR), only what I own
   (with a character), Zenith pieces, Tower decorations; then the pieces: "+ Keep <piece>" for the builder's weapon and
   pieces, and a chip for each piece kept or left out (× undoes it). Turning one of these on or off counts it at once
   and, when sets are shown, searches again with it (player report 10 Dec 2026: Keep on a builder piece "didn't do
@@ -328,7 +330,9 @@ GSR gate also needs the GSR (one number for every class: the page does not know 
   (ticking it again refills them); without one it uses the rank picked. Unticking it clears the rank to Any;
   unticking "Only what players can get" or picking Any unticks it. It is not "Only what I own" (the character's boxes).
 - **List filters** "Rank (up to)" (the builder's Filters, in the modal): band chips (Any, HR1 ... HR300-998, HR999 / G Rank), GR, GSR. Any = no filter.
-  A GR above 0 picks the G Rank band. Find sets shows the same controls (one state). A loaded character fills the
+  A GR above 0 picks the G Rank band. Find sets shows the same controls (one state), folded under "What I can get"
+  below the gear tiers (`#sb-find-rank`, its line says the rank; opened or not it stays as the player left it while
+  the page is open). A loaded character fills the
   band and GR when no rank is set (its shown HR's band: an HR30 hunter past the HR31 Urgent gets band 2, one band
   low).
 - **Lists**: armour and weapon rows outside the rank are left out, except what the loaded character owns; a Rank
@@ -441,7 +445,8 @@ searcher work like Athena's armour set search". What changed and why:
   13,600, High 1,600, HR5 3,183, HR6 2,958, G 5,365, GF 2,629, GX 2,589, GP 2,458, Z/ZF/ZY/ZX 442 each, ZP 1,730,
   Sky Corridor 420. A zenny-only upgrade keeps its base piece's band, so some rarity 7 HS lines are Low. ZF and ZY stay
   apart (each its own series in the data). The page's chips: from All, a tap means "only this tier"; then taps add or
-  remove tiers; none on refuses to search.
+  remove tiers; none on refuses to search. In Find sets they are the main tier choice, shown before "What I can get"
+  and its folded rank row (owner, 22 Dec 2026, question 1 of `docs/set-builder-open-items-2026-12-22.md`).
 - **Decoration sources** (`dev/make-deco-sources.py`): Raviente (40: refined from Raviente armour, or named so),
   Festival (96: every recipe needs a Hunter Festival prize material), Road shop only (363). The data has no mark for
   "Musou" decorations (Musou quests reward materials that other quests and monsters give too), so there is no Musou

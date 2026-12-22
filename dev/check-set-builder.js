@@ -1045,8 +1045,42 @@ async function run(chromium) {
       if (!(await pg.evaluate(function () { return document.querySelector(".sb-find-filters").open; }))) await pg.click(".sb-find-filters-sum");
       check((await pg.isChecked('[data-focus="find|canget"]')) && /what I can get/.test(await pg.textContent(".sb-find-filters-now")),
             V + " Find sets shows the same What I can get");
+      // the old rank row (band chips, GR, GSR) is folded under What I can get, the gear tiers come first (owner, 22 Dec
+      // 2026); folded, its line says the rank set (here from the list filters)
+      const rankFold = function () {
+        return pg.evaluate(function () {
+          const d = document.getElementById("sb-find-rank"), t = document.getElementById("sb-find-tiers");
+          const chipBox = d && d.querySelector('[data-focus="find|band|5"]');
+          return { open: !!(d && d.open), set: !!(d && d.classList.contains("is-set")), now: d ? d.querySelector(".sb-rank-fold-now").textContent : "",
+                   chipShown: !!(chipBox && chipBox.checkVisibility()),
+                   underCanGet: !!(d && d.parentNode.querySelector('[data-focus="find|canget"]')),
+                   tiersFirst: !!(d && t && (t.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING)) };
+        });
+      };
+      let rf = await rankFold();
+      check(!rf.open && !rf.chipShown && rf.underCanGet && rf.tiersFirst && rf.set && rf.now === "up to HR100-299",
+            V + " Find sets: the rank row is folded under What I can get, after the gear tiers, its line says the rank " + JSON.stringify(rf));
       await pg.click('[data-focus="find|canget"]');
       check(await pg.getAttribute('[data-focus="find|band|0"]', "aria-pressed") === "true", V + " unticking What I can get clears the rank");
+      rf = await rankFold();
+      check(!rf.open && !rf.set && rf.now === "any", V + " Find sets: with no rank the fold says any " + JSON.stringify(rf));
+      // unfolded: the same controls; a GR (and GSR) typed shows on the line, and the fold stays open over re-renders
+      await pg.click('[data-focus="find|rankfold"]');
+      await pg.fill('[data-focus="find|gr"]', "500");
+      await pg.dispatchEvent('[data-focus="find|gr"]', "change");
+      await pg.fill('[data-focus="find|gsr"]', "300");
+      await pg.dispatchEvent('[data-focus="find|gsr"]', "change");
+      rf = await rankFold();
+      check(rf.open && rf.chipShown && rf.set && rf.now === "up to GR 500, GSR 300" &&
+            (await pg.getAttribute('[data-focus="find|band|7"]', "aria-pressed")) === "true" &&
+            /up to GR 500 · GSR 300/.test(await pg.textContent(".sb-find-filters-now")),
+            V + " Find sets: the unfolded rank row sets GR and GSR, the line says them " + JSON.stringify(rf));
+      await pg.click('[data-focus="find|band|0"]');   // back to any rank (Any clears the GR) and no GSR, as before
+      await pg.fill('[data-focus="find|gsr"]', "");
+      await pg.dispatchEvent('[data-focus="find|gsr"]', "change");
+      await pg.click('[data-focus="find|rankfold"]');
+      rf = await rankFold();
+      check(!rf.open && !rf.set && rf.now === "any", V + " Find sets: Any clears it and the rank row folds again " + JSON.stringify(rf));
       await pg.click("#sb-tab-equip");
       await pg.click('[data-focus="main|filters"]');
       await pg.waitForSelector('#sb-modal[open] [data-focus="filter|canget"]');
@@ -1476,6 +1510,8 @@ async function realSearch(browser, base, view, shots) {
   // report, 16 Nov: "Find sets with the rank limited to HR299 returns G-rank pieces")
   await pg.click('[data-focus="find|clear"]');
   await weaponClass(7);
+  // the rank row is folded under What I can get: unfold it (it stays open over the searches' re-renders)
+  if (!(await pg.evaluate(function () { return document.getElementById("sb-find-rank").open; }))) await pg.click('[data-focus="find|rankfold"]');
   await pg.click('[data-focus="find|band|5"]');
   const WANT_HR = [WANT_LS[0], WANT_LS[2]];
   for (const w of WANT_HR) await want(w);

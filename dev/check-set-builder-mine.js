@@ -432,6 +432,12 @@ async function run(chromium) {
       check(V + " find: What I can get is ticked from the character", (await pg.isChecked('[data-focus="find|canget"]')) &&
             /Up to GR 120 · only what players can get · from Aldric/.test(await pg.textContent("#sb-find-canget-note")) &&
             !(await pg.isChecked('[data-focus="find|owned"]')), await pg.textContent("#sb-find-canget-note"));
+      // the rank row is folded under What I can get (owner, 22 Dec 2026); its line says the character's rank
+      check(V + " find: the rank fold stays folded and says the character's rank",
+            !(await pg.evaluate(() => document.getElementById("sb-find-rank").open)) &&
+            (await pg.textContent("#sb-find-rank .sb-rank-fold-now")) === "up to GR 120" &&
+            (await pg.evaluate(() => document.getElementById("sb-find-rank").classList.contains("is-set"))),
+            await pg.textContent("#sb-find-rank .sb-rank-fold-now"));
       await pg.click('[data-focus="find|canget"]');
       check(V + " find: unticking What I can get clears the rank", (await pg.getAttribute('[data-focus="find|band|0"]', "aria-pressed")) === "true");
       await pg.click('[data-focus="find|canget"]');
