@@ -182,8 +182,9 @@
     loadMine();
   }
 
-  /* Signed in: add up the lifetime hunt counts of all the player's characters (the same per-character call the
-     account page's hunt log uses). Optional: any failure just leaves the "by you" counts out. */
+  /* Signed in: add up the lifetime hunt counts (the save's Monster List "Hunted") of all the player's characters,
+     from the account page's per-character call with limit=300: every monster, not the hunt log's top 15 (without
+     it a monster outside a player's top 15 read "0 by you"). Optional: any failure just leaves the counts out. */
   function loadMine() {
     var value = signedIn();
     if (!value) return;
@@ -194,7 +195,7 @@
     get("/api/account/characters")
       .then(function (characters) {
         return Promise.all((characters || []).map(function (c) {
-          return get("/api/account/characters/" + encodeURIComponent(c.id) + "/hunts");
+          return get("/api/account/characters/" + encodeURIComponent(c.id) + "/hunts?limit=300");
         }));
       })
       .then(function (hunts) {

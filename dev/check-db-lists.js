@@ -11,7 +11,8 @@
    - quest.html: opened from a filtered list its back link and its "Quests" crumb keep that list's query; opened
      with no referrer they go to plain /quests.html; a failed rewards file says so.
    - monsters.html: search also finds a server name; species, size, sort and q are in the address and survive
-     a reload; ?q= still works; with the API aborted no card says "0 on the server".
+     a reload; ?q= still works; with the API aborted no card says "0 on the server"; signed in (a fake API), "by you"
+     adds up every character's count of a monster outside its top 15 (asks /hunts?limit=300).
    - monster.html: a hash change (#drops, #attacks) switches the tab, a tab click adds no history entry; the rank
      chip is in the link (?rank=low-rank picks Low rank, a click writes ?rank=, the highest rank drops it).
    - sticky first column (class sticky-first, css/styles.css): on the phone the quest list's and the hitzone
@@ -246,6 +247,35 @@ async function main() {
     await page.waitForSelector("#monsters .monster-tile");
     check(await page.inputValue("#monster-search") === "rath" && (await page.$$("#monsters .monster-tile")).length > 0, `${tag}: ?q=rath does not search`);
     await sideways(page, tag);
+    await page.close();
+
+    // ---- monsters.html signed in: "by you" adds up every monster of every character (a fake API that, like the
+    // real one, lists only the top 15 monsters unless asked for ?limit=300; Chameleos is outside the top 15)
+    tag = `${w}px monsters signed in`;
+    page = await context.newPage();
+    page.on("pageerror", (e) => check(false, `${tag}: page error: ${e.message}`));
+    await page.addInitScript(() => {
+      const part = (o) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      localStorage.setItem("hvmhfz.token", part({ alg: "none" }) + "." + part({ exp: Math.floor(Date.now() / 1000) + 3600 }) + ".x");
+    });
+    await page.route("https://api.hvmhfz.eclipseforge.xyz/**", (r) => {
+      const url = new URL(r.request().url());
+      const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization" };
+      if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+      const json = (body) => r.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify(body) });
+      if (url.pathname === "/api/account/characters") return json([{ id: 1 }, { id: 2 }]);
+      const hunts = url.pathname.match(/^\/api\/account\/characters\/(\d+)\/hunts$/);
+      if (!hunts) return r.abort();
+      const monsters = [];
+      for (let id = 1; id <= 20; id++) monsters.push({ id: id, kills: 200 - id });
+      monsters.push({ id: 59, kills: hunts[1] === "1" ? 22 : 3 });   // Chameleos: 22 + 3 = 25
+      const limit = Number(url.searchParams.get("limit") || 15);
+      return json({ totalKills: 0, monsters: monsters.slice(0, limit), recent: [] });
+    });
+    await page.goto(base + "/monsters.html?q=chameleos", { waitUntil: "load" });
+    await page.waitForSelector("#monsters .tile-stat-mine");
+    const mine = await page.$eval("#monsters .tile-stat-mine", (e) => e.textContent);
+    check(/^25\s*by you$/.test(mine), `${tag}: Chameleos says "${mine}", expected 25 by you`);
     await page.close();
 
     // ---- monster.html
