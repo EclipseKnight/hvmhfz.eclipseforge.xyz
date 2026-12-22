@@ -1910,6 +1910,11 @@ async function realSearch(browser, base, view, shots) {
   await pg.click('[data-focus="find|tier|all"]');
   await pg.click('[data-focus="find|source|raviente"]');
 
+  // "Leave out" ticks (player request 22 Dec 2026, Fred: "musou decos", "exclude weapon tech and PZ cuffs"): off by
+  // default; each one sends its deco-sources.json list in excludeSources and no card has an item of it. This Long
+  // Sword list has a Musou decoration, a Weapon Tech item and a PZ cuff in every one of its 50 sets with all off.
+  await leaveOutCase(pg, V, { want: want, searched: searched, lastQuery: lastQuery, cards: cards, zPick: zPick, byName: byName, shot: shot });
+
   const over = await pg.evaluate(function () {
     const m = document.querySelector("main") || document.body;
     return Math.max(m.scrollWidth - m.clientWidth, Math.ceil(m.getBoundingClientRect().right - document.documentElement.clientWidth));
@@ -1917,6 +1922,74 @@ async function realSearch(browser, base, view, shots) {
   check(over <= 0, V + ": no sideways scrolling (" + over + " px)");
   check(!errors.length, V + ": no script errors " + errors.join(" | "));
   await ctx.close();
+}
+
+/** The Leave out ticks with the real engine (see the call in realSearch). h: realSearch's helpers. */
+async function leaveOutCase(pg, V, h) {
+  const LO = ["musou", "tech", "pz"];
+  const lists = {};
+  LO.forEach(function (k) {
+    const row = decoSourcesJson.sources.find(function (x) { return x[0] === k; });
+    lists[k] = new Set(row ? row[2] : []);
+  });
+  check(lists.musou.size === 40 && lists.tech.size > 200 && lists.pz.size > 200,
+        V + " deco-sources.json has the musou (40), tech and pz lists: " + LO.map(function (k) { return k + " " + lists[k].size; }).join(", "));
+  const uses = function (list, k) {
+    return list.filter(function (c) {
+      const s = Calc.decode(c.set);
+      const ids = [].concat(s.weapon[3], s.cuffs, ...s.armour.map(function (a) { return a[3]; }));
+      return ids.some(function (id) { return lists[k].has(id); });
+    }).length;
+  };
+  const summary = function () { return pg.textContent(".sb-find-filters-now"); };
+  // the search's own answer, not the "Best N sets so far" of a running one
+  const finished = function () {
+    return pg.waitForFunction(function () {
+      const c = document.querySelector("#sb-find-results .sb-find-count");
+      return c && !/so far/.test(c.textContent) && !document.querySelector("#sb-find-cancel:not([hidden])");
+    }, null, { timeout: 60000 });
+  };
+  await pg.click('[data-focus="find|clear"]');
+  for (const w of [h.zPick("Skill Slots Up+1"), h.byName("Strong Attack+4"), h.byName("Issen+2"), h.byName("LS Tech (Kaiden)")]) await h.want(w);
+  const boxes = await pg.$$eval("#sb-find-leaveout input", function (l) { return l.map(function (i) { return [i.getAttribute("data-focus"), i.checked]; }); });
+  check(JSON.stringify(boxes) === JSON.stringify(LO.map(function (k) { return ["find|leaveout|" + k, false]; })) &&
+        (await pg.textContent("#sb-find-leaveout")).indexOf("Leave out Musou decorations") !== -1,
+        V + " three Leave out ticks, off by default " + JSON.stringify(boxes));
+  check(!(await pg.$('#sb-find-sources [data-focus^="find|source|musou"], #sb-find-sources [data-focus^="find|source|tech"], #sb-find-sources [data-focus^="find|source|pz"]')),
+        V + " the Leave out lists are not repeated in the Decorations ticks");
+  await h.searched();
+  let q = await h.lastQuery();
+  const base = await h.cards();
+  const off = LO.map(function (k) { return uses(base, k); });
+  check(q.excludeSources.length === 0 && base.length > 0 && base.every(function (c) { return !c.unmet; }) && off.every(function (n) { return n > 0; }) &&
+        !/no Musou|no Weapon Tech|no PZ/.test(await summary()),
+        V + " all off: today's search, the sets use Musou decorations, Tech items and PZ cuffs " + JSON.stringify([q.excludeSources, base.length, off]));
+  const labels = { musou: /no Musou decorations/, tech: /no Weapon Tech/, pz: /no PZ cuffs/ };
+  for (const k of LO) {
+    await pg.click('[data-focus="find|leaveout|' + k + '"]');
+    await pg.waitForFunction(function (k) {
+      const s = window.__sbSent.filter(function (m) { return m.type === "search"; }).pop();
+      return s && s.query.excludeSources.indexOf(k) !== -1;
+    }, k);
+    await finished();
+    q = await h.lastQuery();
+    const list = await h.cards();
+    check(JSON.stringify(q.excludeSources) === JSON.stringify([k]) && labels[k].test(await summary()),
+          V + " Leave out " + k + ": the query and the summary say so " + JSON.stringify(q.excludeSources) + " " + await summary());
+    check(list.length > 0 && uses(list, k) === 0 && list.every(function (c) { return !c.unmet; }),
+          V + " Leave out " + k + ": " + list.length + " cards, none with an item of it (" + uses(list, k) + ")");
+    if (k === "pz") await h.shot("find-leave-out");
+    await pg.click('[data-focus="find|leaveout|' + k + '"]');
+    await pg.waitForFunction(function () {
+      const s = window.__sbSent.filter(function (m) { return m.type === "search"; }).pop();
+      return s && s.query.excludeSources.length === 0;
+    });
+    await finished();
+  }
+  const again = await h.cards();
+  check(JSON.stringify(again.map(function (c) { return c.set; })) === JSON.stringify(base.map(function (c) { return c.set; })),
+        V + " every tick off again gives the same sets as before (" + again.length + " vs " + base.length + ")");
+  await pg.click('[data-focus="find|clear"]');
 }
 
 let chromium;

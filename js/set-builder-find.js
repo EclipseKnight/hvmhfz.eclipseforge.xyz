@@ -60,9 +60,20 @@
   var SORTS = [["best", "Best match"], ["def", "Defence"], ["free", "Free slots"], ["extra", "Extra skills"],
                ["res", "Resistances"], ["rarity", "Lowest rarity"]];
   var TIERS = window.ArmorRank.TIERS;
-  var DECO_SOURCES_V = "?v=1";
+  var DECO_SOURCES_V = "?v=2";
   var SOURCE_LABEL = { raviente: "Raviente decorations", festival: "Festival decorations and cuffs", road: "Road shop only (Road points)" };
   var SOURCE_SHORT = { raviente: "Raviente", festival: "Festival", road: "Road shop" };
+  // "Leave out" toggles (player request 22 Dec 2026, Fred: "musou decos", "exclude weapon tech and PZ cuffs"): lists of
+  // data/armor/deco-sources.json too (dev/make-deco-sources.py has the rules), sent in excludeSources like the
+  // Decorations sources, but shown apart as ticks that are off by default: [source id, label, summary, hint]
+  var LEAVE_OUT = [
+    ["musou", "Leave out Musou decorations", "no Musou decorations",
+     "Decorations whose every recipe needs a material only Musou quests (G Rank Event Quests) reward: the Demonclad, Dojiclad, Fonce, Rafan and Elysium GX decorations"],
+    ["tech", "Leave out Weapon Tech skills", "no Weapon Tech",
+     "Hiden cuffs (\u201cSnS\u30fbS. Atk\u201d) and the Hiden? / True? decorations: every cuff and decoration with Weapon Tech points (armour pieces you keep or the search picks still count)"],
+    ["pz", "Leave out PZ cuffs", "no PZ cuffs", "P cuffs with a Zenith skill (Skill Slots Up PZ1 ...)"]
+  ];
+  function isLeaveOut(id) { return LEAVE_OUT.some(function (t) { return t[0] === id; }); }
   // Categories by tree name (the game has none): the first pattern that matches wins; Tech trees by their class.
   // First the trees whose names would land them in the wrong group (player report 10 Dec, checked against the
   // community Armor Skill List's sections and the effects in data/skills): Adrenaline, Adaptation, Survivor,
@@ -110,7 +121,7 @@
       ownedOnly: false, allowZenith: true, allowTower: true,
       weaponSlots: 3,     // the decoration slots of the weapon used when none is kept (Athena's "weapon slots")
       tiers: null,        // gear tiers allowed (js/armor-rank.js TIERS ids), null = every tier
-      exSources: [],      // decoration sources left out (data/armor/deco-sources.json ids)
+      exSources: [],      // decoration sources left out (data/armor/deco-sources.json ids; the LEAVE_OUT ones too)
       fixed: {},          // {slot: piece id} kept in every search; weapon: true keeps the builder's weapon
       cuffs: [],          // skill cuff item ids kept in every search (the engine's fixedCuffs), in the order kept
       exclude: [],        // [{key: "head:123" | "item:5803", name}]
@@ -918,9 +929,11 @@
       if (!keptWeapon()) parts.push(f.weaponSlots + " weapon slot" + (f.weaponSlots === 1 ? "" : "s"));
       if (!f.allowZenith) parts.push("no Zenith");
       if (!f.allowTower) parts.push("no Road gems");
-      if (decoSources && f.exSources.length) {
-        parts.push("no " + decoSources.filter(function (d) { return f.exSources.indexOf(d[0]) !== -1; }).map(function (d) { return SOURCE_SHORT[d[0]] || d[0]; }).join(", ") + " decorations");
+      var exSrc = decoSources ? decoSources.filter(function (d) { return !isLeaveOut(d[0]) && f.exSources.indexOf(d[0]) !== -1; }) : [];
+      if (exSrc.length) {
+        parts.push("no " + exSrc.map(function (d) { return SOURCE_SHORT[d[0]] || d[0]; }).join(", ") + " decorations");
       }
+      parts = parts.concat(leaveOutSummary());
       return parts.join(" · ");
     }
 
@@ -1069,7 +1082,7 @@
       if (decoSources) {
         var src = el("div", "sb-checks");
         src.id = "sb-find-sources";
-        decoSources.forEach(function (d) {
+        decoSources.filter(function (d) { return !isLeaveOut(d[0]); }).forEach(function (d) {
           src.appendChild(check(SOURCE_LABEL[d[0]] || d[1], f.exSources.indexOf(d[0]) === -1, "find|source|" + d[0], function (v) {
             f.exSources = f.exSources.filter(function (x) { return x !== d[0]; });
             if (!v) f.exSources.push(d[0]);
@@ -1078,8 +1091,44 @@
         });
         box.appendChild(group("Decorations", src));
       }
+      var lo = leaveOutGroup();
+      if (lo) box.appendChild(lo);
       details.appendChild(box);
       return details;
+    }
+
+    // ---- "Leave out" toggles (LEAVE_OUT) ------------------------------------------------------------------
+
+    /** The LEAVE_OUT lists the loaded deco-sources.json has: [[id, label, summary, hint, item ids]]. */
+    function leaveOutLists() {
+      if (!decoSources) return [];
+      return LEAVE_OUT.map(function (t) {
+        var d = decoSources.filter(function (x) { return x[0] === t[0]; })[0];
+        return d ? t.concat([d[2]]) : null;
+      }).filter(Boolean);
+    }
+
+    function leaveOutOn(id) { return f.exSources.indexOf(id) !== -1; }
+
+    /** The ticks, off by default (= every item counts); a tick adds its list to excludeSources. */
+    function leaveOutGroup() {
+      var lists = leaveOutLists();
+      if (!lists.length) return null;
+      var box = el("div", "sb-checks");
+      box.id = "sb-find-leaveout";
+      lists.forEach(function (t) {
+        box.appendChild(check(t[1], leaveOutOn(t[0]), "find|leaveout|" + t[0], function (v) {
+          f.exSources = f.exSources.filter(function (x) { return x !== t[0]; });
+          if (v) f.exSources.push(t[0]);
+          setTimeout(filterChanged, 0);
+        }, false, t[3] + " (" + t[4].length + " items)"));
+      });
+      return group("Leave out", box);
+    }
+
+    /** The summary line's parts for the ticks that are on. */
+    function leaveOutSummary() {
+      return leaveOutLists().filter(function (t) { return leaveOutOn(t[0]); }).map(function (t) { return t[2]; });
     }
 
     function weaponName(cls, id) {
@@ -1372,6 +1421,7 @@
         if (hr && hr.gsr !== null) tips.push("raise or clear the GSR");
         if (Object.keys(f.fixed).length || f.cuffs.length || f.exclude.length) tips.push("keep or leave out fewer pieces");
         if (f.ownedOnly && imp()) tips.push("untick Only what I own");
+        if (leaveOutSummary().length) tips.push("untick the Leave out filters");
         if (tips.length) none.appendChild(el("p", "sb-find-blocked-sub", "Try to " + orList(tips) + "."));
         box.appendChild(none);
       }

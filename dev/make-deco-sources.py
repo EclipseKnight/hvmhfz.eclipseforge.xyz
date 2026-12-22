@@ -9,10 +9,23 @@ sources (data/items/<id>.json "where", sources-auto's live snapshot) and data/ar
               data/sources festa-*, or named "Festival ..." / "Festi ...": Festival Emblem, Festi Memories,
               Festival Gem, Cuff Base・Festi)
   road      - the only way to get it is the Hunting Road shop (Road points; no recipe)
+  musou     - every way to get it needs a Musou material (player request 22 Dec 2026: "any decos that come from
+              musous, like Elysium, Fonce, Rafan, Demonclad"): a smithy recipe with one, or refining a piece whose
+              every recipe, along its upgrade chain (data/equipment), needs one. A Musou material: no monster drops
+              it, and every quest players can take on Hunsterverse (data/quest-where.json offered or unconfirmed)
+              that rewards it is a Musou quest (data/quests.json category "Musou", the client's quest category),
+              with at least one such quest; besides those it may only be sold in the Road shop (the Road shop sells
+              most late materials and has its own filter, so it does not count as a way out of Musou)
 
 A tag holds only when every way to get the item needs it (one recipe without a Festival material keeps a
-decoration off the festival list). The data has no mark for "Musou" decorations: Musou quests reward common
-materials that other quests and monsters give too, so no decoration needs them.
+decoration off the festival list).
+
+Two more lists are by what the item gives, not where it comes from (player request 22 Dec 2026: "exclude weapon
+tech and PZ cuffs"):
+
+  tech      - gives points in a Weapon Tech tree (rules.json rules.tech_trees: SnS Tech ... MS Tech): every Hiden
+              cuff ("SnS・S. Atk") and the "Hiden?" / "True?" decorations
+  pz        - a P cuff with a Zenith skill (index.json cuff kind "P" and a Zenith id: the PZ cuffs)
 
     python3 dev/make-deco-sources.py           (writes the file)
     python3 dev/make-deco-sources.py --check   (exit 1 when the file differs from what the data gives)
@@ -28,9 +41,20 @@ NAMES = {
     "raviente": "Raviente decorations (refined from Raviente armour)",
     "festival": "Festival decorations and cuffs (made with Hunter Festival prizes)",
     "road": "Hunting Road shop only (Road points)",
+    "musou": "Musou decorations (need a material only Musou quests reward)",
+    "tech": "Weapon Tech skills (Hiden cuffs and decorations)",
+    "pz": "PZ cuffs (P cuffs with a Zenith skill)",
 }
+MUSOU_CATEGORY = "Musou"
 
 _items = {}
+_cache = {}
+
+
+def load(rel):
+    if rel not in _cache:
+        _cache[rel] = json.load(open(os.path.join(ROOT, rel), encoding="utf-8"))
+    return _cache[rel]
 
 
 def item(i):
@@ -46,6 +70,54 @@ def festival_material(i):
     if name.startswith("Festival ") or name.startswith("Festi ") or "・Festi" in name:
         return True
     return any(w[0].startswith("festa") for w in j.get("where", []))
+
+
+def musou_quest(qid):
+    if "musou" not in _cache:
+        _cache["musou"] = {q["id"] for q in load("data/quests.json")["quests"] if q.get("category") == MUSOU_CATEGORY}
+    return qid in _cache["musou"]
+
+
+def offered(qid):
+    return load("data/quest-where.json")["quests"].get(str(qid), {}).get("status") in ("offered", "unconfirmed")
+
+
+def musou_material(i):
+    j = item(i)
+    if j.get("drops"):
+        return False
+    quests = [r[0] for r in j.get("rewards") or [] if offered(r[0])]
+    if not quests or not all(musou_quest(q) for q in quests):
+        return False
+    return all(w[0].startswith("road-shop") for w in j.get("where", []))
+
+
+def makes():
+    """{(slot, piece id): [make rows]} of data/equipment: ["c" | "u", from piece, [[item, qty]], zenny, note]."""
+    if "makes" not in _cache:
+        out = {}
+        for slot in ("head", "chest", "arms", "waist", "legs"):
+            folder = os.path.join(ROOT, "data", "equipment", slot)
+            for name in os.listdir(folder):
+                if name[0].isdigit() and name.endswith(".json"):
+                    for pid, e in load(os.path.join("data", "equipment", slot, name))["eq"].items():
+                        out[(slot, int(pid))] = e.get("make") or []
+        _cache["makes"] = out
+    return _cache["makes"]
+
+
+def musou_piece(slot, pid, seen=()):
+    """Every recipe of the piece needs a Musou material: in its own materials or (an upgrade) its base piece's."""
+    rows = makes().get((slot, pid)) or []
+    if not rows or (slot, pid) in seen:
+        return False
+    for r in rows:
+        if any(musou_material(m[0]) for m in r[2] or []):
+            continue
+        if r[0] == "u" and musou_piece(slot, r[1], seen + ((slot, pid),)):
+            continue
+        return False
+    return True
 
 
 def tags(row):
@@ -64,6 +136,10 @@ def tags(row):
             t.add("festival")
         if w[0].startswith("road-shop"):
             t.add("road")
+        if any(musou_material(m[0]) for m in info.get("mats") or []):
+            t.add("musou")
+        if w[0] == "armour-refinement" and info.get("pieces") and all(musou_piece(p[0], p[1]) for p in info["pieces"]):
+            t.add("musou")
         recipes.append(t)
     # quest rewards and drops are ways too (none of the tags)
     if j.get("rewards") or j.get("drops") or j.get("quests"):
@@ -75,12 +151,17 @@ def tags(row):
 
 def build():
     index = json.load(open(os.path.join(ROOT, "data", "armor", "index.json"), encoding="utf-8"))
+    tech_trees = {int(k) for k in load("data/armor/rules.json")["rules"]["tech_trees"]}
     lists = {k: [] for k in NAMES}
     for row in index["decorations"]:
         if row[2] not in ("d", "c") or not row[5]:
             continue
         for t in tags(row):
             lists[t].append(row[0])
+        if any(p[0] in tech_trees and p[1] > 0 for p in row[4]):
+            lists["tech"].append(row[0])
+        if row[2] == "c" and len(row) > 9 and row[9] == "P" and row[6]:
+            lists["pz"].append(row[0])
     return {
         "_about": "Decorations and skill cuffs per source, for Find sets' source filter (dev/make-deco-sources.py)",
         "version": index.get("version", ""),

@@ -24,7 +24,7 @@ use (A: decoded rules in `hvmhfz_re`; C: the API's `/builder` and "missing" endp
 | `dev/check-armor-search.js` | The skill search: known sets, every result checked by the calculator, the query's limits, time budget, the worker in headless Chromium |
 | `dev/check-armor-search-brute.js`, `dev/bench-armor-search.js` | The search against brute force on small worlds; timings on the reported lists ("Exhaustive search and SP decorations") |
 | `dev/check-armor-search-proof.js` | The players' reported lists proved: brute force on small worlds cut around them, monotonicity, known-good sets ("Athena round, 20 Dec 2026") |
-| `dev/make-deco-sources.py`, `data/armor/deco-sources.json` | The decorations and cuffs of a source (Raviente, Festival, Road shop only) for Find sets' Decorations filter; `--check` says whether the file is current |
+| `dev/make-deco-sources.py`, `data/armor/deco-sources.json` | The decorations and cuffs of a source (Raviente, Festival, Road shop only) for Find sets' Decorations filter, and the Leave out lists (Musou decorations, Weapon Tech, PZ cuffs; see "Leave out"); `--check` says whether the file is current |
 
 Data: `data/armor/<slot>.json` (one per armour slot, about 1.2 MB, 180 KB gzipped, loaded when the slot is first
 opened or a link needs it), `data/armor/index.json` (decorations, Road gems, cuffs with their size, kind and G flag,
@@ -449,8 +449,7 @@ searcher work like Athena's armour set search". What changed and why:
   and its folded rank row (owner, 22 Dec 2026, question 1 of `docs/set-builder-open-items-2026-12-22.md`).
 - **Decoration sources** (`dev/make-deco-sources.py`): Raviente (40: refined from Raviente armour, or named so),
   Festival (96: every recipe needs a Hunter Festival prize material), Road shop only (363). The data has no mark for
-  "Musou" decorations (Musou quests reward materials that other quests and monsters give too), so there is no Musou
-  filter yet.
+  "Musou" decorations; since 22 Dec a rule finds them (see "Leave out" below).
 - **More skills that fit** (`ArmorSearch.moreSkills(query, set)`, worker message `more`): for one result, per other
   tree the cheapest addition (fewest slots, then cuffs; at most 4 items) of decorations in its free slots (pieces, the
   kept or "any" weapon) and cuffs in its free cuff room that turns the tree's first skill on with every wanted skill
@@ -558,6 +557,59 @@ cheapest fill (the skill limit), whose calculator-checked fill takes 6 million s
 (`CHECKED_FILL_STEPS`); and Long Sword, Attack Up Very Large, Razor Sharp +1, Evasion+2, Guard+2, Critical Eye +3
 5.5 s (0.65 s with 0). The 15 skill lists spend most of their time in the fill's LP (`dictSimplex`).
 
+## Leave out: Musou decorations, Weapon Tech, PZ cuffs (22 Dec 2026, task `sb-deco-cuff-filters`)
+
+Fred's requests, 22 Dec (feature thread "Make set searcher work like Athena's", 3 upvotes): "Only filter missing is
+musou decos" ("Any decos that come from musous, like Elysium, Fonce, Rafan, Demonclad etc", "A lot of the ones from
+the Event tab", so a set uses only decorations people at Z1 could also have), and "exclude weapon tech and PZ cuffs"
+(sets kept suggesting an SnS S. Attack cuff). Find sets' filters have a "Leave out" group after Decorations with
+three ticks, **off by default** (off = the search as before): Leave out Musou decorations, Leave out Weapon Tech
+skills, Leave out PZ cuffs. They are three more lists of `data/armor/deco-sources.json` (`musou`, `tech`, `pz`,
+written by `dev/make-deco-sources.py`), kept in the page's `exSources` with the Decorations ticks and sent in the
+query's `excludeSources`, so the engine leaves them out exactly as the Raviente / Festival / Road shop sources (its
+`itemCount`: no change to `js/armor-search.js`). Kept cuffs still count (as kept pieces do). The folded filters'
+summary says "no Musou decorations", "no Weapon Tech", "no PZ cuffs"; a search that finds nothing adds "untick the
+Leave out filters" to its tips.
+
+**Musou decorations: the rule** (from the data, not a hand list). A *Musou quest* is a quest of the client's category
+"Musou" (`data/quests.json` `category`: 30 quests, all on the G Rank counter's Event Quests: Musou Nargacuga,
+Elzelion, Bogabadorumu, Zerureusu, Zinogre, Guanzorumu, Deviljho, Pariapuria). A *Musou material* is an item no
+monster drops, that at least one Musou quest rewards, that no other quest players can take on Hunsterverse rewards
+(`data/quest-where.json` offered or unconfirmed: the old G★8 Exotic and Super Hard copies are not offered), and that
+nothing else gives except the Road shop (it sells most late materials and has its own filter, so it is not counted
+as a way out). A decoration is a *Musou decoration* when every way to get it needs a Musou material: a smithy recipe
+with one, or refining a piece whose every recipe along its upgrade chain (`data/equipment`) needs one.
+
+What the four named ones share: each is refined from a GX armour series (Demonclad Horn GX, Fonse GX Helm, Rapin GX
+Helm, Elysi GX Helm ...) or made at the smithy from 3 of one material: Rending Iron (Musou Nargacuga), Ruination Iron
+(Musou Elzelion), Blasting Fog Grass (Musou Bogabadorumu), Scarlet Light (Musou Zerureusu). Those four materials come
+only from Musou quests (and the Road shop at 17,000 Road points), and the G armour of those series needs them.
+The other Musou monsters' only-Musou materials (Oni True Iron, Demon Iron, Guild Symbol, the Zinogre "Guild Star",
+coins) make armour (Onirin, Demon Tale, Ganeto, Chiru G ...) but no decoration. **Result: 40 decorations**, the 4
+named series plus Dojiclad (the gunner side of Demonclad, same Rending Iron), BM and GN, GX1-5 each:
+Demonclad BM GX1-5, Dojiclad GN GX1-5, Fonce BM GX1-5, Fonce GN GX1-5, Rafan BM GX1-5, Rafan GN GX1-5, Elysium BM
+GX1-5, Elysium GN GX1-5. No cuff. Checked by eye: all 40 are refined Musou-monster GX decorations, no false
+positive. Left out of the rule on purpose: the 10 White Fatalis GX decorations (refined from White Fatalis GX armour,
+whose materials come from Hunsterverse's own "Road's Ancestral Challenger", category "Musou Quest", no Musou monster;
+the decorations are also sold in the Road shop). Athena's Armor Set Search has no public decoration list to compare
+with (the public MHF-Z set search on GitHub, `matthe815/mhfz-ass`, holds armour only).
+
+**Weapon Tech** (the game's tree names "SnS Tech" ... "MS Tech", `rules.json` `rules.tech_trees`, 14 trees; the
+page's "Weapon Tech" category): every obtainable decoration or cuff with positive points in one, **252**: the 140
+Hiden cuffs ("SnS・S. Atk", "SnS・Issen" ..., cuff kind H, size 0) and 112 decorations ("SnS Hiden? White",
+"SnS True? Red" ...). Armour pieces with Tech points (515 per slot, e.g. the Garnet / Amethyst lines) still count:
+Fred asked about the items the search adds, and leaving those pieces out would cut far more than he asked.
+
+**PZ cuffs**: P cuffs (cuff kind P) with a Zenith skill, **250** (all named "... PZn": Skill Slots Up PZ1, Assistance
+Up PZ2 ...). The 26 SZ cuffs (S cuffs with a Zenith skill) stay.
+
+Checks: `dev/make-deco-sources.py --check`; `dev/check-set-builder.js` (real worker, both widths): the three ticks
+are there and off, a Long Sword search for Skill Slots Up+1, Strong Attack+4, Issen+2 and LS Tech (Kaiden) has a
+Musou decoration, a Tech item and a PZ cuff in its sets with all off, each tick alone sends its list in
+`excludeSources`, is named in the summary and gives sets with none of its items (all wanted skills still met), and
+all off again gives the same sets as before. In node the same list gives 50 sets, all 50 using each kind with the
+ticks off and none with each tick on, every search complete (0.6-1.7 s).
+
 ## Not built yet
 
 Upgrade lines on this page (each piece links to its equipment page, which shows the line and materials).
@@ -601,7 +653,7 @@ Query (every field but `wanted` optional):
 | `exclude: [...]` | A number = that piece id in every slot; `"head:123"` = one slot's piece; `"item:5803"` = a decoration or cuff |
 | `weaponSlots` | 0-3 (default 0): with no weapon kept, the decoration slots of the weapon the hunter will use (Athena's "weapon slots"). The set keeps weapon id 0 with those decorations; `ArmorCalc.compute` reads them as "any weapon with N slots" when its ctx has `anyWeaponSlots` (`ArmorCalc.anyWeapon`: no defence, no Zenith or automatic skill; inside a calculation its id is `ArmorCalc.ANY_WEAPON`). A kept weapon uses its own slots. The page sends 3 by default |
 | `tiers` | Gear tier ids (`ArmorRank.TIERS`, below), null = all: pieces of other tiers are left out (kept pieces always count) |
-| `excludeSources` | Decoration source ids of `data/armor/deco-sources.json` (`raviente`, `festival`, `road`): their decorations and cuffs are left out (owned ones too) |
+| `excludeSources` | Decoration source ids of `data/armor/deco-sources.json` (`raviente`, `festival`, `road`, and the Leave out lists `musou`, `tech`, `pz`): their decorations and cuffs are left out (owned ones too; kept cuffs still count) |
 | `maxResults` | Default 50, at most 200 |
 | `timeLimitMs` | None by default (owner, 18 Dec 2026: the search runs until every set is ruled in or out). Tests may set one: a search that hits it returns what it has with `truncated: true`, `stats.timedOut` |
 
