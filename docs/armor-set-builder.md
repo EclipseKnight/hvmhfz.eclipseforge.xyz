@@ -24,7 +24,7 @@ use (A: decoded rules in `hvmhfz_re`; C: the API's `/builder` and "missing" endp
 | `dev/check-armor-search.js` | The skill search: known sets, every result checked by the calculator, the query's limits, time budget, the worker in headless Chromium |
 | `dev/check-armor-search-brute.js`, `dev/bench-armor-search.js` | The search against brute force on small worlds; timings on the reported lists ("Exhaustive search and SP decorations") |
 | `dev/check-armor-search-proof.js` | The players' reported lists proved: brute force on small worlds cut around them, monotonicity, known-good sets ("Athena round, 20 Dec 2026") |
-| `dev/make-deco-sources.py`, `data/armor/deco-sources.json` | The decorations and cuffs of a source (Raviente, Festival, Road shop only) for Find sets' Decorations filter, and the Leave out lists (Musou decorations, Weapon Tech, PZ cuffs; see "Leave out"); `--check` says whether the file is current |
+| `dev/make-deco-sources.py`, `data/armor/deco-sources.json` | The decorations and cuffs of a source (Raviente, Festival, Road shop only) for Find sets' decoration and cuff ticks, and the Musou, Weapon Tech and PZ cuff lists (see "Decorations and cuffs the sets may use"); `--check` says whether the file is current |
 
 Data: `data/armor/<slot>.json` (one per armour slot, about 1.2 MB, 180 KB gzipped, loaded when the slot is first
 opened or a link needs it), `data/armor/index.json` (decorations, Road gems, cuffs with their size, kind and G flag,
@@ -201,7 +201,8 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
   the gear tiers (the main tier choice, see "Rank needed to craft"), "What I can get" with the rank (the list filters',
   shared) folded under it (owner, 22 Dec 2026: "Rank" and a line, "any" or e.g. "up to GR 500, GSR 300", so a rank
   set by a loaded character or the list filters shows while folded; it opens to the band chips, GR and GSR), only what I own
-  (with a character), Zenith pieces, Tower decorations; then the pieces: "+ Keep <piece>" for the builder's weapon and
+  (with a character), then one list of decoration and cuff sources, all ticked (see "Decorations and cuffs the sets
+  may use"); then the pieces: "+ Keep <piece>" for the builder's weapon and
   pieces, and a chip for each piece kept or left out (× undoes it). Turning one of these on or off counts it at once
   and, when sets are shown, searches again with it (player report 10 Dec 2026: Keep on a builder piece "didn't do
   anything", the cards still showed other pieces until Find sets was pressed again). **Cuffs** (player report 10 Dec
@@ -449,7 +450,7 @@ searcher work like Athena's armour set search". What changed and why:
   and its folded rank row (owner, 22 Dec 2026, question 1 of `docs/set-builder-open-items-2026-12-22.md`).
 - **Decoration sources** (`dev/make-deco-sources.py`): Raviente (40: refined from Raviente armour, or named so),
   Festival (96: every recipe needs a Hunter Festival prize material), Road shop only (363). The data has no mark for
-  "Musou" decorations; since 22 Dec a rule finds them (see "Leave out" below).
+  "Musou" decorations; since 22 Dec a rule finds them (see "Decorations and cuffs the sets may use" below).
 - **More skills that fit** (`ArmorSearch.moreSkills(query, set)`, worker message `more`): for one result, per other
   tree the cheapest addition (fewest slots, then cuffs; at most 4 items) of decorations in its free slots (pieces, the
   kept or "any" weapon) and cuffs in its free cuff room that turns the tree's first skill on with every wanted skill
@@ -557,19 +558,25 @@ cheapest fill (the skill limit), whose calculator-checked fill takes 6 million s
 (`CHECKED_FILL_STEPS`); and Long Sword, Attack Up Very Large, Razor Sharp +1, Evasion+2, Guard+2, Critical Eye +3
 5.5 s (0.65 s with 0). The 15 skill lists spend most of their time in the fill's LP (`dictSimplex`).
 
-## Leave out: Musou decorations, Weapon Tech, PZ cuffs (22 Dec 2026, task `sb-deco-cuff-filters`)
+## Decorations and cuffs the sets may use: one list (22 Dec 2026)
+
+Owner, 22 Dec 2026: the filters had grown to three groups ("Allow", "Decorations", "Leave out") in which a tick meant
+opposite things. They are one list now (`SOURCES` in `js/set-builder-find.js`): Raviente, Festival, Musou, Road shop,
+Sky Corridor (Road gems), Weapon Tech, PZ cuffs. **A tick always means "may be used" and all are ticked by default**,
+so the default search is unchanged. An unticked one is in the page's `exSources` and goes out in `excludeSources`,
+but `tower` is the engine's `allowTowerDecos: false`. The summary says "no Raviente, Musou decorations", "no Weapon
+Tech", "no PZ cuffs"; a search that finds nothing suggests "tick more decorations and cuffs". "Only what I own" stands
+apart ("Owned gear"). The "Zenith pieces" tick is gone (the page always sends `allowZenith: true`): the gear tiers
+choose Zenith pieces. Every PZ cuff is also in the Road shop list, so unticking Road shop leaves them out too.
+
+### Musou decorations, Weapon Tech, PZ cuffs (task `sb-deco-cuff-filters`)
 
 Fred's requests, 22 Dec (feature thread "Make set searcher work like Athena's", 3 upvotes): "Only filter missing is
 musou decos" ("Any decos that come from musous, like Elysium, Fonce, Rafan, Demonclad etc", "A lot of the ones from
 the Event tab", so a set uses only decorations people at Z1 could also have), and "exclude weapon tech and PZ cuffs"
-(sets kept suggesting an SnS S. Attack cuff). Find sets' filters have a "Leave out" group after Decorations with
-three ticks, **off by default** (off = the search as before): Leave out Musou decorations, Leave out Weapon Tech
-skills, Leave out PZ cuffs. They are three more lists of `data/armor/deco-sources.json` (`musou`, `tech`, `pz`,
-written by `dev/make-deco-sources.py`), kept in the page's `exSources` with the Decorations ticks and sent in the
-query's `excludeSources`, so the engine leaves them out exactly as the Raviente / Festival / Road shop sources (its
-`itemCount`: no change to `js/armor-search.js`). Kept cuffs still count (as kept pieces do). The folded filters'
-summary says "no Musou decorations", "no Weapon Tech", "no PZ cuffs"; a search that finds nothing adds "untick the
-Leave out filters" to its tips.
+(sets kept suggesting an SnS S. Attack cuff). They are three more lists of `data/armor/deco-sources.json` (`musou`,
+`tech`, `pz`, written by `dev/make-deco-sources.py`), left out by the engine exactly as the Raviente / Festival / Road
+shop sources (its `itemCount`: no change to `js/armor-search.js`). Kept cuffs still count (as kept pieces do).
 
 **Festival list fixed, 22 Dec 17:2x (player report, .itsfred 17:04 UTC: Festival decorations still came up with the
 filter off).** The rule read only a decoration's own recipe, so a decoration that can also be refined from Festival
@@ -615,12 +622,12 @@ Fred asked about the items the search adds, and leaving those pieces out would c
 **PZ cuffs**: P cuffs (cuff kind P) with a Zenith skill, **250** (all named "... PZn": Skill Slots Up PZ1, Assistance
 Up PZ2 ...). The 26 SZ cuffs (S cuffs with a Zenith skill) stay.
 
-Checks: `dev/make-deco-sources.py --check`; `dev/check-set-builder.js` (real worker, both widths): the three ticks
-are there and off, a Long Sword search for Skill Slots Up+1, Strong Attack+4, Issen+2 and LS Tech (Kaiden) has a
-Musou decoration, a Tech item and a PZ cuff in its sets with all off, each tick alone sends its list in
+Checks: `dev/make-deco-sources.py --check`; `dev/check-set-builder.js` (real worker, both widths): the seven
+ticks are there and on, a Long Sword search for Skill Slots Up+1, Strong Attack+4, Issen+2 and LS Tech (Kaiden) has a
+Musou decoration, a Tech item and a PZ cuff in its sets with all ticked, each one unticked alone sends its list in
 `excludeSources`, is named in the summary and gives sets with none of its items (all wanted skills still met), and
-all off again gives the same sets as before. In node the same list gives 50 sets, all 50 using each kind with the
-ticks off and none with each tick on, every search complete (0.6-1.7 s).
+all ticked again gives the same sets as before. In node the same list gives 50 sets, all 50 using each kind with all
+ticked and none with each one unticked, every search complete (0.6-1.7 s).
 
 ## Not built yet
 
@@ -665,7 +672,7 @@ Query (every field but `wanted` optional):
 | `exclude: [...]` | A number = that piece id in every slot; `"head:123"` = one slot's piece; `"item:5803"` = a decoration or cuff |
 | `weaponSlots` | 0-3 (default 0): with no weapon kept, the decoration slots of the weapon the hunter will use (Athena's "weapon slots"). The set keeps weapon id 0 with those decorations; `ArmorCalc.compute` reads them as "any weapon with N slots" when its ctx has `anyWeaponSlots` (`ArmorCalc.anyWeapon`: no defence, no Zenith or automatic skill; inside a calculation its id is `ArmorCalc.ANY_WEAPON`). A kept weapon uses its own slots. The page sends 3 by default |
 | `tiers` | Gear tier ids (`ArmorRank.TIERS`, below), null = all: pieces of other tiers are left out (kept pieces always count) |
-| `excludeSources` | Decoration source ids of `data/armor/deco-sources.json` (`raviente`, `festival`, `road`, and the Leave out lists `musou`, `tech`, `pz`): their decorations and cuffs are left out (owned ones too; kept cuffs still count) |
+| `excludeSources` | Decoration source ids of `data/armor/deco-sources.json` (`raviente`, `festival`, `road`, `musou`, `tech`, `pz`): their decorations and cuffs are left out (owned ones too; kept cuffs still count) |
 | `maxResults` | Default 50, at most 200 |
 | `timeLimitMs` | None by default (owner, 18 Dec 2026: the search runs until every set is ruled in or out). Tests may set one: a search that hits it returns what it has with `truncated: true`, `stats.timedOut` |
 

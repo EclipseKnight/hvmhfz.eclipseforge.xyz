@@ -1,6 +1,6 @@
 /* The Set builder's "Find sets" tab (set-builder.html, docs/armor-set-builder.md "Find sets"): every skill as a
    category grid with a chip per level (and a name search), the skills wanted with how much room is left, the
-   filters (weapon class, gender, hunter type, rank, only what I own, Zenith pieces, Tower decorations), pieces to
+   filters (weapon class, gender, hunter type, rank, only what I own, decorations and cuffs by source), pieces to
    keep or leave out, search, and the sets found as cards: pieces, a bar per wanted skill, other skills, defence,
    free slots; sortable; "Load into builder" puts a set on the cards, "Compare" lines up to three sets beside the
    builder's (in a modal, js/modal.js). A result's piece can be kept for every search or left out of it from its card.
@@ -61,19 +61,23 @@
                ["res", "Resistances"], ["rarity", "Lowest rarity"]];
   var TIERS = window.ArmorRank.TIERS;
   var DECO_SOURCES_V = "?v=4";
-  var SOURCE_LABEL = { raviente: "Raviente decorations", festival: "Festival decorations and cuffs", road: "Road shop only (Road points)" };
-  var SOURCE_SHORT = { raviente: "Raviente", festival: "Festival", road: "Road shop" };
-  // "Leave out" toggles (player request 22 Dec 2026, Fred: "musou decos", "exclude weapon tech and PZ cuffs"): lists of
-  // data/armor/deco-sources.json too (dev/make-deco-sources.py has the rules), sent in excludeSources like the
-  // Decorations sources, but shown apart as ticks that are off by default: [source id, label, summary, hint]
-  var LEAVE_OUT = [
-    ["musou", "Leave out Musou decorations", "no Musou decorations",
+  // The one list of decoration and cuff filters (owner, 22 Dec 2026: it was three groups, "Allow", "Decorations" and
+  // "Leave out", where a tick meant opposite things; player requests of 20 and 22 Dec, Fred): a tick always means "may
+  // be used" and all are ticked by default. [source id, label, short name in the summary, hint]. The ids are the lists
+  // of data/armor/deco-sources.json (dev/make-deco-sources.py has the rules), sent in excludeSources when unticked,
+  // but "tower" is the engine's allowTowerDecos. The summary says "no <short> decorations", or OTHER_SHORT's words.
+  var SOURCES = [
+    ["raviente", "Raviente decorations", "Raviente", "Decorations refined from Raviente armour"],
+    ["festival", "Festival decorations and cuffs", "Festival", "Made with Hunter Festival prizes, or refined from Festival armour"],
+    ["musou", "Musou decorations", "Musou",
      "Decorations of the Musou monsters' series: Elysium, Demonclad, Dojiclad, Rafan, Bonne, Fonce, Heruto and Iroasu, and any other whose every recipe needs a material only Musou quests (G Rank Event Quests) reward"],
-    ["tech", "Leave out Weapon Tech skills", "no Weapon Tech",
+    ["road", "Road shop only (Road points)", "Road shop", "Decorations and cuffs only the Hunting Road shop sells; every PZ cuff is one of them"],
+    ["tower", "Sky Corridor decorations (Road gems)", "Sky Corridor", "Road gems, which go only in a Sky Corridor weapon you keep"],
+    ["tech", "Weapon Tech decorations and cuffs", null,
      "Hiden cuffs (\u201cSnS\u30fbS. Atk\u201d) and the Hiden? / True? decorations: every cuff and decoration with Weapon Tech points (armour pieces you keep or the search picks still count)"],
-    ["pz", "Leave out PZ cuffs", "no PZ cuffs", "P cuffs with a Zenith skill (Skill Slots Up PZ1 ...)"]
+    ["pz", "PZ cuffs", null, "P cuffs with a Zenith skill (Skill Slots Up PZ1 ...)"]
   ];
-  function isLeaveOut(id) { return LEAVE_OUT.some(function (t) { return t[0] === id; }); }
+  var OTHER_SHORT = { tech: "no Weapon Tech", pz: "no PZ cuffs" };
   // Categories by tree name (the game has none): the first pattern that matches wins; Tech trees by their class.
   // First the trees whose names would land them in the wrong group (player report 10 Dec, checked against the
   // community Armor Skill List's sections and the effects in data/skills): Adrenaline, Adaptation, Survivor,
@@ -118,10 +122,10 @@
     var R = host.data.rules;
     var f = {
       q: "", cat: "all", wanted: [], weaponClass: null, gender: null, hunterType: "any",
-      ownedOnly: false, allowZenith: true, allowTower: true,
+      ownedOnly: false,
       weaponSlots: 3,     // the decoration slots of the weapon used when none is kept (Athena's "weapon slots")
       tiers: null,        // gear tiers allowed (js/armor-rank.js TIERS ids), null = every tier
-      exSources: [],      // decoration sources left out (data/armor/deco-sources.json ids; the LEAVE_OUT ones too)
+      exSources: [],      // the SOURCES unticked: their decorations and cuffs are left out
       fixed: {},          // {slot: piece id} kept in every search; weapon: true keeps the builder's weapon
       cuffs: [],          // skill cuff item ids kept in every search (the engine's fixedCuffs), in the order kept
       exclude: [],        // [{key: "head:123" | "item:5803", name}]
@@ -378,14 +382,14 @@
         rankMax: h ? { band: h.band, gr: h.gr, gsr: h.gsr } : null,
         ownedOnly: !!(f.ownedOnly && i),
         owned: i || null,
-        allowZenith: f.allowZenith,
-        allowTowerDecos: f.allowTower,
+        allowZenith: true,   // the gear tiers choose Zenith pieces
+        allowTowerDecos: f.exSources.indexOf("tower") === -1,
         fixed: fixed,
         fixedCuffs: f.cuffs.slice(),
         exclude: f.exclude.map(function (x) { return x.key; }),
         weaponSlots: keptWeapon() ? 0 : f.weaponSlots,
         tiers: f.tiers ? f.tiers.slice() : null,
-        excludeSources: f.exSources.slice(),
+        excludeSources: f.exSources.filter(function (x) { return x !== "tower"; }),
         maxResults: MAX_RESULTS
       };
     }
@@ -927,13 +931,7 @@
       if (h && h.gsr !== null) parts.push("GSR " + h.gsr);
       if (f.ownedOnly && imp()) parts.push("only what I own");
       if (!keptWeapon()) parts.push(f.weaponSlots + " weapon slot" + (f.weaponSlots === 1 ? "" : "s"));
-      if (!f.allowZenith) parts.push("no Zenith");
-      if (!f.allowTower) parts.push("no Road gems");
-      var exSrc = decoSources ? decoSources.filter(function (d) { return !isLeaveOut(d[0]) && f.exSources.indexOf(d[0]) !== -1; }) : [];
-      if (exSrc.length) {
-        parts.push("no " + exSrc.map(function (d) { return SOURCE_SHORT[d[0]] || d[0]; }).join(", ") + " decorations");
-      }
-      parts = parts.concat(leaveOutSummary());
+      parts = parts.concat(sourcesSummary());
       return parts.join(" · ");
     }
 
@@ -1075,60 +1073,45 @@
       var i = imp();
       opts.appendChild(check("Only what I own", f.ownedOnly && !!i, "find|owned", function (v) { f.ownedOnly = v; }, !i,
                              i ? "Only pieces and decorations " + i.name + " has" : "Load a character in Your character first"));
-      opts.appendChild(check("Zenith pieces", f.allowZenith, "find|zenith", function (v) { f.allowZenith = v; }));
-      opts.appendChild(check("Sky Corridor decorations (Road gems)", f.allowTower, "find|tower", function (v) { f.allowTower = v; }));
-      box.appendChild(group("Allow", opts));
-      // decoration sources (player request 20 Dec 2026: "remove ... ravi or festi decos"), data/armor/deco-sources.json
-      if (decoSources) {
-        var src = el("div", "sb-checks");
-        src.id = "sb-find-sources";
-        decoSources.filter(function (d) { return !isLeaveOut(d[0]); }).forEach(function (d) {
-          src.appendChild(check(SOURCE_LABEL[d[0]] || d[1], f.exSources.indexOf(d[0]) === -1, "find|source|" + d[0], function (v) {
-            f.exSources = f.exSources.filter(function (x) { return x !== d[0]; });
-            if (!v) f.exSources.push(d[0]);
-            setTimeout(filterChanged, 0);
-          }, false, d[1] + ": " + d[2].length + " decorations and cuffs"));
-        });
-        box.appendChild(group("Decorations", src));
-      }
-      var lo = leaveOutGroup();
-      if (lo) box.appendChild(lo);
+      box.appendChild(group("Owned gear", opts));
+      box.appendChild(group("Decorations and cuffs the sets may use", sourceTicks(), "is-wide"));
       details.appendChild(box);
       return details;
     }
 
-    // ---- "Leave out" toggles (LEAVE_OUT) ------------------------------------------------------------------
+    // ---- decoration and cuff sources (SOURCES) --------------------------------------------------------------
 
-    /** The LEAVE_OUT lists the loaded deco-sources.json has: [[id, label, summary, hint, item ids]]. */
-    function leaveOutLists() {
-      if (!decoSources) return [];
-      return LEAVE_OUT.map(function (t) {
-        var d = decoSources.filter(function (x) { return x[0] === t[0]; })[0];
-        return d ? t.concat([d[2]]) : null;
-      }).filter(Boolean);
+    /** The SOURCES this page can filter: the lists the loaded deco-sources.json has, and "tower" (the engine's own). */
+    function sources() {
+      return SOURCES.filter(function (t) { return t[0] === "tower" || sourceItems(t[0]); });
     }
 
-    function leaveOutOn(id) { return f.exSources.indexOf(id) !== -1; }
+    function sourceItems(id) {
+      var d = (decoSources || []).filter(function (x) { return x[0] === id; })[0];
+      return d ? d[2] : null;
+    }
 
-    /** The ticks, off by default (= every item counts); a tick adds its list to excludeSources. */
-    function leaveOutGroup() {
-      var lists = leaveOutLists();
-      if (!lists.length) return null;
-      var box = el("div", "sb-checks");
-      box.id = "sb-find-leaveout";
-      lists.forEach(function (t) {
-        box.appendChild(check(t[1], leaveOutOn(t[0]), "find|leaveout|" + t[0], function (v) {
+    /** The ticks, all on by default (= every item may be used). */
+    function sourceTicks() {
+      var box = el("div", "sb-checks sb-checks-many");
+      box.id = "sb-find-sources";
+      sources().forEach(function (t) {
+        var items = sourceItems(t[0]);
+        box.appendChild(check(t[1], f.exSources.indexOf(t[0]) === -1, "find|source|" + t[0], function (v) {
           f.exSources = f.exSources.filter(function (x) { return x !== t[0]; });
-          if (v) f.exSources.push(t[0]);
+          if (!v) f.exSources.push(t[0]);
           setTimeout(filterChanged, 0);
-        }, false, t[3] + " (" + t[4].length + " items)"));
+        }, false, t[3] + (items ? " (" + items.length + " items)" : "")));
       });
-      return group("Leave out", box);
+      return box;
     }
 
-    /** The summary line's parts for the ticks that are on. */
-    function leaveOutSummary() {
-      return leaveOutLists().filter(function (t) { return leaveOutOn(t[0]); }).map(function (t) { return t[2]; });
+    /** The summary line's parts for what is unticked: "no Raviente, Musou decorations", "no Weapon Tech". */
+    function sourcesSummary() {
+      var off = sources().filter(function (t) { return f.exSources.indexOf(t[0]) !== -1; });
+      var decos = off.filter(function (t) { return t[2]; }).map(function (t) { return t[2]; });
+      return (decos.length ? ["no " + decos.join(", ") + " decorations"] : [])
+        .concat(off.filter(function (t) { return !t[2]; }).map(function (t) { return OTHER_SHORT[t[0]]; }));
     }
 
     function weaponName(cls, id) {
@@ -1413,7 +1396,6 @@
           var lower = pickable().filter(function (t) { return t.tree === all[0].tree; })[0];
           if (lower && lower.levels[0][1] !== all[0].skill) tips.push("pick a lower level");
         } else tips.push("pick fewer skills or lower levels");
-        if (!f.allowZenith) tips.push("allow Zenith pieces");
         if (host.canGet && host.canGet()) tips.push("untick What I can get");
         var hr = host.rank();
         if (hr && hr.band && hr.band < 7) tips.push("raise the rank");
@@ -1421,7 +1403,7 @@
         if (hr && hr.gsr !== null) tips.push("raise or clear the GSR");
         if (Object.keys(f.fixed).length || f.cuffs.length || f.exclude.length) tips.push("keep or leave out fewer pieces");
         if (f.ownedOnly && imp()) tips.push("untick Only what I own");
-        if (leaveOutSummary().length) tips.push("untick the Leave out filters");
+        if (sourcesSummary().length) tips.push("tick more decorations and cuffs");
         if (tips.length) none.appendChild(el("p", "sb-find-blocked-sub", "Try to " + orList(tips) + "."));
         box.appendChild(none);
       }

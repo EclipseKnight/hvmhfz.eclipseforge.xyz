@@ -1264,9 +1264,22 @@ async function run(chromium) {
       const searchesBefore = await searches();
       const wantedBefore = (await pg.$$("#sb-find-wanted .sb-want")).length;
       await pg.fill("#sb-find-q", "Hunger");
+      // the page says so for a short pause only (AGAIN_MS): recorded as it is drawn, as a busy machine reads it too late
+      await pg.evaluate(function () {
+        window.__sbAgain = null;
+        const look = function () {
+          const p = document.querySelector("#sb-find-progress");
+          if (!window.__sbAgain && p && /Your skills changed: searching again/.test(p.textContent)) {
+            window.__sbAgain = { results: document.querySelectorAll(".sb-result").length };
+          }
+        };
+        window.__sbAgainObs = new MutationObserver(look);
+        window.__sbAgainObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+      });
       await pg.click('#sb-find-trees .sb-skill-pick:has(.sb-skill-pick-name:text-is("Hunger")) .sb-level-chip >> nth=0');
       await pg.fill("#sb-find-q", "");
-      check(/Your skills changed: searching again/.test(await pg.textContent("#sb-find-progress")) && !(await pg.$(".sb-result")),
+      const saidAgain = await pg.evaluate(function () { window.__sbAgainObs.disconnect(); return window.__sbAgain; });
+      check(saidAgain && saidAgain.results === 0,
             V + " a skill added after the results clears them and says it searches again");
       await pg.waitForSelector("#sb-find-cancel");
       const lastQ = await pg.evaluate(function () { return window.__sbSent.filter(function (m) { return m.type === "search"; }).pop().query; });
@@ -1920,9 +1933,9 @@ async function realSearch(browser, base, view, shots) {
   await pg.click('[data-focus="find|tier|all"]');
   await pg.click('[data-focus="find|source|raviente"]');
 
-  // "Leave out" ticks (player request 22 Dec 2026, Fred: "musou decos", "exclude weapon tech and PZ cuffs"): off by
-  // default; each one sends its deco-sources.json list in excludeSources and no card has an item of it. This Long
-  // Sword list has a Musou decoration, a Weapon Tech item and a PZ cuff in every one of its 50 sets with all off.
+  // Musou, Weapon Tech and PZ cuffs (player request 22 Dec 2026, Fred: "musou decos", "exclude weapon tech and PZ
+  // cuffs"): on by default; each one unticked sends its deco-sources.json list in excludeSources and no card has an item of it. This Long
+  // Sword list has a Musou decoration, a Weapon Tech item and a PZ cuff in every one of its 50 sets with all ticked.
   await leaveOutCase(pg, V, { want: want, searched: searched, lastQuery: lastQuery, cards: cards, zPick: zPick, byName: byName, shot: shot });
 
   const over = await pg.evaluate(function () {
@@ -1934,7 +1947,7 @@ async function realSearch(browser, base, view, shots) {
   await ctx.close();
 }
 
-/** The Leave out ticks with the real engine (see the call in realSearch). h: realSearch's helpers. */
+/** The decoration and cuff ticks with the real engine (see the call in realSearch). h: realSearch's helpers. */
 async function leaveOutCase(pg, V, h) {
   const LO = ["musou", "tech", "pz"];
   const lists = {};
@@ -1964,22 +1977,37 @@ async function leaveOutCase(pg, V, h) {
   };
   await pg.click('[data-focus="find|clear"]');
   for (const w of [h.zPick("Skill Slots Up+1"), h.byName("Strong Attack+4"), h.byName("Issen+2"), h.byName("LS Tech (Kaiden)")]) await h.want(w);
-  const boxes = await pg.$$eval("#sb-find-leaveout input", function (l) { return l.map(function (i) { return [i.getAttribute("data-focus"), i.checked]; }); });
-  check(JSON.stringify(boxes) === JSON.stringify(LO.map(function (k) { return ["find|leaveout|" + k, false]; })) &&
-        (await pg.textContent("#sb-find-leaveout")).indexOf("Leave out Musou decorations") !== -1,
-        V + " three Leave out ticks, off by default " + JSON.stringify(boxes));
-  check(!(await pg.$('#sb-find-sources [data-focus^="find|source|musou"], #sb-find-sources [data-focus^="find|source|tech"], #sb-find-sources [data-focus^="find|source|pz"]')),
-        V + " the Leave out lists are not repeated in the Decorations ticks");
+  // one list (owner, 22 Dec 2026): a tick always means "may be used", all on by default; no "Zenith pieces" tick
+  const ALL = ["raviente", "festival", "musou", "road", "tower", "tech", "pz"];
+  const boxes = await pg.$$eval("#sb-find-sources input", function (l) { return l.map(function (i) { return [i.getAttribute("data-focus"), i.checked]; }); });
+  check(JSON.stringify(boxes) === JSON.stringify(ALL.map(function (k) { return ["find|source|" + k, true]; })),
+        V + " one list of seven decoration and cuff ticks, all on by default " + JSON.stringify(boxes));
+  const filterText = await pg.textContent(".sb-find-filters");
+  check(!(await pg.$('[data-focus="find|zenith"], [data-focus="find|tower"], #sb-find-leaveout, [data-focus^="find|leaveout"]')) &&
+        !/Leave out Musou|Zenith pieces/.test(filterText) && !!(await pg.$('[data-focus="find|owned"]')),
+        V + " no Leave out group and no Zenith pieces tick; Only what I own is still there");
+  // the Sky Corridor tick is the engine's own switch, not a source; two unticked are named together
+  await pg.click('[data-focus="find|source|tower"]');
+  await pg.click('[data-focus="find|source|musou"]');
   await h.searched();
+  const two = await h.lastQuery();
+  check(two.allowTowerDecos === false && two.allowZenith === true && JSON.stringify(two.excludeSources) === '["musou"]' &&
+        /no Musou, Sky Corridor decorations/.test(await summary()),
+        V + " Sky Corridor and Musou unticked: the query and the summary say so " + JSON.stringify([two.allowTowerDecos, two.excludeSources]) + " " + await summary());
+  await pg.click('[data-focus="find|source|tower"]');
+  await pg.click('[data-focus="find|source|musou"]');
+  await finished();
+  await h.searched();
+  await finished();   // not the "so far" list of a running search
   let q = await h.lastQuery();
   const base = await h.cards();
   const off = LO.map(function (k) { return uses(base, k); });
   check(q.excludeSources.length === 0 && base.length > 0 && base.every(function (c) { return !c.unmet; }) && off.every(function (n) { return n > 0; }) &&
-        !/no Musou|no Weapon Tech|no PZ/.test(await summary()),
-        V + " all off: today's search, the sets use Musou decorations, Tech items and PZ cuffs " + JSON.stringify([q.excludeSources, base.length, off]));
+        !/ · no /.test(await summary()),
+        V + " all ticked: the plain search, the sets use Musou decorations, Tech items and PZ cuffs " + JSON.stringify([q.excludeSources, base.length, off]));
   const labels = { musou: /no Musou decorations/, tech: /no Weapon Tech/, pz: /no PZ cuffs/ };
   for (const k of LO) {
-    await pg.click('[data-focus="find|leaveout|' + k + '"]');
+    await pg.click('[data-focus="find|source|' + k + '"]');
     await pg.waitForFunction(function (k) {
       const s = window.__sbSent.filter(function (m) { return m.type === "search"; }).pop();
       return s && s.query.excludeSources.indexOf(k) !== -1;
@@ -1988,11 +2016,11 @@ async function leaveOutCase(pg, V, h) {
     q = await h.lastQuery();
     const list = await h.cards();
     check(JSON.stringify(q.excludeSources) === JSON.stringify([k]) && labels[k].test(await summary()),
-          V + " Leave out " + k + ": the query and the summary say so " + JSON.stringify(q.excludeSources) + " " + await summary());
+          V + " without " + k + ": the query and the summary say so " + JSON.stringify(q.excludeSources) + " " + await summary());
     check(list.length > 0 && uses(list, k) === 0 && list.every(function (c) { return !c.unmet; }),
-          V + " Leave out " + k + ": " + list.length + " cards, none with an item of it (" + uses(list, k) + ")");
+          V + " without " + k + ": " + list.length + " cards, none with an item of it (" + uses(list, k) + ")");
     if (k === "pz") await h.shot("find-leave-out");
-    await pg.click('[data-focus="find|leaveout|' + k + '"]');
+    await pg.click('[data-focus="find|source|' + k + '"]');
     await pg.waitForFunction(function () {
       const s = window.__sbSent.filter(function (m) { return m.type === "search"; }).pop();
       return s && s.query.excludeSources.length === 0;
@@ -2001,7 +2029,8 @@ async function leaveOutCase(pg, V, h) {
   }
   const again = await h.cards();
   check(JSON.stringify(again.map(function (c) { return c.set; })) === JSON.stringify(base.map(function (c) { return c.set; })),
-        V + " every tick off again gives the same sets as before (" + again.length + " vs " + base.length + ")");
+        V + " everything ticked again gives the same sets as before (" + again.length + " vs " + base.length + ", first difference at card " +
+        (again.findIndex(function (c, i) { return !base[i] || c.set !== base[i].set; }) + 1) + ")");
   await pg.click('[data-focus="find|clear"]');
 }
 
