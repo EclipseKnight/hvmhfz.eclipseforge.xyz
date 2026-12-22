@@ -60,7 +60,7 @@
   var SORTS = [["best", "Best match"], ["def", "Defence"], ["free", "Free slots"], ["extra", "Extra skills"],
                ["res", "Resistances"], ["rarity", "Lowest rarity"]];
   var TIERS = window.ArmorRank.TIERS;
-  var DECO_SOURCES_V = "?v=3";
+  var DECO_SOURCES_V = "?v=4";
   var SOURCE_LABEL = { raviente: "Raviente decorations", festival: "Festival decorations and cuffs", road: "Road shop only (Road points)" };
   var SOURCE_SHORT = { raviente: "Raviente", festival: "Festival", road: "Road shop" };
   // "Leave out" toggles (player request 22 Dec 2026, Fred: "musou decos", "exclude weapon tech and PZ cuffs"): lists of

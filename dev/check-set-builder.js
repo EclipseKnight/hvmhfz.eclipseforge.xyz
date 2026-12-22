@@ -666,6 +666,16 @@ const fake0Free = fake0.pieces.reduce(function (n, p) { return n + (p.piece ? p.
   (fake0.weaponSlots ? fake0.weaponSlots.capacity - fake0.weaponSlots.used : 0);
 const fake0Met = fake0.active.some(function (s) { return !s.dropped && s.works && s.tree === attackTree.id && s.total >= 25; });
 
+// PART=page-desktop | page-phone | real-desktop | real-phone runs one browser part (the data checks above always
+// run), so the four can run side by side; without PART everything runs.
+const PARTS = ["page-desktop", "page-phone", "real-desktop", "real-phone"];
+const PART = process.env.PART || "";
+if (PART && PARTS.indexOf(PART) === -1) { console.log("PART is one of " + PARTS.join(", ")); process.exit(2); }
+function views(kind) {
+  return [{ name: "desktop", width: 1600, height: 1000 }, { name: "phone", width: 390, height: 844 }]
+    .filter(function (w) { return !PART || PART === kind + "-" + w.name; });
+}
+
 async function run(chromium) {
   const srv = await serve();
   const base = "http://127.0.0.1:" + srv.address().port;
@@ -673,7 +683,7 @@ async function run(chromium) {
   const shots = process.env.SHOTS;
   if (shots) fs.mkdirSync(shots, { recursive: true });
   try {
-    for (const view of [{ name: "desktop", width: 1600, height: 1000 }, { name: "phone", width: 390, height: 844 }]) {
+    for (const view of views("page")) {
       const V = view.name;
       const phone = V === "phone";
       engine = "fake";
@@ -1322,7 +1332,7 @@ async function run(chromium) {
       check(!errors.length, V + ": no script errors " + errors.join(" | "));
       await ctx.close();
     }
-    for (const view of [{ name: "desktop", width: 1600, height: 1000 }, { name: "phone", width: 390, height: 844 }]) {
+    for (const view of views("real")) {
       await realSearch(browser, base, view, shots);
     }
   } finally {
@@ -1932,6 +1942,9 @@ async function leaveOutCase(pg, V, h) {
     const row = decoSourcesJson.sources.find(function (x) { return x[0] === k; });
     lists[k] = new Set(row ? row[2] : []);
   });
+  const festi = decoSourcesJson.sources.find(function (x) { return x[0] === "festival"; })[2];
+  check(festi.length > 500 && festi.indexOf(7911) !== -1 && festi.indexOf(7931) !== -1,
+        V + " the festival list has the GX decorations refined from Festival armour (Roses BM GX1, Strega BM GX1): " + festi.length);
   check(lists.musou.size === 52 && lists.tech.size > 200 && lists.pz.size > 200,
         V + " deco-sources.json has the musou (52: the rule + the player's series list), tech and pz lists: " + LO.map(function (k) { return k + " " + lists[k].size; }).join(", "));
   const uses = function (list, k) {
@@ -1995,6 +2008,6 @@ async function leaveOutCase(pg, V, h) {
 let chromium;
 try { chromium = require("playwright").chromium; } catch (e) { console.log("needs playwright (NODE_PATH=/root/work/pw-tools/node_modules)"); process.exit(2); }
 run(chromium).then(function () {
-  console.log(failed ? failed + " problem(s)" : "set builder OK");
+  console.log(failed ? failed + " problem(s)" : "set builder OK" + (PART ? " (" + PART + ")" : ""));
   process.exit(failed ? 1 : 0);
 }).catch(function (e) { console.log("FAIL " + e.stack); process.exit(1); });

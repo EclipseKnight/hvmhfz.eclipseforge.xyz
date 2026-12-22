@@ -7,7 +7,8 @@ sources (data/items/<id>.json "where", sources-auto's live snapshot) and data/ar
               or the decoration's own name: "Raviente BM GX1", "Violent Ravi GN GX5", ...)
   festival  - every recipe of it needs a Hunter Festival prize material (an item the Festival prizes give,
               data/sources festa-*, or named "Festival ..." / "Festi ...": Festival Emblem, Festi Memories,
-              Festival Gem, Cuff Base・Festi)
+              Festival Gem, Cuff Base・Festi), in its own recipe or, for a decoration refined from armour, in every
+              recipe of that armour along its upgrade chain (as for musou)
   road      - the only way to get it is the Hunting Road shop (Road points; no recipe)
   musou     - every way to get it needs a Musou material (player request 22 Dec 2026: "any decos that come from
               musous, like Elysium, Fonce, Rafan, Demonclad"): a smithy recipe with one, or refining a piece whose
@@ -111,15 +112,15 @@ def makes():
     return _cache["makes"]
 
 
-def musou_piece(slot, pid, seen=()):
-    """Every recipe of the piece needs a Musou material: in its own materials or (an upgrade) its base piece's."""
+def piece_needs(material, slot, pid, seen=()):
+    """Every recipe of the piece needs such a material: in its own materials or (an upgrade) its base piece's."""
     rows = makes().get((slot, pid)) or []
     if not rows or (slot, pid) in seen:
         return False
     for r in rows:
-        if any(musou_material(m[0]) for m in r[2] or []):
+        if any(material(m[0]) for m in r[2] or []):
             continue
-        if r[0] == "u" and musou_piece(slot, r[1], seen + ((slot, pid),)):
+        if r[0] == "u" and piece_needs(material, slot, r[1], seen + ((slot, pid),)):
             continue
         return False
     return True
@@ -145,8 +146,10 @@ def tags(row):
             t.add("road")
         if any(musou_material(m[0]) for m in info.get("mats") or []):
             t.add("musou")
-        if w[0] == "armour-refinement" and info.get("pieces") and all(musou_piece(p[0], p[1]) for p in info["pieces"]):
-            t.add("musou")
+        if w[0] == "armour-refinement" and info.get("pieces"):
+            for tag, material in (("musou", musou_material), ("festival", festival_material)):
+                if all(piece_needs(material, p[0], p[1]) for p in info["pieces"]):
+                    t.add(tag)
         recipes.append(t)
     # quest rewards and drops are ways too (none of the tags)
     if j.get("rewards") or j.get("drops") or j.get("quests"):

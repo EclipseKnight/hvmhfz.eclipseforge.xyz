@@ -571,6 +571,11 @@ query's `excludeSources`, so the engine leaves them out exactly as the Raviente 
 summary says "no Musou decorations", "no Weapon Tech", "no PZ cuffs"; a search that finds nothing adds "untick the
 Leave out filters" to its tips.
 
+**Festival list fixed, 22 Dec 17:2x (player report, .itsfred 17:04 UTC: Festival decorations still came up with the
+filter off).** The rule read only a decoration's own recipe, so a decoration that can also be refined from Festival
+armour (all GX and GF lines: Roses, Strega, Higakure, Saint, Zindol, Lynx ...) had a "way without a Festival
+material". It now follows the armour's recipes too (`piece_needs`, shared with the Musou rule): 96 -> 539.
+
 **Update 22 Dec 16:4x: the player's series list counts too.** Fred's full list (15:59 UTC: "All decos from musous:
 Elysium Demonclad Dojiclad Rafan Bonne Fonce Heruto Iroasu") is `MUSOU_SERIES` in `dev/make-deco-sources.py`: a
 decoration whose name starts with one of these series is Musou by name, on top of the rule below. The rule alone
