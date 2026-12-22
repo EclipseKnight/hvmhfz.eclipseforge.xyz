@@ -21,7 +21,7 @@
     <meta name="theme-color" content="#150e09" />
     <link rel="icon" href="/assets/favicon.png?v=3" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" />
-    <link rel="stylesheet" href="/css/styles.css?v=46" />
+    <link rel="stylesheet" href="/css/styles.css?v=47" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=7" defer></script>
     <script src="/js/background.js" defer></script>
@@ -154,7 +154,7 @@
         <a class="tile route-tile" href="#windows"><span class="route-ics" aria-hidden="true"><span class="ic ic-windows"></span></span><span><strong>New on Windows</strong><span class="tile-meta">Client, patch, launcher, server and your first login.</span></span></a>
         <a class="tile route-tile" href="#linux"><span class="route-ics" aria-hidden="true"><span class="ic ic-linux"></span><span class="ic ic-steamdeck"></span></span><span><strong>Linux / Steam Deck</strong><span class="tile-meta">With Wine, or our installer on the Steam Deck.</span></span></a>
         <a class="tile route-tile" href="#android"><span class="route-ics" aria-hidden="true"><span class="ic ic-android"></span></span><span><strong>Android</strong><span class="tile-meta">With Winlator. Not tested by us yet.</span></span></a>
-        <a class="tile route-tile" href="#ps3"><span class="route-ics" aria-hidden="true"><span class="ic ic-console"></span></span><span><strong>PS3 (testing)</strong><span class="tile-meta">With CFW or HEN. In testing: download and try it.</span></span></a>
+        <a class="tile route-tile" href="#ps3"><span class="route-ics" aria-hidden="true"><span class="ic ic-playstation"></span></span><span><strong>PS3 (testing)</strong><span class="tile-meta">With CFW or HEN. In testing: download and try it.</span></span></a>
         <a class="tile route-tile" href="#transfer"><span class="route-ics" aria-hidden="true"><span class="ic ic-transfer"></span></span><span><strong>Bringing a character</strong><span class="tile-meta">From another server: get your file, then import it.</span></span></a>
       </nav>
 
@@ -665,11 +665,11 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
 
       <!-- PS3 (testing): moved here from ps3.html on 21 Dec 2026 (owner: "on the same play page as the others").
            Sources: /root/mhfz/docs/ps3-support-research.md, hvmhfz_re docs/ps3-package.md, Erupe docs/hvmhfz-ps3.md
-           (live: PS3 on, SaveWrites off). Not yet confirmed on a real PS3: keep the "Testing" note until the first
+           (live: PS3 on, SaveWrites on since 22 Dec 2026 19:54 UTC). Not yet confirmed on a real PS3: keep the "Testing" note until the first
            tester's install, link and save are checked. No public download link while testing. -->
       <section class="panel play-card" id="ps3" data-card="ps3" aria-labelledby="ps3-title">
         <div class="panel-head">
-          <h2 id="ps3-title"><span class="ic ic-console" aria-hidden="true"></span>PS3 (testing)</h2>
+          <h2 id="ps3-title"><span class="ic ic-playstation" aria-hidden="true"></span>PS3 (testing)</h2>
           <span class="panel-note play-progress" data-progress aria-live="polite"></span>
         </div>
         <p class="note-text"><strong>Testing:</strong> our server accepts PS3s now, and we are still checking that everything works on a real PS3. Things may break; please tell us how it goes: <a href="#ps3-help-test">Help us test</a>.</p>
@@ -719,7 +719,7 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
             <ul>
               <li><b>Our client patch is coming to PS3.</b> Today the PS3 runs the community's English version of Capcom's game. We are porting our <a href="/features.html#patch">client patch</a> changes to the PS3 so it plays the same as PC; they reach testers as updates the game downloads by itself. Features that only make sense on a PC (mouse controls, the launcher) stay PC only.</li>
               <li><b>Separate PS3 accounts.</b> PC characters can't be opened on a PS3, or the other way round. A PC backup can be imported onto a PS3 character on the Account page (see below). A new character made on a PS3 account is a PS3 character.</li>
-              <li><b>While we test, your saves are handled with extra care.</b> We keep a copy of every PS3 save, and the server never edits a PS3 save itself (an import you start on the website, while logged out, replaces it). So, for now, a PS3 character can't claim gifts that give RP, and can't donate RP to a guild or the tower. RP from quests is kept and added when this ends.</li>
+              <li><b>While we test, your saves are handled with extra care.</b> We keep a copy of every PS3 save, and the server checks each one. Since 22 December, PS3 characters can donate RP to a guild or the tower and claim gifts that give RP, as on PC. The RP for time spent online before that is added the next time you log out.</li>
               <li><b>Backup and import work on the website.</b> On the <a href="/account.html">Account page</a> (Backups tab) you can back up a PS3 character, import a save onto it and undo an import. The save must be in the PC's byte order (little-endian), which is the order a PS3 sends to us. Saves from other PS3 servers that use big-endian are refused. An import brings over every part of the save, as on PC: the main save, transmog plates, My Sets, Felynes, Rasta, Road data, transmog unlocks, Gu-ku and the rest. Item ids past the game's last item are refused. The character must be logged out.</li>
             </ul>
           </details>
