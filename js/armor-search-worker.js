@@ -6,7 +6,8 @@
                                             stats.stopped and truncated: a partial list)
                   {type: "more", id, query, set}   the skills that still fit one set (moreSkills); answered with
                                             {type: "more", id, result: {skills, ms, error}}
-   Messages out:  {type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms, band}
+   Messages out:  {type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms, band, checked,
+                                    phase, refusedDone, refusedTotal}
                                                     now and then while it runs (js/armor-search.js start)
                   {type: "partial", result}         the best sets found so far, while it runs ({results, partial:
                                                     true, truncated, stats}: the list can still change), from

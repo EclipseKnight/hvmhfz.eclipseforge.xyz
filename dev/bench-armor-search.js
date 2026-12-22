@@ -17,7 +17,7 @@ const weaponTypes = readJson("data/weapons/index.json");
 const pieces = {};
 Calc.SLOTS.forEach(function (s) { pieces[s] = readJson("data/armor/" + s + ".json"); });
 const weapons = {};
-[7, 10].forEach(function (cls) {
+[3, 7, 10, 11].forEach(function (cls) {
   weapons[cls] = readJson("data/weapons/" + weaponTypes.types.find(function (t) { return t["class"] === cls; }).slug + ".json");
 });
 Search.setData({ rules: readJson("data/armor/rules.json"), index: index, pieces: pieces, weaponTypes: weaponTypes, weapons: weapons });
@@ -66,10 +66,34 @@ function keptZenith() {
   return fixed;
 }
 CASES["0586 kept five (14)"] = { wanted: BASE11.concat([w("Vampirism+1", 10)]), fixed: keptZenith() };
+// Fred's 18 skills (feature thread, IMG_0594, 20 Dec 2026): Any weapon, 3 weapon slots (the page's default)
+CASES["0594 Fred 18 (3 slots)"] = { wanted: names(["Abnormality", "Ceaseless", "Crit Conversion", "Drawing Arts+2", "Furious", "Rush",
+  "Stylish Assault", "Skilled", "Sword God+2", "Strong Attack+4", "Point Breakthrough", "Vampirism+1", "Unaffected+3", "Issen+1"])
+  .concat([zenith("Skill Slots Up+2"), zenith("Wind Res Up+1"), zenith("Quake Res Up+1"), zenith("Earplugs Up+1")]), weaponSlots: 3 };
+// the Lance list of docs/set-builder-open-items-2026-12-22.md A1 (3 weapon slots)
+CASES["Lance 4 skills (3 slots)"] = { wanted: names(["Guard+2", "Health+50", "Attack Up Large", "Razor Sharp +1"]), weaponClass: 3, weaponSlots: 3 };
+// community set 1 "Road Comfort" (dev/check-armor-search-proof.js "known-good sets"): its own 21 skills, its weapon kept
+CASES["community 1 (21, kept weapon)"] = function () { return communityQuery(); };
+function communityQuery() {
+  const set = Calc.normalize({ v: 1, data: "v1.29", cuffs: [16252, 15639], weapon: [11, 17147, [], []],
+    armour: [["head", 13513, 1, [13676, 13676, 13676]], ["chest", 13179, 7, [15074, 15074, 15074]], ["arms", 12096, 7, [15074, 15074, 15832]],
+             ["waist", 13425, 7, [15832, 15857, 15857]], ["legs", 11534, 7, [15864, 15864, 15864]]] });
+  const D = Search.data();
+  const ctx = { rules: R, gender: "", piece: function (s, id) { return D.byId[s][id] || null; },
+                weapon: function (c, id) { return (D.weapons[c] || {})[id] || null; }, item: function (id) { return D.items[id] || null; } };
+  const c = Calc.compute(set, ctx), wanted = [];
+  c.active.forEach(function (s) {
+    if (s.dropped || !s.works || s.negative || s.from !== "points") return;
+    const l = s.total >= 10 && R.tree(s.tree).levels.filter(function (x) { return x[1] === s.skill && x[0] > 0; })[0];
+    wanted.push({ skill: s.skill, level: l ? l[0] : 0 });
+  });
+  c.zenith.forEach(function (z) { if (z.lit) wanted.push({ zenith: z.id }); });
+  return { wanted: wanted, weaponClass: 11, weaponId: 17147, maxResults: 10 };
+}
 
 const pick = process.argv.slice(2);
 Object.keys(CASES).filter(function (n) { return !pick.length || pick.some(function (x) { return n.indexOf(x) === 0; }); }).forEach(function (n) {
-  const q = Object.assign({ gender: "", hunterType: "any", maxResults: 50 }, CASES[n]);
+  const q = Object.assign({ gender: "", hunterType: "any", maxResults: 50 }, typeof CASES[n] === "function" ? CASES[n]() : CASES[n]);
   if (process.env.TIME_LIMIT_MS) q.timeLimitMs = Number(process.env.TIME_LIMIT_MS);
   if (process.env.WEAPON_SLOTS) q.weaponSlots = Number(process.env.WEAPON_SLOTS);
   const t0 = Date.now();
@@ -80,6 +104,6 @@ Object.keys(CASES).filter(function (n) { return !pick.length || pick.some(functi
     " (all met " + met + ")" + (res.truncated ? " TRUNCATED" : "") + (res.stats.relaxed ? " relaxed" : "") +
     (res.stats.impossible.length ? " impossible " + JSON.stringify(res.stats.impossible) : "") +
     (res.results[0] ? "  best def " + res.results[0].defence + " free " + res.results[0].freeSlots : "") +
-    (res.stats.complete !== undefined ? "  complete " + res.stats.complete : ""));
+    (res.stats.complete !== undefined ? "  complete " + res.stats.complete : "") + (res.stats.unsettled ? "  unsettled " + res.stats.unsettled : ""));
   if (process.env.STATS) console.log(JSON.stringify(res.stats.passes));
 });

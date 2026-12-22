@@ -1221,13 +1221,22 @@ async function run(chromium) {
       await pg.waitForSelector("#sb-find-cancel");
       await pg.waitForSelector("#sb-find-progress progress");
       await pg.waitForFunction(function () { return /found so far/.test(document.getElementById("sb-find-progress").textContent); });
-      check(/1 matching set found so far/.test(await pg.textContent("#sb-find-progress")) && /Stop/.test(await pg.textContent("#sb-find-cancel")),
+      // (no share of the walk: it is no estimate of the time; the bar runs without a value)
+      check(/1 matching set found so far, 0 s/.test(await pg.textContent("#sb-find-progress")) && !/% tried/.test(await pg.textContent("#sb-find-progress")) &&
+            !(await pg.$eval("#sb-find-progress progress", function (p) { return p.hasAttribute("value"); })) && /Stop/.test(await pg.textContent("#sb-find-cancel")),
             V + " the progress shows the sets found so far, with Stop: " + (await pg.textContent("#sb-find-progress")));
       // the sets so far show as cards while it runs (the worker's "partial"), with no "no set" claim
       await pg.waitForSelector("#sb-find-sofar");
       check((await pg.$$(".sb-result")).length === 1 && /Best 1 set so far/.test(await pg.textContent("#sb-find-results .sb-find-count")) &&
             !(await pg.$("#sb-find-blocked")) && !!(await pg.$("#sb-find-cancel")),
             V + " the best sets so far show as cards while the search runs: " + (await pg.textContent("#sb-find-results .sb-find-count")));
+      // the last phase (docs/set-builder-open-items-2026-12-22.md A2): what is left, counted exactly, on the bar too
+      await pg.waitForFunction(function () { return /Checking decorations/.test(document.getElementById("sb-find-progress").textContent); });
+      const lastPhase = await pg.textContent("#sb-find-progress");
+      const bar = await pg.$eval("#sb-find-progress progress", function (p) { return p.value + "/" + p.max; });
+      check(/Checking decorations for 4 sets the skill limit refused at first: 1 done; 2 matching sets found so far, 7 sets checked, 0 s/.test(lastPhase) &&
+            bar === "1/4" && !/% tried/.test(lastPhase),
+            V + " the last phase says how many refused sets are checked, of how many (" + bar + "): " + lastPhase);
       await pg.click("#sb-find-cancel");
       await pg.waitForSelector("#sb-find-truncated");
       check(/stopped the search, so this list is partial/.test(await pg.textContent("#sb-find-truncated")) && !(await pg.$("#sb-find-cancel")) &&

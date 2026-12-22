@@ -9,7 +9,8 @@
    js/armor-search-worker.js; docs/armor-set-builder.md "Skill search"). Messages:
      page -> worker  {type: "search", query}; Stop sends {type: "stop"} (the worker ends the search and sends the
                      sets found so far as its "done", stats.stopped); a new search ends the worker at once
-     worker -> page  {type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms, band} ...
+     worker -> page  {type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms, band, checked,
+                     phase, refusedDone, refusedTotal} ...
                      {type: "partial", result} (the best sets so far while it runs, about once a second when they
                      change: shown as cards marked "so far", never with a "no set" claim, so a long search is usable
                      before it ends)
@@ -45,7 +46,7 @@
 (function () {
   "use strict";
 
-  var WORKER_URL = "/js/armor-search-worker.js?v=12";
+  var WORKER_URL = "/js/armor-search-worker.js?v=13";
   var MAX_RESULTS = 50;
   var MAX_COMPARE = 3;
   var PAGE = 12;                // result cards shown before "Show more"
@@ -1842,14 +1843,19 @@
       if (!f.running) return;
       var g = f.progress || {};
       var p = el("progress");
-      if (g.total) { p.max = g.total; p.value = Math.min(g.done, g.total); }
+      // only counts the engine knows exactly: a share of the walk is no estimate of the time (the first branches take
+      // most of it), so the bar moves only while the sets the skill limit refused are checked (M of N)
+      var last = g.phase === "refused" && g.refusedTotal > 0;
+      if (last) { p.max = g.refusedTotal; p.value = Math.min(g.refusedDone || 0, g.refusedTotal); }
       box.appendChild(p);
-      // the share is an estimate (each piece's branch weighs the same); the count of sets is exact
+      var n = function (x) { return (x || 0).toLocaleString("en-US"); };
       var text = !g.total ? "Loading the game data and starting the search"
-        : (f.stopping ? "Stopping: " : "Searching every set: ") + (g.found || 0).toLocaleString("en-US") + " matching set" +
-          (g.found === 1 ? "" : "s") + " found so far, about " + Math.floor(100 * g.done / g.total) + "% tried" +
-          // a wider defence round (the best sets first, then wider until the list is full) starts its count again
-          (g.band > 1 ? " in round " + g.band : "") + ", " +
+        : (f.stopping ? "Stopping: " : last ? "Checking decorations for " + n(g.refusedTotal) + " set" + (g.refusedTotal === 1 ? "" : "s") +
+           " the skill limit refused at first: " + n(g.refusedDone) + " done; " : "Searching every set: ") +
+          n(g.found) + " matching set" + (g.found === 1 ? "" : "s") + " found so far" +
+          (g.checked ? ", " + n(g.checked) + " set" + (g.checked === 1 ? "" : "s") + " checked" : "") +
+          // a wider defence round (the best sets first, then wider until the list is full)
+          (g.band > 1 ? ", round " + g.band : "") + ", " +
           Math.round((g.ms || 0) / 1000) + " s" +
           (g.relaxed ? ". Nothing has every skill: now trying without " + (g.without ? nameOf(g.without) : "one") + " (" + g.pass + " of " + g.passes + ")" : "") +
           ". It takes as long as it needs; Stop shows the best found so far.";

@@ -14,9 +14,11 @@
       slots can take and the cuffs cannot reach a wanted total or the skill limit (point ranges and a bank of LP dual
       vectors), when it cannot beat the worst kept result, or when keep.max other pieces beat a piece in every set.
    3. Each class combination gets the fewest decoration slots and cuffs that reach every wanted total (makeFiller:
-      exact branch and bound with an LP bound; cached), then the game's calculator decides; when it refuses (the
-      skill limit) the cheapest fill it accepts is searched. A Tower weapon takes Road gems for wanted skills a
-      single gem reaches.
+      exact branch and bound with an LP bound, reduced-cost fixing; cached), then the game's calculator decides;
+      when it refuses (the skill limit) the set waits until its defence band is walked, then the cheapest fill it
+      accepts is searched, best sets first: when the limit leaves no room for another skill before the last wanted
+      one, as rows of the points fill (makePass limitCheck: exact), else with the calculator in the loop
+      (CHECKED_FILL_STEPS). A Tower weapon takes Road gems for wanted skills a single gem reaches.
    4. Ranked: all wanted skills met, then defence, free slots, fewer negative skills, more other skills.
    When nothing meets every wanted skill, it searches again without one wanted skill at a time and says which is
    missing. There is no time limit unless the caller sets one (tests); a search that is stopped, hits a set time
@@ -50,8 +52,14 @@
   // take millions of steps (13 skills, 3,600 items that differ only in their other skills); the cheapest fills of
   // points (every other set) have no limit.
   var CHECKED_FILL_STEPS = 50000;
+  // A refused set whose limit leaves room for other skills gets the checked fill for this many steps first (exact when
+  // it ends within them), then the limit fill (makePass limitCheck), then the checked fill with CHECKED_FILL_STEPS.
+  var CHECKED_FIRST_STEPS = 2000;
 
   var D = null;                    // the game data (setData)
+  // While a search's step runs: a function that reports its progress (start: report), called now and then from inside
+  // a long fill too, so the page hears from the search at least once a second (null between steps)
+  var tick = null, tickCount = 0;
 
   function now() {
     return typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
@@ -296,6 +304,7 @@
       maxResults: Math.max(1, Math.min(MAX_RESULTS, int(q.maxResults, DEFAULT_RESULTS))),
       // no time limit unless the caller sets one (tests): the search ends when every set is ruled in or out
       timeLimitMs: q.timeLimitMs ? Math.max(50, int(q.timeLimitMs, 0)) : 0,
+      crossCheck: !!q.crossCheck,   // (dev checks only: makePass settleRefused)
       wanted: [], impossible: [], notes: []
     };
     // an HR hunter (a band, no GR): no G cuffs, no G-rank or Zenith decorations; pieces go by their craft rank
@@ -621,6 +630,8 @@
    * iterations the bound is 0 (none).
    */
   var LP_CG_ROWS = 6, LP_MAX_PIVOTS = 5000, QUICK_DEPTH = 4;
+  // a miss at or below this switches a column off (makePass limitCheck: a crowding tree the branch leaves free)
+  var OFF_COL = -(1 << 19), COL_OFF = -(1 << 20);
 
   /** A dictionary simplex for max cost.v subject to A v <= b, v >= 0, with b >= 0 (the slack basis is feasible):
       A (m x nv, row-major), b, cost, rowLab, colLab are changed in place (the final dictionary: a row's basic
@@ -641,7 +652,7 @@
         var r = b[i] / a;
         if (r < best - 1e-12 || (r <= best + 1e-12 && rowLab[i] < rowLab[l])) { best = r; l = i; }
       }
-      if (l < 0) return false;   // unbounded along e
+      if (l < 0) { if (stats) stats.ray = e; return false; }   // unbounded along e (the caller may check the ray)
       degen = best < 1e-12 ? degen + 1 : 0;
       if (stats) stats.pivots++;
       var lo = l * nv, inv = 1 / A[lo + e];
@@ -667,14 +678,30 @@
     return false;
   }
 
-  function makeLp(cands, W) {
+  function makeLp(cands, W, packFrom) {
+    if (packFrom === undefined) packFrom = W;
     var cutK = [];   // per column: the item points above 1, largest first (the divisors of the rounded rows)
+    // packing columns (packFrom and up, makeFiller): rows sum(pts x) >= miss with points of both signs and any miss
+    // (a crowding tree's room: see makePass limitFill); pushCap: per such column the most one slot (and one cuff) can
+    // take from it, so a row no fill within the room left can break is left out (a relaxation)
+    var pushRate = new Float64Array(W), pushCuff = new Float64Array(W);
     for (var t0 = 0; t0 < W; t0++) {
+      if (t0 >= packFrom) {
+        var pv = {};
+        cands.forEach(function (c) { var a = Math.abs(c.pts[t0]); if (a > 1) pv[a] = true; });
+        cutK.push(Object.keys(pv).map(Number).sort(function (a, b) { return b - a; }));
+        cands.forEach(function (c) {
+          if (c.pts[t0] >= 0) return;
+          if (c.cuff) pushCuff[t0] = Math.max(pushCuff[t0], -c.pts[t0]);
+          else pushRate[t0] = Math.max(pushRate[t0], -c.pts[t0] / c.size);
+        });
+        continue;
+      }
       var vals = {};
       cands.forEach(function (c) { if (c.pts[t0] > 1) vals[c.pts[t0]] = true; });
       cutK.push(Object.keys(vals).map(Number).sort(function (a, b) { return b - a; }));
     }
-    var stats = { solves: 0, pivots: 0 };
+    var stats = { solves: 0, pivots: 0, items: 0, rows: 0, infeasible: 0, ray: -1 };
     var bufA = new Float64Array(0), bufB = new Float64Array(0), bufC = new Float64Array(0), bufR = new Int32Array(0), bufL = new Int32Array(0);
 
     /** Whether some short column cannot be reached at all by the items ctx allows (the LP's "unbounded"). */
@@ -696,7 +723,19 @@
     function solve(miss, ctx) {
       stats.solves++;
       var rT = [], rK = [], rRhs = [], t, j, i;
-      for (t = 0; t < W; t++) {
+      for (t = packFrom; t < W; t++) {
+        if (miss[t] <= -(ctx.capLeft * pushRate[t] + ctx.cuffCount * pushCuff[t]) - 1e-9) continue;   // cannot bind
+        rT.push(t); rK.push(1); rRhs.push(miss[t]);
+        // rounded copies (Chvatal-Gomory, valid for whole fills whatever the signs): a tree with 9 points of room
+        // takes four +2 decorations, not 4.5
+        var pk = cutK[t];
+        for (var q0 = 0; q0 < pk.length && q0 < LP_CG_ROWS; q0++) {
+          if (miss[t] % pk[q0] === 0) continue;   // (no stronger than the row itself)
+          rT.push(t); rK.push(pk[q0]); rRhs.push(Math.ceil(miss[t] / pk[q0]));
+        }
+      }
+      var nPack = rT.length;
+      for (t = 0; t < packFrom; t++) {
         if (miss[t] <= 0) continue;
         rT.push(t); rK.push(1); rRhs.push(miss[t]);
         var ks = cutK[t], added = 0;
@@ -721,12 +760,13 @@
           if (c.size > ctx.capLeft || (c.sp && c.size > ctx.spCap) || (c.size === 3 && ctx.cap3 <= 0) || (c.size >= 2 && ctx.cap23 <= 0)) continue;
         }
         var gives = false;
-        for (j = 0; j < ny; j++) if (c.pts[rT[j]] > 0) { gives = true; break; }
+        for (j = 0; j < ny; j++) if (c.pts[rT[j]] > 0 && (j < nPack || miss[rT[j]] > 0)) { gives = true; break; }
         if (!gives) continue;
         items.push(c); places.push(i);
         if (c.cuff) hasCuff = true;
         else { if (c.sp) hasSp = true; if (c.size === 3) has3 = true; if (c.size >= 2) has2 = true; }
       }
+      stats.items += items.length; stats.rows += ny;
       if (unreachable(miss, items)) return { z: Infinity, y: y0, x: null, items: items };
       // dual variables: the rows' y, then the cuff room (count, size points, Hiden: a, b, h), the SP room (s), the
       // 3-slot and 2-or-3-slot bins (r3, r2). A cuff is taken at most once: that bound (its own dual g) is left out
@@ -753,6 +793,7 @@
         var it = items[i], o = i * nv;
         for (j = 0; j < ny; j++) {
           var v = it.pts[rT[j]];
+          if (j < nPack) { A[o + j] = rK[j] === 1 ? v : Math.ceil(v / rK[j]); continue; }   // (a packing row: points as they are)
           if (v <= 0) continue;
           v = Math.min(v, miss[rT[j]]);   // a whole item never needs to give more than what is missing
           A[o + j] = rK[j] === 1 ? v : Math.ceil(v / rK[j]);
@@ -769,8 +810,41 @@
         rowLab[i] = nv + i;
       }
       for (j = 0; j < nv; j++) colLab[j] = j;
+      stats.ray = -1;
       var solved = dictSimplex(A, b, cost, rowLab, colLab, m, nv, stats);
-      if (!solved) return { z: 0, y: y0, x: null, items: items };
+      if (!solved) {
+        // Unbounded (a ray of the dual) means no fractional fill at all, so none: kept only when the ray, checked
+        // against the rows rebuilt from the items, proves it (Farkas: r >= 0, each item's row . r <= eps, and
+        // rhs . r above what eps can add over any fill within the room: x <= slots left / size, a cuff once)
+        if (stats.ray >= 0 && rayProves(stats.ray)) { stats.infeasible++; return { z: Infinity, y: y0, x: null, items: items }; }
+        return { z: 0, y: y0, x: null, items: items };
+      }
+      function rayProves(e) {
+        var r = new Float64Array(nv), q, jj;
+        if (colLab[e] < nv) r[colLab[e]] = 1;
+        for (q = 0; q < m; q++) if (rowLab[q] < nv) r[rowLab[q]] = Math.max(0, -A[q * nv + e]);
+        var gain = 0;
+        for (jj = 0; jj < ny; jj++) gain += rRhs[jj] * r[jj];
+        if (hasCuff) gain -= ctx.cuffCount * r[vA] + ctx.cuffPoints * r[vB] + ctx.cuffHiden * r[vH];
+        if (hasSp) gain -= ctx.spCap * r[vS];
+        if (has3) gain -= ctx.cap3 * r[v3];
+        if (has2) gain -= ctx.cap23 * r[v2];
+        var slack = 0;
+        for (q = 0; q < m; q++) {
+          var it4 = items[q], a4 = 0;
+          for (jj = 0; jj < ny; jj++) {
+            var v4 = it4.pts[rT[jj]];
+            if (jj < nPack) { a4 += (rK[jj] === 1 ? v4 : Math.ceil(v4 / rK[jj])) * r[jj]; continue; }
+            if (v4 <= 0) continue;
+            v4 = Math.min(v4, miss[rT[jj]]);
+            a4 += (rK[jj] === 1 ? v4 : Math.ceil(v4 / rK[jj])) * r[jj];
+          }
+          if (it4.cuff) a4 -= r[vA] + it4.csize * r[vB] + (it4.csize ? 0 : r[vH]);
+          else a4 -= (it4.sp ? it4.size * r[vS] : 0) + (it4.size === 3 ? r[v3] : 0) + (it4.size >= 2 ? r[v2] : 0);
+          if (a4 > 0) slack += a4 * (it4.cuff ? 1 : Math.max(0, ctx.capLeft) / it4.size);
+        }
+        return gain > 1e-6 && gain > 2 * slack + 1e-9;
+      }
       var val = new Float64Array(nv);
       for (i = 0; i < m; i++) if (rowLab[i] < nv) val[rowLab[i]] = Math.max(0, b[i]);
       // the bound from the dual point, scaled into the dual's constraints (valid whatever the float error)
@@ -779,6 +853,7 @@
         var s = 0, o2 = i * nv, it2 = items[i];
         for (j = 0; j < ny; j++) {
           var v2v = it2.pts[rT[j]];
+          if (j < nPack) { s += (rK[j] === 1 ? v2v : Math.ceil(v2v / rK[j])) * val[j]; continue; }
           if (v2v <= 0) continue;
           v2v = Math.min(v2v, miss[rT[j]]);
           s += (rK[j] === 1 ? v2v : Math.ceil(v2v / rK[j])) * val[j];
@@ -806,16 +881,29 @@
         z -= gSum;
       }
       for (j = 0; j < ny; j++) y0[rT[j]] += val[j] / rK[j] / scale;
+      // reduced costs (by place in cands): for every fill of this node, slots >= z + sum(rc x) (cuffs: those the bound
+      // does not count as taken), so an item whose rc is above the slots left over the bound is in no such fill
+      var rc = new Float64Array(cands.length);
+      for (i = 0; i < m; i++) {
+        var it3 = items[i];
+        if (it3.cuff) {
+          var ov = (act[i] - val[vA] - it3.csize * val[vB] - (it3.csize ? 0 : val[vH])) / scale;
+          rc[places[i]] = ov < 0 ? -ov : 0;
+        } else {
+          var lim3 = act[i] - (it3.sp ? it3.size * val[vS] : 0) - (it3.size === 3 ? val[v3] : 0) - (it3.size >= 2 ? val[v2] : 0);
+          rc[places[i]] = Math.max(0, it3.size - lim3 / scale);
+        }
+      }
       // the primal: each item's amount is its dual row's reduced cost
       var x = new Float64Array(cands.length);
       for (j = 0; j < nv; j++) if (colLab[j] >= nv) x[places[colLab[j] - nv]] = Math.max(0, -cost[j]);
       // the dual point, for quick() at the child nodes
       var dv = new Float64Array(ny);
       for (j = 0; j < ny; j++) dv[j] = val[j] / scale;
-      var dual = { rT: rT, rK: rK, val: dv, a: hasCuff ? val[vA] / scale : 0, b: hasCuff ? val[vB] / scale : 0,
+      var dual = { rT: rT, rK: rK, val: dv, nPack: nPack, a: hasCuff ? val[vA] / scale : 0, b: hasCuff ? val[vB] / scale : 0,
                    h: hasCuff ? val[vH] / scale : 0, g: gSum, s: hasSp ? val[vS] / scale : 0,
                    r3: has3 ? val[v3] / scale : 0, r2: has2 ? val[v2] / scale : 0 };
-      return { z: Math.max(0, z - 1e-7), y: y0, x: x, items: items, dual: dual };
+      return { z: Math.max(0, z - 1e-7), y: y0, x: x, items: items, dual: dual, rc: rc };
     }
 
     /** The bound a node's dual point gives at a child node (one item more, as many left out or more, less room): the
@@ -826,7 +914,8 @@
       var z = 0, rT = dual.rT, rK = dual.rK, val = dual.val;
       for (var j = 0; j < rT.length; j++) {
         var mt = miss[rT[j]];
-        if (mt > 0 && val[j]) z += val[j] * (rK[j] === 1 ? mt : Math.ceil(mt / rK[j]));
+        if (j < dual.nPack) z += val[j] * (rK[j] === 1 ? mt : Math.ceil(mt / rK[j]));   // (a packing row, whatever its sign)
+        else if (mt > 0 && val[j]) z += val[j] * (rK[j] === 1 ? mt : Math.ceil(mt / rK[j]));
       }
       z -= ctx.cuffCount * dual.a + ctx.cuffPoints * dual.b + ctx.cuffHiden * dual.h + dual.g + ctx.spCap * dual.s +
            ctx.cap3 * dual.r3 + ctx.cap23 * dual.r2;
@@ -838,7 +927,8 @@
       var rT = dual.rT, rK = dual.rK, val = dual.val, scale = 1, z = 0, i, j, cuffAct = [], cuffIt = [];
       for (j = 0; j < rT.length; j++) {
         var mt = miss[rT[j]];
-        if (mt > 0 && val[j]) z += val[j] * (rK[j] === 1 ? mt : Math.ceil(mt / rK[j]));
+        if (j < dual.nPack) z += val[j] * (rK[j] === 1 ? mt : Math.ceil(mt / rK[j]));
+        else if (mt > 0 && val[j]) z += val[j] * (rK[j] === 1 ? mt : Math.ceil(mt / rK[j]));
       }
       for (i = 0; i < cands.length; i++) {
         var c = cands[i];
@@ -852,6 +942,7 @@
         var act = 0;
         for (j = 0; j < rT.length; j++) {
           var v = c.pts[rT[j]], mm = miss[rT[j]];
+          if (j < dual.nPack) { act += (rK[j] === 1 ? v : Math.ceil(v / rK[j])) * val[j]; continue; }
           if (v <= 0 || mm <= 0 || !val[j]) continue;
           v = Math.min(v, mm);
           act += (rK[j] === 1 ? v : Math.ceil(v / rK[j])) * val[j];
@@ -880,14 +971,20 @@
    * maxUsed slots (default: all). Cuffs within the room the kept ones leave (room: cuffRoom): its places, size
    * points and Hiden cuff (hvmhfz_re part 360).
    *
-   * Exact branch and bound, no step limit: a node takes the short column the LP prices highest and branches on each
+   * Packing columns (packFrom and up, default none): rows sum(points x) >= miss whose points may have either sign
+   * and whose miss may be below 0 (the room a crowding tree has: makePass limitCheck); the LP keeps them while they
+   * can bind, a fill must meet them like the others.
+   *
+   * Exact branch and bound, no step limit: a node takes the short column with the fewest items left (then the one the
+   * LP prices highest) and branches on each
    * item that gives it points, an item tried in one branch left out of the later ones (so every fill is met once);
    * a node stops when the LP bound (makeLp) says no fill of what is missing fits the slots left. Without accept the
    * answer is cached by the arguments (points alone decide; a "none within maxUsed" answer is kept as a lower
    * bound); with accept (a function of the picks: the calculator's verdict) it returns the cheapest fill accept
    * takes, uncached: every fill whose items are all needed is met, cheapest first in effect.
    */
-  function makeFiller(cands, W, room, boundCands) {
+  function makeFiller(cands, W, room, boundCands, packFrom) {
+    if (packFrom === undefined) packFrom = W;
     var cuffMax = room.count, CUFF_POINTS = room.points, MAX_HIDEN = room.hiden;
     var rate = [], cuffBest = [], byCol = [];
     for (var t = 0; t < W; t++) {
@@ -909,14 +1006,14 @@
     cands.forEach(function (c) {
       if (!c.size) return;
       var s = 0;
-      for (var u = 0; u < W; u++) if (c.pts[u] > 0 && rate[u] > 0) s += c.pts[u] / rate[u];
+      for (var u = 0; u < packFrom; u++) if (c.pts[u] > 0 && rate[u] > 0) s += c.pts[u] / rate[u];
       multi = Math.max(multi, s / c.size);
     });
     // the LP: on the items themselves, or on boundCands (a list that beats every item on points: its LP bound is the
     // same and it is smaller; then the node's left-out items are not left out of the LP, a weaker but valid bound)
-    var lp = makeLp(boundCands || cands, W);
+    var lp = makeLp(boundCands || cands, W, packFrom);
     var cache = new Map();
-    var stats = { calls: 0, hits: 0, nodes: 0, quick: 0, recentCut: 0, exact: 0, lp: lp.stats };
+    var stats = { calls: 0, hits: 0, nodes: 0, quick: 0, recentCut: 0, exact: 0, anticipated: 0, lp: lp.stats };
     var NC = cands.length;
     // per column: whether no item takes points from it (then a covered column's surplus never matters)
     var colNonneg = [];
@@ -924,9 +1021,9 @@
     // items that take points from a wanted column: below one, a column can need more than at the node above, so an
     // ancestor's dual point may leave the child's dual constraints (quick then has no valid bound: NO_QUICK)
     var takes = new Uint8Array(NC), NO_QUICK = {};
-    cands.forEach(function (c, k) { for (var u = 0; u < W; u++) if (c.pts[u] < 0) takes[k] = 1; });
+    cands.forEach(function (c, k) { for (var u = 0; u < packFrom; u++) if (c.pts[u] < 0) takes[k] = 1; });   // (packing rows: uncapped, see quick)
     var value = new Float64Array(NC);   // an item's points in all, for ties in the branch order
-    cands.forEach(function (c, k) { var s = 0; for (var u = 0; u < W; u++) s += Math.max(0, c.pts[u]); value[k] = s / (c.size || 0.5); });
+    cands.forEach(function (c, k) { var s = 0; for (var u = 0; u < packFrom; u++) s += Math.max(0, c.pts[u]); value[k] = s / (c.size || 0.5); });
     byCol.forEach(function (list) { list.sort(function (a, b) { return value[b] - value[a] || a - b; }); });
 
     /** Leaves out (off) the items others beat on what is missing (see fill). */
@@ -936,7 +1033,7 @@
       // capped points per live item; a beater must not be beaten itself (ties: the lower place stays)
       var cp = live.map(function (k) {
         var c = cands[k], v = new Float64Array(W);
-        for (var u = 0; u < W; u++) v[u] = colNonneg[u] ? (miss[u] > 0 ? Math.min(c.pts[u], miss[u]) : 0) : c.pts[u];
+        for (var u = 0; u < W; u++) v[u] = miss[u] <= OFF_COL ? 0 : colNonneg[u] ? (miss[u] > 0 ? Math.min(c.pts[u], miss[u]) : 0) : c.pts[u];
         return v;
       });
       var sum = cp.map(function (v) { var t = 0; for (var u = 0; u < W; u++) t += v[u]; return t; });
@@ -1016,7 +1113,7 @@
       return { lb: lb, y: r.y };
     }
 
-    function fill(miss, bins, maxUsed, accept, crowd) {
+    function fill(miss, bins, maxUsed, accept, crowd, stepCap) {
       if (maxUsed === undefined) maxUsed = Infinity;
       var key = Array.prototype.join.call(miss, ",") + "|" + bins.join(",");
       var was = null;
@@ -1040,20 +1137,93 @@
       if (boundCands && !bins[3] && !bins[4] && !bins[5]) { noSp = new Uint8Array(boundCands.length); boundCands.forEach(function (c, k) { if (c.sp) noSp[k] = 1; }); }
       // lim: the most slots a better fill may use (a fill with the fewest slots is the answer: free slots rank sets,
       // the cuffs' count does not)
-      var lim = K0, bestC = 0, bestPick = null, pick = [];
+      var lim = K0, bestC = 0, bestPick = null, pick = [], pickK = [];
       var n = [0, 0, 0], s = [0, 0, 0];
       // the crowd (accept only): the points in the crowding trees so far; the rates of the items this fill can take
       // (not SP ones without SP bins, nor ones bigger than the bins)
       var tot = crowd ? Float64Array.from(crowd.base) : null;
       if (crowd) crowd = crowdRates(crowd, bins, off);
 
-      /** Whether, whatever the slots and cuffs left add, more crowding trees certainly have a skill than allowed. */
-      function crowdCut(slots, cu) {
-        var rem = lim - slots, cl = cuffMax - cu, cnt = 0;
+      /** How many crowding trees may have a skill in any fill below this node: crowd.allow (the most the set's limit
+          can be) less what only a cuff the fill can no longer take would give. The Skill Slots Up cuff raises the
+          limit only as the set's Zenith cuff (the first cuff with a Zenith skill: hvmhfz_re part 360), so not once
+          another Zenith cuff is taken, nor while a Zenith column of another group still misses points (only that cuff
+          can give them; decorations give none), nor without the cuff room for it; a wanted Tech skill's place needs
+          a Hiden cuff of its tree. */
+      function allowAt(cu, cp, ch) {
+        var a = crowd.allow, zk = crowd.zkind, q, f;
+        if (crowd.ssuOpt) {
+          var zf = -1;
+          for (q = 0; q < pickK.length && zf < 0; q++) if (zk[pickK[q]] & 1) zf = zk[pickK[q]];
+          var ok = zf >= 0 ? (zf & 2) !== 0 : cu < cuffMax && CUFF_POINTS - cp >= crowd.ssuCuffSize;
+          if (ok && zf < 0) for (q = 0; q < W; q++) if (crowd.otherZ[q] && d[q] > 0) { ok = false; break; }
+          if (!ok) a -= crowd.ssuOpt;
+        }
+        if (crowd.techOpt) {
+          var hf = -1;
+          for (q = 0; q < pickK.length; q++) { f = zk[pickK[q]]; if (f & 4) hf = Math.max(hf, f); }
+          if (!(hf >= 0 ? (hf & 8) !== 0 : cu < cuffMax && ch < MAX_HIDEN)) a -= crowd.techOpt;
+        }
+        return a;
+      }
+
+      /** Whether, whatever the slots and cuffs left add, more crowding trees certainly have a skill than allowed.
+          add (optional): per crowding tree, points the fill certainly adds (see anticipated). */
+      function crowdCut(slots, cu, cp, ch, add) {
+        var rem = lim - slots, cl = cuffMax - cu, cnt = 0, allow = allowAt(cu, cp, ch);
+        if (allow < 0) return true;
         for (var j = 0; j < crowd.n; j++) {
-          var a = Math.floor(tot[j] + rem * crowd.lo[j] + (cl >= 2 ? crowd.cLo2[j] : cl === 1 ? crowd.cLo1[j] : 0));
+          var a = Math.floor(tot[j] + (add ? add[j] : 0) + rem * crowd.lo[j] + (cl >= 2 ? crowd.cLo2[j] : cl === 1 ? crowd.cLo1[j] : 0));
           var b = Math.ceil(tot[j] + rem * crowd.hi[j] + (cl >= 2 ? crowd.cHi2[j] : cl === 1 ? crowd.cHi1[j] : 0));
-          if (crowd.certain(j, a, b) && ++cnt > crowd.allow) return true;
+          if (crowd.certain(j, a, b) && ++cnt > allow) return true;
+        }
+        return false;
+      }
+      /** Points every fill below this node certainly adds to each crowding tree from the decorations and cuffs it
+          still needs for its short wanted columns (null when none): when every item that may still give column t
+          points (not left out, fits the room left) also gives tree j points, at least rho = min(side j / min(points
+          t, missing t)) each, the fill adds at least rho * missing t to j through them (the items giving t give
+          missing t points at least, counted at most missing t each). The items that take points from j count in
+          crowdCut's own range (crowd.lo, the cuffs), so this is added to its low end only. */
+      var hitN = new Int32Array(crowd ? crowd.n : 0), hitR = new Float64Array(crowd ? crowd.n : 0), hitT = [];
+      var addBuf = new Float64Array(crowd ? crowd.n : 0);
+      function anticipated(slots, cu, cp, ch) {
+        var any = false, q, j;
+        addBuf.fill(0);
+        for (var t = 0; t < W; t++) {
+          var dt = d[t];
+          if (dt <= 0) continue;
+          var col = byCol[t], nItems = 0;
+          for (var k = 0; k < col.length; k++) {
+            var ki = col[k], c = cands[ki];
+            if (off[ki] || used[ki] >= c.max) continue;
+            if (c.cuff ? cu >= cuffMax || cp + c.csize > CUFF_POINTS || (!c.csize && ch >= MAX_HIDEN) : slots + c.size > lim) continue;
+            var pc = Math.min(c.pts[t], dt), sd = crowd.side[ki];
+            for (q = 0; q < sd.length; q += 2) {
+              j = sd[q];
+              if (sd[q + 1] <= 0 || hitN[j] !== nItems) continue;
+              if (!nItems) { hitT.push(j); hitR[j] = sd[q + 1] / pc; } else hitR[j] = Math.min(hitR[j], sd[q + 1] / pc);
+              hitN[j]++;
+            }
+            nItems++;
+            if (nItems > 1 && !hitT.length) break;
+          }
+          if (!nItems) return null;   // (no item gives it: the LP above has no fill)
+          for (q = 0; q < hitT.length; q++) {
+            j = hitT[q];
+            if (hitN[j] === nItems && hitR[j] * dt > addBuf[j]) { addBuf[j] = hitR[j] * dt; any = true; }
+            hitN[j] = 0;
+          }
+          hitT.length = 0;
+        }
+        return any ? addBuf : null;
+      }
+      /** Whether item k moves a crowding tree that has a skill now toward none (see the refused case in rec). */
+      function toward(k) {
+        var sd = crowd.side[k];
+        for (var j = 0; j < sd.length; j += 2) {
+          var x = tot[sd[j]], v = sd[j + 1];
+          if (((x > 0 && v < 0) || (x < 0 && v > 0)) && crowd.certain(sd[j], x, x)) return true;
         }
         return false;
       }
@@ -1078,6 +1248,7 @@
         if (tot) addSide(ki, 1);
         used[ki]++;
         pick.push(c);
+        pickK.push(ki);
         if (takes[ki]) duals.push(NO_QUICK);   // (it takes points: the duals above stop being valid below, see quick)
         if (c.cuff) rec(slots, spUsed, cu + 1, cp + c.csize, ch + (c.csize ? 0 : 1), pd);
         else {
@@ -1087,9 +1258,23 @@
         }
         if (takes[ki]) duals.pop();
         pick.pop();
+        pickK.pop();
         used[ki]--;
         if (tot) addSide(ki, -1);
         for (u = 0; u < W; u++) d[u] += c.pts[u];
+      }
+
+      /** A decoration's reduced cost at a dual point of the LP (makeLp solve: scaled into its constraints). */
+      function rcOf(dual, c) {
+        var act = 0, rT = dual.rT, rK = dual.rK, val = dual.val;
+        for (var j = 0; j < rT.length; j++) {
+          var v = c.pts[rT[j]], mm = d[rT[j]];
+          if (j < dual.nPack) { act += (rK[j] === 1 ? v : Math.ceil(v / rK[j])) * val[j]; continue; }
+          if (v <= 0 || mm <= 0 || !val[j]) continue;
+          v = Math.min(v, mm);
+          act += (rK[j] === 1 ? v : Math.ceil(v / rK[j])) * val[j];
+        }
+        return c.size - (act - (c.sp ? c.size * dual.s : 0) - (c.size === 3 ? dual.r3 : 0) - (c.size >= 2 ? dual.r2 : 0));
       }
 
       function dominatedBy(ki, earlier) {   // (see the sibling cut in rec)
@@ -1100,6 +1285,7 @@
           if (b.cuff ? (b.csize === 0) !== (a.csize === 0) || b.csize > a.csize : b.size > a.size || b.sp > a.sp) continue;
           var ge = true;
           for (var u = 0; u < W && ge; u++) {
+            if (d[u] <= OFF_COL) continue;   // (a column switched off: it never binds)
             if (colNonneg[u]) { if (d[u] > 0 && Math.min(b.pts[u], d[u]) < Math.min(a.pts[u], d[u])) ge = false; }
             else if (b.pts[u] < a.pts[u]) ge = false;
           }
@@ -1110,10 +1296,11 @@
 
       function rec(slots, spUsed, cu, cp, ch, pd) {
         stats.nodes++;
+        if (tick !== null && (++tickCount & 255) === 0) tick();
         if (stepLimit && ++steps > stepLimit) { over = true; return; }
         if (over) return;
         var short = false, k, u;
-        if (tot && crowdCut(slots, cu)) return;
+        if (tot && crowdCut(slots, cu, cp, ch)) return;
         for (u = 0; u < W; u++) {
           if (d[u] <= 0) continue;
           short = true;
@@ -1125,10 +1312,14 @@
           if (slots > lim) return;
           if (!accept || accept(pick)) { lim = slots - 1; bestC = cu; bestPick = pick.slice(); return; }
           if (!tot) return;
-          // refused (the limit): only an item that changes a crowding tree, or a cuff that raises the limit, can help
+          // refused (the limit): only an item that moves a crowding tree with a skill toward none, or a cuff that
+          // raises the limit, can help. (Items that do neither leave every such tree with its skill and the limit as
+          // it is, so a fill refused here stays refused with them: an accepted fill below this one holds one of these
+          // items, and is met in that item's branch, the earlier ones left out as usual.)
           var offH = [];
           for (k = 0; k < NC; k++) {
             if (off[k] || !crowd.helper[k] || used[k] >= cands[k].max) continue;
+            if (!crowd.raise[k] && !toward(k)) continue;
             tryItem(k, slots, spUsed, cu, cp, ch, null);
             off[k] = 1;
             offH.push(k);
@@ -1149,12 +1340,45 @@
         if (r.z === Infinity) return;
         var lb = Math.ceil(r.z - 1e-6);
         if (slots + lb > lim) return;
-        // branch on the short column the LP prices highest (its points are the dearest to find)
-        var t = -1, tv = -1;
+        // reduced-cost fixing: an item whose reduced cost is above the slots left over the LP bound is in no fill of
+        // this node within lim (slots >= z + sum(rc x)): left out below (the LP's own items only: not with boundCands)
+        // (with boundCands: the decorations' reduced costs from the same dual point, which every item meets: each is
+        // beaten on points by one of boundCands)
+        var fixed = null, gap = lim - slots - r.z + 1e-6;
+        if (r.rc && !boundCands) {
+          for (k = 0; k < NC; k++) {
+            if (off[k] || r.rc[k] <= gap) continue;
+            off[k] = 1;
+            (fixed || (fixed = [])).push(k);
+          }
+        } else if (r.dual && boundCands && gap < 3) {
+          // (only when every decoration meets the dual point, rc >= 0: then slots >= z + sum(rc x) holds here too)
+          var rcs = new Float64Array(NC), okRc = true;
+          for (k = 0; k < NC && okRc; k++) if (!cands[k].cuff) { rcs[k] = rcOf(r.dual, cands[k]); if (rcs[k] < -1e-9) okRc = false; }
+          for (k = 0; okRc && k < NC; k++) {
+            if (off[k] || cands[k].cuff || rcs[k] <= gap) continue;
+            off[k] = 1;
+            (fixed || (fixed = [])).push(k);
+          }
+        }
+        // the crowding trees the decorations and cuffs still needed certainly push up
+        if (tot) {
+          var add = anticipated(slots, cu, cp, ch);
+          if (add && crowdCut(slots, cu, cp, ch, add)) {
+            stats.anticipated++;
+            if (fixed) for (k = 0; k < fixed.length; k++) off[fixed[k]] = 0;
+            return;
+          }
+        }
+        // branch on the short column with the fewest items left that give it points (fail first: fewer branches),
+        // then the one the LP prices highest
+        var t = -1, tv = 0, tn = Infinity;
         for (u = 0; u < W; u++) {
           if (d[u] <= 0) continue;
+          var cnt = 0, cl = byCol[u];
+          for (k = 0; k < cl.length; k++) if (!off[cl[k]] && used[cl[k]] < cands[cl[k]].max) cnt++;
           var pv = r.y[u] * d[u] + 1e-9 * d[u] / (rate[u] || 0.01);
-          if (pv > tv) { tv = pv; t = u; }
+          if (cnt < tn || (cnt === tn && pv > tv)) { tn = cnt; tv = pv; t = u; }
         }
         var opts = [];
         var col = byCol[t];
@@ -1180,9 +1404,10 @@
           offed.push(ki);
         }
         for (k = 0; k < offed.length; k++) off[offed[k]] = 0;
+        if (fixed) for (k = 0; k < fixed.length; k++) off[fixed[k]] = 0;
       }
       var rootKey = key + "|" + K0, duals = [];
-      var steps = 0, over = false, stepLimit = accept ? CHECKED_FILL_STEPS : 0;
+      var steps = 0, over = false, stepLimit = accept ? stepCap || CHECKED_FILL_STEPS : 0;
       if (K0 >= 0) rec(0, 0, 0, 0, 0, null);
       lastRoot = null;
       var out = null;
@@ -1320,6 +1545,7 @@
     // Skill Slots Up (pieces, a kept weapon, one Zenith cuff); a wanted Tech skill from a Hiden cuff takes no slot
     var room = R.room, ssuG = room.slotsUpGroup;
     var techFree = armourWanted.some(function (w) { return w.orig && w.orig.hidenTech; }) ? 1 : 0;
+    var techTree = techFree ? armourWanted.filter(function (w) { return w.orig && w.orig.hidenTech; })[0].tree : 0;
     var normalWanted = armourWanted.filter(function (w) { return w.tree; }).length;
     var needSlots = normalWanted - techFree;
     var limitBound = needSlots > room.base;
@@ -1502,8 +1728,10 @@
           c.it.skills.forEach(function (pr) {
             if (at[pr[0]] === undefined || !pr[1]) return;
             var k = at[pr[0]];
+            for (var q = 0; q < out.length; q += 2) if (out[q] === k) { out[q + 1] += pr[1]; return; }   // one entry per tree
             out.push(k, pr[1]);
           });
+          for (var q = out.length - 2; q >= 0; q -= 2) if (!out[q + 1]) out.splice(q, 2);
           // per tree: a decoration slot's least and most points; a cuff's
           for (var j = 0; j < out.length; j += 2) {
             if (c.cuff) cuffVals[out[j]].push(out[j + 1]);
@@ -1526,6 +1754,23 @@
         crowdStatic = {
           n: n, at: at, side: side, lo: lo, hi: hi, cLo1: cLo1, cLo2: cLo2, cHi1: cHi1, cHi2: cHi2,
           helper: dc.exact.map(function (c, k) { return side[k].length > 0 || (c.cuff && limitCuff(c.it)); }),
+          raise: dc.exact.map(function (c) { return !!c.cuff && limitCuff(c.it); }),
+          // per item: a Zenith cuff (1), one whose Zenith skill gives Skill Slots Up (2); a Hiden cuff (4), one with
+          // the wanted Tech tree (8): see allowAt in makeFiller
+          zkind: dc.exact.map(function (c) {
+            if (!c.cuff) return 0;
+            var f = 0;
+            if (c.it.zenith) { f |= 1; if (zenithPoints(c.it.zenith, ssuG) > 0) f |= 2; }
+            if (!c.it.slots) { f |= 4; if (techTree && c.it.skills.some(function (pr) { return pr[0] === techTree && pr[1] > 0; })) f |= 8; }
+            return f;
+          }),
+          // the Zenith columns of groups other than Skill Slots Up (a short one needs the one Zenith cuff)
+          otherZ: armourWanted.map(function (w) { return !!w.zgroup && w.zgroup !== ssuG; }),
+          ssuCuffSize: (function () {
+            var m = Infinity;
+            dc.exact.forEach(function (c) { if (c.cuff && c.it.zenith && zenithPoints(c.it.zenith, ssuG) > 0) m = Math.min(m, c.csize); });
+            return m;
+          })(),
           certain: function (k, a, b) {   // every total in a..b gives a skill
             if (a < -OFF || b > OFF) return false;
             var g = gaps[k];
@@ -1733,8 +1978,10 @@
       dc.all.forEach(function (c) { if (c.cuff) zcols.forEach(function (i) { cuffZ = Math.max(cuffZ, c.pts[i]); }); });
     }
     // Skill Slots Up outside the pieces: the kept weapon's, and the kept Zenith cuff's or one the search may add
-    var ssuFixed = (weapon ? zenithPoints(weapon.zenith, ssuG) : 0) + (Q.cuffRoom.zenith ? zenithPoints(Q.cuffRoom.zenith, ssuG)
-      : D.decos.some(function (it) { return it.zenith && zenithPoints(it.zenith, ssuG) > 0 && freeCuffFits(Q, it); }) ? 1 : 0);
+    var ssuFree = !Q.cuffRoom.zenith && D.decos.some(function (it) { return it.zenith && zenithPoints(it.zenith, ssuG) > 0 && freeCuffFits(Q, it); }) ? 1 : 0;
+    var ssuFixed = (weapon ? zenithPoints(weapon.zenith, ssuG) : 0) + (Q.cuffRoom.zenith ? zenithPoints(Q.cuffRoom.zenith, ssuG) : ssuFree);
+    // a kept Hiden cuff with the wanted Tech skill's tree: that skill's place is the kept cuff's
+    var keptTech = techTree && Q.cuffs.some(function (it) { return !it.slots && it.skills.some(function (pr) { return pr[0] === techTree && pr[1] > 0; }); }) ? 1 : 0;
     var sufG = new Int32Array(N + 1), sufZp = new Int32Array(N + 1), sufSsu = new Int32Array(N + 1);
     for (d = N - 1; d >= 0; d--) {
       var bg = 0, bz = 0, bs = 0;
@@ -1913,7 +2160,7 @@
     if (Q.cuffRoom.zenith) zcols.forEach(function (i) { pts[0][i] += zenithPoints(Q.cuffRoom.zenith, armourWanted[i].zgroup); });
     var depth = 0, finished = false;
     var stats = { unsettled: 0, nodes: 0, leaves: 0, sets: 0, crowded: 0, filled: 0, checked: 0, rejected: 0, found: 0, cut: 0, dropped: 0,
-                  canBind: canBind, bankCut: 0, bankDefCut: 0, bankFreeCut: 0, defCut: 0, bandSkip: 0, feasCut: 0, bankAdded: 0, lpCut: 0, knownCut: 0, lateCut: 0, tieCut: 0, bands: 1 };
+                  canBind: canBind, bankCut: 0, bankDefCut: 0, bankFreeCut: 0, defCut: 0, bandSkip: 0, feasCut: 0, bankAdded: 0, lpCut: 0, knownCut: 0, lateCut: 0, tieCut: 0, bands: 1, limitFills: 0, limitNone: 0, limitFallback: 0, refusedCut: 0, crossAgree: 0, crossDiff: 0, crossOpen: 0, crossFirst: null };
     // the first bank vectors: each column alone (its best decoration rate) and the Zenith columns (each piece and
     // the cuff give a group's point at most once: every subset of them, at most 5 groups)
     (function () {
@@ -2027,7 +2274,11 @@
       }
       Object.keys(keptPts).forEach(function (tr) { if (crowdStatic.at[tr] !== undefined) base[crowdStatic.at[tr]] += keptPts[tr]; });
       var most = room.base + rankBonus(Math.min(lG, 5) + Math.min(lZ, 5)) + Math.min(room.slotsUpMax, lSsu + ssuFixed) + techFree;
-      return Object.assign({ base: base, allow: most - normalWanted }, crowdStatic);
+      // what of `most` only a cuff of the fill gives: the free Skill Slots Up cuff's level (when no Zenith cuff is
+      // kept) and a wanted Tech skill's place (when no Hiden cuff of its tree is kept)
+      var ssuOpt = ssuFree ? Math.min(room.slotsUpMax, lSsu + ssuFixed) - Math.min(room.slotsUpMax, lSsu + ssuFixed - ssuFree) : 0;
+      var techOpt = techFree && !keptTech ? 1 : 0;
+      return Object.assign({ base: base, allow: most - normalWanted, ssuOpt: ssuOpt, techOpt: techOpt }, crowdStatic);
     }
 
     /** The set of the chosen pieces with these decorations and cuffs, checked by the game's calculator: an entry
@@ -2252,7 +2503,152 @@
       return true;
     }
 
-    /** One set (pieces pc, the class combination's fill): checked by the game's calculator, kept when it ranks. */
+    // ---- the limit fill: a refused set that may have no crowding skill at all ----
+    // When the most the set's limit can be leaves no room for any skill of a crowding tree (allow 0: Fred's 18 skills,
+    // the Zenith cuff's place taken by a Zenith skill of another group), a fill the calculator takes has every
+    // crowding tree's total where the tree has no skill: between its negative skill's points and its first positive
+    // skill's, both left out. Those are rows of the points fill (makeFiller packing columns: per tree "its total stays
+    // at most U" and, when it has a negative skill, "at least L"), so the cheapest such fill is an exact points
+    // problem, with the LP's bound and its cuts (the LP sees how the decorations a wanted skill needs crowd a tree).
+    // Every fill the calculator takes meets these rows, so the cheapest one is a lower bound and, when the
+    // calculator takes it, the answer; when it does not (none of the lists in the checks), the checked fill decides.
+    var limitFill = null;   // {filler, cols: [{j, sign}], U, L, touched, W2} or false (a tree whose no-skill points are not one range)
+    function limitFillFor() {
+      if (limitFill !== null) return limitFill;
+      limitFill = false;
+      if (!crowdStatic) return false;
+      var n = crowdStatic.n, treeOf = new Array(n), OFF = 1024;
+      Object.keys(crowdStatic.at).forEach(function (k) { treeOf[crowdStatic.at[k]] = Number(k); });
+      var touched = new Uint8Array(n);
+      crowdStatic.side.forEach(function (sd) { for (var q = 0; q < sd.length; q += 2) touched[sd[q]] = 1; });
+      var cols = [], U = new Float64Array(n), L = new Float64Array(n);
+      for (var j = 0; j < n; j++) {
+        var tree = treeOf[j], P = Infinity, M = -Infinity, x;
+        for (x = 1; x <= OFF; x++) if (reached(tree, x)) { P = x; break; }
+        for (x = -1; x >= -OFF; x--) if (reached(tree, x)) { M = x; break; }
+        // the rows below are exact only when the tree has no skill exactly at M+1 .. P-1 (every total a set can have
+        // is within +-OFF)
+        for (x = -OFF; x <= OFF; x++) if (crowdStatic.certain(j, x, x) !== (x <= M || x >= P)) return false;
+        U[j] = P - 1; L[j] = M + 1;
+        if (!touched[j]) continue;
+        if (P !== Infinity) cols.push({ j: j, sign: -1 });
+        if (M !== -Infinity) cols.push({ j: j, sign: 1 });
+      }
+      // (the Skill Slots Up a free cuff adds is one level: ssuFree, crowdFor ssuOpt)
+      if (dc.exact.some(function (c, k) { return (crowdStatic.zkind[k] & 2) && zenithPoints(c.it.zenith, ssuG) !== 1; })) return false;
+      // two more columns, covering ones: a Skill Slots Up cuff, a Hiden cuff of the wanted Tech tree (the limit modes)
+      var W2 = W + cols.length + 2, cSsu = W2 - 2, cTech = W2 - 1;
+      var cands2 = dc.exact.map(function (c, k) {
+        var c2 = Object.assign({}, c, { k2: k }), p2 = new Int32Array(W2), sd = crowdStatic.side[k];
+        for (var t = 0; t < W; t++) p2[t] = c.pts[t];
+        for (var q = 0; q < cols.length; q++) {
+          for (var r = 0; r < sd.length; r += 2) if (sd[r] === cols[q].j) p2[W + q] = cols[q].sign * sd[r + 1];
+        }
+        if (crowdStatic.zkind[k] & 2) p2[cSsu] = 1;
+        if (crowdStatic.zkind[k] & 8) p2[cTech] = 1;
+        c2.pts = p2;
+        return c2;
+      });
+      // an item another one beats in every column (the crowding trees' too: reduceByPoints, two beaters for a cuff)
+      // is in no cheapest fill: swap it
+      cands2 = reduceByPoints(cands2, W2);
+      limitFill = { filler: makeFiller(cands2, W2, Q.cuffRoom, undefined, W), cols: cols, U: U, L: L, touched: touched, W2: W2,
+                    cSsu: cSsu, cTech: cTech, n: n };
+      return limitFill;
+    }
+    /** The limit modes of the set pc's fills: [{ssu, tech, allow}]: whether the fill's Zenith cuff is a Skill Slots Up
+        one that raises the limit (ssu), whether a Hiden cuff gives the wanted Tech skill its own place (tech), and the
+        most crowding trees with a skill each allows. Every fill the calculator takes is in one of them (makeFiller
+        allowAt: the Skill Slots Up cuff cannot raise the limit while a Zenith column of another group misses points,
+        nor without the cuff room). */
+    function limitModes(cf, miss) {
+      var room = Q.cuffRoom, base = cf.allow - cf.ssuOpt - cf.techOpt, out = [];
+      var ssuOk = cf.ssuOpt > 0 && room.count > 0 && room.points >= cf.ssuCuffSize;
+      for (var q = 0; ssuOk && q < W; q++) if (cf.otherZ[q] && miss[q] > 0) ssuOk = false;
+      var techOk = cf.techOpt > 0 && room.count > 0 && room.hiden > 0;
+      [0, 1].forEach(function (ssu) {
+        if (ssu && !ssuOk) return;
+        [0, 1].forEach(function (tech) {
+          if (tech && !techOk) return;
+          if (ssu && tech && room.count < 2) return;
+          out.push({ ssu: ssu, tech: tech, allow: base + (ssu ? cf.ssuOpt : 0) + (tech ? cf.techOpt : 0) });
+        });
+      });
+      return out;
+    }
+    var LIMIT_NODES = 4000;   // branches of one set's limit fill at most (past it the checked fill decides)
+    /** The limit fill of the set pc: the cheapest fill the calculator takes, as an exact points problem. Per limit
+        mode (limitModes) at most `allow` crowding trees may have a skill. The fill on points with rows for the trees
+        that must have none (packing columns, makeFiller; the others switched off) is a lower bound; when its answer
+        leaves more trees with a skill than allowed, one of them, j, splits the fills: j has no skill (a row for j
+        too), or j has one (counted: one fewer allowed for the rest); with none allowed left, every other tree gets its
+        row. Each fill is in one branch, so the cheapest answer of the branches is the cheapest fill with at most
+        `allow` crowding skills, and the calculator, which takes no other fill, has the last word.
+        Returns {none: true} (no fill the calculator can take), {e} (the cheapest, taken), or null (it does not apply,
+        it went past LIMIT_NODES, or the calculator refused its answer: the checked fill decides). */
+    function limitCheck(room, capacity) {
+      // (not with a kept Tower weapon or one with an automatic skill: their skills meet wants outside these counts)
+      if (weapon && (weapon.tower || weapon.auto)) return null;
+      var cf = crowdFor();
+      if (!cf) return null;
+      var modes = limitModes(cf, mem.miss);
+      if (!modes.length || modes.every(function (m) { return m.allow < 0; })) { stats.limitNone++; return { none: true }; }
+      var lf = limitFillFor();
+      if (!lf) return null;
+      var n = lf.n, j, q, fixedOn = 0;
+      for (j = 0; j < n; j++) if (!lf.touched[j] && (cf.base[j] > lf.U[j] || cf.base[j] < lf.L[j])) fixedOn++;
+      var colOf = {};   // tree -> its packing columns
+      lf.cols.forEach(function (c, i) { (colOf[c.j] || (colOf[c.j] = [])).push(i); });
+      var tot = new Float64Array(n), nodes = 0, over = false;
+      function solve(F, S, b, lim, mode) {
+        if (b < 0 || lim < 0 || over) return null;
+        if (++nodes > LIMIT_NODES) { over = true; return null; }
+        var miss2 = new Int32Array(lf.W2), k;
+        for (k = 0; k < W; k++) miss2[k] = mem.miss[k];
+        for (q = 0; q < lf.cols.length; q++) {
+          var col = lf.cols[q], t0 = cf.base[col.j];
+          var on = F[col.j] || (b === 0 && !S[col.j]);
+          miss2[W + q] = !on ? COL_OFF : col.sign < 0 ? t0 - lf.U[col.j] : lf.L[col.j] - t0;
+        }
+        miss2[lf.cSsu] = mode.ssu ? 1 : COL_OFF;
+        miss2[lf.cTech] = mode.tech ? 1 : COL_OFF;
+        stats.limitFills++;
+        var f = lf.filler.fill(miss2, mem.binArr, lim);
+        if (!f) return null;
+        // the crowding trees with a skill in its answer (not counted yet)
+        for (k = 0; k < n; k++) tot[k] = cf.base[k];
+        f.picks.forEach(function (c) { var sd = crowdStatic.side[c.k2]; for (var r = 0; r < sd.length; r += 2) tot[sd[r]] += sd[r + 1]; });
+        var A = [];
+        for (k = 0; k < n; k++) if (lf.touched[k] && !S[k] && (tot[k] > lf.U[k] || tot[k] < lf.L[k])) A.push(k);
+        if (A.length <= b) return f;
+        var jj = A[0];
+        for (k = 1; k < A.length; k++) if (Math.max(tot[A[k]] - lf.U[A[k]], lf.L[A[k]] - tot[A[k]]) > Math.max(tot[jj] - lf.U[jj], lf.L[jj] - tot[jj])) jj = A[k];
+        F[jj] = 1;
+        var r1 = solve(F, S, b, lim, mode);
+        F[jj] = 0;
+        S[jj] = 1;
+        var r2 = solve(F, S, b - 1, r1 ? r1.slotsUsed - 1 : lim, mode);
+        S[jj] = 0;
+        return r2 || r1;
+      }
+      var best = null;
+      for (var mi = 0; mi < modes.length; mi++) {
+        var m = modes[mi], b0 = m.allow - fixedOn;
+        if (b0 < 0) continue;
+        var f = solve(new Uint8Array(n), new Uint8Array(n), b0, best ? best.slotsUsed - 1 : room, m);
+        if (over) { stats.limitFallback++; return null; }
+        if (f) best = f;
+      }
+      if (!best) { stats.limitNone++; return { none: true }; }
+      var e = evaluate(best.picks, capacity);
+      if (e) return { e: e };
+      stats.limitFallback++;
+      return null;
+    }
+
+    /** One set (pieces pc, the class combination's fill): checked by the game's calculator, kept when it ranks. A
+        set the calculator refuses with that fill (the skill limit) waits in `refused` (see settleRefused). */
+    var refused = [], refusedAt = 0, inRefused = false;
     function checkSet() {
       stats.sets++;
       if (canBind && crowded()) { stats.crowded++; return; }
@@ -2260,26 +2656,78 @@
       if (w && (defence < w.defence || (defence === w.defence && capacity - f.slotsUsed < w.freeSlots))) return;
       var e = evaluate(f.picks, capacity);
       if (!e) {
-        // the calculator refused it (the skill limit, a skill that does not work): the cheapest fill it takes, from
-        // every decoration and cuff
         stats.rejected++;
-        var got = null;
-        // within the slots that could still rank (all, unless the defence only ties the worst kept result)
-        var room = w && defence === w.defence ? capacity - w.freeSlots : capacity;
-        var ex = exactFiller.fill(mem.miss, mem.binArr, room, function (picks) {
-          var x = evaluate(picks, capacity);
-          if (x) got = x;
-          return !!x;
-        }, crowdFor());
-        // over its step limit with no fill the calculator takes: not ruled in or out (see CHECKED_FILL_STEPS); a fill
-        // found within it is kept, though one with more free slots may exist: also not settled
-        if (ex && ex.unsettled) { stats.unsettled++; return; }
-        if (ex && ex.overLimit) stats.unsettled++;
-        if (!got) return;
-        e = got;
+        var ids = new Array(N);
+        for (var q = 0; q < N; q++) ids[order[q]] = pc[q].id;
+        refused.push({ pc: pc.slice(), def: mem.def[N], f: f, miss: mem.miss, binArr: mem.binArr, capacity: capacity, hasSp: mem.hasSp,
+                       g: lG, z: lZ, ssu: lSsu, extrasUB: mem.extrasUB, ids: ids.concat(keptIds) });
+        return;
       }
       stats.found++;
       keep.add(e);
+    }
+
+    /** The refused sets of a band, once its walk is over: best first (defence, then the free slots their cheapest fill
+        on points leaves, the most any valid fill can leave), each one passed over when it can no longer rank, else
+        the cheapest fill the calculator takes (limitCheck, else the checked fill), within the free slots that still
+        rank. Settled after the band's other sets, the worst kept result is then near its final rank, so most of these
+        are ruled out by their bound or by the LP at the fill's root. */
+    function settleRefused(r) {
+      for (var k = 0; k < N; k++) pc[k] = r.pc[k];
+      mem.def[N] = r.def; mem.f = r.f; mem.miss = r.miss; mem.binArr = r.binArr; mem.capacity = r.capacity; mem.hasSp = r.hasSp;
+      mem.extrasUB = r.extrasUB; lG = r.g; lZ = r.z; lSsu = r.ssu;
+      var w = worst(), defence = r.def + wDef, capacity = r.capacity, freeUB = capacity - r.f.slotsUsed;
+      if (w && (defence < w.defence || (defence === w.defence && freeUB < w.freeSlots))) { stats.refusedCut++; return; }
+      if (tieCut(defence, freeUB, r.extrasUB, r.ids)) { stats.refusedCut++; return; }
+      // within the slots that could still rank (all, unless the defence only ties the worst kept result)
+      var room = w && defence === w.defence ? capacity - w.freeSlots : capacity;
+      var got = null, checked = function (cap) {
+        got = null;
+        return exactFiller.fill(r.miss, r.binArr, room, function (picks) {
+          var x = evaluate(picks, capacity);
+          if (x) got = x;
+          return !!x;
+        }, crowdFor(), cap);
+      };
+      var lc0;
+      if (Q.crossCheck) {
+        // (dev/check-armor-search-proof.js: the limit fill and the checked fill, the calculator in the loop, settle
+        // the same set; the free slots must agree wherever the checked fill ends within its step cap)
+        lc0 = limitCheck(room, capacity);
+        if (lc0) {
+          var ref = checked();
+          if (!ref || (!ref.unsettled && !ref.overLimit)) {
+            var a1 = lc0.none ? -1 : lc0.e.freeSlots, a2 = got ? got.freeSlots : -1;
+            if (a1 === a2) stats.crossAgree++;
+            else { stats.crossDiff++; if (!stats.crossFirst) stats.crossFirst = { ids: r.ids, limit: a1, checked: a2 }; }
+          } else stats.crossOpen++;
+        }
+      }
+      // when the limit leaves room for other skills (the limit fill then branches), first the checked fill for a few
+      // steps (exact when it ends within them: most sets of short lists); then the limit fill, then the checked fill
+      // with its whole step cap
+      var cf0 = crowdFor(), roomy = !cf0 || limitModes(cf0, r.miss).some(function (m) { return m.allow > 0; });
+      var ex = roomy ? checked(CHECKED_FIRST_STEPS) : { unsettled: true };
+      if (ex && (ex.unsettled || ex.overLimit)) {
+        if (lc0 === undefined) lc0 = limitCheck(room, capacity);
+        if (lc0) {
+          if (lc0.none) return;
+          stats.found++;
+          keep.add(lc0.e);
+          return;
+        }
+        ex = checked();
+      }
+      // over its step limit with no fill the calculator takes: not ruled in or out (see CHECKED_FILL_STEPS); a fill
+      // found within it is kept, though one with more free slots may exist: also not settled
+      if (ex && ex.unsettled) { stats.unsettled++; return; }
+      if (ex && ex.overLimit) stats.unsettled++;
+      if (!got) return;
+      stats.found++;
+      keep.add(got);
+    }
+    function byRank(a, b) {
+      return b.def - a.def || (b.capacity - b.f.slotsUsed) - (a.capacity - a.f.slotsUsed) || compareIds(a.ids, b.ids);
     }
 
     function step(deadline) {
@@ -2332,6 +2780,14 @@
         depth = nd;
         idx[depth] = 0;
       }
+      // the band's refused sets, best first
+      if (refusedAt === 0 && refused.length) refused.sort(byRank);
+      inRefused = refused.length > 0;
+      while (refusedAt < refused.length) {
+        if (now() > deadline) return false;
+        settleRefused(refused[refusedAt++]);
+      }
+      refused = []; refusedAt = 0; inRefused = false;
       // the band is walked: done when keep.max sets are in (all better than any set below the band) or no set is
       // below it; else once more with a band twice as wide
       if (keep.list.length >= keep.max || floorDef === -Infinity) { finished = true; return true; }
@@ -2362,6 +2818,9 @@
       step: step,
       progress: progress,
       band: function () { return stats.bands; },   // the defence round the walk is in (1 = the highest band)
+      // what the pass is doing, in counts the page can show as they are: the sets checked so far, and in the band's
+      // last phase the refused sets settled of how many (settleRefused)
+      work: function () { return { checked: stats.sets, phase: inRefused ? "refused" : "walk", refusedDone: refusedAt, refusedTotal: refused.length }; },
       found: function () { return stats.found; },
       stats: function () {
         var s = Object.assign({}, stats);
@@ -2371,7 +2830,7 @@
         s.decorations = dc.all.length;
         s.exactItems = dc.exact.length;
         s.fill = {};
-        [["points", filler], ["checked", exactFiller]].forEach(function (x) {
+        [["points", filler], ["checked", exactFiller]].concat(limitFill ? [["limit", limitFill.filler]] : []).forEach(function (x) {
           s.fill[x[0]] = JSON.parse(JSON.stringify(x[1].stats));
         });
         s.bank = bank.length;
@@ -2648,7 +3107,7 @@
     var cannot = Q.impossible.length ? [] : unreachable(Q, allowed, gem);
     var passes = [], passIndex = 0, relaxed = false, done = false, stopped = false, cancelled = false, timedOut = false;
     var keep = makeKeep(Q.maxResults, Q.visible.length);
-    var lastProgress = 0, foundBefore = 0;
+    var lastProgress = 0, foundBefore = 0, checkedBefore = 0;
     var allStats = [];
     var names = [];   // per pass: the wanted skill it leaves out (relaxed passes)
 
@@ -2687,7 +3146,9 @@
       lastProgress = now();
       // the first pass is the whole search unless it finds nothing; the passes without one skill share the rest
       var share = passIndex < passes.length ? (passIndex + passes[passIndex].progress()) / passes.length : 1;
+      var wk = passIndex < passes.length ? passes[passIndex].work() : { checked: 0, phase: "done", refusedDone: 0, refusedTotal: 0 };
       onProgress({ done: Math.round(1000 * share), total: 1000, found: found(), kept: keep.list.length,
+                   checked: checkedBefore + wk.checked, phase: wk.phase, refusedDone: wk.refusedDone, refusedTotal: wk.refusedTotal,
                    pass: Math.min(passIndex + 1, passes.length), passes: passes.length, relaxed: relaxed,
                    without: relaxed ? names[passIndex] || null : null, ms: Math.round(now() - t0),
                    band: passIndex < passes.length ? passes[passIndex].band() : 0 });
@@ -2696,6 +3157,7 @@
     function closePass() {
       var p = passes[passIndex];
       foundBefore += p.found();
+      checkedBefore += p.work().checked;
       allStats.push(p.stats());
       passIndex++;
     }
@@ -2705,7 +3167,9 @@
       var stopAt = now() + (budgetMs === undefined ? Infinity : budgetMs);
       if (Q.timeLimitMs) stopAt = Math.min(stopAt, t0 + Q.timeLimitMs);
       while (passIndex < passes.length) {
-        var fin = passes[passIndex].step(stopAt);
+        tick = report;
+        var fin;
+        try { fin = passes[passIndex].step(stopAt); } finally { tick = null; }
         report();
         if (!fin) {
           if (Q.timeLimitMs && now() >= t0 + Q.timeLimitMs) { timedOut = true; closePass(); done = true; return true; }

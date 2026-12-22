@@ -17,8 +17,15 @@
       fewer sets than Thunder Clad + Vampirism on 18 Dec).
    3. Known-good sets: the community sets (a frozen copy in this file: the site's /api/public/armor-sets, 20 Dec
       2026): their own skills searched with their weapon kept must give a set at least as good as theirs.
+   4. Long lists (22 Dec 2026): Fred's 18 skills, community set 1's 21 and the Lance list end complete (no set
+      unsettled), each result confirmed by the calculator, and every set the skill limit refused at first that the
+      limit fill settles is settled the same by the checked fill (the calculator in the loop) where that one ends; on
+      five lists the engine before (REF_ENGINE, read from git) finishes, its top list and this engine's are the same.
+      The worlds include Fred's 18 (brute force).
 
-     node dev/check-armor-search-proof.js [worlds|lists]   (about 4 + 3 minutes on the dev VM; default both)
+     node dev/check-armor-search-proof.js [worlds|lists|long]   (worlds in two halves, CASE=0,1,2,3,4,5 and
+                                                                 CASE=6,7,8,9,10,11,12: 9 + 12 minutes; lists 1, long
+                                                                 4 minutes on the dev VM; default all)
      CASE=0,3 node dev/check-armor-search-proof.js worlds   (some worlds only; VERBOSE=1 for timings)
 
    Exit code 0 = all as expected. */
@@ -34,12 +41,18 @@ let failed = 0, checks = 0;
 function check(ok, msg) { checks++; if (!ok) { failed++; console.log("FAIL " + msg); } }
 
 const SLOTS = Calc.SLOTS;
+// the reference engine of the long lists (part 4): the commit before the 22 Dec long-list work
+const REF_ENGINE = "011a26da83";
 const rulesJson = readJson("data/armor/rules.json"), index = readJson("data/armor/index.json");
 const weaponTypes = readJson("data/weapons/index.json");
 const decoSources = readJson("data/armor/deco-sources.json");
 const files = {};
 SLOTS.forEach(function (s) { files[s] = readJson("data/armor/" + s + ".json"); });
 const weaponFiles = {};
+// community set 1 (frozen from https://api.hvmhfz.eclipseforge.xyz/api/public/armor-sets, 20 Dec 2026): 21 skills
+const ROAD_COMFORT = { v: 1, data: "v1.29", cuffs: [16252, 15639], weapon: [11, 17147, [], []],
+  armour: [["head", 13513, 1, [13676, 13676, 13676]], ["chest", 13179, 7, [15074, 15074, 15074]], ["arms", 12096, 7, [15074, 15074, 15832]],
+           ["waist", 13425, 7, [15832, 15857, 15857]], ["legs", 11534, 7, [15864, 15864, 15864]]] };
 function weaponsOf(cls) {
   if (!weaponFiles[cls]) weaponFiles[cls] = readJson("data/weapons/" + weaponTypes.types.find(function (t) { return t["class"] === cls; }).slug + ".json");
   return weaponFiles[cls];
@@ -68,6 +81,10 @@ const BASE13 = [zen("Skill Slots Up+3"), zen("Earplugs Up+1"), zen("Quake Res Up
   w("Drawing Arts+2", 15), w("Sword God+2", 20), w("Rush", 10), w("Issen+1", 10), w("Strong Attack+4", 30), w("Unaffected+3", 20),
   w("Ceaseless", 10), w("Furious", 10)];
 const VAMP = w("Vampirism+1", 10), CLAD = w("Thunder Clad", 10);
+// Fred's 18 skills (feature thread, IMG_0594, 20 Dec 2026; docs/set-builder-open-items-2026-12-22.md A1)
+const FRED18 = ["Abnormality", "Ceaseless", "Crit Conversion", "Drawing Arts+2", "Furious", "Rush", "Stylish Assault", "Skilled",
+  "Sword God+2", "Strong Attack+4", "Point Breakthrough", "Vampirism+1", "Unaffected+3", "Issen+1"].map(function (n) { return { skill: skill(n) }; })
+  .concat([zen("Skill Slots Up+2"), zen("Wind Res Up+1"), zen("Quake Res Up+1"), zen("Earplugs Up+1")]);
 // Fred's kept pieces (IMG_0586): Skill Slots Up from head, arms, legs; Earplugs Up from the chest; Quake Res Up from
 // the waist. His own pieces are not known: the strongest obtainable ones with those Zenith skills stand in.
 function keptFred() {
@@ -319,16 +336,17 @@ const CASES = [
   ["Z only: Skill Slots Up+2 and 3 skills", { wanted: [zen("Skill Slots Up+2"), w("Attack Up Large", 20), w("Issen+1", 10), w("Furious", 10)], gender: "", hunterType: "any", tiers: ["z"] }, { decoys: 2 }],
   ["no Raviente or Festival decorations: 5 skills", { wanted: [w("Attack Up Large", 20), w("Critical Eye +3", 20), w("Evasion+2", 20), w("Sword God+2", 20), w("Strong Attack+4", 30)], gender: "", hunterType: "any", excludeSources: ["raviente", "festival"], weaponSlots: 3 }, { decoys: 2 }],
   ["HR5 tier only: 6 skills", { wanted: [w("Sword God+2", 20), w("Strong Attack+4", 30), w("Issen+1", 10), w("Drawing Arts+2", 15), w("Unaffected+3", 20), w("Abnormality", 15)], gender: "", hunterType: "any", tiers: ["hr5"], weaponSlots: 3 }, { decoys: 2, maxDecos: 6 }],
+  ["Fred 18 (IMG_0594), 3 weapon slots", { wanted: FRED18, gender: "", hunterType: "any", weaponSlots: 3 }, { decoys: 1, maxDecos: 8, decoDecoys: 1, maxCuffs: 3, cuffDecoy: false }],
   ["Lance 12 skills with a kept Zenith weapon", { wanted: [zen("Skill Slots Up+2"), w("Reflect+1", 10), w("Guard+2", 20), w("Auto-Guard", 10), w("Sword God+1", 10), w("Issen+1", 10), w("Abnormality", 10), w("Strong Attack+3", 25)], weaponClass: 3, weaponId: 17541, gender: "", hunterType: "any" }, { decoys: 1, maxDecos: 8 }]
 ];
-const part = process.argv[2] || "all";   // worlds | lists (the full data: reported lists and known sets) | known | all
-const quick = part === "worlds" || part === "quick";
-if (part !== "lists" && part !== "known") console.log("worlds: engine against brute force (top " + MAX + "), then monotonicity");
+const part = process.argv[2] || "all";   // worlds | lists (the full data: reported lists and known sets) | known | long | all
+const quick = part === "worlds" || part === "quick" || part === "long";
+if (part !== "lists" && part !== "known" && part !== "long") console.log("worlds: engine against brute force (top " + MAX + "), then monotonicity");
 let compared = 0, worldsNone = 0;
 const only = process.env.CASE ? process.env.CASE.split(",").map(Number) : null;
 CASES.forEach(function (c, ci) {
   if (only && only.indexOf(ci) < 0) return;
-  if (part === "lists" || part === "known") return;
+  if (part === "lists" || part === "known" || part === "long") return;
   const t0 = Date.now();
   const world = makeWorld(c[0], c[1], c[2]);
   const q = Object.assign({}, c[1], { maxResults: MAX });
@@ -339,7 +357,10 @@ CASES.forEach(function (c, ci) {
   const valid = Object.keys(b.all).map(function (k) { return Object.assign({ key: k }, b.all[k]); })
     .sort(function (x, y) { return y.defence - x.defence || y.free - x.free; });
   const name = c[0] + " [" + world.sizes + "]";
-  console.log("  " + name + ": engine " + eng.met.length + " / brute force " + valid.length + " valid, " + tE + " ms + brute " + (Date.now() - t0 - tE) + " ms (" + b.calcs + " sets judged)");
+  // the sets the calculator refused with their cheapest fill (the skill limit) and how they were settled
+  const sum = function (k) { return (eng.res.stats.passes || []).reduce(function (n, p) { return n + (p[k] || 0); }, 0); };
+  console.log("  " + name + ": engine " + eng.met.length + " / brute force " + valid.length + " valid, " + tE + " ms + brute " + (Date.now() - t0 - tE) + " ms (" + b.calcs + " sets judged)" +
+              (sum("rejected") ? "; " + sum("rejected") + " refused at first, " + sum("limitFills") + " limit fills" : ""));
   check(eng.res.stats.complete, name + ": the engine finished");
   check(!eng.res.stats.invalid, name + ": no result the calculator refuses");
   if (!valid.length) {
@@ -405,9 +426,7 @@ if (!quick) {
     ["community set 2: Lance Reflect Set (Road Progression)", { v: 1, data: "v1.29", cuffs: [16222], weapon: [3, 17541, [], [11019, 14616]],
       armour: [["head", 14084, 7, [13667, 13666, 13664]], ["chest", 11001, 7, [15537, 15537, 15537]], ["arms", 12956, 7, [15858, 15858, 15858]],
                ["waist", 11214, 7, [14769, 14769, 11483]], ["legs", 12386, 7, [14150, 14150, 14921]]] }],
-    ["community set 1: Road Comfort", { v: 1, data: "v1.29", cuffs: [16252, 15639], weapon: [11, 17147, [], []],
-      armour: [["head", 13513, 1, [13676, 13676, 13676]], ["chest", 13179, 7, [15074, 15074, 15074]], ["arms", 12096, 7, [15074, 15074, 15832]],
-               ["waist", 13425, 7, [15832, 15857, 15857]], ["legs", 11534, 7, [15864, 15864, 15864]]] }]
+    ["community set 1: Road Comfort", ROAD_COMFORT]
   ];
   KNOWN.forEach(function (k) {
     const set = Calc.normalize(k[1]);
@@ -439,6 +458,86 @@ if (!quick) {
                eng.met.some(function (r) { return r.defence > known.defence || (r.defence === known.defence && r.free >= known.free); }),
                k[0] + ": fewer than 50 sets and none at least as good as the known set");
   });
+}
+
+/* ---- 4: long lists end complete, and equal a reference ----
+   Fred's 18 skills (IMG_0594, 3 weapon slots) and community set 1's own 21 skills (its weapon kept) must end complete:
+   every set ruled in or out (stats.complete, no set unsettled), each result confirmed by the calculator. The engine
+   before 22 Dec (REF_ENGINE, from git, run without a time limit) is the reference on the lists it finishes: the
+   same top list (defence / free slots, place by place). The brute force of the worlds above (the Fred 18 world)
+   is the other reference. docs/armor-set-builder.md "Long lists". */
+if (part === "long" || part === "all") {
+  console.log("long lists: complete, and against the engine of " + REF_ENGINE);
+  Search.setData(FULL);
+  const D = Search.data();
+  if (!D.weapons[11]) Search.addWeapons(11, weaponsOf(11));
+  const ctxFor = function (cls, weaponSlots) {
+    return { rules: R, gender: "", anyWeaponSlots: weaponSlots || 0, piece: function (s, id) { return D.byId[s][id] || null; },
+             weapon: function (c, id) { return (D.weapons[c] || {})[id] || null; }, item: function (id) { return D.items[id] || null; } };
+  };
+  // crossCheck (query, dev only): each refused set the limit fill settles is settled again by the checked fill (the
+  // calculator in the loop, another method): the free slots (or none) must agree wherever it ends within its step cap
+  const confirm = function (name, q) {
+    const t0 = Date.now(), res = Search.search(Object.assign({ crossCheck: true }, q)), ms = Date.now() - t0, st = res.stats;
+    const sum = function (k) { return (st.passes || []).reduce(function (n, p) { return n + (p[k] || 0); }, 0); };
+    const unsettled = sum("unsettled"), refused = sum("rejected");
+    console.log("  " + name + ": " + res.results.length + " sets, best " + (res.results[0] ? res.results[0].defence + "/" + res.results[0].freeSlots : "none") +
+                ", " + ms + " ms with the cross-check, complete " + st.complete + " (" + refused + " refused by the limit at first, " + unsettled +
+                " unsettled; limit fill and checked fill agree on " + sum("crossAgree") + ", differ on " + sum("crossDiff") + ", " + sum("crossOpen") + " past the checked fill's cap)");
+    check(st.complete === true && !res.truncated && unsettled === 0, name + ": ends complete (" + unsettled + " unsettled)");
+    check(sum("crossDiff") === 0, name + ": the limit fill and the checked fill agree (first difference: " + JSON.stringify((st.passes || []).map(function (p) { return p.crossFirst; }).filter(Boolean)[0]) + ")");
+    check(!refused || sum("crossAgree") > 0, name + ": the cross-check compared refused sets");
+    check(res.results.length === q.maxResults && res.results.every(function (r) { return r.met; }), name + ": " + q.maxResults + " sets with every skill");
+    const wants = wantsOf(q), cls = q.weaponClass === undefined ? -1 : q.weaponClass;
+    res.results.forEach(function (r, i) {
+      const c = Calc.compute(r.set, ctxFor(cls, q.weaponId ? 0 : q.weaponSlots));
+      check(!c.problems.length && wants.every(function (x) { return x.implicit || meets(c, x, cls); }),
+            name + ": result " + (i + 1) + " confirmed by the calculator (" + c.problems.join("; ") + ")");
+    });
+    return res;
+  };
+  confirm("Fred 18 (IMG_0594), 3 weapon slots", { wanted: FRED18, gender: "", hunterType: "any", weaponSlots: 3, maxResults: 50 });
+  confirm("Lance: Guard+2, Health+50, Attack Up Large, Razor Sharp +1, 3 weapon slots",
+          { wanted: ["Guard+2", "Health+50", "Attack Up Large", "Razor Sharp +1"].map(function (n) { return { skill: skill(n) }; }), weaponClass: 3,
+            gender: "", hunterType: "any", weaponSlots: 3, maxResults: 50 });
+  (function () {
+    const set = Calc.normalize(ROAD_COMFORT), c = Calc.compute(set, ctxFor(11, 0)), wanted = [];
+    c.active.forEach(function (x) { if (!x.dropped && x.works && !x.negative && x.from === "points") wanted.push({ skill: x.skill, level: x.total >= 10 ? positivePoints(x.tree, x.skill) : 0 }); });
+    c.zenith.forEach(function (z) { if (z.lit) wanted.push({ zenith: z.id }); });
+    check(wanted.length === 21, "community set 1 has 21 skills (" + wanted.length + ")");
+    confirm("community set 1, its 21 skills, its weapon kept", { wanted: wanted, weaponClass: 11, weaponId: set.weapon[1], gender: "", hunterType: "any", maxResults: 10 });
+  })();
+  // the reference engine, from git (its own calculator and rules files of that commit, the same data)
+  let Old = null;
+  try {
+    const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "ref-engine-"));
+    ["armor-search.js", "armor-calc.js", "armor-rules.js", "armor-owned.js", "armor-rank.js"].forEach(function (f) {
+      fs.writeFileSync(path.join(dir, f), require("child_process").execFileSync("git", ["show", REF_ENGINE + ":js/" + f], { cwd: ROOT }));
+    });
+    Old = require(path.join(dir, "armor-search.js"));
+    Old.setData(FULL);
+  } catch (err) {
+    check(false, "the reference engine " + REF_ENGINE + " loads from git (" + (err && err.message) + ")");
+  }
+  if (Old) {
+    const LS5 = ["Health+50", "Attack Up Very Large", "Razor Sharp +1", "Evasion+1", "Guard+2"].map(function (n) { return { skill: skill(n) }; });
+    const REF_LISTS = [
+      ["13 (IMG_9072)", { wanted: BASE13 }],
+      ["13+Vampirism (IMG_9073)", { wanted: BASE13.concat([VAMP]) }],
+      ["15: 13+both (IMG_9074), 3 weapon slots", { wanted: BASE13.concat([VAMP, CLAD]), weaponSlots: 3 }],
+      ["LS 5 skills, 3 weapon slots", { wanted: LS5, weaponClass: 7, gender: "male", hunterType: "blade", weaponSlots: 3 }],
+      ["Fred 14, kept pieces, 3 weapon slots", { wanted: BASE13.concat([VAMP]), fixed: keptFred(), weaponSlots: 3 }]
+    ];
+    REF_LISTS.forEach(function (l) {
+      const q = Object.assign({ gender: "", hunterType: "any", maxResults: 50 }, l[1]);
+      const t0 = Date.now(), a = Old.search(q), t1 = Date.now(), b = Search.search(q), t2 = Date.now();
+      const top = function (res) { return res.results.map(function (r) { return r.defence + "/" + r.freeSlots + (r.met ? "" : "-"); }).join(" "); };
+      console.log("  " + l[0] + ": reference " + (t1 - t0) + " ms, complete " + a.stats.complete + "; this engine " + (t2 - t1) + " ms, complete " + b.stats.complete);
+      check(b.stats.complete, l[0] + ": this engine ends complete");
+      if (!a.stats.complete) { console.log("    (the reference does not finish this list: not compared)"); return; }
+      check(top(a) === top(b), l[0] + ": the same top list as the reference (" + top(b).slice(0, 80) + " vs " + top(a).slice(0, 80) + ")");
+    });
+  }
 }
 
 console.log((failed ? "FAILED " + failed + " of " + checks : "search proof OK (" + checks + " checks)") + ": " + CASES.length + " worlds, " + compared +

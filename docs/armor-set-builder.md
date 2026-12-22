@@ -267,8 +267,10 @@ more", fix and exclude pieces, honest caps, which skill blocks a search):
   it" with "Search without X". No result at all: "Nothing gives X with these filters" (one skill) or "No set reaches
   these N skills ..." (", not even with one of them left out" only when the engine searched again without each,
   `stats.relaxed`), with what to try; said only when the search tried every set (`stats.complete`, not
-  `truncated`). The page sets no time limit (owner, 18 Dec 2026): while it runs it shows how many sets it found, the
-  share walked and the time, with a Stop button, and from 0.6 s on the best sets so far as cards ("Best N sets so
+  `truncated`). The page sets no time limit (owner, 18 Dec 2026): while it runs it shows how many sets it found,
+  how many it checked and the time (no "% tried": the share of the walk said nothing about the time left, see "Long
+  lists"), in the last phase "Checking decorations for N sets the skill limit refused at first: M done" with the
+  bar at M of N, with a Stop button, and from 0.6 s on the best sets so far as cards ("Best N sets so
   far", "Still searching", no verdict; the worker's `partial`). A stopped search says its list is partial ("You stopped the search
   ...") and makes no "no set" claim; so does one with sets it could not rule in or out (`stats.unsettled`, see
   "Exhaustive search"). Caps said plainly: 50 results shown when the engine found more, the engine's notes.
@@ -464,14 +466,15 @@ searcher work like Athena's armour set search". What changed and why:
   decorations; Load into builder names them in the note (the builder needs a weapon to hold them).
 
 **Proof** (`node dev/check-armor-search-proof.js worlds` in two halves with `CASE=0,1,2,3,4,5` and
-`CASE=6,7,8,9,10,11`, about 7 minutes each; `lists`, about 5 minutes): 12 small worlds cut around the reported lists
+`CASE=6,7,8,9,10,11,12`, about 9 and 12 minutes; `lists`, about 1 minute; `long`, about 2 minutes: "Long lists"): 12 small worlds cut around the reported lists
 (Powerghost's 13 and 14 skills, Fred's 14 with five kept Zenith pieces, with weapon slots, GP only, Z only, sources
 left out, HR5, a Lance with a kept Zenith weapon): the engine's top 6 equals the brute force's (every piece
 combination, every decoration multiset and cuff pair, judged by `ArmorCalc.compute` only), and per world one wanted
 skill fewer, 3 weapon slots and every tier never lose a set (223 checks). On the full data the reported lists in
 pairs are monotone (13, +Vampirism, +Thunder Clad, +both: every list complete) and both community sets' own skills
 with their weapon kept give a set at least as good (Lance 2205/2 free against its 2205/0; Road Comfort 2205/4
-against 2120/3; these 20-21 skill lists take 35 s and 200 s and leave 45 and 173 sets unsettled).
+against 2120/3; these 20-21 skill lists took 35 s and 200 s and left 45 and 173 sets unsettled; since 22 Dec 7.5 s and
+21-29 s, complete: "Long lists").
 
 Timings (node, dev VM; before = 19 Dec engine; after = this one, 0 weapon slots like before, then 3):
 
@@ -556,7 +559,101 @@ Still slow with 3 weapon slots (not in the bench; the same before this change): 
 Large, Razor Sharp +1 about 40 s and not complete (0.6 s with 0 slots): 154 sets the calculator refuses with their
 cheapest fill (the skill limit), whose calculator-checked fill takes 6 million steps and leaves 71 unsettled
 (`CHECKED_FILL_STEPS`); and Long Sword, Attack Up Very Large, Razor Sharp +1, Evasion+2, Guard+2, Critical Eye +3
-5.5 s (0.65 s with 0). The 15 skill lists spend most of their time in the fill's LP (`dictSimplex`).
+5.5 s (0.65 s with 0). The 15 skill lists spend most of their time in the fill's LP (`dictSimplex`). (Since 22 Dec
+the Lance list takes 3-4 s and is complete: "Long lists".)
+
+### Long lists (22 Dec 2026, task `sb-search-long-lists`)
+
+The lead's brief (`docs/set-builder-open-items-2026-12-22.md` A1, A2; owner, 22 Dec: "I really want this builder to
+be finished up"): Fred's 18 skills (IMG_0594, 3 weapon slots) ran 229 s and ended with 227 sets "it could not rule in
+or out", community set 1's 21 skills 204 s with 173; make them finish complete and exact, under about 30 s; the
+progress line said "about 8% tried" at 5 s and "about 9%" at 96 s and moved every 5-15 s.
+
+- **Where the time went** (node profile): 75% in the calculator-checked fill of the sets the calculator refuses
+  with their cheapest fill (the skill limit), most of them hitting `CHECKED_FILL_STEPS`; 20% in the fill on points.
+  An off-line MIP solver (HiGHS, used only to study the dumped sets, not shipped) showed the unsettled sets have no
+  valid fill at all, and some "found" ones kept a fill with one or two slots more than the cheapest.
+- **The skill limit's room, exactly per node** (`makeFiller` `allowAt`, `crowdFor` `ssuOpt` / `techOpt`): the most
+  crowding skills (skills of other trees before the last wanted one, hvmhfz_re part 361) a set may have counted a
+  free Skill Slots Up cuff. That cuff raises the limit only as the set's Zenith cuff (the first cuff with a Zenith
+  skill), so not once another Zenith cuff is taken, nor while a Zenith column of another group still misses points
+  (only that cuff can give them): Fred's list needs Wind / Quake / Earplugs from the cuff, so his sets may have no
+  crowding skill at all, where the old bound allowed one. The same for a wanted Tech skill's place (a Hiden cuff of
+  its tree).
+- **The limit fill** (`makePass` `limitCheck`, `limitModes`, `limitFillFor`): a crowding tree has no skill when its
+  total is from its negative skill's points + 1 to its first skill's - 1 (checked per tree to be one range). "No
+  skill in tree j" is a row of the points fill: `makeFiller` / `makeLp` "packing" columns (points of both signs,
+  any `miss`, kept in the LP while they can bind, with rounded copies: 9 points of room take four +2 decorations,
+  not 4.5; a column can be switched off). Per limit mode (whether the fill's Zenith cuff is a Skill Slots Up one,
+  whether a Hiden cuff gives the wanted Tech skill its place: a covering column each) at most `allow` crowding trees
+  may have a skill. The fill with rows for the trees that must have none is a lower bound; when its answer leaves
+  more trees with a skill than allowed, one of them, j, splits the fills: j has no skill (its row on), or j has
+  one (counted, one fewer allowed; with none left every other tree gets its row). Each fill is in one branch, so
+  the cheapest answer is the cheapest fill the counts allow; the calculator takes no other fill, so when it takes
+  the answer it is the cheapest, and "none" is a proof. (If it refused the answer, or past 4,000 branches, the
+  checked fill would decide: `stats.limitFallback`, 0 on every list tried.) The item list is reduced once
+  (`reduceByPoints` over every column). Not with a kept Tower weapon or one with an automatic skill.
+- **An LP with no fractional fill** (`makeLp` `rayProves`): the simplex stopping on an unbounded dual used to mean
+  "no bound"; it is the proof that no fill exists, kept when the ray, checked against the rows rebuilt from the
+  items, proves it (Farkas, with a margin over the float error for any fill within the room).
+- **Refused sets last** (`refused`, `settleRefused`): a set the calculator refuses with its cheapest fill waits
+  until its band is walked, then the waiting ones are settled best first (defence, then the free slots of the
+  cheapest fill on points: the most any fill leaves) and passed over when they can no longer rank. The worst kept
+  result is then near its final rank, so most are passed over or ruled out by the LP at the fill's root (Fred: 617
+  refused at first, 472 passed over, 145 limit fills of which 130 prove none, 15 find a set).
+- **The checked fill** (now only where the limit fill does not apply or gives up): after a refused fill only items that move a crowding
+  tree with a skill toward none, or a cuff that raises the limit, are tried (any other item leaves those trees with
+  their skills); reduced-cost fixing (below; only when every item meets the dual point); and the crowding the
+  decorations still needed certainly add (`anticipated`: when every item that can still give a short wanted column
+  also gives tree j points, j gets at least that).
+- **The fill on points**: reduced-cost fixing (an item whose reduced cost at the node's LP dual is above the slots
+  left over the bound is in no fill of the node: slots >= bound + sum(rc x)), and branching on the short column with
+  the fewest items left (fail first; then the LP's price). On the 993 fills recorded from Fred's list: 53 s before,
+  7 s after, the same answers.
+- **Progress** (A2): the share of the walk's branches is no estimate of the time (the first branches take nearly
+  all of it), so the page shows only exact counts: "Searching every set: N matching sets found so far, M sets checked,
+  T s", then "Checking decorations for N sets the skill limit refused at first: M done; ..." with the bar at M of N
+  (the walk's bar runs without a value). The engine reports from inside a long fill too (`tick`, every 256 nodes,
+  at most every 100 ms): the longest gap on Fred's list is 0.5-0.9 s (Chromium: 0.46 s), was 5-15 s.
+
+Timings (node, dev VM, before = engine `011a26da83`, after = this one; 3 weapon slots unless said; best =
+defence / free slots of the first set):
+
+| Case | Before | After |
+|---|---|---|
+| Fred 18 (IMG_0594) | 229 s, not complete (227 unsettled), 2214/4 | 26-31 s, complete, 2214/4 (Chromium worker 28 s) |
+| Community set 1, 21 skills, its weapon kept (10 sets) | 204 s, not complete (173 unsettled), 2205/4 | 21-26 s, complete, 2205/4 |
+| Community set 2, 20 skills, its weapon kept (10 sets) | 35 s, not complete (45 unsettled) | 7.5 s, complete, 2205/2 |
+| Lance: Guard+2, Health+50, AuL, Razor Sharp +1 | 41 s, not complete (71 unsettled), 2218/0 | 3-4 s, complete, 2218/0 |
+| Fred 18 with 0 weapon slots | 165 s, not complete (123 unsettled) | 22 s, complete, 2214/1 |
+| Fred's first 13 + Skill Slots Up+1, Wind Res Up+1 | 421 s, not complete (383 unsettled) | 25 s, complete, 2222/3 |
+| Fred's first 12 + his 4 Zenith skills (16) | 286 s, not complete (384 unsettled) | 93 s, complete, 2214/5 (the walk: 73,600 leaves) |
+| 9072 (13 skills) | 7.2 s (2214/10) | 5.0 s (2214/10) |
+| 9073 +Vampirism (14) | 9.3 s (2214/9) | 6.4 s (2214/9) |
+| 9075 +Thunder Clad (14) | 8.8 s (2214/9) | 5.5 s (2214/9) |
+| 9074 +both (15) | 15.5 s (2214/8) | 7.8 s (2214/8) |
+| 3 skills (LS) | 0.64 s | 0.34 s |
+| 4 skills (LS) | 0.59 s | 0.43 s |
+| 5 skills (LS) | 0.55 s | 0.47 s |
+| HR band 5 | 0.16 s | 0.23 s |
+| Bow, gunner, Tech | 0.32 s | 0.31 s |
+| page: LS AuL+Razor+Evasion | 0.67 s | 0.35 s |
+| page: Bow AuL | 0.70 s | 0.54 s |
+| 0586 kept five (14) | 0.08 s | 0.06 s |
+
+(Short lists vary by +-30% between runs on the shared VM; the same lists with 0 weapon slots are the same or
+faster too.) Bench: `node dev/bench-armor-search.js "0594" "community" "Lance"` (new cases). The 16-skill variant is
+slow in the walk itself (bounds per class combination), not in the refused sets (7 s of it): the next step if such
+lists matter.
+
+Checks: `node dev/check-armor-search-proof.js long` (about 4 minutes): Fred's 18, community set 1 and the Lance list
+end complete (no set unsettled), every result confirmed by the calculator; with the query's `crossCheck` (dev only)
+every refused set the limit fill settles is settled again by the checked fill, the calculator in the loop: they
+agree on all 297 where that one ends within its step cap (6 of Fred's go past it); on five lists the engine before
+(`REF_ENGINE`, from git, no time limit) finishes, the top lists are the same. The worlds part has a Fred 18 world
+(case 11, about 3 minutes): the engine's top 6 equals the brute force's (small worlds keep the results' own
+decorations, so no set there is refused at first: the cross-check covers that path). `dev/check-set-builder.js`: the
+progress shows no share, and the last phase's text and bar (the stand-in worker sends one such message).
 
 ## Decorations and cuffs the sets may use: one list (22 Dec 2026)
 
@@ -642,8 +739,10 @@ freezes. Every set it returns is checked by `ArmorCalc.compute` with the game's 
 kinds), every wanted skill active (not dropped by the skill limit) and working with the weapon class.
 
 **In a page**: `new Worker("/js/armor-search-worker.js")`, then post `{type: "search", query}`; it answers
-`{type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms}` now and then (`found` = matching
-sets so far, exact; `done / total` = an estimate of the share walked), `{type: "partial", result}` (the best sets so
+`{type: "progress", done, total, found, kept, pass, passes, relaxed, without, ms, band, checked, phase, refusedDone,
+refusedTotal}` at least once a second (`found` = matching sets so far, `checked` = sets checked, exact; `phase`
+"walk", then "refused" while the sets the skill limit refused at first are settled, `refusedDone` of
+`refusedTotal`; `done / total` = the share of the walk's branches, which the page no longer shows: "Long lists"), `{type: "partial", result}` (the best sets so
 far as results, `partial: true`, `truncated`; from 0.6 s into a search, at most once a second and only when they
 changed: `job.partial()` of `ArmorSearch.start`) and `{type: "done", result}` at the end.
 `{type: "stop"}` ends the search and answers `done` with the sets found so far (`stats.stopped`, `truncated`: the
@@ -725,7 +824,7 @@ it as it is.
 - **Result**: the complete true top `maxResults` (default 50) under the page's ranking: all wanted met, defence,
   free slots, fewer negatives, more other skills, then piece and cuff ids, lowest first (a fixed order). "No set"
   is said only after every set was ruled in or out (`stats.complete`).
-- **No time limit**: the page sends none; progress (`found`, the share walked, `ms`) shows live; Stop ends with
+- **No time limit**: the page sends none; progress (`found`, `checked`, the phase, `ms`) shows live; Stop ends with
   the sets found so far, marked partial.
 - **The walk** (`js/armor-search.js` `makePass`): pieces of a slot are grouped into classes that need the very same
   decorations (same wanted points, a column counted as met when the piece reaches the need whatever the rest
@@ -745,8 +844,8 @@ it as it is.
   (a negative `miss`, since 20 Dec: "Short lists with weapon slots").
 - **One step cap remains**: that calculator-checked fill stops after 50,000 steps (`CHECKED_FILL_STEPS`), so the
   worker keeps hearing Stop. Such a set is counted in `stats.unsettled`; the result is then `complete: false` and
-  the page says how many sets could not be ruled in or out and makes no "no set" claim. None of the cases below
-  hits it.
+  the page says how many sets could not be ruled in or out and makes no "no set" claim. Since 22 Dec most such sets
+  are settled by the limit fill instead ("Long lists"); no list in the checks or the bench hits the cap.
 - **Checks**: `node dev/check-armor-search-brute.js`: 12 small worlds cut from the real data (SP pieces, an SP
   decoration, cuffs), searched by the engine and by brute force (every piece combination, every decoration and cuff
   fill, judged by `ArmorCalc.compute`); the top lists (defence / free slots) must be equal (about 2.5 minutes).
