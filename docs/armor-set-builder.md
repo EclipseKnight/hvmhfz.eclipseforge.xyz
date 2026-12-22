@@ -571,6 +571,13 @@ query's `excludeSources`, so the engine leaves them out exactly as the Raviente 
 summary says "no Musou decorations", "no Weapon Tech", "no PZ cuffs"; a search that finds nothing adds "untick the
 Leave out filters" to its tips.
 
+**Update 22 Dec 16:4x: the player's series list counts too.** Fred's full list (15:59 UTC: "All decos from musous:
+Elysium Demonclad Dojiclad Rafan Bonne Fonce Heruto Iroasu") is `MUSOU_SERIES` in `dev/make-deco-sources.py`: a
+decoration whose name starts with one of these series is Musou by name, on top of the rule below. The rule alone
+missed Bonne (its Freezing Iron comes from Musou quests 23648/23649, which are not offered here, and the Road shop)
+and Heruto/Iroasu (their crest is also a reward of quest 55938, not a Musou quest). The list is 52 decorations now
+(was 40: + Bonne BM/GN GX1-5, Heruto GX, Iroasu GX).
+
 **Musou decorations: the rule** (from the data, not a hand list). A *Musou quest* is a quest of the client's category
 "Musou" (`data/quests.json` `category`: 30 quests, all on the G Rank counter's Event Quests: Musou Nargacuga,
 Elzelion, Bogabadorumu, Zerureusu, Zinogre, Guanzorumu, Deviljho, Pariapuria). A *Musou material* is an item no

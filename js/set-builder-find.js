@@ -60,7 +60,7 @@
   var SORTS = [["best", "Best match"], ["def", "Defence"], ["free", "Free slots"], ["extra", "Extra skills"],
                ["res", "Resistances"], ["rarity", "Lowest rarity"]];
   var TIERS = window.ArmorRank.TIERS;
-  var DECO_SOURCES_V = "?v=2";
+  var DECO_SOURCES_V = "?v=3";
   var SOURCE_LABEL = { raviente: "Raviente decorations", festival: "Festival decorations and cuffs", road: "Road shop only (Road points)" };
   var SOURCE_SHORT = { raviente: "Raviente", festival: "Festival", road: "Road shop" };
   // "Leave out" toggles (player request 22 Dec 2026, Fred: "musou decos", "exclude weapon tech and PZ cuffs"): lists of
@@ -68,7 +68,7 @@
   // Decorations sources, but shown apart as ticks that are off by default: [source id, label, summary, hint]
   var LEAVE_OUT = [
     ["musou", "Leave out Musou decorations", "no Musou decorations",
-     "Decorations whose every recipe needs a material only Musou quests (G Rank Event Quests) reward: the Demonclad, Dojiclad, Fonce, Rafan and Elysium GX decorations"],
+     "Decorations of the Musou monsters' series: Elysium, Demonclad, Dojiclad, Rafan, Bonne, Fonce, Heruto and Iroasu, and any other whose every recipe needs a material only Musou quests (G Rank Event Quests) reward"],
     ["tech", "Leave out Weapon Tech skills", "no Weapon Tech",
      "Hiden cuffs (\u201cSnS\u30fbS. Atk\u201d) and the Hiden? / True? decorations: every cuff and decoration with Weapon Tech points (armour pieces you keep or the search picks still count)"],
     ["pz", "Leave out PZ cuffs", "no PZ cuffs", "P cuffs with a Zenith skill (Skill Slots Up PZ1 ...)"]

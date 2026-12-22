@@ -41,11 +41,16 @@ NAMES = {
     "raviente": "Raviente decorations (refined from Raviente armour)",
     "festival": "Festival decorations and cuffs (made with Hunter Festival prizes)",
     "road": "Hunting Road shop only (Road points)",
-    "musou": "Musou decorations (need a material only Musou quests reward)",
+    "musou": "Musou decorations (Elysium, Demonclad, Dojiclad, Rafan, Bonne, Fonce, Heruto, Iroasu and any other needing a Musou-only material)",
     "tech": "Weapon Tech skills (Hiden cuffs and decorations)",
     "pz": "PZ cuffs (P cuffs with a Zenith skill)",
 }
 MUSOU_CATEGORY = "Musou"
+# The player's own list of Musou decoration series (.itsfred, #feature-requests 22 Dec 2026 15:59 UTC: "All decos from
+# musous: Elysium Demonclad Dojiclad Rafan Bonne Fonce Heruto Iroasu"). The material rule misses Bonne (Freezing Iron:
+# its Musou quests 23648/23649 are not offered here, only the Road shop sells it) and Heruto/Iroasu (a crest a
+# non-Musou quest also rewards), so these series count as Musou by name too.
+MUSOU_SERIES = ("Elysium", "Demonclad", "Dojiclad", "Rafan", "Bonne", "Fonce", "Heruto", "Iroasu")
 
 _items = {}
 _cache = {}
@@ -126,6 +131,8 @@ def tags(row):
     out = set()
     if "Ravi" in row[1]:
         out.add("raviente")
+    if row[1].split(" ")[0] in MUSOU_SERIES:
+        out.add("musou")
     recipes = []
     for w in ways:
         info = w[1] if len(w) > 1 and isinstance(w[1], dict) else {}

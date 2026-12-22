@@ -1932,8 +1932,8 @@ async function leaveOutCase(pg, V, h) {
     const row = decoSourcesJson.sources.find(function (x) { return x[0] === k; });
     lists[k] = new Set(row ? row[2] : []);
   });
-  check(lists.musou.size === 40 && lists.tech.size > 200 && lists.pz.size > 200,
-        V + " deco-sources.json has the musou (40), tech and pz lists: " + LO.map(function (k) { return k + " " + lists[k].size; }).join(", "));
+  check(lists.musou.size === 52 && lists.tech.size > 200 && lists.pz.size > 200,
+        V + " deco-sources.json has the musou (52: the rule + the player's series list), tech and pz lists: " + LO.map(function (k) { return k + " " + lists[k].size; }).join(", "));
   const uses = function (list, k) {
     return list.filter(function (c) {
       const s = Calc.decode(c.set);
