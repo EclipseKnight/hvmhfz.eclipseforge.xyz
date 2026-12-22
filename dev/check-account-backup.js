@@ -73,9 +73,9 @@ function plan(body, applied) {
       .concat(partNames.some((p) => /^goocoo/.test(p)) ? [0, 1, 2, 3, 4].map((i) => "goocoo" + i).filter((p) => !partNames.includes(p))
         .map((p) => ({ part: p, action: "clear", oldSize: 62, oldSha256: "c", newSize: 0, newSha256: null, fileSha256: null })) : []),
     ignored: body.erupeExport ? [{ part: "gacha_items", reason: "gacha prizes the server holds" }] : [],
-    save: { before: { name: "Aldra", female: false, zenny: 1000, hr: 999, grp: 5, roadSp: 40, equippedRoadSkills: 3, migrationFlagSet: true,
+    save: { before: { name: "Aldra", female: false, zenny: 1000, hr: 999, grp: 5, roadPoints: 2697348, roadSp: 40, equippedRoadSkills: 3, migrationFlagSet: true,
                       playtimeSeconds: 4707602, huntCount: 14312 },
-            after: { name: ours ? "Aldra" : "Other", female: false, zenny: 99999, hr: 999, grp: 5, roadSp: 80, equippedRoadSkills: 2, migrationFlagSet: true,
+            after: { name: ours ? "Aldra" : "Other", female: false, zenny: 99999, hr: 999, grp: 5, roadPoints: 65000000, roadSp: 80, equippedRoadSkills: 2, migrationFlagSet: true,
                      playtimeSeconds: ours ? 4707602 : 4682392, huntCount: ours ? 14312 : 14266 },
             migrationFlagWasSet: true, olderBySeconds: ours ? 0 : 25210 },
     roadSkills: ours ? { policy: "restore", reason: "r", towerRowExists: true, before: "5,3", after: "5,3", levelsBefore: 8, levelsAfter: 8 }
@@ -207,7 +207,7 @@ async function flows(browser, base, shots) {
   check("preview: source", /Our backup of this character, unchanged/.test(pv), pv);
   check("preview: parts", (await page.$$eval(".backup-parts tbody tr", (t) => t.map((x) => x.dataset.part))).join() === "savedata,rengokudata");
   check("preview: sizes", /20,480 bytes/.test(pv) && /20,482 bytes/.test(pv) && /replaced/.test(pv), pv);
-  check("preview: save facts", /Zenny 1,000 99,999/i.test(pv) && /Road points 40 80/i.test(pv), pv);
+  check("preview: save facts", /Zenny 1,000 99,999/i.test(pv) && /Road points \(Rd P\) 2,697,348 65,000,000/i.test(pv) && /Road skill points \(SP\) 40 80/i.test(pv), pv);
   check("preview: skills restored", (await page.getAttribute(".backup-skills", "data-policy")) === "restore"
     && /Road skill levels: 8 now, 8 after\. They go back to what they were/.test(pv), pv);
   check("preview: play time and hunts", /Play time 1,307 h 40 min 1,307 h 40 min/.test(pv) && /Monsters hunted 14,312 14,312/.test(pv), pv);

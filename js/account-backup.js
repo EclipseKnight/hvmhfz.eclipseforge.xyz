@@ -82,7 +82,7 @@
 
   var POLICIES = {
     restore: "They go back to what they were when the backup was made.",
-    clear: "They are cleared: buy them again with the Road points in the save.",
+    clear: "They are cleared: buy them again with the Road skill points (SP) in the save.",
     keep: "They stay as they are (the file has no save)."
   };
 
@@ -376,7 +376,7 @@
         "Importing it will lose that progress.");
     }
     if (skills.policy === "clear" && skills.levelsBefore > 0) {
-      out.push(plan.characterName + " has " + skills.levelsBefore + " Road skill levels now. They will be cleared; the Road points in the file stay.");
+      out.push(plan.characterName + " has " + skills.levelsBefore + " Road skill levels now. They will be cleared; the Road skill points (SP) in the file stay.");
     }
     return out;
   }
@@ -466,7 +466,8 @@
       var fbody = el("tbody");
       [["Hunter", before.name, after.name], ["Zenny", grouped(before.zenny), grouped(after.zenny)],
        ["HR", hrText(before.hr), hrText(after.hr)], ["GR points", grouped(before.grp), grouped(after.grp)],
-       ["Road points", grouped(before.roadSp), grouped(after.roadSp)],
+       ["Road points (Rd P)", grouped(before.roadPoints), grouped(after.roadPoints)],   // absent from an API before roadPoints: "-"
+       ["Road skill points (SP)", grouped(before.roadSp), grouped(after.roadSp)],
        ["Equipped Road skills", grouped(before.equippedRoadSkills), grouped(after.equippedRoadSkills)]]
         .concat(after.playtimeSeconds === undefined ? [] : [   // an API from before 2026-11-04 doesn't send these
           ["Play time", playtime(before.playtimeSeconds), playtime(after.playtimeSeconds)],
@@ -490,7 +491,7 @@
       var line = el("p", "note-text backup-skills");
       line.dataset.policy = skills.policy;
       line.textContent = fresh
-        ? "Road skill levels: none. A new character starts without them: buy them with the Road points in the save."
+        ? "Road skill levels: none. A new character starts without them: buy them with the Road skill points (SP) in the save."
         : "Road skill levels: " + skills.levelsBefore + " now, " + skills.levelsAfter + " after. " +
           (POLICIES[skills.policy] || skills.policy);
       box.appendChild(line);
