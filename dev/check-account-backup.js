@@ -12,6 +12,8 @@
    - an older zip: a red alert first ("N hours less play than your character now", and the Road skill
      levels cleared), play time and monsters hunted before/after, Confirm kept; no alert for a file with
      the same play; a zip with one Gu-ku (it is "Gu-ku 2", replaced; the other four "emptied"); an export JSON;
+   - the PS3 note (save.ps3Warning, at 1280 and 375 px): a warning with its reasons folded under "Why", text
+     only, said once more after the import; without the field (or null, or no reasons) the page is unchanged;
    - refusals in plain words: online, deleted, never played, a part that fails the checks (each problem
      listed), not a zip; and a 404 in the middle of a preview switches to "coming soon".
 
@@ -84,7 +86,12 @@ function plan(body, applied) {
   };
 }
 
-/* A signed-in account page with the fake API. o.missing: the API has no backup endpoints (Spring's 404);
+/* The API's PS3 note; the markup in the second reason must show as text. */
+const PS3 = { message: "You can play this character on PC, but your PS3 can't open it.",
+  problems: ["equipment box slot 3: head id 14595 is past the last one a PS3 has", "<b>bold</b>", "and 4 more"] };
+
+/* A signed-in account page with the fake API. o.ps3: the answers' save.ps3Warning (absent when undefined);
+   o.missing: the API has no backup endpoints (Spring's 404);
    o.previewMissing: only the preview answers 404. Records every backup call with its body. */
 async function open(browser, o, width) {
   const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: width || 1280, height: 900 } });
@@ -128,6 +135,7 @@ async function open(browser, o, width) {
       if (body.characterId === 14) return refuse(409, "This character was never played: log in with it once first (the game would replace the import).");
       if (body.characterId === 11) return refuse(400, "The file can't be imported.", ["savedata: expands to 114820 bytes; a ZZ save expands to 150820", "rengokudata: 94 bytes; it must be 95"]);
       const answer = plan(body, p.endsWith("/import"));
+      if (o.ps3 !== undefined) answer.save.ps3Warning = o.ps3;
       if (answer.applied) history.unshift({ id: 42, at: answer.importedAt, endpoint: "web", characterId: 10, characterName: "Aldra",
         source: answer.source, skillsPolicy: answer.roadSkills.policy, undoneAt: null, parts: answer.parts.map((x) => ({ part: x.part, oldSize: x.oldSize, newSize: x.newSize })) });
       return reply(200, answer);
@@ -324,6 +332,47 @@ async function flows(browser, base, shots) {
   }
 }
 
+async function ps3Note(browser, base, shots) {
+  const zip = Files.makeBackupZip(BACKUP, new Date());
+  for (const width of [1280, 375]) {
+    let plain = null; // the preview without the field
+    for (const [label, ps3] of [["without", undefined], ["null", null],
+      ["no reasons", { message: PS3.message, problems: [] }], ["with", PS3]]) {
+      const at = "ps3 " + label + " " + width + " px: ";
+      const r = await open(browser, { ps3 }, width);
+      const page = r.page;
+      await page.goto(base + "/account.html#backups");
+      await page.waitForSelector("#backup-live:not([hidden])", { timeout: 5000 }).catch(() => {});
+      await choose(page, zip.fileName, zip.bytes);
+      await previewInto(page, 10);
+      if (ps3 === PS3) {
+        check(at + "one warning, not an alert", (await page.$$("#import-preview .backup-warnings > li")).length === 1
+          && (await page.$$("#import-preview .backup-alert")).length === 0);
+        check(at + "message, reasons closed", (await text(page, "#import-preview .backup-warnings")) === PS3.message + " Why",
+          await text(page, "#import-preview .backup-warnings"));
+        await page.click("#import-preview .backup-warnings summary");
+        const reasons = await page.$$eval("#import-preview .backup-warnings details li", (t) => t.map((x) => x.innerText));
+        check(at + "reasons open, as text", JSON.stringify(reasons) === JSON.stringify(PS3.problems), JSON.stringify(reasons));
+        check(at + "confirm stays", await visible(page, "#import-confirm"));
+        if (shots) await page.screenshot({ path: path.join(shots, "backup-ps3-" + width + ".png"), fullPage: true });
+      } else {
+        const html = await page.innerHTML("#import-preview .preview-body");
+        if (plain === null) plain = html;
+        check(at + "page as without the field", html === plain && !/backup-warnings|PS3/.test(html), html);
+      }
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      check(at + "no sideways scroll", wide <= width, String(wide));
+      await page.click("#import-confirm");
+      await page.waitForSelector("#import-done:not([hidden])", { timeout: 5000 }).catch(() => {});
+      const done = await text(page, "#import-done");
+      check(at + "done text", /Imported into Aldra/.test(done)
+        && done.split(PS3.message).length - 1 === (ps3 === PS3 ? 1 : 0), done);
+      check(at + "page errors", r.errors.length === 0, r.errors.join("; "));
+      await r.ctx.close();
+    }
+  }
+}
+
 (async () => {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = "http://127.0.0.1:" + server.address().port;
@@ -333,6 +382,7 @@ async function flows(browser, base, shots) {
   try {
     await missing(browser, base);
     await flows(browser, base, shots);
+    await ps3Note(browser, base, shots);
   } finally {
     await browser.close();
     server.close();

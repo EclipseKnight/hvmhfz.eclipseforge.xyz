@@ -264,13 +264,14 @@
         return;
       }
       var plan = res.body || {};
+      var ps3 = View.ps3Warning(plan);
       planned = null;
       openSteps("done");
       confirmButton.hidden = true;
       doneText.textContent = (plan.newCharacter
         ? plan.characterName + " is on your account now as a new character (id " + plan.characterId + ")."
         : "Imported into " + plan.characterName + " (id " + plan.characterId + ").") +
-        " Import #" + plan.importId + " is in the Backups list above.";
+        " Import #" + plan.importId + " is in the Backups list above." + (ps3 ? " " + ps3.message : "");
       $("wz-done-who").textContent = accountName() || "your account";
       $("wz-done-hunter").textContent = plan.characterName || "your hunter";
       if (View.reloadHistory) View.reloadHistory();

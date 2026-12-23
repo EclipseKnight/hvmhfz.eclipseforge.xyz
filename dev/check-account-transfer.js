@@ -16,6 +16,8 @@
    - a bare savedata file and an export JSON: read and sent as such;
    - refusals: a full account (new character off, an existing one still possible), a file without a save,
      part checks (stops at step 3), not a readable file; Start over;
+   - the PS3 note (save.ps3Warning, at 1280 and 375 px): in the preview of a new character and once in step 6;
+     nothing of it without the field;
    - no page errors, no sideways scroll at 375 px.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-account-transfer.js
@@ -94,7 +96,10 @@ function oldPlan(body, applied) {
   };
 }
 
-/* A page with the fake API. o.missing: no import-new endpoints (Spring's 404); o.full: the account is full;
+const PS3 = { message: "You can play this character on PC, but your PS3 can't open it.",
+  problems: ["equipment box slot 3: head id 14595 is past the last one a PS3 has"] };
+
+/* A page with the fake API. o.ps3: the answers' save.ps3Warning (absent when undefined); o.missing: no import-new endpoints (Spring's 404); o.full: the account is full;
    o.signedOut: no saved sign-in. Records every import call with its body. */
 async function open(browser, o, width) {
   const ctx = await browser.newContext({ viewport: { width: width || 1280, height: 900 } });
@@ -122,6 +127,7 @@ async function open(browser, o, width) {
         if (body.parts && !body.parts.savedata) return refuse(400, "A new character needs the save (savedata): this file has only other parts.");
         if (body.parts && body.parts.platebox) return refuse(400, "The file can't be imported.", ["platebox: is not nullcomp-compressed"]);
         const answer = newPlan(body, !p.endsWith("/preview"));
+        if (o.ps3 !== undefined) answer.save.ps3Warning = o.ps3;
         if (answer.applied) history.unshift({ id: 77, at: answer.importedAt, endpoint: "web-new", characterId: 500,
           characterName: "Rook", source: answer.source, skillsPolicy: "clear", undoneAt: null, parts: [{ part: "savedata", oldSize: null, newSize: 20482 }] });
         return reply(200, answer);
@@ -334,6 +340,32 @@ async function flows(browser, base, shots) {
   await s.ctx.close();
 }
 
+async function ps3Note(browser, base, shots) {
+  for (const width of [1280, 375]) {
+    for (const ps3 of [undefined, PS3]) {
+      const at = "ps3 " + (ps3 ? "with " : "without ") + width + " px: ";
+      const r = await open(browser, { ps3 }, width);
+      const page = r.page;
+      await page.goto(base + "/account.html#transfer");
+      await page.waitForSelector("#wz-file:not([hidden])", { timeout: 5000 }).catch(() => {});
+      await choose(page, "rook.zip", OUR_ZIP);
+      await previewed(page);
+      const preview = await text(page, "#wz-preview-body");
+      check(at + "preview", preview.includes(PS3.message) === !!ps3
+        && (await page.$$("#wz-preview-body .backup-warnings details")).length === (ps3 ? 1 : 0), preview);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      check(at + "no sideways scroll", wide <= width, String(wide));
+      if (ps3 && shots) await page.screenshot({ path: path.join(shots, "transfer-ps3-" + width + ".png"), fullPage: true });
+      await page.click("#wz-confirm-btn");
+      await page.waitForSelector("#wz-done:not([hidden])", { timeout: 5000 }).catch(() => {});
+      const done = await text(page, "#wz-done");
+      check(at + "done text", done.split(PS3.message).length - 1 === (ps3 ? 1 : 0), done);
+      check(at + "page errors", r.errors.length === 0, r.errors.join("; "));
+      await r.ctx.close();
+    }
+  }
+}
+
 (async () => {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = "http://127.0.0.1:" + server.address().port;
@@ -344,6 +376,7 @@ async function flows(browser, base, shots) {
     await missing(browser, base);
     await signedOut(browser, base);
     await flows(browser, base, shots);
+    await ps3Note(browser, base, shots);
   } finally {
     await browser.close();
     server.close();

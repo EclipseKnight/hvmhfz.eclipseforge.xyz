@@ -381,6 +381,14 @@
     return out;
   }
 
+  /* The API's note for a PC character that the account's linked PS3 can't open (save.ps3Warning: the message and
+     why). The import is never refused for it. null when there is nothing to say. */
+  function ps3Warning(plan) {
+    var note = plan.save && plan.save.ps3Warning;
+    return note && note.message && Array.isArray(note.problems) && note.problems.length ? note : null;
+  }
+
+  /* Each warning is a line of text, or {text, why: [lines]} with the reasons folded under "Why". */
   function warnings(plan) {
     var out = [];
     var after = plan.save && plan.save.after;
@@ -397,7 +405,21 @@
     if (plan.save && plan.save.migrationFlagWasSet === false) {
       out.push("The save had not been through the Road skill update; it is marked done, so the update can't run on it again.");
     }
+    var ps3 = ps3Warning(plan);
+    if (ps3) out.push({ text: ps3.message, why: ps3.problems });
     return out;
+  }
+
+  function warningItem(warning) {
+    if (typeof warning === "string") return el("li", null, warning);
+    var li = el("li", null, warning.text);
+    var details = el("details");
+    details.appendChild(el("summary", null, "Why"));
+    var ul = el("ul");
+    warning.why.forEach(function (line) { ul.appendChild(el("li", null, line)); });
+    details.appendChild(ul);
+    li.appendChild(details);
+    return li;
   }
 
   function renderPlan(plan) {
@@ -426,7 +448,7 @@
     var warn = warnings(plan);
     if (warn.length) {
       var w = el("ul", "backup-warnings");
-      warn.forEach(function (line) { w.appendChild(el("li", null, line)); });
+      warn.forEach(function (warning) { w.appendChild(warningItem(warning)); });
       box.appendChild(w);
     }
 
@@ -523,8 +545,10 @@
       }
       var plan = res.body || {};
       resetPreview();
+      var ps3 = ps3Warning(plan);
       done.textContent = "Imported into " + plan.characterName + " (import #" + plan.importId + "). " +
-        "Log in to see it; your character list shows the new ranks after your next save.";
+        "Log in to see it; your character list shows the new ranks after your next save." +
+        (ps3 ? " " + ps3.message : "");
       done.hidden = false;
       fileInput.value = "";
       chosen = null;
@@ -589,6 +613,7 @@
     renderPlan: renderPlanInto,
     refusal: refusal,
     describeFile: describeFile,
+    ps3Warning: ps3Warning,
     reloadHistory: loadHistory
   };
 

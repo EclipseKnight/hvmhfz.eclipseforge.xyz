@@ -31,6 +31,11 @@ details.sub-fold[open] > summary::before{transform:rotate(45deg)}
 details.sub-fold > summary:hover{color:var(--ink)}
 details.sub-fold > summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
+/* the reasons of the PS3 note in an import preview, folded under "Why" (js/account-backup.js) */
+.backup-warnings summary{width:fit-content;padding:10px 12px 10px 0;font-weight:700;cursor:pointer}
+.backup-warnings summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.backup-warnings details ul{margin:0;padding-left:18px;overflow-wrap:anywhere}
+
 /* ---------- inner tabs (js/subtabs.js data-inner-tabs): the character view's chip row, one section at a time ---------- */
 .chips.inner-tabs{margin:-8px 0 18px}
 .inner-tabs .chip{min-height:44px}
