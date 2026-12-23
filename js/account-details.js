@@ -8,8 +8,8 @@
                   records; js/sky.js, from /api/public/sky/hunter/{id}), house, the hunter card link
    Equipment      what is worn: six slots, armour levels, decorations and sigils
    Loadouts       the in-game equipment My Sets
-   Boxes          a switch with counts: Item box (the 6,000-slot box as in game, pages of 100, or as a list,
-                  with search), Pouch (40 slots), Warehouse (shared by the account), Equipment box (every
+   Boxes          a switch with counts: Item box (the 7,000-slot box as in game, pages of 100, or as a list,
+                  with search), Pouch (30 slots), Warehouse (shared by the account), Equipment box (every
                   piece, with slot chips and search); the lists 50 stacks to a page and the equipment box 25
                   pieces to a page (js/pager.js), the search over the whole list first
    Hunts          the hunt log and quest log (static markup #hunts, filled by js/account.js)
@@ -166,12 +166,12 @@
   var foot = $("details-foot");
   var PICKED_KEY = "hv.account.character";
 
-  /* The item box: 6,000 slots, 60 pages of 100 (measured from live saves on 2026-10-27). The grid shows at
-     least 10 pages, more when an item sits further on. */
+  /* The save holds 7,000 item box slots (70 pages of 100) and a 30-slot pouch; slots come counted from 0.
+     The box grid shows at least 10 pages, more when an item sits further on. */
   var BOX_SIZE = 100;
   var BOX_MIN_PAGES = 10;
-  var BOX_MAX_PAGES = 60;
-  var POUCH_SIZE = 40;
+  var BOX_MAX_PAGES = 70;
+  var POUCH_SIZE = 30;
 
   var state = {
     characters: [], section: place(sectionForHash(window.location.hash)).section, box: place(sectionForHash(window.location.hash)).box,
@@ -638,7 +638,9 @@
 
   function renderPouch(into) {
     renderItemList(into, "pouch", "Pouch", state.storage.pouch || [], function (item) {
-      return item.slot !== null && item.slot !== undefined ? "slot " + (item.slot + 1) + " of " + POUCH_SIZE : "";
+      if (item.slot === null || item.slot === undefined) return "";
+      // an API that still reads 40 slots sends numbers past the pouch: no "of 30" for those
+      return "slot " + (item.slot + 1) + (item.slot < POUCH_SIZE ? " of " + POUCH_SIZE : "");
     });
   }
 

@@ -123,6 +123,11 @@ const STORAGE = { characterId: 10, name: "Aldra", zenny: 3392, gzenny: 120000, c
   house: { state: 2, galleryBytes: 0, bookshelfBytes: 64, toreBytes: 0, gardenBytes: 0 } };
 const EMPTY_STORAGE = { characterId: 11, name: "Bexo", zenny: 0, gzenny: 0, cp: 0, itemBox: [], pouch: [], warehouse: [],
   stamps: { hlTotal: 0, hlRedeemed: 0, exTotal: 0, exRedeemed: 0 }, house: null };
+/* The last slot of each (box page 70 slot 100, pouch slot 30), and a pouch row past 30 as an API that still
+   reads 40 slots sends it. */
+const LAST_SLOTS = Object.assign({}, STORAGE, {
+  itemBox: [item(6999, 7, "Potion", 10, "Drink6")],
+  pouch: [item(29, 7, "Potion", 10, "Drink6"), item(33, 13, "Dash Juice", 5, "Drink1")] });
 const GIFTS = { gifts: [{ eventName: "Welcome", listName: "Gifts", description: "", timesAcceptable: 1, targeted: false,
   acceptedBy: [], ended: false, items: [
     { itemType: 7, itemTypeLabel: "Item", itemId: 7, name: "Potion", icon: "Drink6", quantity: 5 },
@@ -160,7 +165,7 @@ async function open(browser, o, width, hash, ctxIn) {
     const storage = p.match(/^\/api\/account\/characters\/(\d+)\/storage$/);
     if (storage) {
       calls.push("storage " + storage[1]);
-      if (storage[1] === "10") return reply(200, STORAGE);
+      if (storage[1] === "10") return reply(200, o.storage || STORAGE);
       if (storage[1] === "11") return reply(200, EMPTY_STORAGE);
       return reply(404, { status: 404, error: "Not Found", path: p });
     }
@@ -408,7 +413,7 @@ async function run() {
     // Pouch and Warehouse
     await section(s.page, "pouch", "#details-body .char-item");
     check("pouch rows", (await count(s.page, "#details-body .char-item")) === 2);
-    check("pouch slot", (await text(s.page, "#details-body .char-items")).includes("slot 4 of 40"));
+    check("pouch slot", (await text(s.page, "#details-body .char-items")).includes("slot 4 of 30"));
     await s.page.fill("#char-search-pouch", "dash");
     check("pouch search", (await count(s.page, "#details-body .char-item")) === 1);
     await section(s.page, "warehouse", "#details-body .char-item");
@@ -536,6 +541,19 @@ async function run() {
     await s.page.click("#details-admin-form button");
     await s.page.waitForSelector("#details-alert:not([hidden])");
     check("unknown id", (await text(s.page, "#details-alert")).includes("No character with id 99"));
+    await s.ctx.close();
+
+    // the last slots of the save
+    s = await open(browser, { storage: LAST_SLOTS }, 1280, "#storage");
+    await s.page.waitForSelector("#details-body .mbox-grid");
+    check("70 pages", (await count(s.page, "#details-body .mbox-tab")) === 70);
+    await s.page.click("#details-body .mbox-tab:nth-child(70)");
+    await s.page.click("#details-body .slot.filled");
+    check("page 70, slot 100", (await text(s.page, "#details-body .preview")).includes("page 70, slot 100"));
+    await section(s.page, "pouch", "#details-body .char-item");
+    const places = await s.page.$$eval("#details-body .char-item-where", (n) => n.map((x) => x.textContent));
+    check("pouch slot 30, and no \"of 30\" past it", places.join(",") === "slot 30 of 30,slot 34", places.join(","));
+    check("last slots: no page errors", s.errors.length === 0, s.errors.join("; "));
     await s.ctx.close();
 
     // phone
