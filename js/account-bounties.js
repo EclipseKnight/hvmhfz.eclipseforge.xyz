@@ -14,6 +14,11 @@
    Both answer the bounties (200) or a refusal 409 {message, answer} (429 for "rate"); the answer shows as a short
    line in that slot, and "changed" gets the card again. With picking off the one-bounty-per-slot view is as before.
 
+   While gacha bounties are on, the answer has "gacha" {minGr, eligible, sets}: the days' sets still open (up to 3,
+   today's first), each {period, current, endsAt, done, total, slots, bonus {reward, state, giftId, claimed}}. They get
+   a box of their own. Without the field (the switch is off) the panel has no word about them; a hunter under minGr
+   sees no box either.
+
    While the API has no bounties (an older API, or bounties not switched on: 404) or their tables are missing (503)
    the panel stays hidden. Every word from the API is text (textContent). Badges are drawn by js/badges.js. */
 (function () {
@@ -22,6 +27,7 @@
   var API = "https://api.hvmhfz.eclipseforge.xyz";
   var TOKEN_KEY = "hvmhfz.token";
   var MAX_SHOWN = 3;
+  var CUFF_TOKEN = 12452; // the API's item list may still call it by its old name, "Rusty Coin"
   var $ = function (id) { return document.getElementById(id); };
   var panel = $("bounties-panel");
   if (!panel || !window.HvBadges) return;
@@ -82,7 +88,7 @@
     items.forEach(function (item, i) {
       var part = el("span", "bounty-reward-item");
       if (item.type === 7 && item.id && window.HvGameIcons) part.appendChild(HvGameIcons.itemIcon({ id: item.id }, "gi-small"));
-      part.appendChild(document.createTextNode(B.rewardText({ items: [item] }) + (i < items.length - 1 ? "," : "")));
+      part.appendChild(document.createTextNode(B.rewardText({ items: [item.id === CUFF_TOKEN ? Object.assign({}, item, { name: "Cuff Token" }) : item] }) + (i < items.length - 1 ? "," : "")));
       line.appendChild(part);
     });
     return line;
@@ -97,7 +103,7 @@
     card.setAttribute("data-bounty", String(b.id));
     var top = el("div", "bounty-top");
     top.appendChild(el("p", "bounty-title", shown(b.title) || "Bounty"));
-    top.appendChild(el("span", "bounty-size", b.cadence === "daily" ? "Daily" : B.sizeName(b.size)));
+    top.appendChild(el("span", "bounty-size", b.cadence === "daily" ? "Daily" : b.cadence === "gacha" ? "Gacha" : B.sizeName(b.size)));
     card.appendChild(top);
     card.appendChild(bar(b.progress, b.goal, b.title));
     var meta = el("div", "bounty-meta");
@@ -344,8 +350,55 @@
       + "One slot reroll per character each week swaps an unlocked slot's offers for new ones. Progress updates every few minutes after a quest."));
   }
 
-  // Milestones and badges: the same with or without picking.
+  // ---- gacha bounties (API "gacha", only sent while they are on) ----
+
+  // "2026-12-22" -> "22 December": the sets go by the UTC day, so no change to the viewer's zone
+  function dayName(period) {
+    var d = new Date(period + "T00:00:00Z");
+    return isNaN(d.getTime()) ? String(period) : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+  }
+
+  function gachaSet(set) {
+    var box = el("div", "gacha-set");
+    box.setAttribute("data-gacha", String(set.period || ""));
+    box.appendChild(el("h4", null, set.current ? "Today's set" : "Set of " + dayName(set.period)));
+    box.appendChild(el("p", "bounty-section-note", (Number(set.done) || 0) + " of " + (Number(set.total) || 0) + " done. Ends "
+      + when(set.endsAt) + " (" + B.timeLeft(set.endsAt) + ")."));
+    var list = el("ul", "bounty-list");
+    (set.slots || []).forEach(function (b) { list.appendChild(bountyCard(b, 0)); });
+    box.appendChild(list);
+    var bonus = set.bonus;
+    if (bonus && bonus.reward) {
+      var row = el("div", "gacha-bonus" + (bonus.state === "open" ? "" : " is-done"));
+      row.appendChild(el("p", "bounty-title", "Bonus for all three"));
+      row.appendChild(rewardLine(bonus.reward));
+      if (bonus.state !== "open") {
+        row.appendChild(el("p", "bounty-state" + (bonus.state === "held" ? " is-held" : ""),
+          B.rewardState({ state: "done", rewardState: bonus.state, claimed: bonus.claimed })));
+      }
+      box.appendChild(row);
+    }
+    return box;
+  }
+
+  function renderGacha(g) {
+    var sets = g && Array.isArray(g.sets) ? g.sets : [];
+    if (!g || (!g.eligible && !sets.length)) return;
+    var s = section("Gacha bounties", "3 a day for hunters of GR " + (Number(g.minGr) || 700) + " and up. Each one pays 1 Cuff Token, "
+      + "and all three of a day's set pay 2 more. Each day's set stays open for 3 days.");
+    s.classList.add("bounty-gacha");
+    if (!sets.some(function (set) { return set.current; })) {
+      s.appendChild(el("p", "note-text", "Today's set appears after your next login or quest today."));
+    }
+    sets.forEach(function (set) { s.appendChild(gachaSet(set)); });
+    s.appendChild(el("p", "note-text", "Does your game call the item \"Rusty Coin\"? That is the Cuff Token's old name."));
+    body.appendChild(s);
+  }
+
+  // Gacha bounties, milestones and badges: the same with or without picking.
   function renderRest(d) {
+    renderGacha(d.gacha);
+
     // milestones
     var ms = d.milestones || {};
     var msSec = section("Milestones", (Number(ms.done) || 0) + " / " + (Number(ms.total) || 0)

@@ -28,10 +28,16 @@
      again, locked) as its short line in the slot; the slot reroll (two clicks, POST .../bounties/reroll {period,
      slot}, new offers, "used"); "picking": false keeps the one-per-slot view; at 375 px every Pick button fits its
      offer and the panel's screenshot is no wider than the page (SHOTS= saves account-bounties-picking-<width>.png);
+   - gacha bounties (the answer's "gacha", BountyViews.gacha, only while they are on): the box after the weekly sets
+     with up to 3 days' sets, today's first, each with its end time, its 3 bounties and the gift for all three (open,
+     waiting, claimed, held); item 12452 shown as Cuff Token; no set yet today; no box under GR 700, and no box and no
+     word of it without the field, with picking on or off (SHOTS= saves account-gacha-<width>.png);
    - every page at 375 and 1280 px: no sideways scroll, no page errors.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-bounties.js
      SHOTS=<folder> ... also saves screenshots there.
+     PARTS=picking,gacha WIDTHS=375 ... runs only those parts (account, picking, gacha, board, hunter, admin) and widths:
+     the whole check takes over a minute on a busy machine.
 
    Exit code 0 = every case as expected, 1 = a difference. */
 "use strict";
@@ -148,6 +154,19 @@ function pickingAccount(id, name) {
   ];
   return a;
 }
+/* Gacha bounties on (API BountyViews.gacha, BountyGachaTests): three days' sets open, today's first. Today: one done
+   and waiting, two open; yesterday: all three done, the gift for all three waiting; the day before: ends soon. */
+const today = Math.floor(NOW / DAY) * DAY;
+const dayOf = (ago) => new Date(today - ago * DAY).toISOString().slice(0, 10);
+const TOKEN_GIFT = (code, qty) => ({ code, label: qty + " Rusty Coin", items: [{ type: 7, id: 12452, name: "Rusty Coin", qty }] });
+const gachaSet = (ago, monsters, done, bonus) => ({ period: dayOf(ago), current: ago === 0, endsAt: iso(today + (3 - ago) * DAY), done, total: 3,
+  slots: monsters.map((m, i) => bounty({ id: 400 + ago * 10 + i, cadence: "gacha", period: dayOf(ago), slot: i + 1, stage: "zenith",
+    title: "Hunt Zenith " + m + " (★3 or ★4)", expiresAt: iso(today + (3 - ago) * DAY), reward: TOKEN_GIFT("gacha-token", 1) }))
+    .map((b, i) => i < done ? Object.assign(b, { progress: 1, state: "done", doneAt: iso(NOW - 3600000), rewardState: "paid", giftId: 950 + b.id,
+    claimed: ago > 0, giftDeadline: iso(NOW + 27 * DAY) }) : b),
+  bonus: Object.assign({ reward: TOKEN_GIFT("gacha-all3", 2), state: "open", giftId: null, claimed: false }, bonus || {}) });
+const gachaOn = () => ({ minGr: 700, sets: [gachaSet(0, ["Espinas", "Rukodiora", "<b>Hypnoc</b>"], 1),
+  gachaSet(1, ["Tigrex", "Khezu", "Gravios"], 3, { state: "paid", giftId: 990 }), gachaSet(2, ["Blangonga", "Espinas", "Anorupatisu"], 2)], eligible: true });
 // the API's refusals of a pick or reroll (BountyJob.Refused): 409 {message, answer}, 429 for "rate"
 const REFUSED = {
   locked: "Has progress, locked for the week.",
@@ -672,6 +691,87 @@ async function pickingPage(browser, width) {
   await r.ctx.close();
 }
 
+/* ---------- the account page with gacha bounties on ---------- */
+
+const gachaView = (page) => page.evaluate(() => {
+  const p = document.getElementById("bounties-panel");
+  const all = (n, sel) => Array.from(n.querySelectorAll(sel)).map((x) => x.textContent);
+  const g = p.querySelector(".bounty-gacha");
+  return { sections: all(p, ".bounty-section > h3"), word: /gacha bount|cuff token|rusty coin/i.test(p.textContent), box: !g ? null : {
+    notes: Array.from(g.children).filter((n) => n.tagName === "P").map((n) => n.textContent),
+    buttons: g.querySelectorAll("button").length,
+    sets: Array.from(g.querySelectorAll(".gacha-set")).map((s) => ({ period: s.getAttribute("data-gacha"), name: s.querySelector("h4").textContent,
+      line: s.querySelector(".bounty-section-note").textContent, titles: all(s, ".bounty .bounty-title"), tags: all(s, ".bounty-size"),
+      rewards: all(s, ".bounty .bounty-reward-item"), states: all(s, ".bounty .bounty-state"),
+      bonus: all(s, ".gacha-bonus .bounty-reward-item").join(), bonusState: all(s, ".gacha-bonus .bounty-state").join() })) } };
+});
+
+async function gachaPage(browser, width) {
+  const L = width + " px gacha: ";
+  const api = newApi();
+  api.chars[10] = Object.assign(pickingAccount(10, "Aldra"), { gacha: gachaOn() });
+  // Bexo: under GR 700, so the API sends no sets
+  api.chars[11] = Object.assign(account(11, "Bexo"), { gacha: { minGr: 700, sets: [], eligible: false } });
+  const s = await openPicking(browser, width, api);
+  let v = await gachaView(s.page);
+  check(L + "the box after the weekly sets", JSON.stringify(v.sections) === JSON.stringify(["Today's bounty", "This week's bounties", "Last week's bounties",
+    "Gacha bounties", "Milestones", "Badges"]), JSON.stringify(v.sections));
+  const sets = v.box ? v.box.sets : [];
+  check(L + "three days' sets, today's first", JSON.stringify(sets.map((x) => x.period)) === JSON.stringify([dayOf(0), dayOf(1), dayOf(2)])
+    && sets[0].name === "Today's set" && /^Set of \d+ [A-Z][a-z]+$/.test(sets[1].name), JSON.stringify(sets.map((x) => x.name)));
+  if (sets.length === 3) {
+    check(L + "done and end time", sets.every((x, i) => new RegExp("^" + [1, 3, 2][i] + " of 3 done\\. Ends .+ \\((" + (2 - i) + "d |\\d+h |\\d+m).*left\\)\\.$").test(x.line)),
+      JSON.stringify(sets.map((x) => x.line)));
+    check(L + "three bounties a set, as text", sets.every((x) => x.titles.length === 3 && x.tags.every((t) => t === "Gacha"))
+      && sets[0].titles[0] === "Hunt Zenith Espinas (★3 or ★4)" && /<b>Hypnoc<\/b>/.test(sets[0].titles[2]), JSON.stringify(sets[0]));
+    check(L + "the token by its name", sets.every((x) => x.rewards.every((t) => t === "Cuff Token") && x.bonus === "Cuff Token ×2"), JSON.stringify(sets[0].rewards) + sets[0].bonus);
+    check(L + "gift states", sets[0].states.length === 1 && /^Reward waiting in Claim Items/.test(sets[0].states[0]) && sets[1].states.every((t) => t === "Reward claimed"),
+      JSON.stringify(sets.map((x) => x.states)));
+    check(L + "bonus states", sets[0].bonusState === "" && /^Reward waiting in Claim Items/.test(sets[1].bonusState), JSON.stringify(sets.map((x) => x.bonusState)));
+  }
+  check(L + "the rules", v.box && /^3 a day for hunters of GR 700 and up\. .*1 Cuff Token.*2 more.*open for 3 days\.$/.test(v.box.notes[0]) && v.box.notes.length === 2, JSON.stringify(v.box && v.box.notes));
+  check(L + "nothing to pick or reroll", v.box && v.box.buttons === 0);
+  check(L + "no sideways scroll", (await sideways(s.page)) <= 0, String(await sideways(s.page)));
+  if (process.env.SHOTS) {
+    // the sticky bars hidden for the shot only, so they do not cover the box
+    const bars = await s.page.addStyleTag({ content: ".site-nav,.subtabs-bar,.char-bar{visibility:hidden!important}" });
+    await shotOf(s.page, "#bounties-panel .bounty-gacha", "account-gacha-" + width + ".png");
+    await bars.evaluate((n) => n.remove());
+  }
+
+  // under GR 700: no box, no word
+  await pick(s.page, 11);
+  await waitNote(s.page, "Bexo");
+  v = await gachaView(s.page);
+  check(L + "under GR 700: no box", v.box === null && !v.word && v.sections.length === 5, JSON.stringify(v.sections));
+
+  // GR 700+, nothing yet today: says when; then a claimed and a held gift for all three
+  api.chars[10].gacha = { minGr: 700, sets: [], eligible: true };
+  await pick(s.page, 10);
+  await waitNote(s.page, "Aldra");
+  v = await gachaView(s.page);
+  check(L + "no set yet", v.box && v.box.sets.length === 0 && v.box.notes.some((t) => /^Today's set appears after your next login or quest/.test(t)), JSON.stringify(v.box));
+  api.chars[11].gacha = { minGr: 700, eligible: true, sets: [gachaSet(1, ["Tigrex", "Khezu", "Gravios"], 3, { state: "paid", claimed: true }),
+    gachaSet(2, ["Tigrex", "Khezu", "Gravios"], 3, { state: "held" })] };
+  await pick(s.page, 11);
+  await waitNote(s.page, "Bexo");
+  v = await gachaView(s.page);
+  check(L + "older sets only", v.box && v.box.sets.length === 2 && v.box.notes.some((t) => /^Today's set appears/.test(t))
+    && v.box.sets[0].bonusState === "Reward claimed" && /not switched on yet/.test(v.box.sets[1].bonusState), JSON.stringify(v.box));
+
+  // the switch off (no "gacha" in the answer): as before, with picking and without
+  delete api.chars[11].gacha;
+  api.chars[10] = pickingAccount(10, "Aldra");
+  for (const [id, name] of [[10, "Aldra"], [11, "Bexo"]]) {
+    await pick(s.page, id);
+    await waitNote(s.page, name);
+    v = await gachaView(s.page);
+    check(L + "off: no box, no word (" + name + ")", v.box === null && !v.word && v.sections.length === 5, JSON.stringify(v.sections));
+  }
+  check(L + "no page errors", s.errors.length === 0, s.errors.join("; "));
+  await s.ctx.close();
+}
+
 /* ---------- the achievement board ---------- */
 
 const board = (page) => page.evaluate(() => ({
@@ -936,12 +1036,14 @@ async function run() {
   await new Promise((resolve) => server.listen(0, resolve));
   const browser = await chromium.launch();
   try {
-    for (const width of [1280, 375]) {
-      await accountPage(browser, width);
-      await pickingPage(browser, width);
-      await achievements(browser, width);
-      await hunterPage(browser, width);
-      await adminPage(browser, width);
+    const parts = { account: accountPage, picking: pickingPage, gacha: gachaPage, board: achievements, hunter: hunterPage, admin: adminPage };
+    const names = process.env.PARTS ? process.env.PARTS.split(",") : Object.keys(parts);
+    const widths = process.env.WIDTHS ? process.env.WIDTHS.split(",").map(Number) : [1280, 375];
+    for (const width of widths) {
+      for (const name of names) {
+        if (!parts[name]) throw new Error("no such part: " + name);
+        await parts[name](browser, width);
+      }
     }
   } finally {
     await browser.close();

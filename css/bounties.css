@@ -56,6 +56,14 @@
 .bounty-ms-title{overflow-wrap:anywhere}
 .bounty-ms-count{font:700 .82rem/1 var(--font-ui);font-variant-numeric:tabular-nums}
 
+/* gacha bounties: a box of their own, one block per day's set (js/account-bounties.js renderGacha) */
+.bounty-gacha{padding:12px 14px 4px;border:1px solid var(--line);border-radius:4px;background:rgba(183,138,51,.08)}
+.bounty-gacha > .bounty-section-note{margin-top:0}
+.gacha-set{margin:0 0 16px}
+.gacha-set > h4{margin:0 0 8px;font-size:1rem}
+.gacha-bonus{margin-top:10px;padding:8px 12px;border:1px dashed var(--gold);border-radius:3px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.gacha-bonus.is-done{border-color:var(--teal);background:rgba(46,91,78,.08)}
+
 /* picking: a slot with its offers, the pick and the lock (js/account-bounties.js renderSlots) */
 .slot-list{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
 .bounty-slot:focus{outline:2px solid var(--gold-ink);outline-offset:2px}
