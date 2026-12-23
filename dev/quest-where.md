@@ -105,7 +105,12 @@ Quests (HR1-30, HR31-99, HR100+, then one row per map). Its area being open to o
   Material" quests are only in its Gear Acquisition list.
 - SR1-30 / SR31-99 / SR100+, ≪Hunter Training Quest≫ (≪HR1-30≫ ≪HR31-99≫ ≪HR100+≫), the HR ≪...≫ My Missions
   rows, Ultimate Conquests, Level Reset, Welcome! MHF-Z!.
-- Event types with no row: none of the live ones (type 24 Series is found by quest id by the Series counter).
+- Event types with no row: of the live ones only 24 (Series). The Series Quest Counter returns the quest id its
+  current step names (`0x106e3b30`) and never reads the type, so an event quest of type 24 that no series names shows
+  nowhere. The quest builder stopped offering 24 to authors for this (Dec 2026; checked in patch v1.51).
+- Event types with a row that shows only sometimes: 31 (G Urgent Quests) is listed only while the client's flag
+  `0x1e774c77` is set (`0x1037c42b`); `0x10ac3640` sets it at random after a cleared G quest, by tune 1029. 43
+  (Zenith Monster Quests) lists only quests whose objective is one of the Zenith list's monsters (`0x1037eef0`).
 
 ## Lists opened by NPC talk and game states (2026-11-28)
 

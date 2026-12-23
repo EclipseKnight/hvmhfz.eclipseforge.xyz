@@ -95,7 +95,7 @@ quest (step 5 must be live for its second half). Tick each line; the first colum
 
 | Chunk, what | Set in the builder | Expected in game |
 |---|---|---|
-| 1, listing counter | counter G Event (28), then Series (24) on a second quest | the quest is at that counter, not under HR Event |
+| 1, listing counter | counter G Event (28), then Daily (26) on a second quest | the quest is at that counter, not under HR Event |
 | 1, mark | Recommended, then New | the mark shows on the quest's row |
 | 1, players | Solo (1) and 2 hunters | the quest list's cap and the room refuse more hunters |
 | 1, time of day and season | Night, cold season | the quest runs at night in the cold season; the list shows it |

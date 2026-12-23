@@ -2,7 +2,7 @@
 /* Checks the quest builder's listing options (quest-editor.html, js/quest-editor.js; API README "Custom quest
    listing", docs/quest-builder-gap.md task 1) and the admin's change at publishing (js/admin-quests.js) in headless
    Chromium against a fake API, with a made-up model (no game data):
-   - a new quest shows "Quest board listing" with Counter (HR Event; only the 8 counters the API takes), Mark (None),
+   - a new quest shows "Quest board listing" with Counter (HR Event; only the 7 counters the API takes, not Series), Mark (None),
      Players and Stars (the model's level); Time of day and Season under Map; "Targets required to clear" under
      Objectives, its two-target choices disabled while the sub-targets are not used;
    - picking G Event, New, 3 stars, Night and Cold season saves listing {questType: 28, mark: 2} beside the model, with
@@ -16,7 +16,9 @@
      and it stays closed while the button keeps focus (it would cover the picker under it);
    - a draft's stored listing (43, Recommended) is shown; a draft without one (an older API) shows the defaults and
      saves {18, 0};
-   - admin: a testing quest shows "Series counter · Recommended"; changing its counter to Interception (46) and
+   - a draft from when Series (24) was offered opens, says that counter can't show custom quests, sends nothing on Save
+     or Submit until another counter is picked, then saves that one;
+   - admin: a testing quest shows "Series (never shown in game) counter · Recommended"; changing its counter to Interception (46) and
      publishing sends questType 46 and no mark; a row without a listing (an older API) has no selects and sends
      neither;
    - no page errors.
@@ -143,7 +145,7 @@ async function editor(browser, base) {
   const counters = (await options(page, "Counter")).map((o) => o.name);
   await page.keyboard.press("Escape");
   check(JSON.stringify(counters.slice().sort()) === JSON.stringify(["Daily", "G Event", "G Exotic", "G Urgent", "HR Event",
-    "HR Exotic", "Series", "Superior / Zenith"]), "the 8 counters the API takes: " + counters);
+    "HR Exotic", "Superior / Zenith"]), "the 7 counters the API takes: " + counters);
   const modes = await options(page, "Targets required to clear");
   await page.keyboard.press("Escape");
   check(modes.length === 3 && !modes[0].disabled && modes[1].disabled && modes[2].disabled,
@@ -236,6 +238,30 @@ async function drafts(browser, base) {
   check(JSON.stringify(sent.listing) === JSON.stringify({ questType: 18, mark: 0 }), "no listing saves the defaults: " + JSON.stringify(sent.listing));
   check(!opened.errors.length, "older API: no page errors: " + opened.errors.join("; "));
   await opened.context.close();
+
+  // A draft from when Series was offered.
+  saved = [];
+  opened = await openEditor(browser, base, { id: 7, sourceQuestId: 0, variant: "d0", revision: 4, model: model(),
+    listing: { questType: 24, mark: 1 } }, saved);
+  const page = opened.page;
+  const warning = page.locator(".bui-section .bui-warn", { hasText: "The Series counter can't show custom quests" });
+  check(await warning.isVisible(), "Series draft: the listing section says why");
+  check(/^Series \(not offered/.test(await shown(page, "Counter")), "Series draft: counter shown: " + await shown(page, "Counter"));
+  check(/Series counter can't show custom quests.*Choose another counter/.test(await review(page)), "Series draft: in the review");
+  for (const button of ["#editor-save", "#editor-submit"]) {
+    await page.click(button);
+    await page.waitForFunction(() => /Choose another counter/.test(document.getElementById("editor-status").textContent), null,
+      { timeout: 5000 }).catch(() => check(false, "Series draft: " + button + " asks for another counter"));
+    await page.waitForTimeout(300);
+    check(saved.length === 0, "Series draft: " + button + " sends nothing");
+  }
+  await pick(page, "Counter", "Daily");
+  check(!(await warning.isVisible()), "Series draft: the warning goes once another counter is picked");
+  const moved = await save(page, saved);
+  check(JSON.stringify(moved.listing) === JSON.stringify({ questType: 26, mark: 1 }), "Series draft: saves the new counter: "
+    + JSON.stringify(moved.listing));
+  check(!opened.errors.length, "Series draft: no page errors: " + opened.errors.join("; "));
+  await opened.context.close();
 }
 
 async function admin(browser, base) {
@@ -271,7 +297,7 @@ async function admin(browser, base) {
   await page.goto(base + "/admin.html#quests");
   await page.waitForFunction(() => /Series hunt/.test(document.getElementById("quests-body").textContent), null, { timeout: 5000 }).catch(() => {});
   const body = (await page.textContent("#quests-body")).replace(/\s+/g, " ");
-  check(/Series hunt\s*Series counter · Recommended/.test(body), "admin row shows the listing: " + body);
+  check(/Series hunt\s*Series \(never shown in game\) counter · Recommended/.test(body), "admin row shows the listing: " + body);
   const first = page.locator("#quests-body tr").nth(0);
   check(await first.locator("select").count() === 2, "two selects on a row with a listing");
   check(await page.locator("#quests-body tr").nth(1).locator("select").count() === 0, "no selects without a listing");

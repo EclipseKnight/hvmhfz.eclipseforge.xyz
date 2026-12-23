@@ -197,8 +197,9 @@ byte) and `dev/check-quest-fields.js` updated with the new fields.
 | Season | `body +0x02` bits 0-2 | Pax: Breeding (bit 0), Warm (bit 1), Cold (bit 2). RE: the client reads bit 0 as season 2, else bit 2 as season 1, else season 0; bit 1 is not read there. Sample: bit 1 with day (value 10) in 1,831 of 5,000 files | what a season changes beyond the file name is not traced. Low to medium; test in game | none | none |
 | "Any" time or season | entry byte 7 bits 0x20 (current season) and 0x10 (current time of day) (RE `0x10aa593f`, `0x10aa59a6`) | on / off | Erupe writes the byte as 0 | none | yes: a column (or the `flags` column fixed to mean this) and write the two bits. Also fix `flags`, which overwrites body +0x03 instead of +0x02 |
 
-Safe counter list for authors (chosen here): **18 HR Event (default), 28 G Event, 24 Series, 26 Daily, 31 G
-Urgent, 38 HR Exotic, 39 G Exotic, 43**. All have rows on live today. Left out: Raviente, VS, Festa, Campaign
+Safe counter list for authors (chosen here): **18 HR Event (default), 28 G Event, 26 Daily, 31 G
+Urgent, 38 HR Exotic, 39 G Exotic, 43**. All have rows on live today. Left out: 24 Series (offered until Dec 2026; no
+counter lists that type, `dev/quest-where.md`), Raviente, VS, Festa, Campaign
 and Interception (event systems with their own rules) and 30, 52-54 (no live row, untested). An admin can
 change the type at approval.
 

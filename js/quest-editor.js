@@ -44,10 +44,17 @@
      listing value, the player cap, is the file's body.maxHunters, which the API copies into the row. */
   var COUNTERS = [
     { value: 18, label: "HR Event", hint: "the default" }, { value: 28, label: "G Event" },
-    { value: 24, label: "Series" }, { value: 26, label: "Daily" }, { value: 31, label: "G Urgent" },
+    { value: 26, label: "Daily" },
+    // Listed only while a random flag is set after a cleared G quest (dev/quest-where.md).
+    { value: 31, label: "G Urgent", hint: "shows only now and then, after a G Rank quest" },
     { value: 38, label: "HR Exotic" }, { value: 39, label: "G Exotic" },
     { value: 43, label: "Superior / Zenith", hint: "name unconfirmed" }
   ];
+  /* Series was offered until December 2026, so a draft may still have it. No counter in game lists event quests of
+     this type: the Series Quest Counter goes by the quest ids its own series name (dev/quest-where.md). */
+  var SERIES = 24;
+  var SERIES_WHY = "The Series counter can't show custom quests, so nobody would find this quest in game. Choose another"
+    + " counter, such as HR Event or G Event";
   var MARKS = [{ value: 0, label: "None" }, { value: 1, label: "Recommended" }, { value: 2, label: "New" }];
   var DEFAULT_LISTING = { questType: 18, mark: 0 };
 
@@ -1038,11 +1045,21 @@
     var b = model.body;
     var listing = state.listing;
     var p = UI.section("Quest board listing", "where and how it is listed");
+    var seriesNote = null;
+    if (listing.questType === SERIES) {
+      seriesNote = note(SERIES_WHY + ", before you save or submit.", "bui-notice bui-warn");
+      p.appendChild(seriesNote);
+    }
     var g = grid();
     g.appendChild(UI.field("Counter", UI.picker({
       options: COUNTERS, value: listing.questType, showIds: true,
-      unknownLabel: function (v) { return "Counter " + v + " (not offered: pick one of the list)"; },
-      onChange: writes(function (v) { listing.questType = v; })
+      unknownLabel: function (v) {
+        return (v === SERIES ? "Series" : "Counter " + v) + " (not offered: pick one of the list)";
+      },
+      onChange: writes(function (v) {
+        listing.questType = v;
+        if (seriesNote) seriesNote.hidden = true; // the list no longer has Series, so any choice settles it
+      })
     }), null, { help: "The quest list the quest appears in. These are the event counters a custom quest can use;"
       + " an admin may move the quest to another counter when publishing it." }));
     g.appendChild(UI.field("Mark", UI.picker({
@@ -2625,7 +2642,9 @@
     var needs = modeProblem(b);
     if (needs) list.push("Targets required to clear: " + needs + " (Objectives).");
     var listing = state.listing;
-    if (!COUNTERS.some(function (c) { return c.value === listing.questType; })) {
+    if (listing.questType === SERIES) {
+      list.push(SERIES_WHY + " (Quest board listing).");
+    } else if (!COUNTERS.some(function (c) { return c.value === listing.questType; })) {
       list.push("The counter " + listing.questType + " is not one a custom quest can use (Quest board listing).");
     }
     if (!MARKS.some(function (m) { return m.value === listing.mark; })) {
@@ -2741,7 +2760,7 @@
     var facts = [
       ["Name", title && title.text ? title.text : "(none yet)"],
       ["In the quest list", row.join(" \u00b7 ") + " \u2014 " + optionLabel(COUNTERS, listing.questType,
-        "counter " + listing.questType) + " counter, " + starsText(b.level || 0) + ", " + players],
+        listing.questType === SERIES ? "Series" : "counter " + listing.questType) + " counter, " + starsText(b.level || 0) + ", " + players],
       ["Map", mapName(b.mapId)],
       ["Time and season", typeof b.seasonFlags === "number"
         ? optionLabel(TIMES, b.seasonFlags & TIME_BITS, (b.seasonFlags & TIME_BITS) === TIME_BITS ? "Day and night" : "No time of day")
@@ -2770,7 +2789,8 @@
     reviewBox.appendChild(dl);
     var list = problems(model);
     if (list.length) {
-      reviewBox.appendChild(note("Worth fixing before you test (none of these stop a save):", "bui-warn-head"));
+      reviewBox.appendChild(note(state.listing.questType === SERIES ? "Worth fixing before you test (the counter must change before a save):"
+        : "Worth fixing before you test (none of these stop a save):", "bui-warn-head"));
       var ul = el("ul", "bui-problems");
       list.forEach(function (text) { ul.appendChild(el("li", null, text)); });
       reviewBox.appendChild(ul);
@@ -3016,6 +3036,8 @@
   }
 
   function saveDraft() {
+    // Download and submit save first, so this covers them too. An API from before the change would take the counter.
+    if (state.listing.questType === SERIES) return Promise.reject(new Error(SERIES_WHY + " (Quest board listing)."));
     return ensureDraft().then(function (id) {
       return api("/api/account/quest-drafts/" + id, {
         method: "PUT",

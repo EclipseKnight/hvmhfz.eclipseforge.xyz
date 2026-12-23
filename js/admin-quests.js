@@ -26,10 +26,12 @@
      (Raviente counters make Erupe replace the player cap; Campaign, VS, Festa and Interception are event modes) and
      the ones no live row uses. */
   var COUNTERS = [
-    [18, "HR Event"], [24, "Series"], [26, "Daily"], [28, "G Event"], [31, "G Urgent"], [38, "HR Exotic"],
+    [18, "HR Event"], [26, "Daily"], [28, "G Event"], [31, "G Urgent"], [38, "HR Exotic"],
     [39, "G Exotic"], [43, "Superior / Zenith"]
   ];
+  // Series: no counter in game lists this type (dev/quest-where.md); its label is the warning, also on older quests.
   var OTHER_COUNTERS = [
+    [24, "Series (never shown in game)"],
     [8, "Festa winners"], [9, "Campaign"], [13, "VS"], [16, "Raviente"], [22, "Raviente violent"],
     [40, "Raviente berserk"], [50, "Raviente extreme"], [51, "Raviente small berserk"], [46, "Interception"],
     [47, "Interception branch"], [48, "Interception urgent"], [30, "G Daily (untested)"],

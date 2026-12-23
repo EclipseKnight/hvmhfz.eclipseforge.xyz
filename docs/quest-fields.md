@@ -375,7 +375,7 @@ builder edits them too (2026-11-09, `docs/quest-builder-gap.md` task 1; API READ
 
 | What | Row column | Builder | Values |
 |---|---|---|---|
-| Counter (quest type) | `quest_type` (entry +0x0a) | "Counter", kept in the draft's `listing.questType` | 18 HR Event (default), 24 Series, 26 Daily, 28 G Event, 31 G Urgent, 38 HR Exotic, 39 G Exotic, 43 Superior / Zenith (name unconfirmed); the API refuses any other, an admin can set any at approval |
+| Counter (quest type) | `quest_type` (entry +0x0a) | "Counter", kept in the draft's `listing.questType` | 18 HR Event (default), 26 Daily, 28 G Event, 31 G Urgent, 38 HR Exotic, 39 G Exotic, 43 Superior / Zenith (name unconfirmed); the API refuses any other (24 Series was offered until Dec 2026: no counter lists it), an admin can set any at approval |
 | Appeal mark | `mark` (entry +0x0e..+0x11) | "Mark", `listing.mark` | 0 none, 1 Recommended, 2 New |
 | Player cap | `max_players` (entry +0x09) | "Players", which edits `body.maxHunters` | the API writes the row from the file (low 3 bits, 0 = 4) |
 
