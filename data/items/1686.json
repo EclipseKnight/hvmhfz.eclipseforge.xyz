@@ -1,1 +1,1 @@
-{"id":1686,"name":"Hawkeye Drink","drops":[],"quests":[],"rewards":[],"where":[["town-shop",{"price":2000,"qty":1}]]}
+{"id":1686,"name":"Hawkeye Drink","drops":[],"quests":[],"rewards":[],"where":[["guild-ticket-exchange",{"mats":[[1026,10]],"qty":1,"when":"special guild hall"}],["town-shop",{"price":2000,"qty":1}]]}

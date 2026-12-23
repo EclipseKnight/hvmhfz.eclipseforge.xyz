@@ -1,1 +1,1 @@
-{"id":295,"name":"Royal Cheese","drops":[],"quests":[],"rewards":[[50582,"Festival Memories [Harvest] High Rank","HR","sub-target A",3,7.0]],"offered":[50582]}
+{"id":295,"name":"Royal Cheese","drops":[],"quests":[],"rewards":[[50582,"Festival Memories [Harvest] High Rank","HR","sub-target A",3,7.0]],"where":[["general-store",{"note":"list price 880","price":264,"qty":1,"when":"Special tab"}],["grocer",{"price":880,"qty":1,"when":"extra-stock days"}]],"offered":[50582]}

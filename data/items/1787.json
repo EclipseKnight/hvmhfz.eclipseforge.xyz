@@ -1,1 +1,1 @@
-{"id":1787,"name":"Terrain Powder","drops":[],"quests":[],"rewards":[],"where":[["town-shop",{"price":1000,"qty":1}]]}
+{"id":1787,"name":"Terrain Powder","drops":[],"quests":[],"rewards":[],"where":[["guild-ticket-exchange",{"mats":[[1026,30]],"qty":1,"when":"special guild hall"}],["town-shop",{"price":1000,"qty":1}]]}

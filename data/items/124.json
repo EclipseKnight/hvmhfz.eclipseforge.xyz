@@ -1,1 +1,1 @@
-{"id":124,"name":"Poison S Lv1","drops":[],"quests":[],"rewards":[],"where":[["combining",{"mats":[[99,1],[199,1]],"qty":1}]],"supply":[60493]}
+{"id":124,"name":"Poison S Lv1","drops":[],"quests":[],"rewards":[],"where":[["combining",{"mats":[[99,1],[199,1]],"qty":1}],["general-store",{"price":12,"qty":1,"when":"Ammo tab"}],["guild-store",{"price":12,"qty":1}]],"supply":[60493]}

@@ -1,1 +1,1 @@
-{"id":1687,"name":"Move Speed Fruit","drops":[],"quests":[],"rewards":[],"where":[["town-shop",{"price":2000,"qty":1}]]}
+{"id":1687,"name":"Move Speed Fruit","drops":[],"quests":[],"rewards":[],"where":[["guild-ticket-exchange",{"mats":[[1026,20]],"qty":1,"when":"special guild hall"}],["town-shop",{"price":2000,"qty":1}]]}

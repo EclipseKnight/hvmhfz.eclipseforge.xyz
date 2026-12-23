@@ -1,1 +1,1 @@
-{"id":3,"name":"Book of Combos 3","drops":[],"quests":[],"rewards":[],"where":[["diva-shop",{"limit":10,"price":60,"qty":10}]]}
+{"id":3,"name":"Book of Combos 3","drops":[],"quests":[],"rewards":[],"where":[["diva-shop",{"limit":10,"price":60,"qty":10}],["general-store",{"price":5000,"qty":1,"when":"Books tab"}]]}
