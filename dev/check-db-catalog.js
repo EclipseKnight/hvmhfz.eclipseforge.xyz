@@ -187,7 +187,9 @@ async function main() {
       await page.waitForFunction(() => /entr/.test(document.getElementById("catalog-results").textContent));
       const shown = await page.textContent("#catalog-results");
       const status = JSON.parse(fs.readFileSync(path.join(root, "data/uses/status.json"), "utf8"));
-      const want = itemsOnly.filter((r) => !only || status[only].includes(r[0])).length;
+      // "No source yet" leaves out the unreleased entries (they have their own filter).
+      const want = itemsOnly.filter((r) => !only || (status[only].includes(r[0]) &&
+        !(only === "no_source" && status.unreleased.includes(r[0])))).length;
       check(shown.replace(/\D/g, "") === String(want), tag + ": Items" + (only ? " (" + only + ")" : "") + " counts " + want + ": " + shown);
       let leaked = 0;
       for (let pg = 0; pg < 3; pg++) {

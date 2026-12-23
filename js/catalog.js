@@ -246,6 +246,8 @@
           ((d && d[f]) || []).forEach(function (id) { set[id] = true; });
           status[f] = set;
         });
+        // Unused entries of the game's list have no source either: they are only in their own filter.
+        Object.keys(status.unreleased).forEach(function (id) { delete status.no_source[id]; });
         return status;
       });
   }
