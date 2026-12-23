@@ -37,6 +37,7 @@ import pathlib
 import shutil
 import sys
 
+import item_names         # dev/item_names.py: the site's item names
 import skill_name_fixes   # dev/skill_name_fixes.py: "Power Sword" for the client's "Power" / "PwrSwd+1"
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -101,6 +102,12 @@ def build(db, categories, item_index, pages, effects=None):
     if stray:
         raise ValueError("skill_effects.tsv: skills %s are in no tree" % stray)
     items = {r[0]: r for r in item_index}
+    names = {r[0]: r[1] for r in item_index}
+    keep = item_names.load_keep()
+    # the site's item names: skills_db.json may be older than data/item-ids.json
+    db = dict(db, **{k: [dict(d, name=item_names.site_name(names, d["item"], d["name"], keep))
+                         for d in db[k]]
+                     for k in ("decorations", "sigils")})
     per_tree = {}
     for t in db["trees"]:
         cat = categories.get(t["id"], "Other")

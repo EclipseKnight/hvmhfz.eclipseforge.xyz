@@ -821,7 +821,7 @@
     info.appendChild(el("h1", "names-item", name));
     var sub = el("p", "page-sub");
     sub.appendChild(document.createTextNode("Item id " + id + " (hex " + id.toString(16).toUpperCase().padStart(4, "0") + ")"));
-    if (aka) sub.appendChild(document.createTextNode(" · the server's item list calls it " + aka));
+    if (aka) sub.appendChild(document.createTextNode((row[5] ? " · also known as " : " · the server's item list calls it ") + aka));
     info.appendChild(sub);
     if (facts) aboutItem(info, facts);
     if (currency) {

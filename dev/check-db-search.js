@@ -179,6 +179,12 @@ async function main() {
     got = await groups();
     const byId = got.find((g) => g.label === "Quests");
     check(byId && byId.hrefs[0] === "/quest.html?id=" + firstQuest[0], tag + ": a quest id finds that quest first: " + (byId && byId.hrefs[0]));
+
+    // an item renamed to the client's English is still found by its former Japanese name (dev/make-item-data.py)
+    await search("祈奏石");
+    const renamed = (await groups()).find((g) => g.label === "Items");
+    check(renamed && renamed.titles[0] === "Play Prayer Stone" && renamed.hrefs[0] === "/item.html?id=13509",
+      tag + ": 祈奏石 finds Play Prayer Stone: " + (renamed && renamed.titles[0]));
     await search("iron sword");
     got = await groups();
     const weapons = got.find((g) => g.label === "Weapons");

@@ -1,0 +1,17 @@
+# Items whose site name (data/item-ids.json) stays although the client's English differs: read by dev/item_names.py.
+# Delete a line and run dev/make-builder-data.py --dat to take the client's name. dev/check-item-names.py fails when a
+# line no longer fits (the client renamed the item again, or our name changed).
+# id	our name	the client's name	why ours stays
+5345	Armour Soul・Rough	Armor Soul・Rough	site spelling (armour), as everywhere on the site
+5346	Armour Soul・Calm	Armor Soul・Calm	site spelling (armour), as everywhere on the site
+5347	Armour Soul・Lucky	Armor Soul・Lucky	site spelling (armour), as everywhere on the site
+5348	Armour Soul・Odd	Armor Soul・Odd	site spelling (armour), as everywhere on the site
+9665	Hunter Medal・Purple	Hunter Medal・Purpl	the client shortens the word to fit its box
+9666	Hunter Medal・Yellow	Hunter Medal・Yellw	the client shortens the word to fit its box
+10155	Hammer Hiden EX·Wh	HM Hiden EX?Wh	the client shortens the word to fit its box
+10156	Hammer Hiden EX·Red	HM Hiden EX?Red	the client shortens the word to fit its box
+10157	Hammer Hiden EX·Blk	HM Hiden EX?Blk	the client shortens the word to fit its box
+10158	Hammer Hiden EX·Blu	HM Hiden EX?Blu	the client shortens the word to fit its box
+10182	Hunter Heart・Yellow	Hunter Heart・Yellw	the client shortens the word to fit its box
+1527	Health Drink [Sta]	Health Drink【Stm】	the Frontier guide's name (guide-frontier-house.html)
+1528	Health Drink [Att]	Health Drink【Atk】	the Frontier guide's name (guide-frontier-house.html)

@@ -233,11 +233,14 @@ if (!reFiles.every(fs.existsSync)) {
                p.obtainable === !!r.obtainable, slot + " " + p.id);
     });
   });
+  // the site's item name may be newer than hvmhfz_re's file (dev/item_names.py)
+  const siteNames = {};
+  JSON.parse(fs.readFileSync(path.join(ROOT, "data/items/index.json"), "utf8")).items.forEach(function (r) { siteNames[r[0]] = r[1]; });
   Object.keys(items).forEach(function (id) {
     const d = items[id], r = T.deco(Number(id));
     // a cuff is the item category (re column cuff, part 360), with its real size; armour Tower Sigils carry their size
     // and type (the first tree byte)
-    rowCheck(r && d.name === r.name && d.slots === r.slots && d.zenith === r.zenith && (d.kind === "c") === !!r.cuff &&
+    rowCheck(r && (d.name === r.name || d.name === siteNames[id]) && d.slots === r.slots && d.zenith === r.zenith && (d.kind === "c") === !!r.cuff &&
              (d.kind !== "c" || (d.cuffKind === r.cuff_kind && d.gCuff === !!r.g_cuff)) &&
              (d.kind !== "a" || r.kind === "sigil") &&
              d.firstTree === r.first_tree && d.firstPoints === r.first_points && merged(d.skills) === merged(r.skills),

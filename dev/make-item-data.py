@@ -13,12 +13,14 @@ Sources (all in this repo except the optional server names):
                             reward the item, per group ("every clear", "main target", ...);
   - the server's item table (GET /api/public/catalog/items, about 12k rows), whose ids are the same numbers
     byte-swapped ("EB19" is 0x19EB = 6635) and whose English names often differ ("Rainbow Wyvern Tears" for
-    Wyvern Prisma Tear). Those names become `aka`, so a search by either name finds the item.
+    Wyvern Prisma Tear). Those names become `aka`, so a search by either name finds the item. An item without one
+    keeps the name it had before a rename (often the Japanese one) as its `aka`, see keep_former().
 
 Writes:
   - data/items/index.json   {"items": [[id, name, icon, aka, sources], ...]} sorted by id; icon/aka "" when none,
-                            sources = how many drop rows, quest needs, quest rewards, other sources ("where") and
-                            gathering quests mention it;
+                            a sixth value 1 = that aka is the item's former name here, not the server's;
+                            sources = count_sources() of dev/item_sources.py: drop rows, quest needs, rewards of quests
+                            players can start, other sources ("where") and quest lists (gathering, ...);
   - data/items/<id>.json    one file per item with sources: {"id", "name", "drops": [...], "quests": [...],
                             "rewards": [...]}, drops as {"slug", "monster", "rank", "method", "qty", "pct"}
                             (plus "game": true for a row from the game's drop tables; "slug" null when the
@@ -39,11 +41,12 @@ import sys
 import time
 import urllib.request
 
+from item_sources import SOURCE_KEYS, count_sources  # dev/item_sources.py
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = DATA / "items"
 API = "https://api.hvmhfz.eclipseforge.xyz/api/public/catalog/items"
-SOURCE_KEYS = ("where", "gather", "fish", "supply", "offered", "custom", "unlisted")  # written by dev/make-source-data.py
 
 
 def load(path):
@@ -66,19 +69,38 @@ def server_names():
         time.sleep(0.6)  # the public API allows 120 requests a minute
 
 
+def keep_former(old_rows, names, aka):
+    """{id} of the items whose aka is their former name on this site; puts those names into aka. A renamed item
+    without a server name stays findable by the name it had, and an earlier former name is kept on later runs."""
+    former = set()
+    for row in old_rows:
+        iid, old, had, flagged = row[0], row[1], row[3], len(row) > 5
+        name = names.get(iid, old)
+        if aka.get(iid, "").lower() == name.lower():
+            aka.pop(iid, None)  # renamed to what the server calls it
+        if iid in aka and not (flagged and aka[iid] == had):
+            continue
+        before = had if flagged else old
+        if before and before.lower() != name.lower():
+            aka[iid] = before
+            former.add(iid)
+    return former
+
+
 def main():
     offline = "--offline" in sys.argv
     names = {int(k): v.strip() for k, v in load("item-ids.json").items()}
     icons = {int(k): v for k, v in load("item-icons.json").items()}
 
+    old = json.loads((OUT / "index.json").read_text(encoding="utf-8"))["items"]
     if offline:
-        old = json.loads((OUT / "index.json").read_text(encoding="utf-8"))["items"]
         aka = {row[0]: row[3] for row in old if row[3]}
     else:
         aka = {}
         for iid, sname in server_names().items():
             if iid in names and sname and sname.lower() != names[iid].lower():
                 aka[iid] = sname
+    former = keep_former(old, names, aka)
 
     drops = {}
     index = load("monsters/index.json")
@@ -150,7 +172,7 @@ def main():
     for old in OUT.glob("*.json"):
         if old.name != "index.json":
             prev = json.loads(old.read_text(encoding="utf-8"))
-            keep = {k: prev[k] for k in SOURCE_KEYS if k in prev}
+            keep = {k: v for k, v in prev.items() if k in SOURCE_KEYS}  # in the file's own order
             if keep:
                 kept[prev["id"]] = keep
             old.unlink()
@@ -160,12 +182,10 @@ def main():
         q = sorted(quests.get(iid, []), key=lambda x: x["id"])
         r = sorted(rewards.get(iid, []), key=lambda x: (-x[5], x[0], x[3]))
         keep = kept.get(iid, {})
-        rows.append([iid, names[iid], icons.get(iid, ""), aka.get(iid, ""),
-                     len(d) + len(q) + len(r) + sum(len(keep.get(k, [])) for k in ("where", "gather", "fish", "supply", "custom"))])
+        item = dict({"id": iid, "name": names[iid], "drops": d, "quests": q, "rewards": r}, **keep)
+        rows.append([iid, names[iid], icons.get(iid, ""), aka.get(iid, ""), count_sources(item)] + ([1] if iid in former else []))
         if d or q or r or keep:
-            (OUT / f"{iid}.json").write_text(json.dumps(
-                dict({"id": iid, "name": names[iid], "drops": d, "quests": q, "rewards": r}, **keep),
-                ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            (OUT / f"{iid}.json").write_text(json.dumps(item, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (OUT / "index.json").write_text(json.dumps({"items": rows}, ensure_ascii=False, separators=(",", ":")),
                                     encoding="utf-8")
     with_src = sum(1 for r in rows if r[4])

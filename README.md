@@ -312,7 +312,7 @@ dev/check-quest-where.js checks data/quest-where.json (every quest once, statuse
 dev/check-quest-page.js checks in headless Chromium that the quest page loads only its piece (not data/quests.json or quest-details.json), shows what the big files say, one reward list per large monster on an Interception quest (58053), and its not-found, load error and Try again states (NODE_PATH=/root/work/pw-tools/node_modules node dev/check-quest-page.js)
 dev/check-catalog-monsters.js checks that every quest catalog monster has a monster page, that make-quest-monsters.py and make-quest-pieces.py have run, and the monster index (node dev/check-catalog-monsters.js)
 dev/check-builder-icons.js checks that every monster and item the builders offer has a picture file or the placeholder (node dev/check-builder-icons.js)
-dev/make-builder-data.py writes data/map-areas.json (from the client's mhfo-hd.dll) and the names in data/item-ids.json (the English client's own, from its decompressed mhfdat.bin)
+dev/make-builder-data.py writes data/map-areas.json (from the client's mhfo-hd.dll) and the names in data/item-ids.json (the English client's own, from its decompressed mhfdat.bin; see "Item names")
 dev/make-equipment-icons.py writes data/equipment-icons.json (weapon class and rarity of every melee and ranged id, rarity of every armour id) from the FrontierDataTool dumps of the game's equipment tables (Z Zenith; on mhfz-dev in frontier_tools/ReFrontier-master/data_dumps); ids checked against the server's equipment_* tables (see the file)
 dev/make-forced-equipment.py writes data/forced-equipment.json from the same dumps plus directories of decompressed quest files (for the decorations); see the file
 data/wiki-names.json  names only: the Monster Hunter Fandom wiki's Frontier monsters, locations and weapon types (snapshot of 2026-11-03)
@@ -322,6 +322,10 @@ dev/check-guide-names.py checks that the Frontier guide (guide-frontier-*.html) 
 dev/guide-names-findings.tsv  the guide's names that differ from ours (page, line, found, source, status, kind, our name, confidence, note): the rewrite worklist, written by check-guide-names.py --write
 dev/guide-terms.tsv   the in-game English of the town NPCs, counters, quest tabs and menus the guide names, with the client row each comes from and the guide's own names for it
 dev/guide-names-allow.tsv  deliberate exceptions for check-guide-names.py (the original guide's author, terms quoted as history), each with the reason
+dev/item_names.py     which name an item shows, the client's or ours (see "Item names"); used by make-builder-data.py, make-armor-data.py and make-skill-data.py
+dev/item_sources.py   the source keys of an item file and its count in data/items/index.json (`count_sources()`: only rewards of quests players can start); used by make-item-data.py, make-source-data.py and check-sources.py, so the order of the two scripts does not matter
+dev/item-names-keep.tsv  the items whose site name stays although the client's differs, each with the reason
+dev/check-item-names.py checks that every copy of an item's name is the one in data/item-ids.json and that those follow the current stable client patch, and tests the rules (python3 dev/check-item-names.py [--dat mhfdat.bin]; "item names OK")
 dev/item-names-ja.json  the client's Japanese item names by id with a confidence, aligned from the patch's mhfdat.bin by check-guide-names.py --ja-from-dat <decoded mhfdat.bin>
 data/map-ids.json     every map id's own name (place plus day/night, version or district), group, quest count and confidence (docs/maps.md)
 data/quest-fields.json  every quest-file field the quest builder and the API codec touch: offset, bytes, range, value names (docs/quest-fields.md)
@@ -375,7 +379,7 @@ dev/check-openapi.py  checks openapi.json and the examples in api.html (python3 
 dev/make-badges.py    writes the badge art in assets/badges/ and the ART table in js/badges.js from dev/badges/badges.tsv (see "Badge art"; --sheet: also dev/badges/sheet.png); check: python3 dev/check-badges.py
 dev/make-og.py        writes the 1200x630 preview cards in assets/og/ (one per page, assets/og/monster/<slug>.png, assets/og/weapon/<type>.png; python3 dev/make-og.py [page cards ...]); dev/set-og.py points each page's og:image at its card
 dev/make-share-pages.py writes the share pages in s/ (see "Link previews"; --check: s/ up to date)
-dev/make-monster-data.py writes data/monsters/game/ (one file per monster id, index.json) and data/quests/rewards/ (quests by id ÷ 1000, only those of data/quests.json; a quest file's groups with the same id stay apart, numbered "condition 0x8008 #2", which the pages call "Large monster 2 hunted") from hvmhfz_re tools/monsters outputs (--src, default /root/work/monster-data; item names from hvmhfz_re data/item_sources.tsv); then run make-og.py, make-share-pages.py and make-db-pages.py (monster cards, previews and the static monster pages use it). Check: node dev/check-monster-pages.js
+dev/make-monster-data.py writes data/monsters/game/ (one file per monster id, index.json) and data/quests/rewards/ (quests by id ÷ 1000, only those of data/quests.json; a quest file's groups with the same id stay apart, numbered "condition 0x8008 #2", which the pages call "Large monster 2 hunted") from hvmhfz_re tools/monsters outputs (--src, default /root/work/monster-data; item names from data/item-ids.json; `--names-only` only renames items in the files already there); then run make-og.py, make-share-pages.py and make-db-pages.py (monster cards, previews and the static monster pages use it). Check: node dev/check-monster-pages.js
 dev/check-embeds.py   checks every page's and share page's preview tags and pictures (--serve: also fetches a sample as Discordbot from a local server and prints each preview)
 dev/check-share.js    checks the share pages' redirects and the Copy link button in headless Chromium (NODE_PATH=/root/work/pw-tools/node_modules node dev/check-share.js)
 js/share.js           "Copy link" in the breadcrumbs of the monster, quest, item, weapon, changelog, hunter, guild and leaderboard pages: copies the share page's address (the API's share link for hunters, guilds and boards)
@@ -484,6 +488,29 @@ the game shows today (Volganos, Raviente, Baru Blood). Design: hvmhfz_re `docs/m
 - **Check:** `NODE_PATH=/root/work/pw-tools/node_modules node dev/check-names.js` (the game's swap cases without a
   browser, then the switch, a monster page both ways, the static page, a quest page and list, an item page, search
   both ways, the share and builder links with `?names=`, and 360px); `--no-browser` runs only the first part.
+
+## Item names
+
+`data/item-ids.json` holds the one name of every item: the current **stable** client patch's own (its mhfdat.bin), by
+the rules of `dev/item_names.py`. Everything else copies it. No other script writes it and sources-auto does not
+either, so a patch that renames items leaves the site behind until these run (`dev/check-item-names.py` fails until
+then, naming each item):
+
+```
+python3 dev/make-builder-data.py --dat /var/lib/sources-auto/work/client/mhfdat.bin   # --check: only list the changes
+python3 dev/make-monster-data.py --names-only    # drop tables and quest rewards; a full run would rewrite more
+python3 dev/make-item-data.py --offline          # a renamed item keeps its old name as "also known as", so search finds it
+python3 dev/make-source-data.py                  # then make-use-data.py, make-hv-values.py, make-skill-data.py,
+                                                 # make-armor-data.py, make-tower-weapons.py, make-share-pages.py,
+                                                 # make-db-pages.py, make-sitemap.py
+python3 dev/check-item-names.py
+```
+
+(The `--re` files of make-source-data.py and make-use-data.py: sources-auto's `work/out` is the newest; make-use-data.py
+reads `item_info.json` from the same folder and drops the item facts without it.) A name we keep
+on purpose goes in `dev/item-names-keep.tsv` with its reason. Never take the names of a test patch: item 12452 is
+"Rusty Coin" (and 9644 "Hunter Pass・Blue") until v1.52 is stable; the first command then makes them "Cuff Token" and
+"Hiden Stamp Tkt" in `data/item-ids.json`.
 
 ## Game icons
 

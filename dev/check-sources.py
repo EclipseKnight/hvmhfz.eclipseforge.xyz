@@ -11,8 +11,8 @@
 2. Checks the data: every source in data/sources/index.json has its page file with the same id, group and item
    count, and every file is listed; every item a source page or an item's "where" names (and every material) is
    in data/items/index.json, so each /item.html?id= link resolves; every "where" names a listed source (each
-   /source.html?id= link resolves) or a monster the monster index knows by id or by name; every item file with
-   source keys is counted in the index (so the item page loads it), and every item a source page lists has the
+   /source.html?id= link resolves) or a monster the monster index knows by id or by name; the index count of
+   every item file with source keys is dev/item_sources.py's (the item page loads no file with a count of 0), and every item a source page lists has the
    source in its "where" (linked both ways); every bounty milestone row says what earns it and its badges are
    [code, name, tier] with a code the achievement board's #<code> takes; every custom quest an item counts has its
    title in data/sources/index.json "custom", and its reward rows when the item is a reward. Quests an item links that have no page
@@ -24,6 +24,8 @@ import pathlib
 import re
 import sys
 import tempfile
+
+from item_sources import count_sources  # dev/item_sources.py
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -149,8 +151,9 @@ def check_data():
         if has and d["id"] not in items:
             problems.append(f"item {d['id']}: has a file but no index row")
             continue
-        if any(d.get(k) for k in ("where", "gather", "fish", "supply")) and not items[d["id"]][4]:
-            problems.append(f"item {d['id']}: has sources but its index count is 0 (the page would not load them)")
+        if has and items[d["id"]][4] != count_sources(d):
+            problems.append(f"item {d['id']}: its index count is {items[d['id']][4]}, its file gives {count_sources(d)} "
+                            "(dev/item_sources.py)")
         for sid, r in d.get("where") or []:
             if sid == "monster":
                 if r.get("monster") not in monster_ids:

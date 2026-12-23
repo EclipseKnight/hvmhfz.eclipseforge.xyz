@@ -44,12 +44,13 @@ import json
 import pathlib
 import sys
 
+from item_sources import SOURCE_KEYS, count_sources  # dev/item_sources.py
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 RE_DETAIL = pathlib.Path("/root/mhfz/hvmhfz_re/data/item_sources_detail.json")
 WHERE_INPUTS = ROOT / "dev" / "quest-where-inputs.json"   # dev/make-quest-where.py (quest_places)
 V132 = ROOT / "dev" / "weapon-progression-v132.json"   # dev/make-v132-data.py (apply_v132)
-SOURCE_KEYS = ("where", "gather", "fish", "supply", "offered", "custom", "unlisted")
 
 GROUPS = [
     ("shop", "Shops", "Bought for Road points (RdP), GCP, Frontier points or zenny."),
@@ -261,14 +262,6 @@ def custom_quest_rewards(detail):
                 if row not in out.setdefault(item, []):
                     out[item].append(row)
     return {item: sorted(rows, key=lambda r: (-r[3], r[0], r[1], str(r[2]))) for item, rows in out.items()}
-
-
-def count_sources(d):
-    """The index count of an item file: drop rows, quest needs, reward rows of quests players can start ("offered";
-    rows of quests no list offers are left out), other sources and quest lists."""
-    offered = set(d.get("offered") or [])   # the reward rows of custom quests are in "custom", all offered
-    return (sum(len(d.get(k) or []) for k in ("drops", "quests", "where", "gather", "fish", "supply", "custom"))
-            + sum(1 for r in d.get("rewards") or [] if r[0] in offered))
 
 
 def merge_items(items_dir, per_item, names):

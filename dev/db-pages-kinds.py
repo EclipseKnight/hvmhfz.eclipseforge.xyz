@@ -554,7 +554,8 @@ class Kinds:
             about = f'<p class="item-desc">{e(info["desc"])}</p>'
             if info.get("from") == "site":
                 about += '<p class="note-text item-desc-note">Translated for this site: the game still shows this description in Japanese.</p>'
-        aka = f" · the server's item list calls it {e(row[3])}" if row[3] else ""
+        called = "also known as" if len(row) > 5 else "the server's item list calls it"  # as js/item.js
+        aka = f" · {called} {e(row[3])}" if row[3] else ""
         hero = (f'<header class="item-hero">{icon}<div class="item-hero-info"><p class="kicker">Item</p>'
                 f'<h1 class="names-item">{e(name)}</h1>'
                 f'<p class="page-sub">Item id {iid} (hex {iid:04X}){aka}</p>{about}'

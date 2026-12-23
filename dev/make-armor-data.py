@@ -59,6 +59,7 @@ import sys
 import tempfile
 import zipfile
 
+import item_names           # dev/item_names.py: the site's item names
 import skill_name_fixes     # dev/skill_name_fixes.py: the site's names for badly shortened skills
 import armor_upgrade_rank   # dev/armor_upgrade_rank.py: the rank of upgraded pieces from their materials
 
@@ -203,7 +204,10 @@ def build_index(builder, db, auto, version, source, rules, craft_doc):
     decorations = []
     sp_decorations = []   # SP decorations: only in SP pieces (hvmhfz_re part 404, 0x10babb10)
     by_item = {}
+    keep = item_names.load_keep()
+    names = {r[0]: r[1] for r in json.loads((ROOT / "data/items/index.json").read_text(encoding="utf-8"))["items"]}
     for d in rows(builder, "decorations", "decoration_columns"):
+        d["name"] = item_names.site_name(names, d["item"], d["name"], keep)  # the re file may be older than data/item-ids.json
         by_item[d["item"]] = d
         # a cuff is an item category (re column `cuff`, part 360), not "slots 0": PZ, SZ, SA ... are cuffs too
         kind = "c" if d["cuff"] else DECO_KIND.get(d["kind"])
@@ -221,6 +225,7 @@ def build_index(builder, db, auto, version, source, rules, craft_doc):
     for s in sorted(db["sigils"], key=lambda r: r["item"]):
         if WEAPON_SIGIL not in s["family"] and ARMOUR_SIGIL not in s["family"]:
             continue
+        s = dict(s, name=item_names.site_name(names, s["item"], s["name"], keep))
         d = by_item.get(s["item"])
         if not d:
             sys.exit("Tower sigil %d (%s) is not in armor_builder.json" % (s["item"], s["name"]))

@@ -2,13 +2,15 @@
 """Write the game's own monster and quest reward data for the monster and quest pages.
 
     python3 dev/make-monster-data.py [--src /root/work/monster-data] [--items PATH]
+    python3 dev/make-monster-data.py --names-only     only put the item names of data/item-ids.json into the files
+                                                      already there (after a name change; needs no --src files)
 
 Reads the outputs of hvmhfz_re tools/monsters (part 100, docs/monsters-data.md section 6):
     SRC/out/monsters.json               HP per level, hitzones per quest class and state, breaks, status, modifiers
     SRC/out/quest_rewards.json          the live quest files' reward groups and monsters
     SRC/out-drops/monster_drops.json    carves, tail carves, shiny drops, captures, breaks (and Zenith)
     SRC/out-attacks/monster_attacks.json  attack records (monsters 99 and up from mhfsdt; the older monsters' linked DLL rows, part 103)
-and item names from hvmhfz_re data/item_sources.tsv (part 99; data/item-ids.json fills the rest). The quest rewards
+and item names from data/item-ids.json (hvmhfz_re data/item_sources.tsv, which may be older, only fills the rest). The quest rewards
 are the ones a client patch v1.32 player gets (dev/weapon-progression-v132.json, v132_rewards: the Raviente carve
 quests' every-clear stacks, no upgrade gems in the two Tower event quests).
 
@@ -52,18 +54,41 @@ def rnd(x):
 
 def load_items(path):
     names = {}
-    site = json.loads((ROOT / "data" / "item-ids.json").read_text())
-    if isinstance(site, dict):
-        for k, v in site.items():
-            name = v if isinstance(v, str) else (v.get("name") if isinstance(v, dict) else None)
-            if name and str(k).isdigit():
-                names[int(k)] = name
     if path and Path(path).exists():
         for line in Path(path).read_text().splitlines()[1:]:
             f = line.split("\t")
             if len(f) > 2 and f[0] == "item" and f[1].isdigit() and f[2]:
                 names[int(f[1])] = f[2]
+    for k, name in json.loads((ROOT / "data" / "item-ids.json").read_text()).items():
+        if name.strip():
+            names[int(k)] = name.strip()  # the site's own list wins: one name for an item on every page
     return names
+
+
+def rename_items(names, game=OUT_MON, quest=OUT_QUEST):
+    """--names-only: writes the item names into the drop rows and the quest shards' "names"; returns the files changed."""
+    changed = []
+
+    def save(path, data, old):
+        new = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        if new != old:
+            path.write_text(new)
+            changed.append(path)
+
+    for path in sorted(game.glob("*.json")):
+        old = path.read_text()
+        data = json.loads(old)
+        for table in data.get("drops") or [] if path.name != "index.json" else []:
+            for section in table["sections"]:
+                for row in section["items"]:
+                    row[1] = names.get(row[0], row[1]) if row[0] else row[1]
+        save(path, data, old)
+    for path in sorted(quest.glob("*.json")):
+        old = path.read_text()
+        data = json.loads(old)
+        data["names"] = {i: names.get(int(i), name) for i, name in data["names"].items()}
+        save(path, data, old)
+    return changed
 
 
 def norm(name):
@@ -309,7 +334,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="/root/work/monster-data")
     ap.add_argument("--items", default="/root/mhfz/hvmhfz_re/data/item_sources.tsv")
+    ap.add_argument("--names-only", action="store_true")
     args = ap.parse_args()
+    if args.names_only:
+        print("item names: %d files changed" % len(rename_items(load_items(args.items))))
+        return
     src = Path(args.src)
     emd = json.loads((src / "out" / "monsters.json").read_text())
     drops = json.loads((src / "out-drops" / "monster_drops.json").read_text())

@@ -13,10 +13,12 @@ the icons themselves, hvmhfz_re tools/icons/game_icons.py; see README "Game icon
 
 --dat       the English client's dat/mhfdat.bin, decompressed (e.g. `mono ReFrontier.exe mhfdat.bin`; the patch's file,
             never copied here). Rewrites the names in data/item-ids.json with the game's own: the client keeps a
-            pointer at 0x100 to a table of one pointer per item id to its cp932 name. The current name stays where
-            the game's is still Japanese, a placeholder ("(dummy)", "－－－"), or has a "?" the current name has not
-            (a character the patch could not write in cp932, e.g. "Bow Hiden? Red" for "Bow Hiden· Red"). Run it
-            when a new client patch changes item names; dev/check-wiki-names.py says nothing about items.
+            pointer at 0x100 to a table of one pointer per item id to its cp932 name. dev/item_names.py says which
+            names stay ours (the client's still Japanese, a placeholder, only other punctuation, or a name kept on
+            purpose in dev/item-names-keep.tsv). Run it after every client patch that changes item names, on the
+            decoded file of the current stable patch (sources-auto keeps one: /var/lib/sources-auto/work/client/
+            mhfdat.bin), then the scripts README.md "Item names" lists; dev/check-item-names.py fails until then.
+--check     with --dat: change nothing, exit 1 when a name would change.
 
 Any of the options may be given alone. Only the standard library is used.
 """
@@ -25,6 +27,8 @@ import json
 import os
 import struct
 import sys
+
+import item_names as item_names_rules  # dev/item_names.py: which name an item shows
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COUNTS = 0x11864828
@@ -79,54 +83,48 @@ def map_areas(dll):
     print("data/map-areas.json: %d maps, %d areas" % (len(ordered), sum(len(v) for v in ordered.values())))
 
 
-def game_text_kept(game, current):
-    """Why the current name stays instead of the game's, or None to take the game's."""
-    if any("\u3000" <= ch <= "\u9fff" or "\uff00" <= ch <= "\uffef" for ch in game):
-        return "Japanese"
-    if not game.strip() or "dummy" in game.lower() or not game.strip("-－ "):
-        return "placeholder"
-    if "?" in game and "?" not in current:
-        return "unwritable character"
-    return None
-
-
-def item_names(dat):
-    data = open(dat, "rb").read()
+def item_names(dat, check=False):
+    """Writes the client's item names into data/item-ids.json; returns how many change."""
+    game = item_names_rules.client_names(open(dat, "rb").read())
     path = os.path.join(ROOT, "data", "item-ids.json")
     names = json.load(open(path, encoding="utf-8"))
-    table = struct.unpack_from("<I", data, 0x100)[0]
+    keep = item_names_rules.load_keep()
     taken, kept = 0, {}
-    for key in names:
+    for key, current in names.items():
         item = int(key)
         if item == 0:
             continue  # "None", the empty slot
-        at = struct.unpack_from("<I", data, table + 4 * item)[0]
-        if not 0 < at < len(data):
-            sys.exit("item %d: name pointer 0x%x outside the file: is this the decompressed mhfdat.bin?" % (item, at))
-        game = data[at:data.index(b"\0", at)].decode("cp932", "replace").replace("\n", " ")
-        why = game_text_kept(game, names[key])
+        if item not in game:
+            sys.exit("item %d: no name in the file: is this the decompressed mhfdat.bin?" % item)
+        name, why = item_names_rules.choose(item, game[item], current, keep)
         if why:
             kept[why] = kept.get(why, 0) + 1
-        elif game != names[key]:
-            names[key] = game
+        elif name != current:
+            print("%d\t%s\t%s" % (item, current, name))
+            names[key] = name
             taken += 1
-    with open(path, "w", encoding="utf-8") as out:
-        json.dump(names, out, ensure_ascii=False, separators=(",", ":"))
-    print("data/item-ids.json: %d names, %d changed to the game's; kept: %s" % (
-        len(names), taken, ", ".join("%d %s" % (n, why) for why, n in sorted(kept.items())) or "none"))
+    if taken and not check:
+        with open(path, "w", encoding="utf-8") as out:
+            json.dump(names, out, ensure_ascii=False, separators=(",", ":"))
+    print("data/item-ids.json: %d names, %d %s to the game's; kept: %s" % (
+        len(names), taken, "would change" if check else "changed",
+        ", ".join("%d %s" % (n, why) for why, n in sorted(kept.items())) or "none"))
+    return taken
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--dll")
     parser.add_argument("--dat")
+    parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     if not args.dll and not args.dat:
         parser.error("give --dll, --dat or both")
     if args.dll:
         map_areas(args.dll)
     if args.dat:
-        item_names(args.dat)
+        if item_names(args.dat, args.check) and args.check:
+            sys.exit(1)
 
 
 if __name__ == "__main__":
