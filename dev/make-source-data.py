@@ -31,6 +31,8 @@ Client patch v1.32 (every player since 28 Nov 2026): apply_v132() first applies 
 the Road's tower material rows get their new prices, the Sky Corridor's tables 4005-4202 of Districts 1-4 are the
 ones Erupe serves, and the Raviente carve quests and the two Tower event quests reward what Erupe pays.
 
+Approved custom quests are left out until the item page can show them (without_custom_quests()).
+
 Usage: python3 dev/make-source-data.py [--re /root/mhfz/hvmhfz_re/data/item_sources_detail.json]
 Check: python3 dev/check-sources.py (every source page and item link resolves; tests this script too).
 """
@@ -193,6 +195,26 @@ def apply_v132(detail, v132):
     return detail
 
 
+def without_custom_quests(detail):
+    """The detail without the approved custom quests ("custom_quests", quest ids from 65000; hvmhfz_re
+    docs/item-sources.md 25.3): this site's quest data has no title, rank or reward rows for them yet, so an item page
+    would count a quest it cannot show. Returns a new detail; an item left with nothing keeps no quest entry."""
+    custom = set(detail.get("custom_quests") or [])
+    if not custom:
+        return detail
+    quests = {}
+    for item, q in detail.get("quests", {}).items():
+        mine = {}
+        for k, v in q.items():
+            if isinstance(v, list):
+                v = [i for i in v if i not in custom]
+            if v:
+                mine[k] = v
+        if mine:
+            quests[item] = mine
+    return dict(detail, quests=quests)
+
+
 def count_sources(d):
     """The index count of an item file: drop rows, quest needs, reward rows of quests players can start ("offered";
     rows of quests no list offers are left out), other sources and quest lists."""
@@ -252,7 +274,8 @@ def main(argv):
     src = RE_DETAIL
     if "--re" in argv:
         src = pathlib.Path(argv[argv.index("--re") + 1])
-    detail = apply_v132(json.loads(src.read_text(encoding="utf-8")), json.loads(V132.read_text(encoding="utf-8")))
+    detail = without_custom_quests(json.loads(src.read_text(encoding="utf-8")))
+    detail = apply_v132(detail, json.loads(V132.read_text(encoding="utf-8")))
     items = json.loads((DATA / "items" / "index.json").read_text(encoding="utf-8"))["items"]
     names = {r[0]: r[1] for r in items}
     index, pages, per_item = build(detail, names)

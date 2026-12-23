@@ -239,9 +239,24 @@ def test_v132(mod):
     return problems
 
 
+def test_custom_quests(mod):
+    detail = {"sources": {}, "rows": [], "custom_quests": [65016, 65012],
+              "quests": {"1": {"reward": [70, 65016], "gather": [65012], "unlisted_reward": 2},
+                         "2": {"reward": [65016]}, "3": {"supply": [71]}}}
+    out = mod.without_custom_quests(detail)["quests"]
+    want = {"1": {"reward": [70], "unlisted_reward": 2}, "3": {"supply": [71]}}
+    problems = [] if out == want else ["make-source-data without_custom_quests: %s" % out]
+    if detail["quests"]["2"] != {"reward": [65016]}:
+        problems.append("make-source-data without_custom_quests changed its input")
+    plain = {"sources": {}, "rows": [], "quests": {"2": {"reward": [70]}}}
+    if mod.without_custom_quests(plain) != plain:
+        problems.append("make-source-data without_custom_quests: a detail without the list changed")
+    return problems
+
+
 def main():
     mod = load_module()
-    problems = test_build(mod) + test_v132(mod)
+    problems = test_build(mod) + test_v132(mod) + test_custom_quests(mod)
     more, notes = check_data()
     problems += more
     for n in notes:
