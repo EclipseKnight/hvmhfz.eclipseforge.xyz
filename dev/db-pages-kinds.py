@@ -449,6 +449,9 @@ class Kinds:
 
     @staticmethod
     def reward_when(when):
+        base, nth, n = (when or "").rpartition(" #")   # one of several groups with this id (js/item.js rewardWhen)
+        if nth:
+            return f"Large monster {n}" if base == "condition 0x8008" else f"{Kinds.reward_when(base)}, list {n}"
         if when == "every clear":
             return "Every clear"
         if when == "main target":
@@ -689,6 +692,10 @@ class Kinds:
     @staticmethod
     def quest_reward_when(g):
         when = g.get("when") or ""
+        base, nth, n = when.rpartition(" #")   # one of several groups with this id (js/quest.js rewardWhen)
+        if nth:
+            return (f"Large monster {n} hunted" if base == "condition 0x8008"
+                    else f"{Kinds.quest_reward_when({'g': g.get('g'), 'when': base})}, list {n}")
         if when == "every clear":
             return "Every clear"
         if when == "main target":

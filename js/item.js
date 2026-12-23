@@ -675,6 +675,8 @@
 
   /* The reward group's condition, as the quest page names it (js/quest.js rewardWhen). */
   function rewardWhen(when) {
+    var nth = /^(.*) #(\d+)$/.exec(when || "");
+    if (nth) return nth[1] === "condition 0x8008" ? "Large monster " + nth[2] : rewardWhen(nth[1]) + ", list " + nth[2];
     if (when === "every clear") return "Every clear";
     if (when === "main target") return "Main target";
     if (/^sub-target/.test(when)) return "Sub-target " + when.slice(-1);

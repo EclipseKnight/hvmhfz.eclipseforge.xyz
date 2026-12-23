@@ -476,9 +476,13 @@
     N.apply(main, ".drop-name, .names-item");
   }
 
-  // What the reward screen pays a group for (hvmhfz_re docs/monsters-data.md section 4).
+  // What the reward screen pays a group for (hvmhfz_re docs/monsters-data.md section 4). A quest file with several
+  // groups of one id numbers them ("condition 0x8008 #2"); 0x8008 is one list per large monster of an Interception quest.
   function rewardWhen(g) {
     var when = g.when || "";
+    var nth = /^(.*) #(\d+)$/.exec(when);
+    if (nth && nth[1] === "condition 0x8008") return "Large monster " + nth[2] + " hunted";
+    if (nth) return rewardWhen({ g: g.g, when: nth[1] }) + ", list " + nth[2];
     if (when === "every clear") return "Every clear";
     if (when === "main target") return "Main target done";
     if (/^sub-target/.test(when)) return "Sub-target " + when.slice(-1) + " done (likely)";

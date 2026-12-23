@@ -6,6 +6,8 @@
      time limit, money, requirement with its item link, description, files, rewards);
    - an id with no quest (58004: details but no quest file; 2500: a range without a piece) says "Quest not found";
    - a piece that fails (HTTP 500) says "Quest could not be loaded", and Try again loads the quest once it answers;
+   - an Interception quest with one reward list per large monster (58053; hvmhfz_re part 454) heads them "Large monster 1
+     hunted", "2", "3", each list adding up to 100%, and the item of all three (6749) has a row for each on its page;
    - no uncaught page error.
    That the pieces match data/quests.json and data/quest-details.json is dev/make-quest-pieces.py --check
    (run by dev/check-catalog-monsters.js).
@@ -77,6 +79,26 @@ async function main() {
     await page.close();
   }
 
+  // ---- several reward groups with one id: each its own list ----
+  {
+    const { page } = await open(58053, "quest 58053");
+    await page.waitForSelector("#rewards .quest-reward-group");
+    const groups = await page.$$eval("#rewards .quest-reward-group", (g) => g.map((x) => [x.querySelector("h3").textContent,
+      Math.round(Array.from(x.querySelectorAll(".drop-pct")).reduce((n, p) => n + parseFloat(p.textContent), 0))]));
+    check(JSON.stringify(groups) === JSON.stringify([1, 2, 3].map((n) => ["Large monster " + n + " hunted", 100])),
+      "quest 58053: reward lists " + JSON.stringify(groups));
+    if (process.env.SHOTS) await page.locator("#rewards").screenshot({ path: path.join(process.env.SHOTS, "quest-58053.png") });
+    await page.goto(base + "/item.html?id=6749", { waitUntil: "load" });
+    await page.waitForSelector(".item-rewards tbody tr");
+    await page.locator('#rewards input[type="search"]').fill("58053");
+    const rows = await page.$$eval(".item-rewards tbody tr", (t) => t.filter((r) => /#58053/.test(r.textContent))
+      .map((r) => r.cells[2].textContent + " " + r.cells[4].textContent).sort());
+    check(JSON.stringify(rows) === JSON.stringify(["Large monster 1 6%", "Large monster 2 6%", "Large monster 3 6%"]),
+      "item 6749: rows of quest 58053 " + JSON.stringify(rows));
+    if (process.env.SHOTS) await page.locator("#rewards").screenshot({ path: path.join(process.env.SHOTS, "item-6749.png") });
+    await page.close();
+  }
+
   // ---- ids without a quest ----
   for (const id of [58004, 2500]) {
     const { page } = await open(id, "quest " + id);
@@ -107,7 +129,7 @@ async function main() {
     problems.forEach((p) => console.log("FAIL: " + p));
     process.exit(1);
   }
-  console.log("quest page OK: one piece per visit, not found, load error and Try again");
+  console.log("quest page OK: one piece per visit, reward lists per monster, not found, load error and Try again");
 }
 
 main().catch((error) => { console.error(error); process.exit(1); });
