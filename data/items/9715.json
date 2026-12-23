@@ -1,1 +1,1 @@
-{"id":9715,"name":"Quick Mega Juice","drops":[],"quests":[],"rewards":[],"where":[["guild-ticket-exchange",{"mats":[[1026,30]],"qty":1,"when":"special guild hall"}],["guild-treasure-1",{}],["guild-treasure-2",{}]]}
+{"id":9715,"name":"Quick Mega Juice","drops":[],"quests":[],"rewards":[],"where":[["guild-ticket-exchange",{"mats":[[1026,30]],"qty":1,"when":"special guild hall"}],["guild-treasure-1",{}],["guild-treasure-2",{}]],"offered":[65017],"custom":[[65017,"main target",40,100.0]]}

@@ -1,1 +1,1 @@
-{"id":1542,"name":"Dragon-Proof Drink","drops":[],"quests":[],"rewards":[],"where":[["guild-ticket-exchange",{"mats":[[1026,10]],"qty":1,"when":"special guild hall"}]]}
+{"id":1542,"name":"Dragon-Proof Drink","drops":[],"quests":[],"rewards":[],"where":[["guild-ticket-exchange",{"mats":[[1026,10]],"qty":1,"when":"special guild hall"}]],"offered":[65016],"custom":[[65016,"main target",20,100.0]]}
