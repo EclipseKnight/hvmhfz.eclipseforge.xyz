@@ -40,6 +40,9 @@ const needs = ids.find(function (i) {
 });
 const status = readJson("data/uses/status.json");
 const unreleased = new Set(status.unreleased);
+/* the Items list leaves out decorations, Road gems and cuffs (js/catalog.js sectionRows, data/armor/index.json) */
+const ownTab = new Set(readJson("data/armor/index.json").decorations.filter(function (x) { return x[2]; }).map(function (x) { return x[0]; }));
+const noUseListed = status.no_use.filter(function (i) { return items.has(i) && !ownTab.has(i); }).length;
 const none = status.no_use.find(function (i) { return !unreleased.has(i); });
 const unused = status.unreleased[0];
 const infoOf = function (i) { return (readJson("data/uses/info/" + Math.floor(i / 512) + ".json").items || {})[i] || {}; };
@@ -180,7 +183,7 @@ async function run(chromium) {
       check(flagged.length > 0 && flagged.every(Boolean), V + ": the No known use filter shows only flagged rows (" + flagged.length + ")");
       check(/[?&]only=no_use/.test(pg.url()) && (await pg.getAttribute('#catalog-filters [data-filter="no_use"]', "aria-pressed")) === "true", V + ": filter kept in the address and pressed");
       check(/^[\d,]+ entries$/.test(await pg.textContent("#catalog-results")) &&
-        Number((await pg.textContent("#catalog-results")).replace(/\D/g, "")) === status.no_use.length, V + ": the filter counts " + status.no_use.length);
+        Number((await pg.textContent("#catalog-results")).replace(/\D/g, "")) === noUseListed, V + ": the filter counts " + noUseListed);
       await noSideways("items list filtered");
       await shot("items-no-use");
 
