@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Checks play.html and js/play.js in headless Chromium (no API needed): four cards with a numbered checklist
+/* Checks play.html and js/play.js in headless Chromium (no API needed): five cards with a numbered checklist
    each; ticks are kept in localStorage (hvmhfz.play) and come back after a reload; the progress count and
    the "clear the ticks" button; the three short boxes under the path tiles (game didn't open, a client from another
    server, your account) and their links; the copy buttons put the server settings on the clipboard; the installer and
@@ -56,12 +56,12 @@ async function main() {
   check("title", (await page.title()) === "How to play Monster Hunter Frontier ZZ · Hunsterverse");
   check("one h1", (await page.locator("h1").count()) === 1);
 
-  // four cards, each a numbered list of steps with a checkbox
+  // five cards, each a numbered list of steps with a checkbox
   const cards = await page.locator("[data-card]").evaluateAll((els) => els.map((el) => ({
     id: el.id, steps: el.querySelectorAll("ol.play-steps > li[data-step]").length,
     boxes: el.querySelectorAll("ol.play-steps > li[data-step] input[type=checkbox]").length })));
-  check("four cards", cards.map((c) => c.id).join() === "windows,linux,android,transfer", JSON.stringify(cards));
-  check("a path tile per card", (await page.locator(".play-paths a").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).join() === "#windows,#linux,#android,#transfer");
+  check("five cards", cards.map((c) => c.id).join() === "windows,linux,android,ps3,transfer", JSON.stringify(cards));
+  check("a path tile per card", (await page.locator(".play-paths a").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).join() === "#windows,#linux,#android,#ps3,#transfer");
   cards.forEach((c) => check(c.id + " has steps with a checkbox each", c.steps >= 5 && c.steps === c.boxes, JSON.stringify(c)));
   const ids = await page.locator("[data-step]").evaluateAll((els) => els.map((el) => el.getAttribute("data-step")));
   check("step ids are unique", new Set(ids).size === ids.length);

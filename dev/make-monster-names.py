@@ -3,7 +3,8 @@
 
 Source: hvmhfz_re's data/monster_names_official.tsv and data/monster_names_keep.tsv (the same table the game's
 official-names text set is built from: hvmhfz_re docs/monster-names-toggle.md, sections 1.2, 4.4 and 10), read
-from a commit of that repo with `git show` so the output names the commit it came from. Rows taken: status
+from a commit of that repo with `git show`; the output names the last commit that changed the two tables, so it goes
+out of date when they change and not with every other commit there. Rows taken: status
 "agreed", except the translation fixes that are not part of the toggle (Secret Scroll Missions, the game's
 NOT_TOGGLED), as the game does.
 
@@ -12,6 +13,8 @@ today), site (other names this site or the server uses for the same monster, fro
 guide name and serverNames, where the whole-word swap of the game's names does not already turn them into the
 official name: "Orange Espinas", "Breeding Season Hypnocatrice", "White Hypnoc"), official, currentShort and
 officialShort (the short forms item names use: Baru Blood -> Barla Blood; "(proposal)" dropped).
+The game's table also lists the old spelling of Gu-ku that some town talk still had; the site never uses that word
+(dev/check-guku-name.py), so it is left out here.
 keep: the keep list's regexes (Lao-Shan, the Brown gear series, gear tickets and kits, "(Was: Pelagus"); js/names.js
 never swaps inside a span one of them matches.
 
@@ -37,6 +40,7 @@ JS = ROOT / "js" / "names.js"
 NAMES_TSV = "data/monster_names_official.tsv"
 KEEP_TSV = "data/monster_names_keep.tsv"
 NOT_TOGGLED = {"secret-scroll-missions"}      # hvmhfz_re tools/translate/names_apply.py, doc section 4.5
+OLD_GUKU = re.compile("go" "ok", re.I)         # in two parts: dev/check-guku-name.py reads this file too
 BEGIN, END = "/* names-data:begin */", "/* names-data:end */"
 
 
@@ -68,8 +72,8 @@ def whole_word_swap(text, table):
 
 
 def build(repo, rev):
-    sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", rev], check=True,
-                         capture_output=True, text=True).stdout.strip()
+    sha = subprocess.run(["git", "-C", str(repo), "log", "-1", "--abbrev=7", "--format=%h", rev, "--", NAMES_TSV, KEEP_TSV],
+                         check=True, capture_output=True, text=True).stdout.strip()
     entries = []
     for r in rows(git_show(repo, rev, NAMES_TSV)):
         if r["status"] != "agreed" or r["key"] in NOT_TOGGLED:
@@ -77,7 +81,7 @@ def build(repo, rev):
         official = cell_names(r["official"])
         if len(official) != 1:
             raise SystemExit(f"{r['key']}: one official name expected, got {official}")
-        current = [c for c in cell_names(r["current"]) if c != official[0]]
+        current = [c for c in cell_names(r["current"]) if c != official[0] and not OLD_GUKU.search(c)]
         if not current:
             continue                                   # Elzelion: the same in both sets
         off_short = short(r["official_short"])

@@ -77,6 +77,7 @@ PAGES = {
     "guide-frontier-reference": ("Reference", "House, items, monsters, gathering and tools"),
     "guide-roads": ("Roads in game", "Choosing a Road, and what the rest of the party sees"),
     "play": ("Start playing", "Install, make an account and log in: Windows, Linux, Steam Deck, Android"),
+    "ps3": ("Play on PS3", "In testing, for consoles with CFW or HEN: the steps are on the Play page"),
     "diagnostics-data": ("Live diagnostics", "Every field the game sends, who sees it, and how to turn it off"),
     "weapons": ("Weapon database", "Every weapon: sharpness, motion values and upgrade trees"),
     "damage": ("Damage calculator", "Each move's damage on a monster part, with your set's skills"),

@@ -4,6 +4,8 @@
  *   MODELS=/root/work/hv-models   the models site's checkout, served on a local port (with Access-Control-Allow-Origin:
  *                                 *, as GitHub Pages sends) as the models base (window.HV_MODELS_BASE); default as shown
  *   MOTIONS=/root/work/hv-models-motions   the motions site's checkout, answering for https://eclipseknight.github.io/hv-models-motions/
+ *   HD=/root/work/hv-models-hd   the High Grade models' checkout, answering for https://eclipseknight.github.io/hv-models-hd/
+ *                                 (High Grade is on by default, so the monster window loads its glb and parts file there)
  *   SHOTS=/some/dir               screenshots (default /root/work/site-models-shots/)
  *
  * Without a browser: js/models.js names the models site once (BASE) and no other page or script names it (but the
@@ -47,6 +49,7 @@ const ROOT = path.resolve(__dirname, "..");
 const MODELS = process.env.MODELS || "/root/work/hv-models";
 const SHOTS = process.env.SHOTS || "/root/work/site-models-shots";
 const MOTIONS = process.env.MOTIONS || "/root/work/hv-models-motions";   // the motions site's checkout (hv-models-motions)
+const HD = process.env.HD || "/root/work/hv-models-hd";
 let failed = 0;
 function check(ok, msg) { if (!ok) { failed++; console.log("FAIL " + msg); } }
 
@@ -63,8 +66,9 @@ fs.readdirSync(ROOT).forEach(function (f) {   // the changelog's dated entries m
 });
 check(!others.length, "only js/models.js names the models site: " + others.join(", "));
 
-const haveModels = fs.existsSync(path.join(MODELS, "manifest/weapon.json")) && fs.existsSync(path.join(MOTIONS, "motion"));
-if (!haveModels) console.log("(no models checkout at " + MODELS + " or motions checkout at " + MOTIONS + ": browser part skipped; set MODELS= and MOTIONS=)");
+const haveModels = fs.existsSync(path.join(MODELS, "manifest/weapon.json")) && fs.existsSync(path.join(MOTIONS, "motion")) &&
+  fs.existsSync(path.join(HD, "manifest.json"));
+if (!haveModels) console.log("(no models checkout at " + MODELS + ", motions checkout at " + MOTIONS + " or High Grade checkout at " + HD + ": browser part skipped; set MODELS=, MOTIONS= and HD=)");
 
 let chromium = null;
 try { chromium = require("playwright").chromium; } catch (e) { /* no browser part */ }
@@ -72,6 +76,7 @@ try { chromium = require("playwright").chromium; } catch (e) { /* no browser par
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml", ".glb": "model/gltf-binary" };
 const fetched = [];   // models-site paths asked for
+const hdFetched = [];   // High Grade-site paths asked for
 const motionFetched = [];   // motions-site paths asked for
 function serve(root, cors) {
   return new Promise(function (resolve) {
@@ -162,11 +167,19 @@ async function run() {
         if (!file.startsWith(MOTIONS) || !fs.existsSync(file)) { r.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, body: "" }); return; }
         r.fulfill({ path: file, headers: { "access-control-allow-origin": "*", "content-type": TYPES[path.extname(file)] || "application/octet-stream" } });
       });
+      // the High Grade models (the viewer's HD_BASE) from their checkout too, not the live site
+      await ctx.route(/^https:\/\/eclipseknight\.github\.io\/hv-models-hd\//, function (r) {
+        const p = new URL(r.request().url()).pathname, file = path.join(HD, p.replace(/^\/hv-models-hd\//, ""));
+        hdFetched.push(p);
+        if (!file.startsWith(HD) || !fs.existsSync(file)) { r.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, body: "" }); return; }
+        r.fulfill({ path: file, headers: { "access-control-allow-origin": "*", "content-type": TYPES[path.extname(file)] || "application/octet-stream" } });
+      });
       const pg = await ctx.newPage();
       const errors = [];
       pg.on("pageerror", function (e) { errors.push(e.message); });
       pg.on("console", function (m) { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
       fetched.length = 0;
+      hdFetched.length = 0;
 
       /* ----- Weapons ----- */
       await pg.goto(SITE + "/weapons.html?type=great-sword", { waitUntil: "load" });
@@ -399,13 +412,13 @@ async function run() {
       await pg.click(".mg-ranks .chip:nth-child(5)");   // Zenith again
       await pg.waitForFunction(function () { return /em011_e/.test((document.querySelector(".hvm-figure-monster img") || {}).src || ""); }, null, { timeout: 10000 });
       await shot(pg, ".monster-hero", "monster-page-" + view.width + ".png");
-      check(!fetched.some(function (p) { return /monster\/.*\.glb$/.test(p); }), V2 + " monster page: no glb is fetched before the first open");
+      check(!fetched.concat(hdFetched).some(function (p) { return /monster\/.*\.glb$/.test(p); }), V2 + " monster page: no glb is fetched before the first open");
       await pg.click(".hvm-figure-monster .hvm-view-btn");
       try {
         await pg.waitForFunction(function () { var d = document.getElementById("hvm-monster-modal"); return d && d.open && d.dataset.ready; }, null, { timeout: 40000 });
       } catch (e) { check(false, V2 + " monster page: the 3D window never got ready"); }
       check((await pg.evaluate(function () { var d = document.getElementById("hvm-monster-modal"); return d && d.dataset.ready; })) === "ok", V2 + " monster page: the 3D window is ready");
-      check(fetched.some(function (p) { return p === "/monster/em011_e.glb"; }) && fetched.some(function (p) { return p === "/monster/em011_e.json"; }), V2 + " monster page: the Zenith glb and its parts file came from the models site");
+      check(hdFetched.indexOf("/hv-models-hd/monster/em011_e.glb") >= 0 && hdFetched.indexOf("/hv-models-hd/monster/em011_e.json") >= 0, V2 + " monster page: the Zenith glb and its parts file came from the High Grade models site");
       check(fetched.some(function (p) { return p === "/js/monster-viewer.js"; }) && fetched.some(function (p) { return p === "/css/monster-viewer.css"; }), V2 + " monster page: the viewer module and its styles came from the models site");
       const mm = await pg.evaluate(function () {
         var d = document.getElementById("hvm-monster-modal"), q = function (s) { return d.querySelector(s); };
@@ -506,7 +519,7 @@ async function run() {
       await pg.selectOption("#hvm-m-mon", "em011");
       await pg.waitForFunction(function () { var d = document.getElementById("hvm-monster-modal"); return d.dataset.ready === "ok" && new URL(d.querySelector(".hvm-site").href).searchParams.get("m") === "em011"; }, null, { timeout: 30000 })
         .catch(function () { check(false, V2 + " monster page: the form picker swaps the model"); });
-      check(fetched.indexOf("/monster/em011.glb") >= 0, V2 + " monster page: the normal form's glb loaded");
+      check(hdFetched.indexOf("/hv-models-hd/monster/em011.glb") >= 0, V2 + " monster page: the normal form's glb loaded");
       await pg.screenshot({ path: path.join(SHOTS, "monster-modal-normal-" + view.width + ".png") });
       await pg.keyboard.press("Escape");
       await pg.waitForFunction(function () { return !document.getElementById("hvm-monster-modal").open; }, null, { timeout: 5000 })

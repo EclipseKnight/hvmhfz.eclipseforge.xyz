@@ -215,8 +215,10 @@ def build(dat_path, re_root):
     for p in load(DATA / "patch-versions.json")["patches"]:
         if zip_sha and p.get("sha256") == zip_sha:
             version = "v" + p["version"]
-    re_sha = subprocess.run(["git", "-C", str(re_root), "rev-parse", "--short", "HEAD"], capture_output=True,
-                            text=True).stdout.strip()
+    # the last commit that changed what is read there, not HEAD: other commits don't put the stamp out of date
+    re_sha = subprocess.run(["git", "-C", str(re_root), "log", "-1", "--abbrev=7", "--format=%h", "--",
+                             "tools/translate/dat_materials.py", "tools/items/evo_weapons.py",
+                             "data/evo_level_costs.tsv"], capture_output=True, text=True).stdout.strip()
     source = {"patch": version or "unknown", "zipSha256": zip_sha, "mhfdatSha256": hashlib.sha256(dat).hexdigest(),
               "tools": "hvmhfz_re %s tools/translate/dat_materials.py, tools/items/evo_weapons.py" % re_sha,
               "script": "dev/make-levels-data.py"}
@@ -272,7 +274,11 @@ def main(argv):
     if args.check:
         on_disk = {str(p.relative_to(OUT)): p.read_text(encoding="utf-8") for p in OUT.rglob("*.json")} if OUT.exists() else {}
         if on_disk != texts:
-            print("data/levels is out of date: run python3 dev/make-levels-data.py", file=sys.stderr)
+            def numbers(docs):
+                return {k: {f: v for f, v in json.loads(t).items() if f != "source"} for k, t in docs.items()}
+            what = " (only the source stamp, which the Armour page shows; every number is the same)" \
+                if numbers(on_disk) == numbers(texts) else ""
+            print("data/levels is out of date%s: run python3 dev/make-levels-data.py" % what, file=sys.stderr)
             return 1
         print("levels data up to date")
         return 0

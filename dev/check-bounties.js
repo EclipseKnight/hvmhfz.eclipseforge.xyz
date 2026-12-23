@@ -415,7 +415,7 @@ async function accountPage(browser, width) {
   check(L + "reward line", /Armor Sphere ×2, Armor Sphere\+ ×3, 3,000 Zenny/.test(v.rewards[1]) && /^Reward/.test(v.rewards[1]), v.rewards[1]);
   check(L + "reward states", v.states.some((t) => /^Reward waiting in Claim Items .*until /.test(t)) && v.states.some((t) => /not switched on yet/.test(t)), JSON.stringify(v.states));
   check(L + "last week's set says time left", v.sectionNotes.some((t) => /^3 of 4 done\. Still open: 3d (1|2)h left\.$/.test(t)), JSON.stringify(v.sectionNotes));
-  check(L + "set bonus line", v.sectionNotes.some((t) => /^1 of 4 done\. Finish all four for the weekly set bonus/.test(t)));
+  check(L + "set bonus line", v.sectionNotes.some((t) => /^1 of 4 done\. Finish the four Easy, Medium and open bounties for the weekly set bonus/.test(t)));
   check(L + "milestones", JSON.stringify(v.msCounts) === JSON.stringify(["64 / 100", "3 / 5"]) && v.msTitles[1] === "Hunter of 500"
     && v.sectionNotes.some((t) => /^3 \/ 29 done/.test(t)), JSON.stringify(v.msCounts));
   check(L + "reroll on open weekly bounties only", JSON.stringify(v.rerolls) === JSON.stringify(["101", "103", "104", "92"]), JSON.stringify(v.rerolls));
@@ -551,7 +551,7 @@ async function pickingPage(browser, width) {
   check(L + "panel shows", !v.hidden);
   check(L + "sections", JSON.stringify(v.sections) === JSON.stringify(["Today's bounty", "This week's bounties", "Last week's bounties", "Milestones", "Badges"]), JSON.stringify(v.sections));
   check(L + "slots in order", JSON.stringify(v.slots.map((x) => x.key)) === JSON.stringify([D, W1, W2, W3, W4, LW]), JSON.stringify(v.slots.map((x) => x.key)));
-  check(L + "slot names", JSON.stringify(v.slots.map((x) => x.name)) === JSON.stringify(["Daily", "Slot 1 · Small", "Slot 2 · Small", "Slot 3 · Medium", "Slot 4 · Open", "Slot 4 · Open"]),
+  check(L + "slot names", JSON.stringify(v.slots.map((x) => x.name)) === JSON.stringify(["Daily", "Slot 1 · Easy", "Slot 2 · Easy", "Slot 3 · Medium", "Slot 4 · Open", "Slot 4 · Open"]),
     JSON.stringify(v.slots.map((x) => x.name)));
   check(L + "slot states", JSON.stringify(v.slots.map((x) => x.tag)) === JSON.stringify(["Pick one", "Pick one", "Picked", "Locked", "Done", "Pick one"]), JSON.stringify(v.slots.map((x) => x.tag)));
   check(L + "set notes", v.sectionNotes.some((t) => /^1 of 4 done\. Pick one offer in each slot/.test(t)) && v.sectionNotes.some((t) => /^0 of 1 done\. Still open: 3d (1|2)h left\./.test(t)),

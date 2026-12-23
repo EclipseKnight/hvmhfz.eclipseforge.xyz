@@ -15,8 +15,7 @@
      without the endpoint (404) says so; a failing delete shows the message and keeps the list;
    - nothing passes 375px, no page errors.
    Page /diagnostics-data.html: every data-field row of the generated list is there (rows must be those of the
-   telemetry-fields list; set FIELDS=<fields.html> to check against a file, default /srv/devbot/telemetry-transparency-briefs/fields.html when it
-   exists), the sections of the brief have their ids, the two examples are there, and the page does not scroll sideways at 375px.
+   telemetry-fields list; hvmhfz_re's tools/diag/telemetry_fields.py --html writes it now; FIELDS=<fields.html> checks against a file instead), the sections of the brief have their ids, the two examples are there, and the page does not scroll sideways at 375px.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-live-reports.js
 
@@ -26,6 +25,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 const { chromium } = require("playwright");
 
 const root = path.join(__dirname, "..");
@@ -267,13 +267,16 @@ async function dataPage(browser, base) {
     check("sections have their ids (" + width + ")", !missing.length, missing.join(", "));
     const onPage = await page.$$eval("tr[data-field]", (n) => n.map((r) => r.getAttribute("data-field")));
     const idRows = await page.$$eval("tr[data-field]", (n) => n.filter((r) => r.id && r.id !== "").length);
-    const fieldsFile = process.env.FIELDS || "/srv/devbot/telemetry-transparency-briefs/fields.html";
-    if (fs.existsSync(fieldsFile)) {
-      const want = Array.from(fs.readFileSync(fieldsFile, "utf8").matchAll(/data-field="([^"]+)"/g)).map((m) => m[1]);
+    // the generator's list, not a saved copy of it: a copy goes stale with the next field
+    const fieldsTool = "/root/mhfz/hvmhfz_re/tools/diag/telemetry_fields.py";
+    if (process.env.FIELDS || fs.existsSync(fieldsTool)) {
+      const list = process.env.FIELDS ? fs.readFileSync(process.env.FIELDS, "utf8")
+        : execFileSync("python3", ["-B", fieldsTool, "--html"], { encoding: "utf8" });
+      const want = Array.from(list.matchAll(/data-field="([^"]+)"/g)).map((m) => m[1]);
       const lost = want.filter((f) => !onPage.includes(f));
       const extra = onPage.filter((f) => !want.includes(f));
       check("every data-field row is there (" + width + ")", !lost.length && !extra.length && want.length > 30, "missing " + lost.join(", ") + "; extra " + extra.join(", "));
-    } else check("fields file for the comparison exists", false, fieldsFile);
+    } else check("fields file for the comparison exists", false, fieldsTool);
     check("field rows are on the page (" + width + ")", onPage.length > 30, String(onPage.length) + " rows " + idRows);
     check("the two examples (" + width + ")", (await page.$("pre[data-example='health']")) && (await page.$("pre[data-example='crash']")) &&
       (await page.textContent("pre[data-example='health']")).startsWith("HVTELEM 1\nkind: health") && (await page.textContent("pre[data-example='crash']")).startsWith("HVTELEM 1\nkind: crash"));

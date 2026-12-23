@@ -44,7 +44,7 @@ SEARCH = '<script src="/js/search.js?v=12" defer></script>'  # bump ?v= on every
 STICKY = '<script src="/js/sticky-tables.js?v=1" defer></script>'  # sticky table headers; bump ?v= on every page when it changes
 # Monster names: Current / Official (js/names.js): first in the header block, not deferred, so HvNames is there
 # before any page script prints a name; bump ?v= here when js/names.js changes
-NAMES = '<script src="/js/names.js?v=1"></script>'
+NAMES = '<script src="/js/names.js?v=2"></script>'
 MARKERS = {
     "header": ("<!-- site-shell:header: edit dev/shell/nav.html, then run python3 dev/site-shell.py -->",
                "<!-- /site-shell:header -->"),

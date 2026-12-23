@@ -1,6 +1,6 @@
 {
  "_about": "Monster names: Current / Official (js/names.js). Written by dev/make-monster-names.py from hvmhfz_re data/monster_names_official.tsv and data/monster_names_keep.tsv; do not edit.",
- "source": "hvmhfz_re 8f48708",
+ "source": "hvmhfz_re 2c28b87",
  "names": [
   {
    "key": "barlagual",
@@ -231,7 +231,8 @@
     120
    ],
    "current": [
-    "Aruganosu"
+    "Aruganosu",
+    "Arganos"
    ],
    "site": [],
    "official": "Argasioth",
@@ -247,7 +248,8 @@
     119
    ],
    "current": [
-    "Goruganosu"
+    "Goruganosu",
+    "Golganos"
    ],
    "site": [],
    "official": "Aurisioth",
@@ -263,10 +265,10 @@
     81
    ],
    "current": [
-    "Brown Espinas"
+    "Brown Espinas",
+    "Orange Espinas"
    ],
    "site": [
-    "Orange Espinas",
     "Burning Espinas"
    ],
    "official": "Flaming Espinas",
@@ -355,7 +357,6 @@
    "ids": [],
    "current": [
     "Guuku",
-    "Gook",
     "Gu-ku"
    ],
    "site": [],

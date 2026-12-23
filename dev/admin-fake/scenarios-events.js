@@ -16,6 +16,7 @@ module.exports = [
   { name: "events: add a run", hash: "events", run: async (page, ui) => {
     await page.selectOption("#cal-event", "diva");
     await page.fill("#cal-start", "2027-03-15T03:00");
+    await page.waitForTimeout(1200); // its own live check, on both pages: a busy machine is slower than the 400 ms between the two fills
     await page.fill("#cal-note-text", "extra Diva");
     await page.waitForFunction(() => document.getElementById("cal-problems").textContent.indexOf("The checks pass.") !== -1, null, { timeout: 4000 });
     await page.waitForTimeout(1200); // let the live check (400 ms after the last edit) finish

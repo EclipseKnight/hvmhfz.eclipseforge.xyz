@@ -70,8 +70,8 @@ function logic() {
     ["Brown Espinas", "Flaming Espinas"], ["Break Volganos' fin", "Break Lavasioth's fin"],
     ["Red Volganos' head\nVolganos'", "Red Lavasioth's head\nLavasioth's"], ["called 'Volganos'", "called 'Lavasioth'"],
     ["Volganos's", "Lavasioth's"], ["Hug your Gu-ku. Gu-kus love Gu-ku-shaped toys.", "Hug your Goocoo. Goocoos love Goocoo-shaped toys."],
-    ["a Gu-ku's pot, Gooks, Guuku", "a Goocoo's pot, Goocoos, Goocoo"], ["Gu-kus' toys", "Goocoos' toys"],
-    ["Certain Hypnocs", "Certain Hypnocatrices"], ["Volganoss", "Volganoss"], ["Gu-kuku Gookies", "Gu-kuku Gookies"],
+    ["a Gu-ku's pot, Gu-kus, Guuku", "a Goocoo's pot, Goocoos, Goocoo"], ["Gu-kus' toys", "Goocoos' toys"],
+    ["Certain Hypnocs", "Certain Hypnocatrices"], ["Volganoss", "Volganoss"], ["Gu-kuku Guukuland", "Gu-kuku Guukuland"],
     ["Gold Gu-ku Tkt D", "Gold Gu-ku Tkt D"], ["Gu-ku Crane Tkt", "Gu-ku Crane Tkt"], ["Gu-ku Feather", "Goocoo Feather"],
     // the site's own names for the same monsters (data/monsters/index.json)
     ["Orange Espinas", "Flaming Espinas"], ["Breeding Season Hypnocatrice", "Bright Hypnocatrice"],
