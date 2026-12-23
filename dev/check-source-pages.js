@@ -10,7 +10,9 @@
    item that is fished and one only in a quest supply box (part 208) show those lines, linked to their source pages,
    the supply line says "in that quest only", and the fishing list opens; an item with no source says "No source on
    this server yet"; reward quests no list offers are marked "not offered in game" and left out of the count, the
-   best chance and the index count (part 240); when the data has the Bounty milestones source, an item's milestone
+   best chance and the index count (part 240); an approved custom quest (made-up data, title with HTML in it) is
+   shown as text with "custom quest" and its place, without a link, in "Where to get it", its gathering list and
+   "Rewarded by", and is never the best chance; so is one of the real data, when it has one; when the data has the Bounty milestones source, an item's milestone
    lines say what earns them and link their badges on the achievement board (/achievements.html#<code>), and its page
    lists every row with When and Badge columns; the Database search finds a source; no sideways scrolling and no
    script errors. SHOTS=<dir> saves screenshots of each page at both widths.
@@ -35,14 +37,15 @@ const road = readJson("data/sources/road-shop-4.json");
 
 /* An item with a shop row and a craft row with materials, one with gathering quests, one with no source at all. */
 const groupOf = new Map(index.sources.map(function (s) { return [s[0], s[2]]; }));
-let both = null, gatherer = null, fisher = null, supplied = null, closed = null, mixed = null;
+let both = null, gatherer = null, fisher = null, supplied = null, closed = null, mixed = null, custom = null;
 for (const file of fs.readdirSync(path.join(ROOT, "data/items"))) {
-  if (file === "index.json" || (both && gatherer && fisher && supplied && closed && mixed)) continue;
+  if (file === "index.json" || (both && gatherer && fisher && supplied && closed && mixed && (custom || !index.custom))) continue;
   const d = readJson("data/items/" + file);
   /* reward quests: none offered (offered []), or some offered and some not */
-  const rq = new Set((d.rewards || []).map(function (r) { return r[0]; }));
+  const rq = new Set((d.rewards || []).concat(d.custom || []).map(function (r) { return r[0]; }));
   if (!closed && rq.size && Array.isArray(d.offered) && !d.offered.length) closed = d;
   if (!mixed && (d.offered || []).length && [...rq].some(function (q) { return d.offered.indexOf(q) === -1; })) mixed = d;
+  if (!custom && d.custom && !(d.rewards || []).length) custom = d;
   const w = d.where || [];
   if (!both && w.some(function (e) { return groupOf.get(e[0]) === "shop"; }) &&
       w.some(function (e) { return groupOf.get(e[0]) === "craft" && e[1].mats; })) both = d;
@@ -54,6 +57,7 @@ for (const file of fs.readdirSync(path.join(ROOT, "data/items"))) {
    when the data has one (it needs hvmhfz_re's db_snapshot.sql with bounty_milestones) */
 const milestones = fs.existsSync(path.join(ROOT, "data/sources/bounty-milestones.json")) ? readJson("data/sources/bounty-milestones.json") : null;
 const milestoneRow = milestones && milestones.rows.find(function (r) { return r.badges && r.badges.length; });
+if (!custom) console.log("note: no custom quest reward in the data: only the made-up one is checked");
 if (!milestones) console.log("note: no bounty-milestones source in the data: its checks skipped");
 const none = [...items.values()].find(function (r) { return r[0] > 0 && !r[4]; });
 check(both && gatherer && none && fisher && supplied && closed && mixed, "found test items in the data");
@@ -207,7 +211,7 @@ async function run(chromium) {
 
       /* quests no list offers: marked "not offered in game", left out of the count and the best chance */
       for (const d of [closed, mixed]) {
-        const rq = [...new Set(d.rewards.map(function (r) { return r[0]; }))];
+        const rq = [...new Set(d.rewards.concat(d.custom || []).map(function (r) { return r[0]; }))];
         const shut = rq.filter(function (q) { return d.offered.indexOf(q) === -1; }).length;
         await pg.goto(base + "/item.html?id=" + d.id, { waitUntil: "load" });
         await pg.waitForSelector("#rewards");
@@ -225,6 +229,39 @@ async function run(chromium) {
         }
         await noSideways("item with quests not offered");
         await shot("item-" + d.id + "-not-offered");
+      }
+
+      /* approved custom quests: marked, their place, no link, the title as text, never the best chance */
+      const madeUp = { 65001: ["<img src=x onerror=\"window.hacked=1\"> Duo", "G", "G Rank Quest Counter > Event Quests"], 65002: ["No Place", "HR", ""] };
+      const fake = Object.assign({}, gatherer, { offered: [65001, 65002], gather: [65001].concat(gatherer.gather), rewards: [],
+        custom: [[65001, "main target", 20, 100], [65001, "sub-target A", "1-3", 50], [65002, "main target", 1, 100]] });
+      await pg.route("**/data/items/" + fake.id + ".json", function (r) { r.fulfill({ json: fake }); });
+      await pg.route("**/data/sources/index.json", function (r) { r.fulfill({ json: Object.assign({}, index, { custom: madeUp }) }); });
+      await pg.goto(base + "/item.html?id=" + fake.id, { waitUntil: "load" });
+      await pg.waitForSelector("#rewards");
+      const cl = await pg.$$eval("#where .where-custom", function (l) { return l.map(function (x) { return x.textContent; }); });
+      check(cl.join("|") === madeUp[65001][0] + "custom quest" + madeUp[65001][2] + "|No Placecustom quest", V + ": Where to get it lists the custom quests, with a place only when known: " + cl.join("|"));
+      const cr = await pg.$$eval("#rewards tbody tr", function (t) { return t.map(function (x) { return x.textContent; }); });
+      check(cr.length === 3 && cr.every(function (t) { return /custom quest/.test(t); }) && cr.some(function (t) { return t.indexOf(madeUp[65001][0]) === 0 && /GSub-target Ax1-350%$/.test(t); }),
+            V + ": Rewarded by lists the custom quests' rows: " + cr.join("|"));
+      const ct = await pg.textContent("#rewards");
+      check(/2 quests players can start/.test(ct) && !/Best chance|No quest players can start/.test(ct) && /room for 24 rewards/.test(ct), V + ": custom quests are counted, not the best chance, and explained");
+      await pg.click("#where .where-gathering .where-fold summary");
+      await pg.waitForSelector("#where .where-quests li");
+      check((await pg.textContent("#where .where-quests li")).indexOf(madeUp[65001][0] + "custom quest") === 0, V + ": the gathering list names a custom quest");
+      check(await pg.$$eval("#item-view a", function (a) { return a.every(function (x) { return !/id=6500/.test(x.href); }); }), V + ": a custom quest has no link");
+      check(await pg.evaluate(function () { return !window.hacked && !document.querySelector("#item-view img[src='x']"); }), V + ": a custom quest's title is text, never HTML");
+      await noSideways("item with custom quests");
+      await pg.unroute("**/data/items/" + fake.id + ".json");
+      await pg.unroute("**/data/sources/index.json");
+      if (custom) {
+        await pg.goto(base + "/item.html?id=" + custom.id, { waitUntil: "load" });
+        await pg.waitForSelector("#rewards");
+        const cq = index.custom[custom.custom[0][0]];
+        const text = await pg.textContent("#rewards tbody") + await pg.textContent("#where");
+        check(text.split(cq[0]).length > 2 && text.indexOf(cq[2]) !== -1, V + ": item " + custom.id + " names its custom quest " + cq[0] + " and its place");
+        await noSideways("item with a real custom quest");
+        await shot("item-" + custom.id + "-custom");
       }
 
       /* bounty milestones: the line says what earns it and links the badge on the achievement board */

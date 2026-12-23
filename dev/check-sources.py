@@ -14,7 +14,8 @@
    /source.html?id= link resolves) or a monster the monster index knows by id or by name; every item file with
    source keys is counted in the index (so the item page loads it), and every item a source page lists has the
    source in its "where" (linked both ways); every bounty milestone row says what earns it and its badges are
-   [code, name, tier] with a code the achievement board's #<code> takes. Quests an item links that have no page
+   [code, name, tier] with a code the achievement board's #<code> takes; every custom quest an item counts has its
+   title in data/sources/index.json "custom", and its reward rows when the item is a reward. Quests an item links that have no page
    are named (shown as text).
 """
 import importlib.util
@@ -26,6 +27,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
+CUSTOM_QUEST_BASE = 65000   # approved custom quests (their Erupe quest ids): no page, data/sources/index.json "custom"
 
 
 def load_module():
@@ -137,12 +139,13 @@ def check_data():
     monsters = monsters["monsters"] if isinstance(monsters, dict) else monsters
     monster_ids = {i for m in monsters for i in m.get("ids") or []}
     quests = {q[0] for q in json.loads((DATA / "search" / "quests.json").read_text(encoding="utf-8"))["quests"]}
+    custom = {int(q) for q in index.get("custom") or {}}
     where_of, no_page, no_monster_page = {}, set(), set()
     for path in (DATA / "items").glob("*.json"):
         if path.name == "index.json":
             continue
         d = json.loads(path.read_text(encoding="utf-8"))
-        has = any(k in d for k in ("where", "gather", "fish", "supply", "offered", "unlisted"))
+        has = any(k in d for k in ("where", "gather", "fish", "supply", "offered", "custom", "unlisted"))
         if has and d["id"] not in items:
             problems.append(f"item {d['id']}: has a file but no index row")
             continue
@@ -170,7 +173,12 @@ def check_data():
         for key, sid in (("gather", "gathering"), ("fish", "fishing"), ("supply", "quest-supply-box")):
             if d.get(key):
                 where_of.setdefault(sid, set()).add(d["id"])
-        no_page |= {q for k in ("gather", "fish", "supply", "offered") for q in (d.get(k) or []) if q not in quests}
+        shown = {r[0] for r in d.get("custom") or []}
+        mine = {q for k in ("gather", "fish", "supply", "offered") for q in (d.get(k) or []) if q >= CUSTOM_QUEST_BASE}
+        if (mine | shown) - custom or shown != {q for q in d.get("offered") or [] if q >= CUSTOM_QUEST_BASE}:
+            problems.append(f"item {d['id']}: counts a custom quest without a title or reward rows: "
+                            f"{sorted(((mine | shown) - custom) or (mine ^ shown))}")
+        no_page |= {q for k in ("gather", "fish", "supply", "offered") for q in (d.get(k) or []) if q not in quests | custom}
     for sid, mine in by_source.items():
         if mine != where_of.get(sid, set()):
             problems.append(f"source {sid}: {len(mine ^ where_of.get(sid, set()))} items not linked both ways")
@@ -240,17 +248,45 @@ def test_v132(mod):
 
 
 def test_custom_quests(mod):
-    detail = {"sources": {}, "rows": [], "custom_quests": [65016, 65012],
-              "quests": {"1": {"reward": [70, 65016], "gather": [65012], "unlisted_reward": 2},
-                         "2": {"reward": [65016]}, "3": {"supply": [71]}}}
-    out = mod.without_custom_quests(detail)["quests"]
-    want = {"1": {"reward": [70], "unlisted_reward": 2}, "3": {"supply": [71]}}
-    problems = [] if out == want else ["make-source-data without_custom_quests: %s" % out]
-    if detail["quests"]["2"] != {"reward": [65016]}:
-        problems.append("make-source-data without_custom_quests changed its input")
+    """Custom quests with their details get rows, a title and a place; those without (hvmhfz_re before part 452) are
+    left out, so nothing counts a quest no page can show."""
+    problems = []
+
+    def want(got, expected, what):
+        if got != expected:
+            problems.append("make-source-data custom quests: %s: %s" % (what, got))
+
+    old = {"sources": {}, "rows": [], "custom_quests": [65016, 65012],
+           "quests": {"1": {"reward": [70, 65016], "gather": [65012], "unlisted_reward": 2},
+                      "2": {"reward": [65016]}, "3": {"supply": [71]}}}
+    names = {1: "One", 2: "Two", 3: "Three"}
+    out = mod.without_unknown_custom_quests(old)
+    want(out["quests"], {"1": {"reward": [70], "unlisted_reward": 2}, "3": {"supply": [71]}}, "no details: left out")
+    want(old["quests"]["2"], {"reward": [65016]}, "the input is not changed")
+    index, _pages, per_item = mod.build(out, names, {})
+    want(("custom" in index, 2 in per_item, "custom" in per_item[1]), (False, False, False), "no details: no trace")
     plain = {"sources": {}, "rows": [], "quests": {"2": {"reward": [70]}}}
-    if mod.without_custom_quests(plain) != plain:
-        problems.append("make-source-data without_custom_quests: a detail without the list changed")
+    want(mod.without_unknown_custom_quests(plain), plain, "a detail without the list")
+
+    title = "<img src=x onerror=alert(1)>"
+    group = {"g": 0x8001, "when": "main target"}
+    new = dict(old, custom_quest_info={"65016": {"title": title, "rank": "G", "types": [28, 999], "rewards": [
+        dict(group, items=[[1, 20, 100.0]]), dict(group, items=[[1, 20, 100.0]]), dict(group, items=[[2, 5, 100.0]]),
+        {"g": 0x8002, "when": "sub-target A", "items": [[1, 1, 30.0], [1, 3, 20.0], [9, 1, 50.0]]}]}})
+    out = mod.without_unknown_custom_quests(new)
+    want(out["quests"]["1"], {"reward": [70, 65016], "unlisted_reward": 2}, "only the quest without details is left out")
+    places = {28: "G Rank Quest Counter > Event Quests"}
+    index, pages, per_item = mod.build(out, names, places)
+    want(index["custom"], {"65016": [title, "G", places[28]]}, "title, rank and place")
+    want(mod.custom_quest_index(new, {}), {"65016": [title, "G", ""]}, "an unknown place is left out")
+    want(per_item[1]["custom"], [[65016, "main target", 20, 100.0], [65016, "sub-target A", "1-3", 50.0]], "item 1's rows")
+    want(per_item[2], {"offered": [65016], "custom": [[65016, "main target", 5, 100.0]]}, "item 2 has only this quest")
+    want([r["quests"] for r in pages["quest-rewards"]["rows"]], [2, 1], "the Quest rewards page counts it")
+    want(mod.count_sources(dict(per_item[2], rewards=[])), 1, "the index count")
+    got = mod.quest_places(json.loads(mod.WHERE_INPUTS.read_text(encoding="utf-8")))
+    want([got.get(t) for t in (18, 28, 43, 24)],
+         ["General Quest Counter > Event Quests", "G Rank Quest Counter > Event Quests",
+          "G Rank Quest Counter > Zenith Quests > Zenith Monster Quests", None], "places of the counter lists")
     return problems
 
 

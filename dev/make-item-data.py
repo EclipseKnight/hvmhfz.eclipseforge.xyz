@@ -26,8 +26,8 @@ Writes:
                             [quest id, quest name, rank, when, qty, pct] sorted by chance, best first: one row per
                             quest and reward group, pct the chance summed over the group's lines for this item
                             and qty a number or "min-max" when those lines give different amounts. The keys
-                            "where", "gather", "offered" and "unlisted" come from dev/make-source-data.py and are
-                            kept as they are (run that after this when the sources change).
+                            "where", "gather", "fish", "supply", "offered", "custom" and "unlisted" come from
+                            dev/make-source-data.py and are kept as they are (run that after this when the sources change).
 
 Usage: python3 dev/make-item-data.py            fetches the server names (about 125 requests, throttled)
        python3 dev/make-item-data.py --offline  keeps the `aka` names already in data/items/index.json
@@ -43,7 +43,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = DATA / "items"
 API = "https://api.hvmhfz.eclipseforge.xyz/api/public/catalog/items"
-SOURCE_KEYS = ("where", "gather", "offered", "unlisted")  # written by dev/make-source-data.py
+SOURCE_KEYS = ("where", "gather", "fish", "supply", "offered", "custom", "unlisted")  # written by dev/make-source-data.py
 
 
 def load(path):
@@ -161,7 +161,7 @@ def main():
         r = sorted(rewards.get(iid, []), key=lambda x: (-x[5], x[0], x[3]))
         keep = kept.get(iid, {})
         rows.append([iid, names[iid], icons.get(iid, ""), aka.get(iid, ""),
-                     len(d) + len(q) + len(r) + len(keep.get("where", [])) + len(keep.get("gather", []))])
+                     len(d) + len(q) + len(r) + sum(len(keep.get(k, [])) for k in ("where", "gather", "fish", "supply", "custom"))])
         if d or q or r or keep:
             (OUT / f"{iid}.json").write_text(json.dumps(
                 dict({"id": iid, "name": names[iid], "drops": d, "quests": q, "rewards": r}, **keep),

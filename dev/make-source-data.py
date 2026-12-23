@@ -8,8 +8,9 @@ the supply box. Item names come from this site's data/items/index.json (dev/make
 
 Writes:
   - data/sources/index.json   {"_about", "taken", "groups": [[id, name, about]], "sources": [[id, name, group,
-                              currency, items, about]]}: every source page, for sources.html, the item page and
-                              the search;
+                              currency, items, about]], "custom": {quest id: [title, rank, where it is listed]}}:
+                              every source page, for sources.html, the item page and the search; "custom" only when
+                              an approved custom quest is on the event list;
   - data/sources/<id>.json    one source: {"id", "name", "group", "cur", "about", "rows": [{"item", "qty", "price",
                               "chance", "limit", "gate", "when", "note", "builtin", "cur", "mats": [[item, qty]],
                               "pieces": [[slot, id, name]], "quests", "badges": [[code, name, tier]]}]} (fields
@@ -21,7 +22,8 @@ Writes:
                               that let you gather it), "fish" (that let you fish it; part 208), "supply" (whose
                               supply box holds it, usable in that quest only; part 208), "offered" (the quests of
                               "rewards" that players can start; [] when the item has rewards but none is, so the
-                              page marks them "not offered in game" and the index count leaves them out)
+                              page marks them "not offered in game" and the index count leaves them out),
+                              "custom" (the custom quests of "offered": [quest id, when, qty, pct] per reward row)
                               and "unlisted": [reward, gather] (quest files no list offers); makes the file for an
                               item that has only these, and counts them in data/items/index.json (the 5th field).
                               dev/make-item-data.py keeps these keys when it rewrites the item files.
@@ -31,7 +33,9 @@ Client patch v1.32 (every player since 28 Nov 2026): apply_v132() first applies 
 the Road's tower material rows get their new prices, the Sky Corridor's tables 4005-4202 of Districts 1-4 are the
 ones Erupe serves, and the Raviente carve quests and the two Tower event quests reward what Erupe pays.
 
-Approved custom quests are left out until the item page can show them (without_custom_quests()).
+Approved custom quests (made by players on this site, ids from 65000) have no quest page and are not in this site's
+quest data: their titles, ranks and places go into data/sources/index.json "custom", their reward rows into the item
+files. One the detail file has no title and rewards for is left out (without_unknown_custom_quests()).
 
 Usage: python3 dev/make-source-data.py [--re /root/mhfz/hvmhfz_re/data/item_sources_detail.json]
 Check: python3 dev/check-sources.py (every source page and item link resolves; tests this script too).
@@ -43,8 +47,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 RE_DETAIL = pathlib.Path("/root/mhfz/hvmhfz_re/data/item_sources_detail.json")
+WHERE_INPUTS = ROOT / "dev" / "quest-where-inputs.json"   # dev/make-quest-where.py (quest_places)
 V132 = ROOT / "dev" / "weapon-progression-v132.json"   # dev/make-v132-data.py (apply_v132)
-SOURCE_KEYS = ("where", "gather", "fish", "supply", "offered", "unlisted")
+SOURCE_KEYS = ("where", "gather", "fish", "supply", "offered", "custom", "unlisted")
 
 GROUPS = [
     ("shop", "Shops", "Bought for Road points (RdP), GCP, Frontier points or zenny."),
@@ -58,7 +63,7 @@ GROUPS = [
 ]
 QUEST_SOURCES = {
     "quest-rewards": ("Quest rewards", "Items in the reward groups of quests players can start (the quest lists, events, "
-                      "cups and the Sky Corridor). Each item's page lists the quests and chances."),
+                      "cups, approved custom quests and the Sky Corridor). Each item's page lists the quests and chances."),
     "gathering": ("Gathering in quests", "Items you can gather (gathering points, fishing, mining, bug catching) in quests "
                   "players can start. Each item's page lists the quests."),
     "fishing": ("Fishing in quests", "Fish caught from the fish in a quest's water (the game's fish table, drawn by "
@@ -70,9 +75,9 @@ QUEST_SOURCES = {
 QUEST_KEYS = (("gather", "gathering"), ("fish", "fishing"), ("supply", "quest-supply-box"))
 
 
-def build(detail, names):
+def build(detail, names, places=None):
     """(index, pages, per_item) from the hvmhfz_re detail and this site's item names {id: name}. Rows of items the
-    site does not know are left out (counted in index["skipped"])."""
+    site does not know are left out (counted in index["skipped"]). PLACES: quest_places()."""
     sources = detail["sources"]
     pages, per_item, skipped = {}, {}, 0
     for sid, s in sources.items():
@@ -101,6 +106,7 @@ def build(detail, names):
         if sid in pages:
             raise ValueError("quest source %s is also a source of the detail file" % sid)
         pages[sid] = {"id": sid, "name": name, "group": "quest", "cur": "", "about": about, "rows": []}
+    custom = custom_quest_rewards(detail)
     for key, q in sorted(detail.get("quests", {}).items(), key=lambda kv: int(kv[0])):
         item = int(key)
         if item not in names:
@@ -109,6 +115,9 @@ def build(detail, names):
         mine = per_item.setdefault(item, {})
         if q.get("reward"):
             mine["offered"] = q["reward"]
+            rows = [r for r in custom.get(item, []) if r[0] in q["reward"]]
+            if rows:
+                mine["custom"] = rows
             pages["quest-rewards"]["rows"].append({"item": item, "quests": len(q["reward"])})
         for k, sid in QUEST_KEYS:
             if q.get(k):
@@ -128,6 +137,8 @@ def build(detail, names):
                     for p in listed],
         "skipped": skipped,
     }
+    if detail.get("custom_quest_info"):
+        index["custom"] = custom_quest_index(detail, places or {})
     return index, pages, per_item
 
 
@@ -195,19 +206,20 @@ def apply_v132(detail, v132):
     return detail
 
 
-def without_custom_quests(detail):
-    """The detail without the approved custom quests ("custom_quests", quest ids from 65000; hvmhfz_re
-    docs/item-sources.md 25.3): this site's quest data has no title, rank or reward rows for them yet, so an item page
-    would count a quest it cannot show. Returns a new detail; an item left with nothing keeps no quest entry."""
-    custom = set(detail.get("custom_quests") or [])
-    if not custom:
+def without_unknown_custom_quests(detail):
+    """The detail without the custom quests ("custom_quests", quest ids from 65000) it has no "custom_quest_info" for:
+    an item page would count a quest it cannot show. That is every custom quest of a detail file written before
+    hvmhfz_re part 452 (dev/make-item-data.py's quest data never has them). Returns a new detail; an item left with
+    nothing keeps no quest entry."""
+    unknown = set(detail.get("custom_quests") or []) - {int(q) for q in detail.get("custom_quest_info") or {}}
+    if not unknown:
         return detail
     quests = {}
     for item, q in detail.get("quests", {}).items():
         mine = {}
         for k, v in q.items():
             if isinstance(v, list):
-                v = [i for i in v if i not in custom]
+                v = [i for i in v if i not in unknown]
             if v:
                 mine[k] = v
         if mine:
@@ -215,11 +227,47 @@ def without_custom_quests(detail):
     return dict(detail, quests=quests)
 
 
+def quest_places(inputs):
+    """{event list type: "Counter > menu"} of the stable patch's counters (dev/quest-where-inputs.json, as
+    dev/make-quest-where.py reads it): where the game lists a quest of that type. Two counters are joined by " or "."""
+    places = {}
+    for row in inputs["patches"]["stable"]["rows"]:
+        for t in row["types"]:
+            path = " > ".join([row["counter"]] + row["path"])
+            if path not in places.setdefault(t, []):
+                places[t].append(path)
+    return {t: " or ".join(paths) for t, paths in places.items()}
+
+
+def custom_quest_index(detail, places):
+    """{quest id: [title, rank, where it is listed]} for data/sources/index.json; "" for a title or a place the data
+    does not give (then the page leaves the place out)."""
+    return {q: [info["title"], info["rank"], " or ".join(dict.fromkeys(places[t] for t in info["types"] if t in places))]
+            for q, info in sorted((detail.get("custom_quest_info") or {}).items())}
+
+
+def custom_quest_rewards(detail):
+    """{item: [[quest id, when, qty, percent], ...]}, best chance first: the reward rows of the custom quests. The same
+    item in two groups with the same condition, amount and chance is one row."""
+    out = {}
+    for q, info in (detail.get("custom_quest_info") or {}).items():
+        for group in info["rewards"]:
+            lines = {}
+            for item, qty, pct in group["items"]:
+                lines.setdefault(item, []).append((qty, pct))
+            for item, got in lines.items():
+                low, high = min(g[0] for g in got), max(g[0] for g in got)
+                row = [int(q), group["when"], low if low == high else f"{low}-{high}", round(sum(g[1] for g in got), 2)]
+                if row not in out.setdefault(item, []):
+                    out[item].append(row)
+    return {item: sorted(rows, key=lambda r: (-r[3], r[0], r[1], str(r[2]))) for item, rows in out.items()}
+
+
 def count_sources(d):
     """The index count of an item file: drop rows, quest needs, reward rows of quests players can start ("offered";
     rows of quests no list offers are left out), other sources and quest lists."""
-    offered = set(d.get("offered") or [])
-    return (sum(len(d.get(k) or []) for k in ("drops", "quests", "where", "gather", "fish", "supply"))
+    offered = set(d.get("offered") or [])   # the reward rows of custom quests are in "custom", all offered
+    return (sum(len(d.get(k) or []) for k in ("drops", "quests", "where", "gather", "fish", "supply", "custom"))
             + sum(1 for r in d.get("rewards") or [] if r[0] in offered))
 
 
@@ -274,11 +322,11 @@ def main(argv):
     src = RE_DETAIL
     if "--re" in argv:
         src = pathlib.Path(argv[argv.index("--re") + 1])
-    detail = without_custom_quests(json.loads(src.read_text(encoding="utf-8")))
+    detail = without_unknown_custom_quests(json.loads(src.read_text(encoding="utf-8")))
     detail = apply_v132(detail, json.loads(V132.read_text(encoding="utf-8")))
     items = json.loads((DATA / "items" / "index.json").read_text(encoding="utf-8"))["items"]
     names = {r[0]: r[1] for r in items}
-    index, pages, per_item = build(detail, names)
+    index, pages, per_item = build(detail, names, quest_places(json.loads(WHERE_INPUTS.read_text(encoding="utf-8"))))
     write(index, pages, DATA / "sources")
     merge_items(DATA / "items", per_item, names)
     with_src = sum(1 for v in per_item.values() if any(v.get(k) for k in ("where", "offered", "gather", "fish", "supply")))

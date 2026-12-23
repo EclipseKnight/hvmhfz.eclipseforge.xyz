@@ -26,7 +26,8 @@ written in ASCII (★１ -> ★1). Cite these, not the community guide's tab nam
    (`handleMsgMhfEnumerateQuest`) sends every row whose rotation window is open (all live rows have
    `active_days` 0: always), plus the Speedrun Cup's quests while it runs (`tournament_quests`) and the VS Bracket's
    round quest to players with an open match (`vs_bracket_quests`). Day/night twins are merged into one row
-   (`MergeDayNightQuests`); custom quests (65000+) are not in the site's quest data.
+   (`MergeDayNightQuests`); custom quests (65000+) are not in the site's quest data;
+   the item page names their list from the same rows (`quest_places()` in dev/make-source-data.py).
 4. **Special systems**: the Series Quest Counter offers the quests named by the steps of the live
    `scenario_counter` series (hvmhfz_re `data/series_quests.tsv`); the Road and Sky Corridor quests are the
    `mhfinf` +0x5c lists (below).

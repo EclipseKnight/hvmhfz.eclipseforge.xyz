@@ -25,6 +25,9 @@ DROP_TOP = 12        # monster drop rows
 REWARD_TOP = 15      # quests that reward the item
 USE_TOP = 8          # use lines per group
 SKILL_ARMOUR_TOP = 30
+# the same words as js/item.js CUSTOM_NOTE
+CUSTOM_NOTE = ("Custom quests are made by players and approved by staff. A clear has room for 24 rewards, so some items "
+               "of a custom quest with a long reward list may not come.")
 TITLE_TAIL = " · MHF-ZZ"
 
 GROUP_NAMES = {"shop": "Shops", "gacha": "Gacha", "event": "Events and gifts", "sky": "Sky Corridor",
@@ -73,6 +76,7 @@ class Kinds:
         self.info = info
         src = self.json("data/sources/index.json")
         self.sources = {r[0]: r for r in src["sources"]}
+        self.custom = src.get("custom") or {}   # approved custom quests: id -> [title, rank, place]; no quest page
         gindex = self.json("data/monsters/game/index.json")
         self.monster_slug = {int(k): v[1] for k, v in gindex.items() if v[1]}
         self.monster_slug_by_name = {m["name"]: m["slug"] for m in self.json("data/monsters/index.json")}
@@ -292,6 +296,9 @@ class Kinds:
                     lines.append('<li class="where-line"><span class="where-src">' + self.link("/source.html?id=quest-rewards", "Quest rewards")
                                  + f'</span><span class="where-facts">{e(self.plural(len(offered), "quest"))} players can start · '
                                  '<a href="#rewards">see Rewarded by</a></span></li>')
+                    lines += [f'<li class="where-line"><span class="where-src">{self.custom_quest(q)}</span>'
+                              + (f'<span class="where-facts">{e(self.custom_info(q)[2])}</span>' if self.custom_info(q)[2] else "")
+                              + "</li>" for q in dict.fromkeys(r[0] for r in d.get("custom") or [])]
                 for ids, sid, label, note in kinds:
                     lines.append('<li class="where-line"><span class="where-src">' + self.link(f"/source.html?id={quote(sid)}", label)
                                  + f'</span><span class="where-facts">{e(self.plural(len(ids), "quest"))} players can start'
@@ -452,22 +459,36 @@ class Kinds:
             return "Extra condition " + when[-1]
         return (when[:1].upper() + when[1:]) if when else "-"
 
+    def custom_info(self, qid):
+        """[title, rank, place] of a custom quest (player text: always escaped)."""
+        info = self.custom.get(str(qid)) or ["", "", ""]
+        return [info[0] or f"Custom quest {qid}"] + info[1:]
+
+    def custom_quest(self, qid):
+        return f'<span>{self.e(self.custom_info(qid)[0])}</span> <span class="badge">custom quest</span>'
+
     def rewards_section(self, d):
+        """The best chance is of the game's own quests: a custom quest's chance is per draw of one of many groups,
+        and a clear has room for 24 rewards only (js/item.js rewardsPanel)."""
         offered = set(d.get("offered") or [])
-        rewards = [r for r in d.get("rewards") or [] if r[0] in offered]
+        own = [r for r in d.get("rewards") or [] if r[0] in offered]
+        custom = [[r[0], self.custom_info(r[0])[0], self.custom_info(r[0])[1], *r[1:]] for r in d.get("custom") or []]
+        rewards = sorted(custom + own, key=lambda r: -r[5])
         if not rewards:
             return ""
         count = len({r[0] for r in rewards})
-        best = rewards[0]
-        rows = [[self.link(self.quest_href(r[0]), r[1]) + f' <span class="item-quest-id">#{r[0]}</span>',
+        best = own[0] if own else None
+        mine = {r[0] for r in custom}
+        rows = [[(self.custom_quest(r[0]) if r[0] in mine else self.link(self.quest_href(r[0]), r[1]))
+                 + f' <span class="item-quest-id">#{r[0]}</span>',
                  self.e(r[2] or "-"), self.e(self.reward_when(r[3])), f'<td class="num">x{self.e(r[4])}</td>',
                  f'<td class="num">{self.pct(r[5])}</td>'] for r in rewards[:REWARD_TOP]]
-        body = (f'<p class="note-text">Best chance: {self.pct(best[5])} from {self.e(best[1])} '
-                f"({self.e((best[2] + ', ') if best[2] else '')}{self.e(self.reward_when(best[3]))}).</p>"
+        body = ((f'<p class="note-text">Best chance: {self.pct(best[5])} from {self.e(best[1])} '
+                 f"({self.e((best[2] + ', ') if best[2] else '')}{self.e(self.reward_when(best[3]))}).</p>" if best else "")
                 + self.table(["Quest", "Rank", "When", "Qty", "Chance"], rows, "item-rewards")
                 + self.more_line(REWARD_TOP, len(rewards), f"/item.html?id={d['id']}#rewards", "reward rows")
                 + '<p class="note-text">Only quests a counter offers on Hunsterverse. Chance of the item on one draw of '
-                  "that reward group.</p>")
+                  "that reward group." + (" " + self.e(CUSTOM_NOTE) if custom else "") + "</p>")
         return self.section("rewards", "Rewarded by", body, self.plural(count, "quest") + " players can start")
 
     def needs_section(self, d):

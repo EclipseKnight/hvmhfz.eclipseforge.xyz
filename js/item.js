@@ -1,7 +1,7 @@
 /* Item page: /item.html?id=<the game's item id>. Everything comes from static files made by
    dev/make-item-data.py: data/items/index.json (name, icon, the server's other name, how many sources) and,
    for an item with sources, data/items/<id>.json (monster drops, quests that reward it and quests that need it
-   to enter, and from dev/make-source-data.py "where", "gather", "offered" and "unlisted": every way to get it,
+   to enter, and from dev/make-source-data.py "where", "gather", "offered", "custom" and "unlisted": every way to get it,
    shown first under "Where to get it", each source linked to its page /source.html?id=, named from
    data/sources/index.json), then "Used for" (data/uses/<id>.json from dev/make-use-data.py: recipes, weapons
    and armour, decorations, the Tower, exchanges and quests that take it, and what the item's own data says:
@@ -239,6 +239,25 @@
     return li;
   }
 
+  /* Approved custom quests: made by players, on the event list, no quest page (data/sources/index.json "custom":
+     quest id -> [title, rank, where it is listed or ""]). The title is player text: text nodes only. */
+  var customQuests = {};
+  var CUSTOM_NOTE = "Custom quests are made by players and approved by staff. A clear has room for 24 rewards, so some " +
+    "items of a custom quest with a long reward list may not come."; // the same words as dev/db-pages-kinds.py
+
+  function customQuest(id) {
+    var c = customQuests[id] || [];
+    return { title: c[0] || "Custom quest " + id, rank: c[1] || "", place: c[2] || "" };
+  }
+
+  function customName(id, box) {
+    var title = box.appendChild(el("span", null, customQuest(id).title));
+    title.setAttribute("data-names-keep", "");
+    title.style.overflowWrap = "anywhere"; // a player's title can be one long word
+    box.appendChild(el("span", "badge src-unlisted src-custom", "custom quest"));
+    return box;
+  }
+
   function questLinks(ids, box) {
     box.textContent = "Loading the quest names...";
     json("/data/search/quests.json").then(function (data) {
@@ -256,7 +275,11 @@
         while (list.firstChild) list.removeChild(list.firstChild);
         ids.slice(pager.start(), pager.end()).forEach(function (id) {
           var li = el("li");
-          if (names[id]) li.appendChild(el("a", null, names[id])).href = "/quest.html?id=" + id;
+          if (customQuests[id]) {
+            var made = customName(id, li.appendChild(el("span")));
+            if (customQuest(id).place) made.appendChild(el("span", "where-facts", " " + customQuest(id).place));
+          }
+          else if (names[id]) li.appendChild(el("a", null, names[id])).href = "/quest.html?id=" + id;
           else li.appendChild(el("span", null, "Quest " + id + " (no page yet)"));
           li.appendChild(el("span", "item-quest-count", "#" + id));
           list.appendChild(li);
@@ -316,6 +339,15 @@
           facts.appendChild(jump);
           li.appendChild(facts);
           list.appendChild(li);
+          var seen = {};
+          ((detail && detail.custom) || []).forEach(function (r) {
+            if (seen[r[0]]) return;
+            seen[r[0]] = true;
+            var cl = el("li", "where-line where-custom");
+            cl.appendChild(customName(r[0], el("span", "where-src")));
+            if (customQuest(r[0]).place) cl.appendChild(el("span", "where-facts", customQuest(r[0]).place));
+            list.appendChild(cl);
+          });
         }
         questKinds.forEach(function (k) {
           var ids = k[0];
@@ -653,9 +685,14 @@
   /* Quests whose reward groups hold the item (data/items/<id>.json "rewards": [quest id, name, rank, when,
      qty, pct], best chance first; dev/make-item-data.py from data/quests/rewards/). "offered" (dev/make-source-data.py)
      lists the quests players can start ([] when none); the others are marked "not offered in game" and left out of
-     the count and the best chance. */
-  function rewardsPanel(rewards, offered) {
-    var open = {};
+     the count and the best chance. "custom" has the rows of custom quests ([quest id, when, qty, pct]): marked, not
+     linked, and not the best chance (each is one of many draws and a clear has room for 24 rewards only). */
+  function rewardsPanel(own, offered, custom) {
+    var open = {}, made = {};
+    var rewards = custom.map(function (r) {
+      made[r[0]] = true;
+      return [r[0], customQuest(r[0]).title, customQuest(r[0]).rank].concat(r.slice(1));
+    }).concat(own).sort(function (a, b) { return b[5] - a[5]; });
     (offered || []).forEach(function (q) { open[q] = true; });
     var quests = {}, closed = {};
     rewards.forEach(function (r) {
@@ -664,14 +701,14 @@
     });
     var nClosed = Object.keys(closed).length;
     var count = Object.keys(quests).length - nClosed;
-    var best = rewards.filter(function (r) { return !closed[r[0]]; })[0];
+    var best = rewards.filter(function (r) { return !closed[r[0]] && !made[r[0]]; })[0];
     var note = offered ? num(count) + (count === 1 ? " quest" : " quests") + " players can start" +
       (nClosed ? " · " + num(nClosed) + " not offered in game" : "") : count + (count === 1 ? " quest" : " quests") + ", from the game's data";
     var panel = listPanel({
       title: "Rewarded by", cls: "item-rewards", searchLabel: "Quest",
       note: note,
       best: best ? "Best chance: " + pct(best[5]) + " from " + best[1] + " (" + (best[2] ? best[2] + ", " : "") + rewardWhen(best[3]) + ")." :
-        (nClosed ? "No quest players can start rewards it." : ""),
+        (nClosed && !custom.length ? "No quest players can start rewards it." : ""),
       rows: rewards,
       rank: function (r) { return r[2]; },
       search: function (r) { return r[1] + " " + r[0]; },
@@ -679,7 +716,8 @@
       row: function (r) {
         var tr = el("tr");
         var q = el("td", "item-quest");
-        q.appendChild(el("a", null, r[1])).href = "/quest.html?id=" + r[0];
+        if (made[r[0]]) customName(r[0], q);
+        else q.appendChild(el("a", null, r[1])).href = "/quest.html?id=" + r[0];
         q.appendChild(el("span", "item-quest-id", " #" + r[0]));
         if (closed[r[0]]) q.appendChild(el("span", "badge src-unlisted", "not offered in game"));
         tr.appendChild(q);
@@ -691,7 +729,8 @@
       }
     });
     panel.appendChild(el("p", "note-text", "Chance of the item on one draw of that reward group. Sub-target and extra condition names are the game's group order; the quest page says more." +
-      (nClosed ? " \"Not offered in game\": no quest list on Hunsterverse offers that quest right now, so it is not a source." : "")));
+      (nClosed ? " \"Not offered in game\": no quest list on Hunsterverse offers that quest right now, so it is not a source." : "") +
+      (custom.length ? " " + CUSTOM_NOTE : "")));
     panel.id = "rewards";
     return panel;
   }
@@ -805,7 +844,8 @@
     }
     if (uses) view.appendChild(usesPanel(uses.data, quests, uses.ctx));
     if (drops.length) view.appendChild(dropsPanel(drops, monsterIcons));
-    if (rewards.length) view.appendChild(rewardsPanel(rewards, detail && detail.offered));
+    var custom = (detail && detail.custom) || [];
+    if (rewards.length || custom.length) view.appendChild(rewardsPanel(rewards, detail && detail.offered, custom));
     if (quests.length) view.appendChild(questsPanel(quests));
     var more = el("p", "note-text item-more");
     more.appendChild(el("a", null, "Back to Items")).href = "/items.html?q=" + encodeURIComponent(name);
@@ -842,6 +882,7 @@
     rows.forEach(function (r) { itemRows[r[0]] = r; });
     if (res[2]) {
       sources = {};
+      customQuests = res[2].custom || {};
       (res[2].sources || []).forEach(function (s) { sources[s[0]] = { name: s[1], group: s[2], cur: s[3] }; });
     }
     var currency = null; // the currency this item is, if any (data/currencies.json "items")

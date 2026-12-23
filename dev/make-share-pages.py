@@ -175,7 +175,7 @@ def items():
                         (f" and {more} more source{'s' if more != 1 else ''}" if more > 0 else ""))
         if item.get("gather"):
             bits.append(f"gathered in {len(item['gather']):,} quest{'s' if len(item['gather']) != 1 else ''}")
-        rewarded = len({r[0] for r in item.get("rewards") or []})
+        rewarded = len({r[0] for r in (item.get("rewards") or []) + (item.get("custom") or [])})
         if rewarded:
             bits.append(f"a reward of {rewarded:,} quest{'s' if rewarded != 1 else ''}")
         desc = ("; ".join(bits) + ". " if bits else "") + "Every drop chance by rank, the quests that reward it and the quests that need it."
