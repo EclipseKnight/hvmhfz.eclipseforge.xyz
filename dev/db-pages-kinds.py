@@ -176,7 +176,8 @@ class Kinds:
     def pct(v):
         if v is None:
             return "-"
-        r = round(v * 10) / 10
+        steps = 100 if v < 0.1 else 10   # as js/item.js pct: 0.04% must not read 0%
+        r = round(v * steps) / steps
         return f"{r:g}%"
 
     def plural(self, n, word, many=None):

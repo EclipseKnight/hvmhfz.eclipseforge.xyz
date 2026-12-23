@@ -16,6 +16,7 @@ Writes, compact and only the fields the pages use:
     data/monsters/game/index.json       {id: [name, slug or null, has hitzones]} for the calculator and quest pages
     data/monsters/game/<id>.json        one per monster id (js/monster-game.js reads it)
     data/quests/rewards/<n>.json        quests n*1000 .. n*1000+999: {names: {item: name}, quests: {id: {...}}}
+                                        (only quests of data/quests.json, the ones with a page)
 
 The client's files themselves are never copied here: only the numbers the pages show.
 """
@@ -379,8 +380,11 @@ def main():
     OUT_QUEST.mkdir(parents=True, exist_ok=True)
     for old in OUT_QUEST.glob("*.json"):
         old.unlink()
+    pages = {q["id"] for q in json.loads((ROOT / "data" / "quests.json").read_text())["quests"]}
     shards = {}
     for qid, q in rewards.items():
+        if int(qid) not in pages:
+            continue  # no quest page: cup copies (64800-64839), test files in the server's folder
         shard = shards.setdefault(int(qid) // 1000, {"names": {}, "quests": {}})
         groups = []
         for g in q.get("rewards") or []:
@@ -400,7 +404,7 @@ def main():
     for n, shard in shards.items():
         (OUT_QUEST / ("%d.json" % n)).write_text(json.dumps(shard, ensure_ascii=False, separators=(",", ":")))
     total = sum(p.stat().st_size for p in list(OUT_MON.glob("*.json")) + list(OUT_QUEST.glob("*.json")))
-    print("monsters %d, quest shards %d (%d quests), %.1f MB" % (len(gindex), len(shards), len(rewards), total / 1e6))
+    print("monsters %d, quest shards %d (%d quests), %.1f MB" % (len(gindex), len(shards), sum(len(s["quests"]) for s in shards.values()), total / 1e6))
 
 
 if __name__ == "__main__":

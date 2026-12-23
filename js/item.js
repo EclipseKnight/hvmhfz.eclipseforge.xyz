@@ -35,7 +35,8 @@
 
   function pct(value) {
     if (value === null || value === undefined) return "-";
-    return (Math.round(value * 10) / 10) + "%";
+    var steps = value < 0.1 ? 100 : 10; // a Prayer Stone's 0.04% must not read 0%
+    return (Math.round(value * steps) / steps) + "%";
   }
 
   function fail(message) {

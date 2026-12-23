@@ -426,7 +426,8 @@
             fill.style.width = Math.max(0, Math.min(100, it[2] || 0)) + "%";
             bar.appendChild(fill);
             line.appendChild(bar);
-            line.appendChild(el("span", "drop-pct", (Math.round((it[2] || 0) * 10) / 10) + "%"));
+            var steps = it[2] < 0.1 ? 100 : 10; // a Prayer Stone's 0.04% must not read 0%
+            line.appendChild(el("span", "drop-pct", (Math.round((it[2] || 0) * steps) / steps) + "%"));
             list.appendChild(line);
           });
           box.appendChild(list);

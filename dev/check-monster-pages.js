@@ -11,7 +11,7 @@
       and lists Iodrome with 1,000 HP. HvMonsterGame.summary(Rathian) is weak to dragon.
       Items (dev/make-item-data.py): data/items/<id>.json "rewards" holds every quest reward of the shards (quests of
       data/quests.json only), best chance first; Ioprey Fang lists quest 1065, main target, 30%; the index's sources
-      count drops, needs, rewards and dev/make-source-data.py's "where" and "gather"; a drop row from the game's tables ("game": true) never repeats a monster the
+      count what dev/make-source-data.py count_sources() counts (reward rows only of quests players can start); a drop row from the game's tables ("game": true) never repeats a monster the
       community tables list for that item.
    2. Pages (when Playwright is found), desktop 1280 and phone 375: Rathian shows Key stats, "from the game's
       data", the five tabs and rank chips; the hitzone table is heat-coloured with the best cell of each column
@@ -125,20 +125,27 @@ Object.keys(shards).forEach(function (n) {
   });
 });
 const itemIndex = readJson("data/items/index.json").items;
+// The index count, as dev/make-source-data.py count_sources(): reward rows only of the quests in "offered".
+const count = function (d) {
+  const offered = new Set(d.offered || []);
+  return ["drops", "quests", "where", "gather", "fish", "supply", "custom"].reduce(function (n, k) { return n + (d[k] || []).length; }, 0) +
+    (d.rewards || []).filter(function (x) { return offered.has(x[0]); }).length;
+};
+const itemFiles = new Set(fs.readdirSync(path.join(ROOT, "data/items")));
 let gotRewards = 0, badOrder = 0, badQuest = 0, badCount = 0, repeated = 0;
 itemIndex.forEach(function (row) {
-  if (!row[4]) return;
-  const d = readJson("data/items/" + row[0] + ".json");
+  if (!itemFiles.has(row[0] + ".json")) { if (row[4]) badCount++; return; }
+  const d = readJson("data/items/" + row[0] + ".json");   // also with a count of 0: rewards of quests no list offers
   const r = d.rewards || [];
   gotRewards += r.length;
   r.forEach(function (x, i) { if (i && r[i - 1][5] < x[5]) badOrder++; if (!questIds.has(x[0])) badQuest++; });
-  if (row[4] !== d.drops.length + d.quests.length + r.length + (d.where || []).length + (d.gather || []).length) badCount++;
+  if (row[4] !== count(d)) badCount++;
   const community = new Set(d.drops.filter(function (x) { return !x.game; }).map(function (x) { return x.slug; }));
   d.drops.forEach(function (x) { if (x.game && x.slug && community.has(x.slug)) repeated++; });
 });
 check(gotRewards === wantRewards, "item files hold " + gotRewards + " quest reward rows, the shards " + wantRewards);
 check(badOrder === 0 && badQuest === 0, badOrder + " reward rows out of chance order, " + badQuest + " for a quest not in data/quests.json");
-check(badCount === 0, badCount + " index rows whose sources count is not drops + needs + rewards + where + gather");
+check(badCount === 0, badCount + " index rows whose sources count is not make-source-data.py's count_sources()");
 check(repeated === 0, repeated + " game drop rows repeat a monster the community tables list for the item");
 const fang = readJson("data/items/357.json").rewards;
 check(fang.some(function (x) { return x[0] === 1065 && x[3] === "main target" && x[5] === 30; }), "Ioprey Fang lists quest 1065, main target, 30%");
