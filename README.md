@@ -508,9 +508,9 @@ python3 dev/check-item-names.py
 
 (The `--re` files of make-source-data.py and make-use-data.py: sources-auto's `work/out` is the newest; make-use-data.py
 reads `item_info.json` from the same folder and drops the item facts without it.) A name we keep
-on purpose goes in `dev/item-names-keep.tsv` with its reason. Never take the names of a test patch: item 12452 is
-"Rusty Coin" (and 9644 "Hunter Pass・Blue") until v1.52 is stable; the first command then makes them "Cuff Token" and
-"Hiden Stamp Tkt" in `data/item-ids.json`.
+on purpose goes in `dev/item-names-keep.tsv` with its reason. Never take the names of a test patch.
+Client patch v1.52 (stable since 25 Dec 2026) renamed 12452 "Rusty Coin" to "Cuff Token" and 9644 "Hunter Pass・Blue"
+to "Hiden Stamp Tkt"; the old names are their "also known as", so search still finds them.
 
 ## Game icons
 
