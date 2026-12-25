@@ -69,6 +69,7 @@
               <a class="navlink" href="/play.html" aria-current="page"><span class="ic ic-play" aria-hidden="true"></span>Play</a>
               <a class="navlink" href="/features.html"><span class="ic ic-idea" aria-hidden="true"></span>Features</a>
               <a class="navlink" href="/guide-frontier.html"><img class="nav-gi" src="/assets/icons/1x/item-36-10.png" srcset="/assets/icons/2x/item-36-10.png 2x" alt="" width="20" height="20" loading="lazy" decoding="async" />Frontier guide</a>
+              <a class="navlink" href="/guide-game-options.html"><span class="ic ic-settings" aria-hidden="true"></span>Free camera and options</a>
               <a class="navlink" href="/faq.html"><span class="ic ic-help" aria-hidden="true"></span>FAQ</a>
             </div>
           </div>
@@ -167,7 +168,7 @@
         </article>
         <article class="tile" id="other-server-client">
           <h3>Already have Frontier from another server?</h3>
-          <p class="tile-meta">It won't work here as it is. Our server needs our client patch: a game without it is disconnected soon after you log in. Use our <a href="#windows">installer</a>, or our <a href="#windows-launcher">launcher</a>, which adds the patch when you log in.</p>
+          <p class="tile-meta">It won't work here as it is. Our server needs our client patch: a game without it is disconnected soon after you log in. Use our <a href="#windows">installer</a>, or our <a href="#windows-launcher">launcher</a>, which adds the patch when you log in. Keep your other server's game in its own folder: <a href="/guide-game-options.html#hunsterverse-only">our patch works only on Hunsterverse</a>.</p>
         </article>
         <article class="tile" id="account-first">
           <h3>Your account</h3>
@@ -207,7 +208,7 @@
           </li>
           <li data-step="win-patch">
             <label><input type="checkbox" /> <span class="play-step-title">Apply our client patch before the first launch</span></label>
-            <p>Unzip <code>Frontier_Patch.zip</code> (<span data-patch-size>63.6 MB</span>) over the game folder. The launcher would also fetch it at your first login, but doing it yourself is quicker on a slow or unreliable connection. A PowerShell script that also backs up the files it replaces is in <a href="#windows-patch">Apply the patch with a script</a> below. If your antivirus blocks the download, add an exception for <code>api.hvmhfz.eclipseforge.xyz</code> or for your game folder.</p>
+            <p>Unzip <code>Frontier_Patch.zip</code> (<span data-patch-size>154.8 MB</span>) over the game folder. The launcher would also fetch it at your first login, but doing it yourself is quicker on a slow or unreliable connection. A PowerShell script that also backs up the files it replaces is in <a href="#windows-patch">Apply the patch with a script</a> below. If your antivirus blocks the download, add an exception for <code>api.hvmhfz.eclipseforge.xyz</code> or for your game folder.</p>
             <a class="btn btn-secondary btn-small" href="https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip">Frontier_Patch.zip</a> <small>(<a href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip">Mirror (GitHub)</a>)</small>
           </li>
           <li id="windows-launcher" data-step="win-launcher">
@@ -263,7 +264,7 @@
 
           <details class="play-help" id="windows-patch">
             <summary>Apply the patch with a script, "Patcher failed to connect", and updating the launcher</summary>
-            <p><b>Slow or unreliable connection? Download the patch yourself, before the first launch.</b> When you log in, the launcher downloads what your game folder lacks of the patch (<code>Frontier_Patch.zip</code>, <span data-patch-size>63.6 MB</span>). Our launcher gives up on a file only after 60 seconds without data; older launchers (LilButter's own, or ours from before 5 Nov 2026) gave every file 10 seconds, which fails below about 3 MB/s with <b>"Patcher failed to connect"</b>. With the patch already in place the launcher has nothing left to download. The same works for later patch releases: download the new zip and unzip it over the game folder. Older versions are in <a href="#patches">Client patch versions</a>.</p>
+            <p><b>Slow or unreliable connection? Download the patch yourself, before the first launch.</b> When you log in, the launcher downloads what your game folder lacks of the patch (<code>Frontier_Patch.zip</code>, <span data-patch-size>154.8 MB</span>). Our launcher gives up on a file only after 60 seconds without data; older launchers (LilButter's own, or ours from before 5 Nov 2026) gave every file 10 seconds, which fails below about 3 MB/s with <b>"Patcher failed to connect"</b>. With the patch already in place the launcher has nothing left to download. The same works for later patch releases: download the new zip and unzip it over the game folder. Older versions are in <a href="#patches">Client patch versions</a>.</p>
             <p>Or open PowerShell and run this. It downloads the patch, backs up every game file it replaces into <code>original-files</code> (only the first time, so running it again keeps your original files), then copies the patch over the game:</p>
 <pre><code>$game = "C:\Games\MHFZ"
 
@@ -287,7 +288,7 @@ Get-ChildItem $src -Recurse -File | ForEach-Object {
 
 # 3. copy the patch over the game
 Copy-Item "$src\*" -Destination $game -Recurse -Force</code></pre>
-            <p>The patch holds <span data-patch-files>106</span> files: <code>mhf.exe</code>, <code>mhfo.dll</code>, <code>mhfo-hd.dll</code>, <code>mhl.dll</code>, our <code>hvmods.dll</code>, and data files in <code>dat</code> (the game's text and quest data, the English Diva storyline and a town's dialogue, and some stages). To get the original client back, copy everything from <code>C:\Games\MHFZ\original-files\</code> over the game folder.</p>
+            <p>The patch holds <span data-patch-files>147</span> files: <code>mhf.exe</code>, <code>mhfo.dll</code>, <code>mhfo-hd.dll</code>, <code>mhl.dll</code>, our <code>hvmods.dll</code>, and data files in <code>dat</code> (the game's text and quest data, the English Diva storyline and a town's dialogue, and some stages). To get the original client back, copy everything from <code>C:\Games\MHFZ\original-files\</code> over the game folder.</p>
             <p id="windows-launcher-update"><b>Updating the launcher.</b> Our launcher updates itself: about 2 seconds after it opens, a bar at the top offers <b>Update and restart</b> when a newer build is out. Never seen that bar? Launchers from before 23 Nov 2026 cannot update themselves: extract the newest <a href="https://github.com/EclipseKnight/Mezeporta/releases/latest/download/Mezeporta-Windows.zip" rel="noopener">Mezeporta-Windows.zip</a> over the same folder once. <code>Mezeporta\config.json</code> keeps your server list, so back that folder up first.</p>
           </details>
 
@@ -440,7 +441,7 @@ sudo apt install wine wine32:i386 winetricks cabextract p7zip-full \
 
           <details class="play-help" id="linux-patch">
             <summary>Apply the patch with commands, "Patcher failed to connect", and updating the launcher</summary>
-            <p><b>Slow or unreliable connection? Download the patch yourself, before the first launch.</b> When you log in, the launcher downloads what your game folder lacks of the patch (<code>Frontier_Patch.zip</code>, <span data-patch-size>63.6 MB</span>). Our launcher gives up on a file only after 60 seconds without data; older launchers gave every file 10 seconds, which fails below about 3 MB/s with <b>"Patcher failed to connect"</b>. With the patch already in place there is nothing left to download. The same works for later patch releases. Older versions are in <a href="#patches">Client patch versions</a>.</p>
+            <p><b>Slow or unreliable connection? Download the patch yourself, before the first launch.</b> When you log in, the launcher downloads what your game folder lacks of the patch (<code>Frontier_Patch.zip</code>, <span data-patch-size>154.8 MB</span>). Our launcher gives up on a file only after 60 seconds without data; older launchers gave every file 10 seconds, which fails below about 3 MB/s with <b>"Patcher failed to connect"</b>. With the patch already in place there is nothing left to download. The same works for later patch releases. Older versions are in <a href="#patches">Client patch versions</a>.</p>
             <p>This downloads the patch, backs up every game file it replaces into <code>original-files/</code> (only the first time), then copies it over the game:</p>
 <pre><code>curl -L -o /tmp/Frontier_Patch.zip \
   "https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip"
@@ -454,7 +455,7 @@ cd ~/Games/MHFZ
 done
 
 rsync -rlt /tmp/fp/Frontier_Patch/ ~/Games/MHFZ/</code></pre>
-            <p>The patch holds <span data-patch-files>106</span> files: <code>mhf.exe</code>, <code>mhfo.dll</code>, <code>mhfo-hd.dll</code>, <code>mhl.dll</code>, our <code>hvmods.dll</code>, and data files in <code>dat/</code> (the game's text and quest data, the English Diva storyline and a town's dialogue, and some stages). To get the original files back, copy everything from <code>~/Games/MHFZ/original-files/</code> over the game folder.</p>
+            <p>The patch holds <span data-patch-files>147</span> files: <code>mhf.exe</code>, <code>mhfo.dll</code>, <code>mhfo-hd.dll</code>, <code>mhl.dll</code>, our <code>hvmods.dll</code>, and data files in <code>dat/</code> (the game's text and quest data, the English Diva storyline and a town's dialogue, and some stages). To get the original files back, copy everything from <code>~/Games/MHFZ/original-files/</code> over the game folder.</p>
             <p id="linux-launcher-update"><b>Updating the launcher.</b> Our launcher updates itself: a bar at the top offers <b>Update and restart</b> when a newer build is out. Never seen that bar? Launchers from before 23 Nov 2026 cannot update themselves: unzip the newest <a href="https://github.com/EclipseKnight/Mezeporta/releases/latest/download/Mezeporta-Linux.zip" rel="noopener">Mezeporta-Linux.zip</a> over the same folder once, then make both files executable again: <code>chmod +x mezeporta-bin run-mezeporta.sh</code> in that folder. <strong>Steam Deck:</strong> don't unzip by hand; download the installer again and run it with your game folder (<code>bash install-hunsterverse.sh --game-dir ~/Games/MHFZ</code>, or your own folder): it also adds the runtime the launcher window needs on SteamOS.</p>
           </details>
 
@@ -633,7 +634,7 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
 
           <details class="play-help" id="android-update">
             <summary>Update the patch</summary>
-            <p>The full client comes with the patch of the day it was built. Each new patch is in the <a href="/changelog.html">changelog</a> and in <a href="#patches">Client patch versions</a>. To update, download <code>Frontier_Patch.zip</code> (<span data-patch-size>63.6 MB</span>) on the phone and extract it with your file manager. It holds a folder <code>Frontier_Patch</code>: copy everything inside it into <code>Download/MHFZ</code> and replace the files. Your characters are on the server, so nothing is lost.</p>
+            <p>The full client comes with the patch of the day it was built. Each new patch is in the <a href="/changelog.html">changelog</a> and in <a href="#patches">Client patch versions</a>. To update, download <code>Frontier_Patch.zip</code> (<span data-patch-size>154.8 MB</span>) on the phone and extract it with your file manager. It holds a folder <code>Frontier_Patch</code>: copy everything inside it into <code>Download/MHFZ</code> and replace the files. Your characters are on the server, so nothing is lost.</p>
             <a class="btn btn-secondary btn-small" href="https://api.hvmhfz.eclipseforge.xyz/download/Frontier_Patch.zip">Frontier_Patch.zip</a> <small>(<a href="https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip">Mirror (GitHub)</a>)</small>
           </details>
 
@@ -699,7 +700,7 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
           </li>
           <li data-step="ps3-start" id="ps3-start">
             <label><input type="checkbox" /> <span class="play-step-title">Start the game and pick Hunsterverse</span></label>
-            <p>Sign in to PSN as usual, start the game and pick the server <b>Hunsterverse</b>. The first time, you link your account first (next step); after that the game checks for updates with our server and downloads a small update (about 27 MB).</p>
+            <p>Sign in to PSN as usual, start the game and pick the server <b>Hunsterverse</b>. The first time, you link your account first (next step); after that the game checks for updates with our server and downloads an update (about 110 MB).</p>
           </li>
           <li data-step="ps3-link" id="ps3-link">
             <label><input type="checkbox" /> <span class="play-step-title">Link your account</span></label>
@@ -836,7 +837,7 @@ chmod +x ~/Games/MHFZ/run-mezeporta-x11.sh
         <div class="panel-head">
           <h2 id="patches-title">Client patch versions</h2>
         </div>
-        <p>The Mezeporta launcher always installs the current patch, and so do the downloads in the steps above. To test what comes next, choose a pre-release on the account page's <a href="/account.html#client-patch">Client patch</a> tab or with the launcher's Patch button (the first one makes you a playtester); a pre-release plays only on the Test land. Older versions are kept for troubleshooting only: to check which patch you have (compare the SHA-256 of your zip) or to try the one before while we look at a problem. Each version is listed in the <a href="/changelog.html">changelog</a>.</p>
+        <p>The Mezeporta launcher always installs the current patch, and so do the downloads in the steps above. To test what comes next, choose a pre-release on the account page's <a href="/account.html#client-patch">Client patch</a> tab or with the launcher's Patch button (the first one makes you a playtester); a pre-release plays only on the Test land. Older versions are kept for troubleshooting only: to check which patch you have (compare the SHA-256 of your zip) or to try the one before while we look at a problem. Each version is listed in the <a href="/changelog.html">changelog</a>. What the patch adds to the game, such as the free camera, is in <a href="/guide-game-options.html">Free camera and game options</a>.</p>
         <div class="play-patch-current" data-patch-current hidden></div>
         <h3 class="play-more-head" data-patch-older hidden>Older versions</h3>
         <div class="table-wrap" data-patch-older hidden>

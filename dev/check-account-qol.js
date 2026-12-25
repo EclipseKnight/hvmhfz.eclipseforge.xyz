@@ -286,7 +286,7 @@ async function run(browser, base) {
   check("card is visible on the Game options tab", await page.isVisible("#qol-panel"));
   check("in-game hint at the top of the card, before the next-login note", await page.evaluate(() => {
     const p = document.querySelector("#qol-panel p.note-text");
-    return !!p && p.textContent.trim() === "You can also change these in game: Ctrl+F10, or hold View + Start on a controller." && p === document.querySelector("#qol-panel .panel-head").nextElementSibling;
+    return !!p && p.textContent.trim() === "You can also change these in game: Ctrl+F10, or hold View + Start on a controller. The free camera and the bounty window size are only there. How each option works" && p === document.querySelector("#qol-panel .panel-head").nextElementSibling;
   }));
   check("next-login note", /Changes take effect at your next login to the game\./.test(await page.textContent("#qol-panel")));
   const boxes = await page.$$eval("#qol-list input[role=switch]", (n) => n.map((b) => [b.id, b.checked]));
@@ -339,7 +339,9 @@ async function run(browser, base) {
   const alertShown = () => page.isVisible("#qol-alert");
   check("keys part is shown", await page.isVisible("#qol-keys"));
   const keysText = (await page.textContent("#qol-keys")).replace(/\s+/g, " ");
-  check("keys part has the hints", keysText.includes("No key: always skip") && keysText.includes("In the game, target the NPC or object and press Shift + the key to remember it (saved on that PC)"), keysText);
+  check("keys part has the hints", keysText.includes("No key: always skip") && keysText.includes("In the game, target the NPC or object and press Shift + the key to remember it (saved on that PC). The key alone then opens the talk, in town."), keysText);
+  check("remote talk links its guide", (await page.getAttribute("#qol-keys a", "href")) === "/guide-game-options.html#remote-talk");
+  check("Game options links the guide", (await page.getAttribute("#qol-ingame a", "href")) === "/guide-game-options.html");
   check("retire key from the GET", (await btnText("qol-key-retire-key")) === "Ctrl+R");
   check("skip-wait and talk keys show None", (await btnText("qol-key-skip-wait-key")) === "None" && (await btnText("qol-key-remote-talk-key-1")) === "None" && (await btnText("qol-key-remote-talk-key-5")) === "None");
   check("five talk pickers", (await page.$$eval("[id^=qol-key-remote-talk-key-].qol-key-btn", (n) => n.length)) === 5 && (await page.$$eval("#qol-keys .qol-key-btn", (n) => n.length)) === 7);

@@ -75,6 +75,7 @@ PAGES = {
     "guide-frontier-equipment": ("Gear and skills", "Fourteen weapons, sigils, armour and Transcend"),
     "guide-frontier-activities": ("What there is to do", "Quests, festivals, Road, Caravan, Raviente"),
     "guide-frontier-reference": ("Reference", "House, items, monsters, gathering and tools"),
+    "guide-game-options": ("Free camera and game options", "Flying camera, hidden HUD, remote talk and bounty window size"),
     "guide-roads": ("Roads in game", "Choosing a Road, and what the rest of the party sees"),
     "play": ("Start playing", "Install, make an account and log in: Windows, Linux, Steam Deck, Android"),
     "ps3": ("Play on PS3", "In testing, for consoles with CFW or HEN: the steps are on the Play page"),

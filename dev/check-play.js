@@ -76,7 +76,7 @@ async function main() {
     && tip("game-did-not-open").links.includes("/report.html") && tip("game-did-not-open").links.includes("https://discord.gg/NQrvRdRwU8")
     && /#help-desk/.test(tip("game-did-not-open").text) && /Problem report/.test(tip("game-did-not-open").text));
   check("tip: other server", /another server/.test(tip("other-server-client").title) && /client patch/.test(tip("other-server-client").text)
-    && tip("other-server-client").links.join() === "#windows,#windows-launcher");
+    && tip("other-server-client").links.join() === "#windows,#windows-launcher,/guide-game-options.html#hunsterverse-only");
   check("tip: account first", tip("account-first").title === "Your account" && tip("account-first").links.includes("/#signup")
     && /REGISTER in the launcher/.test(tip("account-first").text) && /at your first login/.test(tip("account-first").text));
   check("tip: account links the rules", tip("account-first").links.includes("/rules.html"), JSON.stringify(tip("account-first").links));

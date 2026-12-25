@@ -19,6 +19,7 @@ PAGE_CARD = {
     "play.html": "play", "ps3.html": "ps3", "weapons.html": "weapons", "damage.html": "damage", "armor.html": "armor", "balance.html": "balance", "tournaments.html": "tournaments",
     "sky-corridor.html": "sky-corridor", "tower-weapons.html": "tower-weapons", "road-data.html": "road-data", "road-history.html": "road-history",
     "road.html": "road", "report.html": "report", "diagnostics-data.html": "diagnostics-data", "guide-roads.html": "guide-roads",
+    "guide-game-options.html": "guide-game-options",
     "guide-frontier.html": "guide-frontier", "faq.html": "faq",
 }
 # Every Frontier guide chapter with a card of its own (dev/make-og.py); the moved chapters keep the guide's.

@@ -592,7 +592,11 @@
         picker(g3, "Remote talk key " + (idx + 1), function () { return keyState.talk[idx]; }, function (v) { keyState.talk[idx] = v; }, "", lock3);
       })(t);
     }
-    g3.appendChild(el("p", "note-text", "In the game, target the NPC or object and press Shift + the key to remember it (saved on that PC)"));
+    var talkHint = el("p", "note-text", "In the game, target the NPC or object and press Shift + the key to remember it (saved on that PC). The key alone then opens the talk, in town. ");
+    var talkGuide = el("a", null, "How remote talk works");
+    talkGuide.href = "/guide-game-options.html#remote-talk";
+    talkHint.appendChild(talkGuide);
+    g3.appendChild(talkHint);
     if (lock3) g3.appendChild(el("p", "note-text qol-locked", lock3));
     keysBox.appendChild(g3);
 

@@ -28,7 +28,7 @@ const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascrip
   ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml" };
 const shots = process.env.SHOTS;
 // every entry the folded menu must reach (dev/shell/nav.html)
-const expected = ["/play.html", "/features.html", "/guide-frontier.html",
+const expected = ["/play.html", "/features.html", "/guide-frontier.html", "/guide-game-options.html", "/faq.html",
   "/database.html", "/monsters.html", "/quests.html", "/items.html", "/weapons.html", "/balance.html",
   "/set-builder.html", "/quest-editor.html", "/damage.html",
   "/road-vote.html", "/road.html", "/road-history.html", "/road-data.html", "/guide-roads.html",

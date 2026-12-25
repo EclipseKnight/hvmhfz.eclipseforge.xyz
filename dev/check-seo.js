@@ -134,7 +134,7 @@ async function main() {
 
   {
     const { page, context, errors } = await open("/faq.html", 375, "down");
-    check("faq: nine questions", (await page.locator(".faq-item h2").count()) === 9);
+    check("faq: twelve questions", (await page.locator(".faq-item h2").count()) === 12);
     check("faq: no script errors", errors.length === 0, errors.join("; "));
     await context.close();
   }
