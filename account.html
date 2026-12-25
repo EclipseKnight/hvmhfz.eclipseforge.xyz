@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="/css/styles.css?v=46" />
     <link rel="stylesheet" href="/css/guild.css?v=2" />
     <link rel="stylesheet" href="/css/bounties.css?v=2" />
-    <link rel="stylesheet" href="/css/account.css?v=3" />
+    <link rel="stylesheet" href="/css/account.css?v=4" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=7" defer></script>
     <script src="/js/tablesort.js?v=2" defer></script>
@@ -168,7 +168,7 @@
            inner tab and any closed fold around it. Long sections fold (details.sec-fold, js/folds.js). -->
       <div class="subtabs-bar">
       <nav class="tabs" role="tablist" aria-label="Account sections" data-subtabs="account" data-subtabs-jump="6"
-           data-subtabs-aliases='{"overview": "home", "storage": "characters", "details": "characters", "game-options": "qol-panel", "qol": "qol-panel", "options": "qol-panel", "settings": "qol-panel", "roads": "road-pref-panel", "patch": "client-patch", "patch-channel": "client-patch", "diag": "diagnostics", "discord": "discord-panel", "gifts": "gifts-panel", "road-rewards": "road-rewards-panel", "activity": "activity-panel", "game-options-keys": "qol-keys", "game-options-viewer": "qol-viewer", "game-options-pre": "qol-pre"}'>
+           data-subtabs-aliases='{"overview": "home", "storage": "characters", "details": "characters", "game-options": "qol-panel", "qol": "qol-panel", "options": "qol-panel", "settings": "qol-panel", "roads": "road-pref-panel", "patch": "client-patch", "patch-channel": "client-patch", "diag": "diagnostics", "discord": "discord-panel", "gifts": "gifts-panel", "road-rewards": "road-rewards-panel", "activity": "activity-panel", "game-options-keys": "qol-keys", "game-options-viewer": "qol-viewer", "game-options-pre": "qol-pre", "game-options-ps3": "qol-ps3"}'>
         <a class="tab" id="tab-home" role="tab" aria-controls="panel-home" aria-selected="true" href="#home"><span class="ic ic-home" aria-hidden="true"></span>Home</a>
         <a class="tab" id="tab-characters" role="tab" aria-controls="panel-characters" aria-selected="false" href="#characters"><span class="ic ic-character" aria-hidden="true"></span>Characters <span class="tab-count" id="count-characters"></span></a>
         <a class="tab" id="tab-quests" role="tab" aria-controls="panel-quests" aria-selected="false" href="#quests"><span class="ic ic-quests" aria-hidden="true"></span>Quests</a>
@@ -461,11 +461,14 @@
           <div class="panel-head"><h2>Game options</h2><span class="panel-note">display only</span></div>
           <p class="note-text" id="qol-ingame">You can also change these in game: Ctrl+F10, or hold View + Start on a controller. The free camera and the bounty window size are only there. <a href="/guide-game-options.html">How each option works</a></p>
           <p class="note-text">Changes take effect at your next login to the game.</p>
+          <!-- Only for a PS3 player, once the API sends the PS3 options (js/account-qol.js); so is the PlayStation 3 fold. -->
+          <p class="note-text" id="qol-ps3-legend" hidden><span class="qol-mark">PS3</span> works on your PlayStation 3 too, with the options under it, except those marked <span class="qol-mark is-pc">PC only</span>. Without a mark: the PC game only.</p>
           <p class="form-alert" id="qol-alert" hidden></p>
           <div id="qol-list" class="qol-list" aria-live="polite"><span class="skeleton-line w60"></span></div>
           <div id="qol-extra" hidden></div>
-          <!-- Rarely used groups fold (closed until opened or linked: #game-options-keys, -viewer, -pre). js/account-qol.js
+          <!-- Rarely used groups fold (closed until opened or linked: #game-options-ps3, -keys, -viewer, -pre). js/account-qol.js
                fills each fold after its <summary>. -->
+          <details id="qol-ps3" class="qol-keys fold" data-fold="qol-ps3" hidden><summary><h3>PlayStation 3</h3><span class="fold-hint">options that only the PS3 needs from here</span></summary></details>
           <details id="qol-keys" class="qol-keys fold" hidden><summary><h3>Keys</h3><span class="fold-hint">quick retire, skip the wait, remote talk</span></summary></details>
           <details id="qol-viewer" class="qol-keys fold" hidden><summary><h3>Viewer options</h3><span class="fold-hint">what the iframe viewer shows</span></summary></details>
           <details id="qol-pre" class="qol-keys qol-pre fold" hidden>

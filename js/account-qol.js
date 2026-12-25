@@ -36,7 +36,16 @@
    PUT .../rebind and the card redraws from the answer. "rebindStored" false shows the per-PC note. Without "rebind" it is hidden.
    A "Guide window" section comes last when the answer has "guide" (users.qol_guide, the in-game guide window; the API
    from 829a6ef on): "Guide window" Auto / On / Off and "Guide size" Normal / Small / Large, each change sends only its key
-   to PUT .../guide ({mode} or {size}). Without "guide" (an older API) it is hidden; it does not need "chatBubbles". */
+   to PUT .../guide ({mode} or {size}). Without "guide" (an older API) it is hidden; it does not need "chatBubbles".
+   PlayStation 3: only while the answer has "ps3" with "player" true (a PS3 character or a linked PlayStation).
+   - The fold "PlayStation 3" (#qol-ps3, js/folds.js remembers it) has what a PC keeps in the game's own panel: "ps3.bounty"
+     (popups, size, two sounds, menu button), "ps3.meter" (small monsters, quest summary) and "ps3.camera" (the free camera
+     and its starting speed). Each can be missing. A change
+     sends only its key to PUT .../ps3.
+   - A "PS3" mark on every option of this card that works on a PS3 too, "PC only" on an option under it that does not, and
+     a line at the top that says so. What works is PS3_WORKS and the fields' pcOnly, from hvmhfz_re docs/ps3-patching.md
+     sections 26, 30, 31, 34, 39.1, 40.1 and 40.9: change them only with a new PS3 part. An option whose PS3 part comes
+     with the bounty menu or the meter is marked only while the answer has that part. */
 (function () {
   "use strict";
   var API = "https://api.hvmhfz.eclipseforge.xyz";
@@ -48,6 +57,8 @@
   var keysBox = document.getElementById("qol-keys");
   var viewerBox = document.getElementById("qol-viewer");
   var extraBox = document.getElementById("qol-extra");
+  var ps3Box = document.getElementById("qol-ps3");
+  var ps3Legend = document.getElementById("qol-ps3-legend");
   var preBox = document.getElementById("qol-pre");
   var preNote = document.getElementById("qol-pre-note");
   var preList = document.getElementById("qol-pre-list");
@@ -77,6 +88,39 @@
 
   function lockOf(id) { return byId[id] && byId[id].lockedMessage ? byId[id].lockedMessage : ""; }
 
+  /* ---- What works on a PS3 too ---- */
+  // By option id: the part of the answer it came to the PS3 with ("" = any), and what is different there.
+  var PS3_WORKS = {
+    trueRaw: ["", ""],
+    trueElement: ["", ""],
+    boxSwap: ["", ""],
+    quickRetire: ["", "On the PS3: L3 + Select, while a retire key is set under Keys. By itself only when you cart, not at zero health."],
+    skipCompleteWait: ["", "On the PS3: always, or with R3 + Select when a skip-wait key is set under Keys."],
+    quickTalk: ["", "On the PS3: R3 + D-pad down remembers the NPC or object you target (one, until you close the game), R3 + D-pad up talks to it."],
+    damageNumbers: ["", "On the PS3 the size Extra small shows as Small."],
+    iframeViewer: ["meter", ""],
+    damageMeter: ["meter", ""],
+    sharpnessHitsLeft: ["meter", ""],
+    chatBubbles: ["", ""],
+    guide: ["bounty", ""]
+  };
+
+  // The answer's "ps3" for a PS3 player, else null.
+  function ps3() {
+    var p = lastData && lastData.ps3;
+    return p && p.player === true && (p.bounty || p.meter || p.camera) ? p : null;
+  }
+
+  function onPs3(id) {
+    var works = PS3_WORKS[id];
+    return !!(works && ps3() && (!works[0] || ps3()[works[0]]));
+  }
+
+  function mark(node, pcOnly) {
+    node.appendChild(document.createTextNode(" "));
+    node.appendChild(el("span", "qol-mark" + (pcOnly ? " is-pc" : ""), pcOnly ? "PC only" : "PS3"));
+  }
+
   function featureRow(f) {
     var row = el("div", "qol-item");
     var label = el("label", "qol-label");
@@ -87,9 +131,12 @@
     box.checked = !!f.enabled;
     label.htmlFor = box.id;
     label.appendChild(box);
-    label.appendChild(el("span", "qol-name", f.name));
+    var name = el("span", "qol-name", f.name);
+    if (onPs3(f.id)) mark(name);
+    label.appendChild(name);
     row.appendChild(label);
     row.appendChild(el("p", "note-text qol-desc", f.description));
+    if (onPs3(f.id) && PS3_WORKS[f.id][1]) row.appendChild(el("p", "note-text qol-on-ps3", PS3_WORKS[f.id][1]));
     if (f.minPatch) row.appendChild(el("p", "note-text qol-patch", "Needs client patch v" + f.minPatch + " or newer"));
     if (f.revealsHiddenInfo) row.appendChild(el("p", "note-text qol-hidden", "Shows information the game normally hides"));
     if (f.id === "iframeViewer" || f.id === "damageNumbers") row.appendChild(el("p", "note-text qol-event", VIEWER_EVENT_RULE));
@@ -130,10 +177,10 @@
     damageNumbers: { key: "damageNumbers", path: "damage-numbers", prefix: "qol-dn-", name: "Damage numbers", fields: [
       { id: "othersHits", type: "check", label: "Other players' hits", hint: "Also shows the other hunters' hits, in grey." },
       { id: "size", type: "select", label: "Size", options: NUMBER_SIZES, fallback: "normal", hint: "Extra small needs the newest game patch; an older one shows Small." },
-      { id: "multiHit", type: "select", label: "Multi-hit numbers", options: [["spread", "Spread"], ["combine", "Combine"]], fallback: "spread", hint: "Spread shows every hit as its own number; Combine adds up rapid hits on one spot." },
-      { id: "weakSpotStar", type: "check", label: "Weak-spot star", optional: true, hint: "A small gold star above the number when you hit a weak spot (45 or more)." },
-      { id: "elementsApart", type: "check", label: "Raw and element apart", optional: true, hint: "Split each hit into its raw part and each element part, with the element's icon (one number when off)." },
-      { id: "showMoveId", type: "check", label: "Show move id", hint: "Shows which move hit (its attack record id, weapon and style) next to each of your damage numbers, and writes every hit to hvmods.log in the game folder so you can send us the list. For testing move names." }
+      { id: "multiHit", type: "select", pcOnly: true, label: "Multi-hit numbers", options: [["spread", "Spread"], ["combine", "Combine"]], fallback: "spread", hint: "Spread shows every hit as its own number; Combine adds up rapid hits on one spot." },
+      { id: "weakSpotStar", type: "check", pcOnly: true, label: "Weak-spot star", optional: true, hint: "A small gold star above the number when you hit a weak spot (45 or more)." },
+      { id: "elementsApart", type: "check", pcOnly: true, label: "Raw and element apart", optional: true, hint: "Split each hit into its raw part and each element part, with the element's icon (one number when off)." },
+      { id: "showMoveId", type: "check", pcOnly: true, label: "Show move id", hint: "Shows which move hit (its attack record id, weapon and style) next to each of your damage numbers, and writes every hit to hvmods.log in the game folder so you can send us the list. For testing move names." }
     ] },
     damageMeter: { key: "damageMeter", path: "damage-meter", prefix: "qol-dm-", name: "Damage meter", fields: [
       { id: "corner", type: "select", label: "Corner", options: [["topRight", "Top right"], ["topLeft", "Top left"], ["bottomRight", "Bottom right"], ["bottomLeft", "Bottom left"]], fallback: "topRight" },
@@ -153,7 +200,7 @@
     { id: "seconds", type: "select", num: true, label: "Bubble time", options: [[6, "6 s"], [4, "4 s"], [10, "10 s"], [15, "15 s"]], fallback: 6 },
     { id: "ownLines", type: "check", label: "Your own lines", hint: "A bubble over your own hunter too." },
     { id: "linesPerHunter", type: "select", num: true, label: "Lines per hunter", options: [[3, "3"], [1, "1"], [2, "2"], [4, "4"]], fallback: 3 },
-    { id: "style", type: "select", label: "Chat style", options: [["outlined", "Outlined text"], ["boxes", "Boxes"], ["rasta", "Rasta"]], fallback: "outlined", hint: "Outlined text over the head, each line in a box, or Rasta style." }
+    { id: "style", type: "select", pcOnly: true, label: "Chat style", options: [["outlined", "Outlined text"], ["boxes", "Boxes"], ["rasta", "Rasta"]], fallback: "outlined", hint: "Outlined text over the head, each line in a box, or Rasta style." }
   ] };
 
   function subOptions(f, sub, values) {
@@ -173,9 +220,11 @@
         label.htmlFor = id;
         label.appendChild(input);
         label.appendChild(el("span", "qol-name", o.label));
+        if (o.pcOnly && ps3()) mark(label.lastChild, true);
         box.appendChild(label);
       } else {
         input = viewerSelect(box, id, o.label, o.options, pick(o.options, values[o.id], o.fallback));
+        if (o.pcOnly && ps3()) mark(input.parentNode.firstChild, true);
       }
       if (o.hint) box.appendChild(el("p", "note-text", o.hint));
       input.disabled = lock;
@@ -209,7 +258,8 @@
       say(sub.name + " options saved. They take effect from your next login to the game.");
     }).catch(function (e) {
       if (lastData) render(lastData);
-      say(e.serverMessage ? "Could not save the " + sub.name.toLowerCase() + " options: " + e.serverMessage : "Could not save the " + sub.name.toLowerCase() + " options. Try again in a moment.", true);
+      var what = sub.lower || sub.name.toLowerCase();
+      say(e.serverMessage ? "Could not save the " + what + " options: " + e.serverMessage : "Could not save the " + what + " options. Try again in a moment.", true);
     });
   }
 
@@ -250,6 +300,7 @@
     }
     if (!features.length) list.appendChild(el("p", "note-text", "No options are available yet."));
     renderExtra(data);
+    renderPs3();
     preNote.textContent = (slots.length ? (slots.length > 1 ? "Slots: " : "Slot: ") + slots.join(", ") + ". " : "")
       + "These work only on a pre-release patch on the Test land.";
     place();
@@ -357,6 +408,7 @@
 
     if (data.extraStored === false) extraBox.appendChild(el("p", "note-text qol-extra-note", "Until you change these here or in the game, each PC keeps its own choice."));
     var part = extraPart("Chat bubbles");
+    if (onPs3("chatBubbles")) mark(part.firstChild);
     var row = extraSwitch(part, "qol-cb-on", "Chat bubbles", "Chat lines over the hunters' heads, in town and in quests.", chat.on !== false, function (box) {
       saveSub(CHAT, box, { on: box.checked });
     });
@@ -403,8 +455,54 @@
     var g = data.guide;
     if (!g || typeof g !== "object") return;   // an API before the guide window (no "guide" in the answer)
     var part = extraPart("Guide window");
+    if (onPs3("guide")) mark(part.firstChild);
     part.appendChild(subOptions({}, GUIDE, g));
     part.appendChild(el("p", "note-text", takes));
+  }
+
+  /* ---- PlayStation 3 (users.qol_ps3, users.qol_ps3_meter): the PC's words, from the game's own panel ---- */
+  function sounds(first, last) {
+    return [["default", "Default: " + first], ["notice", "Notice (0x30)"], ["message", "Message (0x31)"], ["rank", "Rank (0x72)"], ["rank2", "Rank 2 (0x73)"],
+      ["0x36", "0x36"], ["0x5d", "0x5d"], ["0x9b", "0x9b"], ["0x4e", "0x4e"], ["0x20", "0x20"], ["0x71", "0x71"],
+      ["menuOpen", "Menu open (0x11)"], ["confirm", "Confirm (0x13)"], last];
+  }
+  var PS3_PARTS = [
+    { key: "bounty", title: "Bounties", path: "ps3", prefix: "qol-ps3-bounty-", name: "PlayStation 3", lower: "PlayStation 3", fields: [
+      { id: "popups", type: "check", label: "Bounty popups", hint: "A badge earned or a bounty done shows at the top of the screen in town. Off: a chat line instead." },
+      { id: "size", type: "select", label: "Bounty size", options: [["normal", "Normal"], ["small", "Small"], ["large", "Large"]], fallback: "normal", hint: "Size of the bounty list beside the Start menu and of the popups." },
+      { id: "popupSound", type: "select", label: "Popup sound", options: sounds("Notice (0x30)", ["off", "Off"]), fallback: "default", hint: "One of the game's own sounds, at your sound effect volume." },
+      { id: "goldSound", type: "select", label: "Gold and Frontier sound", options: sounds("Rank (0x72)", ["same", "Same"]), fallback: "default", hint: "The sound for Gold and Frontier badges. Same: the Popup sound." },
+      { id: "menuButton", type: "select", label: "Bounty menu button", options: [["r1", "R1"], ["l1", "L1"], ["triangle", "Triangle"], ["r3", "R3"], ["l3", "L3"], ["none", "Off"]], fallback: "r1", hint: "The button that moves you into the bounty menu beside the Start menu." }
+    ] },
+    { key: "meter", title: "Damage meter", path: "ps3", prefix: "qol-ps3-meter-", name: "PlayStation 3", lower: "PlayStation 3", fields: [
+      { id: "smallMonsters", type: "select", label: "Small monsters", options: [["auto", "Auto"], ["show", "Show"], ["hide", "Hide"]], fallback: "auto", hint: "Auto: small monsters only while 2 or fewer monsters were hit, then large ones only. Hide: never." },
+      { id: "questSummary", type: "check", label: "Show quest summary", hint: "The meter's summary mid-screen after a quest. Off: the corner meter stays. The Start menu closes it." }
+    ] },
+    { key: "camera", title: "Free camera", path: "ps3", prefix: "qol-ps3-camera-", name: "PlayStation 3", lower: "PlayStation 3", fields: [
+      { id: "freeCamera", type: "check", label: "Free camera", hint: "Hold L3 + R3 for half a second to fly, and again to land. Start locks the camera, Select hides the UI. Off in Cup and VS quests." },
+      { id: "flySpeed", type: "select", num: true, label: "Flying speed", options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return [n, String(n)]; }), fallback: 4, hint: "The speed it starts with. While flying, D-pad up and down change it." }
+    ] }
+  ];
+  function hidePs3() {
+    if (ps3Box) ps3Box.hidden = true;
+    if (ps3Legend) ps3Legend.hidden = true;
+  }
+  function renderPs3() {
+    var p = ps3();
+    if (ps3Legend) ps3Legend.hidden = !p;
+    if (!ps3Box) return;
+    clearFold(ps3Box);
+    ps3Box.hidden = !p;
+    if (!p) return;
+    if (p.bounty && lastData.guide) ps3Box.appendChild(el("p", "note-text", "The guide window's mode and size above count for the PS3 too."));
+    PS3_PARTS.forEach(function (sub) {
+      if (!p[sub.key]) return;
+      var group = el("div", "qol-keys-group");
+      group.appendChild(el("h4", "qol-key-name", sub.title));
+      group.appendChild(subOptions({}, sub, p[sub.key]));
+      ps3Box.appendChild(group);
+    });
+    ps3Box.appendChild(el("p", "note-text", "Takes effect at your next login on the PS3, or when you change land."));
   }
 
   /* ---- Keys ---- */
@@ -539,6 +637,8 @@
     keysBox.hidden = false;
     if (!keysBox.querySelector("summary")) keysBox.appendChild(el("h3", "", "Keys"));
 
+    if (ps3()) keysBox.appendChild(el("p", "note-text qol-on-ps3", "Keyboard keys are for the PC. The PS3's buttons are fixed: see Quick retire, Skip the quest-complete wait and Remote talk above."));
+
     var lock1 = lockOf("quickRetire"), lock2 = lockOf("skipCompleteWait"), lock3 = lockOf("quickTalk");
     var g1 = el("div", "qol-keys-group");
     picker(g1, "Retire key", function () { return keyState.retire; }, function (v) { keyState.retire = v; }, "", lock1);
@@ -646,7 +746,7 @@
     viewerBox.hidden = false;
     var viewerLock = lockOf("iframeViewer");
     if (!viewerBox.querySelector("summary")) viewerBox.appendChild(el("h3", "", "Viewer options"));
-    viewerBox.appendChild(el("p", "note-text", "What the iframe viewer draws, where and how big. They apply while the Iframe viewer switch is on."));
+    viewerBox.appendChild(el("p", "note-text", "What the iframe viewer draws, where and how big. They apply while the Iframe viewer switch is on." + (onPs3("iframeViewer") ? " On the PS3 too." : "")));
     var boxes = {};
     var checks = el("div", "qol-viewer-checks");
     VIEWER_BOXES.forEach(function (b) {
@@ -813,6 +913,7 @@
     if (!token()) {
       say("Sign in to change your game options.");
       list.innerHTML = ""; preList.innerHTML = ""; preBox.hidden = true; keysBox.hidden = true; viewerBox.hidden = true; extraBox.hidden = true;
+      hidePs3();
       return;
     }
     fetch(API + "/api/account/qol", { headers: { Authorization: "Bearer " + token() }, cache: "no-store" })
@@ -835,6 +936,7 @@
         keysBox.hidden = true;
         viewerBox.hidden = true;
         extraBox.hidden = true;
+        hidePs3();
         say("Your game options could not be loaded right now.", true);
       });
   }

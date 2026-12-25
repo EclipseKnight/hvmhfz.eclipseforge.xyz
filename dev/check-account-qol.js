@@ -63,6 +63,12 @@
      in-game help and "Guide size" Normal / Small / Large, the answer's values shown; each change sends only its key to
      PUT /api/account/qol/guide and the selects redraw from the answer; a refused save shows the API's message and puts
      the select back; hidden when the answer has no "guide" (the API live before it), shown alone without "chatBubbles";
+   - without "ps3" in the answer, or for an account that is no PS3 player: no PlayStation 3 fold, no mark, no legend;
+   - with it (its own page, runPs3): the closed "PlayStation 3" fold right after the sections above, remembered by js/folds.js
+     and kept open through a save; every option with all its choices, the PC's twelve sound names; each change PUTs only its
+     key to /api/account/qol/ps3; a refused save puts it back; the exact list of "PS3" and "PC only" marks, with both
+     parts, and with only "bounty", "meter" or "camera"; at 375px nothing passes the screen.
+     SHOTS=<folder> also writes the pictures of the group, phone and desktop;
    - at 375px the card and the page content stay inside the screen;
    - no page errors.
 
@@ -128,6 +134,7 @@ let sendRebind = true;   // false: an API without rebind (users.qol_rebind)
 let rebindStored = false;
 let rebindState = { select: { pad: "default", key: "none" }, l3: { pad: "default", key: "none" }, r3: { pad: "default", key: "none" } };
 const rebindPuts = [];
+let ps3State = null;   // null: an API without "ps3"
 let sendGuide = true;   // false: an API without guide (users.qol_guide)
 let guideState = { mode: "auto", size: "normal" };
 const guidePuts = [];
@@ -163,6 +170,7 @@ function state(flags) {
   if (sendExtra) Object.assign(out, { chatBubbles: chatState, telemetry: telemetryState, panel: panelState, extraStored });
   if (sendExtra && sendRebind) Object.assign(out, { rebind: rebindState, rebindStored });
   if (sendGuide) Object.assign(out, { guide: guideState, guideStored: false });
+  if (ps3State) out.ps3 = ps3State;
   if (sendViewer) out.viewer = viewerState;
   if (sendOverlays) {
     out.damageNumbers = sendStar ? numbersState : Object.fromEntries(Object.entries(numbersState).filter(([k]) => k !== "weakSpotStar" && k !== "elementsApart"));
@@ -277,7 +285,8 @@ async function run(browser, base) {
   });
   await page.goto(base + "/account.html#game-options");
   await page.waitForSelector("#qol-list input", { timeout: 5000 }).catch(() => {});
-  check("Keys, Viewer options and pre-release parts are closed folds", await page.$$eval("#qol-panel details.fold", (n) => n.length === 3 && n.every((d) => !d.open)));
+  check("no PlayStation 3 group, legend or marks without the API's part", !(await page.isVisible("#qol-ps3")) && !(await page.isVisible("#qol-ps3-legend")) && !(await page.$("#qol-list .qol-mark, #qol-extra .qol-mark")));
+  check("PlayStation 3, Keys, Viewer options and pre-release parts are closed folds", await page.$$eval("#qol-panel details.fold", (n) => n.length === 4 && n.every((d) => !d.open)));
   // the checks below use the folded parts: open them as a player would
   const openFolds = () => page.$$eval("#qol-panel details.fold", (n) => n.forEach((d) => { d.open = true; }));
   await openFolds();
@@ -865,11 +874,157 @@ async function run(browser, base) {
   await page.close();
 }
 
+/* The PlayStation 3 group and the marks, on pages of their own. */
+async function runPs3(browser, base) {
+  const SOUNDS = ["Notice (0x30)", "Message (0x31)", "Rank (0x72)", "Rank 2 (0x73)", "0x36", "0x5d", "0x9b", "0x4e", "0x20", "0x71", "Menu open (0x11)", "Confirm (0x13)"];
+  const bounty = { popups: true, size: "normal", popupSound: "default", goldSound: "same", menuButton: "r1" };
+  const meter = { smallMonsters: "auto", questSummary: true };
+  const camera = { freeCamera: false, flySpeed: 4 };
+  const puts = [];
+  const errors = [];
+  let refusePs3 = false;
+  listViewer = sendViewer = sendGuide = true;   // as the cases above may have left them off
+  preMode = "moved";   // with quick retire, the skip and remote talk in the list
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-US" });
+  await context.addInitScript((t) => localStorage.setItem("hvmhfz.token", t), TOKEN);
+  await context.route("https://challenges.cloudflare.com/**", (route) => route.abort());
+  await context.route("https://api.hvmhfz.eclipseforge.xyz/**", (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+    const p = new URL(req.url()).pathname;
+    const reply = (status, body) => route.fulfill({ status, contentType: "application/json", headers: CORS, body: JSON.stringify(body) });
+    if (p === "/api/account/qol") return reply(200, state(0));
+    if (p === "/api/account/qol/ps3" && req.method() === "PUT") {
+      const body = JSON.parse(req.postData());
+      puts.push(body);
+      if (refusePs3) return reply(503, { error: "These PlayStation 3 options are not available yet." });
+      for (const [k, v] of Object.entries(body)) ps3State[partOf(k)][k] = v;
+      return reply(200, state(0));
+    }
+    if (p === "/api/account") return reply(200, { name: "author", roles: ["ROLE_USER"], characters: 0, lastLogin: null });
+    return reply(200, p.endsWith("/distributions") ? { global: [], targeted: [] } : []);
+  });
+  const partOf = (k) => (k in meter ? "meter" : k in camera ? "camera" : "bounty");
+  const open = async (part, hash) => {
+    ps3State = part;
+    const page = await context.newPage();
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(base + "/account.html" + (hash || "#game-options"));
+    await page.waitForSelector("#qol-keys:not([hidden])");
+    return page;
+  };
+  // the name of every marked option or section, in the card's order
+  const marks = (page) => page.$$eval("#qol-list .qol-mark, #qol-extra .qol-mark", (n) => n.map((m) => m.parentNode.textContent.trim()));
+  const BASE = ["True raw attack PS3", "True element PS3", "Quick retire PS3", "Skip the quest-complete wait PS3", "Remote talk PS3", "Damage numbers PS3", "Multi-hit numbers PC only", "Weak-spot star PC only", "Raw and element apart PC only", "Show move id PC only"];
+  const METER = ["Show sharpness hits left PS3", "Damage meter PS3"];
+  const CHAT = ["Chat bubbles PS3", "Chat style PC only"];
+  const withMeter = BASE.slice(0, 5).concat("Iframe viewer PS3", BASE.slice(5), METER, CHAT);
+
+  // Someone who has no PS3: nothing at all.
+  let page = await open({ player: false, bounty, meter });
+  check("ps3: nothing for an account without a PS3", !(await page.isVisible("#qol-ps3")) && !(await page.isVisible("#qol-ps3-legend")) && !(await marks(page)).length);
+  await page.close();
+
+  // Only the bounty part, then only the meter part: the fields and the marks of the other are missing.
+  page = await open({ player: true, bounty: Object.assign({}, bounty) });
+  check("ps3: marks with the bounty part only", JSON.stringify(await marks(page)) === JSON.stringify(BASE.concat(CHAT, "Guide window PS3")), JSON.stringify(await marks(page)));
+  check("ps3: bounty fields only", !!(await page.$("#qol-ps3-bounty-popups")) && !(await page.$("#qol-ps3-meter-options")) && !(await page.textContent("#qol-viewer")).includes("On the PS3 too."));
+  await page.close();
+  page = await open({ player: true, meter: Object.assign({}, meter) });
+  check("ps3: marks with the meter part only", JSON.stringify(await marks(page)) === JSON.stringify(withMeter), JSON.stringify(await marks(page)));
+  check("ps3: meter fields only, no guide window line", !!(await page.$("#qol-ps3-meter-smallMonsters")) && !(await page.$("#qol-ps3-bounty-options")) && !(await page.textContent("#qol-ps3")).includes("guide window"));
+  await page.close();
+
+  page = await open({ player: true, camera: Object.assign({}, camera) });
+  check("ps3: camera fields only", !!(await page.$("#qol-ps3-camera-freeCamera")) && !(await page.$("#qol-ps3-bounty-options")) && !(await page.$("#qol-ps3-meter-options")) && JSON.stringify(await marks(page)) === JSON.stringify(BASE.concat(CHAT)), JSON.stringify(await marks(page)));
+  await page.close();
+
+  // All parts.
+  page = await open({ player: true, bounty: Object.assign({}, bounty), meter: Object.assign({}, meter), camera: Object.assign({}, camera) });
+  check("ps3: marks with both parts", JSON.stringify(await marks(page)) === JSON.stringify(withMeter.concat("Guide window PS3")), JSON.stringify(await marks(page)));
+  const notes = await page.$$eval("#qol-list .qol-on-ps3", (n) => n.map((p) => p.textContent));
+  check("ps3: the PS3's own buttons are named", notes.length === 4 && notes[0].includes("L3 + Select") && notes[1].includes("R3 + Select") && notes[2].includes("R3 + D-pad down") && notes[3].includes("Extra small shows as Small"), JSON.stringify(notes));
+  check("ps3: the Keys fold says its keys are the PC's", (await page.textContent("#qol-keys")).includes("Keyboard keys are for the PC."));
+  check("ps3: legend shown", /^PS3 works on your PlayStation 3 too.*PC only\. Without a mark: the PC game only\.$/.test((await page.textContent("#qol-ps3-legend")).trim()) && (await page.isVisible("#qol-ps3-legend")));
+  check("ps3: a closed fold right after the sections with the guide window", await page.evaluate(() => { const d = document.getElementById("qol-ps3"); return !d.hidden && !d.open && d.previousElementSibling.id === "qol-extra"; }));
+  await page.click("#qol-ps3 > summary");
+  const text = (await page.textContent("#qol-ps3")).replace(/\s+/g, " ");
+  check("ps3: guide window line and when it takes effect", text.includes("The guide window's mode and size above count for the PS3 too.") && text.includes("Takes effect at your next login on the PS3, or when you change land."), text);
+  const labels = await page.$$eval("#qol-ps3 label", (n) => n.map((l) => l.textContent));
+  check("ps3: the PC's names", JSON.stringify(labels) === JSON.stringify(["Bounty popups", "Bounty size", "Popup sound", "Gold and Frontier sound", "Bounty menu button", "Small monsters", "Show quest summary", "Free camera", "Flying speed"]), JSON.stringify(labels));
+  const choices = (id) => page.$$eval("#qol-ps3-" + id + " option", (n) => n.map((o) => o.textContent));
+  check("ps3: popup sounds", JSON.stringify(await choices("bounty-popupSound")) === JSON.stringify(["Default: Notice (0x30)"].concat(SOUNDS, "Off")));
+  check("ps3: gold sounds", JSON.stringify(await choices("bounty-goldSound")) === JSON.stringify(["Default: Rank (0x72)"].concat(SOUNDS, "Same")));
+  check("ps3: menu buttons", JSON.stringify(await choices("bounty-menuButton")) === JSON.stringify(["R1", "L1", "Triangle", "R3", "L3", "Off"]));
+  check("ps3: stored values shown", (await page.inputValue("#qol-ps3-bounty-goldSound")) === "same" && (await page.isChecked("#qol-ps3-bounty-popups")) && (await page.inputValue("#qol-ps3-meter-smallMonsters")) === "auto" && !(await page.isChecked("#qol-ps3-camera-freeCamera")) && (await page.inputValue("#qol-ps3-camera-flySpeed")) === "4");
+
+  // Every choice of every select is sent on its own, with a value the API knows, and comes back selected.
+  const API_VALUES = { size: ["normal", "small", "large"], menuButton: ["r1", "l1", "triangle", "r3", "l3", "none"], smallMonsters: ["auto", "show", "hide"], flySpeed: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] };
+  const sounds = ["default", "notice", "message", "rank", "rank2", "0x36", "0x5d", "0x9b", "0x4e", "0x20", "0x71", "menuOpen", "confirm"];
+  API_VALUES.popupSound = sounds.concat("off");
+  API_VALUES.goldSound = sounds.concat("same");
+  for (const [key, values] of Object.entries(API_VALUES)) {
+    const id = "#qol-ps3-" + partOf(key) + "-" + key;
+    check("ps3: values of " + key, JSON.stringify(await page.$$eval(id + " option", (n) => n.map((o) => o.value))) === JSON.stringify(values));
+    for (const value of values.slice(1).concat(values[0])) {
+      const n = puts.length;
+      if ((await page.inputValue(id)) === value) continue;
+      await page.selectOption(id, value);
+      await page.waitForFunction((s) => !document.querySelector(s[0]).disabled && /saved/.test(document.getElementById("qol-note").textContent) && document.querySelector(s[0]).value === s[1], [id, value], { timeout: 5000 }).catch(() => {});
+      check("ps3: " + key + " " + value, puts.length === n + 1 && JSON.stringify(puts[n]) === JSON.stringify({ [key]: key === "flySpeed" ? Number(value) : value }) && (await page.inputValue(id)) === value, JSON.stringify(puts.slice(n)));
+    }
+  }
+  for (const id of ["bounty-popups", "meter-questSummary"]) {
+    const n = puts.length;
+    await page.click("#qol-ps3-" + id);
+    await page.waitForFunction((s) => { const b = document.getElementById("qol-ps3-" + s); return !b.disabled && !b.checked && /saved/.test(document.getElementById("qol-note").textContent); }, id, { timeout: 5000 }).catch(() => {});
+    check("ps3: " + id + " off", JSON.stringify(puts.slice(n)) === JSON.stringify([{ [id.split("-")[1]]: false }]) && !(await page.isChecked("#qol-ps3-" + id)), JSON.stringify(puts.slice(n)));
+  }
+  await page.click("#qol-ps3-camera-freeCamera");
+  await page.waitForFunction(() => { const b = document.getElementById("qol-ps3-camera-freeCamera"); return !b.disabled && b.checked && /saved/.test(document.getElementById("qol-note").textContent); }, null, { timeout: 5000 }).catch(() => {});
+  check("ps3: free camera on", JSON.stringify(puts[puts.length - 1]) === JSON.stringify({ freeCamera: true }) && (await page.isChecked("#qol-ps3-camera-freeCamera")), JSON.stringify(puts.slice(-1)));
+  check("ps3: saved message", (await page.textContent("#qol-note")) === "PlayStation 3 options saved. They take effect from your next login to the game.", await page.textContent("#qol-note"));
+  check("ps3: the fold stays open through the saves", await page.$eval("#qol-ps3", (d) => d.open));
+  refusePs3 = true;
+  await page.selectOption("#qol-ps3-bounty-size", "large");
+  await page.waitForSelector("#qol-alert:not([hidden])", { timeout: 5000 }).catch(() => {});
+  check("ps3: a refused save says why and puts it back", (await page.textContent("#qol-alert")) === "Could not save the PlayStation 3 options: These PlayStation 3 options are not available yet." && (await page.inputValue("#qol-ps3-bounty-size")) === "normal", await page.textContent("#qol-alert"));
+  refusePs3 = false;
+  await page.close();
+
+  // The visitor's choice is remembered; a link opens it.
+  page = await open(ps3State);
+  check("ps3: the fold is still open at the next visit", await page.$eval("#qol-ps3", (d) => d.open));
+  await page.click("#qol-ps3 > summary");
+  await page.close();
+  page = await open(ps3State);
+  check("ps3: and closed once closed", !(await page.$eval("#qol-ps3", (d) => d.open)));
+  await page.close();
+  page = await open({ player: true, bounty: Object.assign({}, bounty, { goldSound: "default" }), meter: Object.assign({}, meter), camera: Object.assign({}, camera) }, "#game-options-ps3");
+  await page.waitForFunction(() => document.getElementById("qol-ps3").open, null, { timeout: 5000 }).catch(() => {});
+  check("ps3: #game-options-ps3 opens it", await page.$eval("#qol-ps3", (d) => d.open));
+
+  for (const [name, width] of [["phone", 375], ["desktop", 1280]]) {
+    await page.setViewportSize({ width, height: 900 });
+    const wide = await page.$$eval("#qol-panel, #qol-panel *", (n) => n.filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).map((e) => e.tagName + "#" + e.id));
+    check("ps3: nothing passes the screen at " + width, !wide.length, wide.join(" "));
+    if (process.env.SHOTS) {
+      await page.setViewportSize({ width, height: 6500 });   // the whole card at once, no pinned bar over it
+      await page.addStyleTag({ content: "#consent-bar,.consent-bar,.consent,[class*=consent]{display:none!important}" });
+      await (await page.$("#qol-ps3")).screenshot({ path: path.join(process.env.SHOTS, "ps3-group-" + name + ".png") });
+      await (await page.$("#qol-panel")).screenshot({ path: path.join(process.env.SHOTS, "ps3-card-" + name + ".png") });
+    }
+  }
+  check("ps3: no page errors", !errors.length, errors.join("; "));
+  await context.close();
+}
+
 (async () => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const base = "http://127.0.0.1:" + server.address().port;
   const browser = await chromium.launch();
   try { await run(browser, base); } catch (e) { failures.push("crashed: " + e.message); }
+  try { await runPs3(browser, base); } catch (e) { failures.push("ps3 crashed: " + e.message); }
   await browser.close();
   server.close();
   if (failures.length) { console.log("FAIL\n- " + failures.join("\n- ")); process.exit(1); }
