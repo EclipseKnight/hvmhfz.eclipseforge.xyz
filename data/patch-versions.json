@@ -3,6 +3,17 @@
   "current": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client_patch/Frontier_Patch.zip",
   "patches": [
     {
+      "version": "1.52",
+      "published": "2026-12-25T03:38Z",
+      "sha256": "2d0f361e4713ba568cabdb933d610f0049205f13af7243f00087595f1e810453",
+      "size": 154829328,
+      "files": 147,
+      "changes": "Free camera for screenshots (keyboard and controller) with camera lock and hidden UI; no more crash with Hexaflash or traps against three or more large monsters; remote talk works; bounty window size; the item Rusty Coin is now Cuff Token; the patch works on Hunsterverse only",
+      "changelog": "/changelog.html#d-2026-12-25-client-patch",
+      "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.52/Frontier_Patch.zip",
+      "current": true
+    },
+    {
       "version": "1.51",
       "published": "2026-12-19T21:39Z",
       "sha256": "c5d940323a2b95b51bc488487d6299f1b9913b8aeb6729dc525d577ad82d97b5",
@@ -11,7 +22,7 @@
       "changes": "Damage meter: hits on a dead monster no longer count (damage, hits, DPS); overkill reads as finished",
       "changelog": "/changelog.html#d-2026-12-19-client-patch",
       "download": "https://github.com/EclipseKnight/hvmhfz.eclipseforge.xyz/releases/download/client-patch-v1.51/Frontier_Patch.zip",
-      "current": true
+      "current": false
     },
     {
       "version": "1.50",
