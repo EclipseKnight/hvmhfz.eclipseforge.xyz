@@ -121,6 +121,7 @@
     ((src.decoSources && src.decoSources.sources) || []).forEach(function (row) {
       row[2].forEach(function (id) { var it = items[id]; if (it) (it.sources || (it.sources = [])).push(row[0]); });
     });
+    Rank.setHrBands(items, src.decoSources);
     D = { R: R, index: src.index, version: src.index.version || "", pieces: pieces, byId: byId, items: items,
           craft: SLOTS.every(function (s) { return src.pieces[s].fields.indexOf("craft") !== -1; }),
           decos: decos, types: src.weaponTypes ? src.weaponTypes.types : null, weapons: {} };
@@ -300,6 +301,9 @@
       fixed: {}, exPiece: {}, exItem: {},
       // gear tiers allowed (js/armor-rank.js TIERS ids; null = all) and decoration sources left out (deco-sources.json)
       tiers: Array.isArray(q.tiers) ? q.tiers.reduce(function (m, t) { m[t] = true; return m; }, {}) : null,
+      // only tiers before G Rank: the decorations, Road gems and cuffs the search adds are ones a hunter of those tiers
+      // can get (js/armor-rank.js itemFits; player request 26 Dec 2026)
+      tierHunter: Array.isArray(q.tiers) ? Rank.tierHunter(q.tiers) : null,
       exSources: (q.excludeSources || []).reduce(function (m, t) { m[t] = true; return m; }, {}),
       maxResults: Math.max(1, Math.min(MAX_RESULTS, int(q.maxResults, DEFAULT_RESULTS))),
       // no time limit unless the caller sets one (tests): the search ends when every set is ruled in or out
@@ -435,6 +439,7 @@
     if (Q.exItem[it.item]) return 0;
     if (it.sources) for (var s = 0; s < it.sources.length; s++) if (Q.exSources[it.sources[s]]) return 0;
     if (!Q.allowZenith && it.zenith) return 0;
+    if (!Rank.itemFits(it, Q.tierHunter)) return 0;   // like the pieces' tiers, what the character owns too
     if (Q.ownedOnly) {
       var own = Q.inv.items[it.item];
       return own ? Math.max(0, own.have) + Math.max(0, own.inEquipment) : 0;

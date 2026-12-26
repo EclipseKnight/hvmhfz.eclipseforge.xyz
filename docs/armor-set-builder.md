@@ -24,7 +24,7 @@ use (A: decoded rules in `hvmhfz_re`; C: the API's `/builder` and "missing" endp
 | `dev/check-armor-search.js` | The skill search: known sets, every result checked by the calculator, the query's limits, time budget, the worker in headless Chromium |
 | `dev/check-armor-search-brute.js`, `dev/bench-armor-search.js` | The search against brute force on small worlds; timings on the reported lists ("Exhaustive search and SP decorations") |
 | `dev/check-armor-search-proof.js` | The players' reported lists proved: brute force on small worlds cut around them, monotonicity, known-good sets ("Athena round, 20 Dec 2026") |
-| `dev/make-deco-sources.py`, `data/armor/deco-sources.json` | The decorations and cuffs of a source (Raviente, Festival, Road shop only) for Find sets' decoration and cuff ticks, and the Musou, Weapon Tech and PZ cuff lists (see "Decorations and cuffs the sets may use"); `--check` says whether the file is current |
+| `dev/make-deco-sources.py`, `data/armor/deco-sources.json` | The decorations and cuffs of a source (Raviente, Festival, Road shop only) for Find sets' decoration and cuff ticks, the Musou, Weapon Tech, PZ cuff and White Fatalis lists, and the HR band each decoration and cuff can first be had in (see "Decorations and cuffs the sets may use"); `--check` says whether the file is current |
 
 Data: `data/armor/<slot>.json` (one per armour slot, about 1.2 MB, 180 KB gzipped, loaded when the slot is first
 opened or a link needs it), `data/armor/index.json` (decorations, Road gems, cuffs with their size, kind and G flag,
@@ -350,10 +350,10 @@ GSR gate also needs the GSR (one number for every class: the page does not know 
   bit 0) or rarity 8 and up (no HR armour is rarer than 7) at an HR band, and **GR 200** for Zenith pieces
   (`limitKind` bit 1, or rarity 12 at an HR band; how `Z`; the Zenith menu's own need). Before this an HR299 search
   returned GX pieces (player report, 16 Nov). A GSR gate also needs G Rank.
-- Decorations and cuffs have no smithy rank in the data. `ArmorRank.itemFits`: an HR hunter (a band, no GR) gets no
-  G cuffs, no Zenith decorations and no G-rank decorations, known by name ("... G", "... GF", "... GX", "... GX1" to
-  "GX5"), in the lists and the engine; a hunter below GR 50 no G cuffs (the client's flag, `gCuff`; 930 S and 1,061
-  P cuffs need no G Rank: `hvmhfz_re` part 360); what the character owns still counts.
+- Decorations and cuffs: `ArmorRank.itemFits`, in the lists and the engine. An HR hunter (a band, no GR) gets only what
+  can be had here up to that band ("Decorations before G Rank" below; until 26 Dec 2026 it went by the name); a hunter
+  below GR 50 no G cuffs (the client's flag, `gCuff`; 930 S and 1,061 P cuffs need no G Rank: `hvmhfz_re` part 360);
+  what the character owns still counts with a typed rank.
 
 ## Upgraded pieces
 
@@ -659,7 +659,7 @@ progress shows no share, and the last phase's text and bar (the stand-in worker 
 
 Owner, 22 Dec 2026: the filters had grown to three groups ("Allow", "Decorations", "Leave out") in which a tick meant
 opposite things. They are one list now (`SOURCES` in `js/set-builder-find.js`): Raviente, Festival, Musou, Road shop,
-Sky Corridor (Road gems), Weapon Tech, PZ cuffs. **A tick always means "may be used" and all are ticked by default**,
+Sky Corridor (Road gems), Weapon Tech, PZ cuffs (and White Fatalis since 26 Dec). **A tick always means "may be used" and all are ticked by default**,
 so the default search is unchanged. An unticked one is in the page's `exSources` and goes out in `excludeSources`,
 but `tower` is the engine's `allowTowerDecos: false`. The summary says "no Raviente, Musou decorations", "no Weapon
 Tech", "no PZ cuffs"; a search that finds nothing suggests "tick more decorations and cuffs". "Only what I own" stands
@@ -726,6 +726,45 @@ Musou decoration, a Tech item and a PZ cuff in its sets with all ticked, each on
 all ticked again gives the same sets as before. In node the same list gives 50 sets, all 50 using each kind with all
 ticked and none with each one unticked, every search complete (0.6-1.7 s).
 
+### Decorations before G Rank (26 Dec 2026, task `sb-rank-decos`)
+
+Player report (.itsfred, set searcher thread, 26 Dec 15:06 UTC): "when searching for low, high and HR5-6 sets [...] it
+will suggest gx decos". Cause: the gear tiers only filtered the armour pieces; the engine's `itemCount` looked at the
+typed rank and never at the tiers. So with no rank typed every tier search could use every decoration and cuff.
+
+- **The rule**: when every chosen tier is before G Rank, the search adds only decorations and cuffs a hunter of the
+  highest chosen tier can get here (`ArmorRank.tierHunter`: Low = up to HR30, High = HR99, HR5 = HR299, HR6 = HR999
+  without G Rank). With a G Rank, Zenith or Sky Corridor tier among them, or no tier filter, nothing changes.
+- **What a hunter can get** is worked out from our data, not from the name: `dev/make-deco-sources.py` `hr_bands()`
+  writes `data/armor/deco-sources.json` `hr` = {HR band: [items]}; an item that is not listed needs G Rank. The rank is
+  the lowest of all ways to get it: quests, drops and shop gates as `dev/armor_upgrade_rank.py` ranks materials (Road
+  shop and Sky Corridor: GR 1), a recipe by its highest material (materials that are made themselves included, e.g. the
+  SP β decorations through their SP α), refining armour GR 1 (the smithy's Refine G menu). A G cuff (the game's flag,
+  GR 50) or an item with a Zenith skill is never listed. All smithy recipes of the client's second decoration list
+  (0xb48) are GX ones and come out at GR 1.
+- **A typed HR band uses the same rule** in the engine and in the Your set lists. It was by name before, so an HR hunter
+  now loses what needs G Rank without saying so (the Hiden? / True? decorations at GR 500, 96 S cuffs, whatever
+  is above the band) and gets the 20 "... G" ones the smithy makes from HR100-299 materials (Hermit G, Flute G ...).
+- **May use** (26 Dec): Low 260 (116 decorations, 144 cuffs), High 533 (178 and 355), HR5 and HR6 717 (297 and 420;
+  nothing is first had between HR300 and HR999), of 3,936 decorations and cuffs in all. Road gems: none before G Rank.
+- **Rank unknown: 28**, left out before G Rank. The 10 Jess GX decorations: only the Diva GCP shop sells them (300 GCP)
+  and its rows carry no rank, so an HR hunter may be able to buy them. They are GX ones, which the player asked not to
+  see, like the 30 others that shop sells, which are G Rank by their other ways. The 18 Strong Attack / Issen /
+  E.Weakness SA3-SA8 and Exploit SA8 cuffs: a material has no ranked source, and they are G cuffs anyway.
+- **"Only what I own"** follows the tiers too, as the pieces do. Pieces and cuffs kept by hand and sets opened from a
+  link are never changed.
+- **No tick for G Rank decorations**: the tiers already do it, and the list of ticks is long enough. A line under the
+  ticks says it while it applies.
+- An old cached `deco-sources.json` without `hr` falls back to the names; the worker asks for the file with its own `?v=`.
+
+**White Fatalis decorations** (same player: "filtering out White Fatty decos could also be nice"): an eighth tick, on by
+default, source id `fatalis`: the 10 Wht Fatalis BM / GN GX1-5, refined from White Fatalis armour. Here the Road shop
+sells each for **30,000 Road points from GR 1**, no floor needed (`data/items/14454.json` to `14463.json`), the same price
+the player named.
+
+Checks: `dev/check-armor-search.js` "decorations of the gear tiers" (the engine before, from git, against this one),
+`dev/check-armor-search-proof.js` worlds 10, 13 and 14 (brute force with the rule), `dev/check-set-builder.js` (Low only).
+
 ## Not built yet
 
 Upgrade lines on this page (each piece links to its equipment page, which shows the line and materials).
@@ -762,7 +801,7 @@ Query (every field but `wanted` optional):
 | `weaponClass`, `weaponId` | The set format's class (-1 or absent = none). `weaponId` 0 = any weapon of the class (no weapon slots used); a weapon with slots gets decorations; a Tower weapon gets Road gems (below) |
 | `gender` | `"male"`, `"female"` or `""` (any): a hard rule |
 | `hunterType` | `"blade"`, `"gunner"` or `"any"`: the pieces' blademaster / gunner marks, a list filter as on the page |
-| `rankMax: {band, gr, gsr}` | The hunter's rank (`js/armor-rank.js`, "Rank needed to craft"): pieces the smithy does not offer at it are left out (with "only what I own" the owned pieces count whatever their rank); G-rank and Zenith upgrades of HR pieces need GR 1 / GR 200. `band` 1-7 (an older `{hr}` is turned into its band), 0 = no band; a `gr` means band 7. A band with no GR (an HR hunter): no cuffs, no G-rank or Zenith decorations, no GSR pieces. `gsr` null = GSR gates not checked |
+| `rankMax: {band, gr, gsr}` | The hunter's rank (`js/armor-rank.js`, "Rank needed to craft"): pieces the smithy does not offer at it are left out (with "only what I own" the owned pieces count whatever their rank); G-rank and Zenith upgrades of HR pieces need GR 1 / GR 200. `band` 1-7 (an older `{hr}` is turned into its band), 0 = no band; a `gr` means band 7. A band with no GR (an HR hunter): only decorations and cuffs of that rank ("Decorations before G Rank"), no GSR pieces. `gsr` null = GSR gates not checked |
 | `ownedOnly`, `owned` | Only pieces in the character's equipment box (at the level owned) and decorations and cuffs it has (box, pouch, warehouse and set in gear; never more of one than it has). `owned` is the `/builder` import ("Character import" below) |
 | `allowZenith` | false = no Zenith pieces, decorations or cuffs (default true) |
 | `allowTowerDecos` | false = no Road gems on a Tower weapon (default true) |
@@ -770,8 +809,8 @@ Query (every field but `wanted` optional):
 | `fixedCuffs: [id]` | Skill cuffs in every result whatever the filters, first and in this order; the search adds cuffs only in the places and size points they leave (part 360: 2 places, 2 size points, one Hiden cuff). Their points count from the start, the first one with a Zenith skill is the cuff Zenith source (a free SZ / PZ cuff then gives none), and a kept Hiden cuff is the only one whose Tech skill takes no slot. A cuff that does not fit beside the earlier ones, or is not a cuff, is left out with a note in `stats.notes` ("Kept cuff Skill Slots Up SZ needs 2 cuff slots, 0 left and was left out") |
 | `exclude: [...]` | A number = that piece id in every slot; `"head:123"` = one slot's piece; `"item:5803"` = a decoration or cuff |
 | `weaponSlots` | 0-3 (default 0): with no weapon kept, the decoration slots of the weapon the hunter will use (Athena's "weapon slots"). The set keeps weapon id 0 with those decorations; `ArmorCalc.compute` reads them as "any weapon with N slots" when its ctx has `anyWeaponSlots` (`ArmorCalc.anyWeapon`: no defence, no Zenith or automatic skill; inside a calculation its id is `ArmorCalc.ANY_WEAPON`). A kept weapon uses its own slots. The page sends 3 by default |
-| `tiers` | Gear tier ids (`ArmorRank.TIERS`, below), null = all: pieces of other tiers are left out (kept pieces always count) |
-| `excludeSources` | Decoration source ids of `data/armor/deco-sources.json` (`raviente`, `festival`, `road`, `musou`, `tech`, `pz`): their decorations and cuffs are left out (owned ones too; kept cuffs still count) |
+| `tiers` | Gear tier ids (`ArmorRank.TIERS`, below), null = all: pieces of other tiers are left out (kept pieces always count). Only tiers before G Rank: also the decorations, Road gems and cuffs such a hunter cannot get ("Decorations before G Rank") |
+| `excludeSources` | Decoration source ids of `data/armor/deco-sources.json` (`raviente`, `festival`, `road`, `musou`, `tech`, `pz`, `fatalis`): their decorations and cuffs are left out (owned ones too; kept cuffs still count) |
 | `maxResults` | Default 50, at most 200 |
 | `timeLimitMs` | None by default (owner, 18 Dec 2026: the search runs until every set is ruled in or out). Tests may set one: a search that hits it returns what it has with `truncated: true`, `stats.timedOut` |
 

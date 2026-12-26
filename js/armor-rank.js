@@ -22,9 +22,11 @@
    or rarity 8 and up: no HR armour is rarer than 7) and GR 200 for Zenith pieces (Zenith monsters open at GR 200),
    except the ZP lines made with armour spheres (how U: they keep the GR their materials need; player report 20 Dec
    2026).
-   Decorations and cuffs have no smithy rank in the data: itemFits() keeps an HR hunter (a band, no GR) off G cuffs,
-   Zenith decorations and the G-rank ones (named "... G", "... GF", "... GX1" to "GX5", "G ..."), and a hunter below GR 50 off
-   G cuffs. A cuff is a G cuff by the client's flag (index.json gCuff: item row +0x1e, and every SZ, PZ and Hiden cuff;
+   Decorations and cuffs: itemFits() gives an HR hunter (a band, no GR) only what data/armor/deco-sources.json "hr" lists
+   up to that band: the lowest rank of any way to get the item here (dev/make-deco-sources.py: recipe materials, quests,
+   shop gates, refining = G Rank; no G cuffs, no Zenith decorations). setHrBands() puts it on the items as hrBand. An
+   item without it (the file did not load, or an item nobody can get here) goes by its name ("... G", "... GF", "... GX1" to
+   "GX5", "G ..."). A hunter below GR 50 gets no G cuffs. Find sets' gear tiers ask the same: tierHunter(). A cuff is a G cuff by the client's flag (index.json gCuff: item row +0x1e, and every SZ, PZ and Hiden cuff;
    hvmhfz_re part 360); 930 S and 1,061 P cuffs need no G Rank. */
 (function (root) {
   "use strict";
@@ -110,18 +112,40 @@
     return band <= 2 ? "low" : band <= 4 ? "high" : band === 5 ? "hr5" : "hr6";
   }
 
-  /** A G-rank decoration (by its name: no smithy rank in the data), a Zenith decoration or a G cuff. */
+  // the last HR band whose gear a tier before G Rank holds (TIERS; hr6 = HR300 up to HR999)
+  var TIER_BAND = { low: 2, high: 4, hr5: 5, hr6: 7 };
+  /** The hunter whose decorations go with these gear tiers: {band, gr: 0} of the highest one when all are before G
+      Rank, else null (no tier filter, or G Rank, Zenith or Sky Corridor gear among them: every decoration). */
+  function tierHunter(tiers) {
+    if (!tiers || !tiers.length || !tiers.every(function (t) { return TIER_BAND[t]; })) return null;
+    return { band: Math.max.apply(null, tiers.map(function (t) { return TIER_BAND[t]; })), gr: 0, gsr: null };
+  }
+
+  /** Sets hrBand on the decorations and cuffs of items ({id: item}) from deco-sources.json: the HR band a hunter can
+      first get it in, 0 = G Rank. An item nobody can get here keeps none (itemFits then goes by its name). */
+  function setHrBands(items, decoSources) {
+    if (!decoSources || !decoSources.hr) return;
+    Object.keys(items).forEach(function (id) {
+      var it = items[id];
+      if (it.obtainable && (it.kind === "d" || it.kind === "c" || it.kind === "g")) it.hrBand = 0;
+    });
+    Object.keys(decoSources.hr).forEach(function (band) {
+      decoSources.hr[band].forEach(function (id) { if (items[id]) items[id].hrBand = Number(band); });
+    });
+  }
+
+  /** A G-rank decoration by its name (for an item with no hrBand), a Zenith decoration or a G cuff. */
   function gItem(it) {
     if (!it) return false;
     if (it.kind === "c") return !!it.gCuff;
     return !!it.zenith || G_ITEM.test(it.name || "");
   }
 
-  /** Whether a hunter reaches a decoration, Road gem or cuff ({kind, name, zenith, gCuff}): an HR hunter (a band, no
-      GR) gets no G-rank item, a hunter below GR 50 no G cuff. */
+  /** Whether a hunter reaches a decoration, Road gem or cuff ({kind, name, zenith, gCuff, hrBand}): an HR hunter (a
+      band, no GR) gets what can be had up to that band, a hunter below GR 50 no G cuff. */
   function itemFits(it, h) {
     if (!h || !h.band) return true;
-    if (!h.gr) return !gItem(it);
+    if (!h.gr) return it && it.hrBand !== undefined ? it.hrBand > 0 && it.hrBand <= h.band : !gItem(it);
     return !(it && it.kind === "c" && it.gCuff && h.gr < G_CUFF_GR);
   }
 
@@ -175,7 +199,7 @@
 
   var api = { G_BAND: G_BAND, ZENITH_GR: ZENITH_GR, G_CUFF_GR: G_CUFF_GR, bandOfHr: bandOfHr, hunter: hunter, fits: fits, gsrOf: gsrOf,
               pieceCraft: pieceCraft, gItem: gItem, itemFits: itemFits, text: text, title: title, order: order,
-              bandLabel: bandLabel, TIERS: TIERS, tier: tier };
+              bandLabel: bandLabel, TIERS: TIERS, tier: tier, tierHunter: tierHunter, setHrBands: setHrBands };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ArmorRank = api;
 })(typeof self !== "undefined" ? self : this);

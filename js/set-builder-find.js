@@ -46,7 +46,7 @@
 (function () {
   "use strict";
 
-  var WORKER_URL = "/js/armor-search-worker.js?v=13";
+  var WORKER_URL = "/js/armor-search-worker.js?v=14";
   var MAX_RESULTS = 50;
   var MAX_COMPARE = 3;
   var PAGE = 12;                // result cards shown before "Show more"
@@ -61,7 +61,6 @@
   var SORTS = [["best", "Best match"], ["def", "Defence"], ["free", "Free slots"], ["extra", "Extra skills"],
                ["res", "Resistances"], ["rarity", "Lowest rarity"]];
   var TIERS = window.ArmorRank.TIERS;
-  var DECO_SOURCES_V = "?v=4";
   // The one list of decoration and cuff filters (owner, 22 Dec 2026: it was three groups, "Allow", "Decorations" and
   // "Leave out", where a tick meant opposite things; player requests of 20 and 22 Dec, Fred): a tick always means "may
   // be used" and all are ticked by default. [source id, label, short name in the summary, hint]. The ids are the lists
@@ -72,6 +71,8 @@
     ["festival", "Festival decorations and cuffs", "Festival", "Made with Hunter Festival prizes, or refined from Festival armour"],
     ["musou", "Musou decorations", "Musou",
      "Decorations of the Musou monsters' series: Elysium, Demonclad, Dojiclad, Rafan, Bonne, Fonce, Heruto and Iroasu, and any other whose every recipe needs a material only Musou quests (G Rank Event Quests) reward"],
+    ["fatalis", "White Fatalis decorations", "White Fatalis",
+     "Refined from White Fatalis armour, or 30,000 Road points each in the Road shop from GR 1"],
     ["road", "Road shop only (Road points)", "Road shop", "Decorations and cuffs only the Hunting Road shop sells; every PZ cuff is one of them"],
     ["tower", "Sky Corridor decorations (Road gems)", "Sky Corridor", "Road gems, which go only in a Sky Corridor weapon you keep"],
     ["tech", "Weapon Tech decorations and cuffs", null,
@@ -136,9 +137,8 @@
       result: null, shown: null, error: "", stopped: false, compare: [], notice: ""
     };
     var trees = null;   // the trees the picker offers: [{tree, name, cat, cls, levels, labels, text}]
-    var decoSources = null;   // data/armor/deco-sources.json sources: [[id, name, [item ids]]] once loaded
-    fetch("/data/armor/deco-sources.json" + DECO_SOURCES_V).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.sources) { decoSources = j.sources; render(); } }, function () { /* no source filter */ });
+    // data/armor/deco-sources.json sources: [[id, name, [item ids]]]; none when it did not load (no source filter)
+    var decoSources = (host.data.decoSources && host.data.decoSources.sources) || [];
 
     function pickable() {
       if (trees) return trees;
@@ -1060,7 +1060,8 @@
         tiers.appendChild(b);
       });
       var tg = group("Gear tiers", tiers, "is-wide");
-      tg.title = "Only pieces of the tiers picked (pieces you keep always count). All = no tier filter.";
+      tg.title = "Only pieces of the tiers picked (pieces you keep always count). With only Low, High, HR5 or HR6, the sets " +
+        "also use only decorations and cuffs you can get at that rank. All = no tier filter.";
       box.appendChild(tg);
 
       // What I can get, with the old "Rank (up to)" row (band chips, GR, GSR) folded under it: a loaded character
@@ -1075,7 +1076,12 @@
       opts.appendChild(check("Only what I own", f.ownedOnly && !!i, "find|owned", function (v) { f.ownedOnly = v; }, !i,
                              i ? "Only pieces and decorations " + i.name + " has" : "Load a character in Your character first"));
       box.appendChild(group("Owned gear", opts));
-      box.appendChild(group("Decorations and cuffs the sets may use", sourceTicks(), "is-wide"));
+      var srcs = group("Decorations and cuffs the sets may use", sourceTicks(), "is-wide");
+      // tiers before G Rank only: the engine leaves out what such a hunter cannot get (js/armor-rank.js tierHunter)
+      if (window.ArmorRank.tierHunter(f.tiers)) {
+        srcs.appendChild(el("p", "sb-sources-note", "With these gear tiers, sets use only decorations and cuffs you can get at that rank: none from G Rank."));
+      }
+      box.appendChild(srcs);
       details.appendChild(box);
       return details;
     }
@@ -1088,7 +1094,7 @@
     }
 
     function sourceItems(id) {
-      var d = (decoSources || []).filter(function (x) { return x[0] === id; })[0];
+      var d = decoSources.filter(function (x) { return x[0] === id; })[0];
       return d ? d[2] : null;
     }
 

@@ -24,7 +24,7 @@
       The worlds include Fred's 18 (brute force).
 
      node dev/check-armor-search-proof.js [worlds|lists|long]   (worlds in two halves, CASE=0,1,2,3,4,5 and
-                                                                 CASE=6,7,8,9,10,11,12: 9 + 12 minutes; lists 1, long
+                                                                 CASE=6,7,8,9,10,11,12,13,14: 9 + 12 minutes; lists 1, long
                                                                  4 minutes on the dev VM; default all)
      CASE=0,3 node dev/check-armor-search-proof.js worlds   (some worlds only; VERBOSE=1 for timings)
 
@@ -194,7 +194,14 @@ function brute(world, query) {
                 item: function (id) { return D.items[id] || null; } };
   const ex = {};
   (query.excludeSources || []).forEach(function (t) { ex[t] = true; });
-  const usable = function (it) { return it.obtainable && !(it.sources || []).some(function (t) { return ex[t]; }); };
+  // gear tiers before G Rank only: the decorations and cuffs of deco-sources.json "hr" up to the highest tier's band
+  const TOP = { low: 2, high: 4, hr5: 5, hr6: 7 };
+  let may = null;
+  if (query.tiers && query.tiers.every(function (t) { return TOP[t]; })) {
+    const top = Math.max.apply(null, query.tiers.map(function (t) { return TOP[t]; }));
+    may = new Set([].concat(...Object.keys(decoSources.hr).filter(function (b) { return Number(b) <= top; }).map(function (b) { return decoSources.hr[b]; })));
+  }
+  const usable = function (it) { return it.obtainable && (!may || may.has(it.item)) && !(it.sources || []).some(function (t) { return ex[t]; }); };
   const decos = D.decos.filter(function (it) { return it.kind === "d" && it.slots >= 1 && it.slots <= 3 && usable(it); });
   const cuffs = D.decos.filter(function (it) { return it.kind === "c" && usable(it); });
   const cuffSets = [[]];
@@ -337,7 +344,9 @@ const CASES = [
   ["no Raviente or Festival decorations: 5 skills", { wanted: [w("Attack Up Large", 20), w("Critical Eye +3", 20), w("Evasion+2", 20), w("Sword God+2", 20), w("Strong Attack+4", 30)], gender: "", hunterType: "any", excludeSources: ["raviente", "festival"], weaponSlots: 3 }, { decoys: 2 }],
   ["HR5 tier only: 6 skills", { wanted: [w("Sword God+2", 20), w("Strong Attack+4", 30), w("Issen+1", 10), w("Drawing Arts+2", 15), w("Unaffected+3", 20), w("Abnormality", 15)], gender: "", hunterType: "any", tiers: ["hr5"], weaponSlots: 3 }, { decoys: 2, maxDecos: 6 }],
   ["Fred 18 (IMG_0594), 3 weapon slots", { wanted: FRED18, gender: "", hunterType: "any", weaponSlots: 3 }, { decoys: 1, maxDecos: 8, decoDecoys: 1, maxCuffs: 3, cuffDecoy: false }],
-  ["Lance 12 skills with a kept Zenith weapon", { wanted: [zen("Skill Slots Up+2"), w("Reflect+1", 10), w("Guard+2", 20), w("Auto-Guard", 10), w("Sword God+1", 10), w("Issen+1", 10), w("Abnormality", 10), w("Strong Attack+3", 25)], weaponClass: 3, weaponId: 17541, gender: "", hunterType: "any" }, { decoys: 1, maxDecos: 8 }]
+  ["Lance 12 skills with a kept Zenith weapon", { wanted: [zen("Skill Slots Up+2"), w("Reflect+1", 10), w("Guard+2", 20), w("Auto-Guard", 10), w("Sword God+1", 10), w("Issen+1", 10), w("Abnormality", 10), w("Strong Attack+3", 25)], weaponClass: 3, weaponId: 17541, gender: "", hunterType: "any" }, { decoys: 1, maxDecos: 8 }],
+  ["Low tier: 3 skills", { wanted: [w("Attack Up Large", 20), w("Critical Eye +3", 20), w("Evasion+2", 20)], gender: "", hunterType: "any", tiers: ["low"], weaponSlots: 3 }, { decoys: 2, decoDecoys: 4 }],
+  ["High, HR5 and HR6 tiers: 4 skills", { wanted: [w("Attack Up Large", 20), w("Critical Eye +3", 20), w("Evasion+2", 20), w("Guard+1", 10)], gender: "", hunterType: "any", tiers: ["high", "hr5", "hr6"], weaponSlots: 3 }, { decoys: 2, decoDecoys: 4 }]
 ];
 const part = process.argv[2] || "all";   // worlds | lists (the full data: reported lists and known sets) | known | long | all
 const quick = part === "worlds" || part === "quick" || part === "long";

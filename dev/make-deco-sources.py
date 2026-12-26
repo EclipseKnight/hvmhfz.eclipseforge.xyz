@@ -18,8 +18,11 @@ sources (data/items/<id>.json "where", sources-auto's live snapshot) and data/ar
               with at least one such quest; besides those it may only be sold in the Road shop (the Road shop sells
               most late materials and has its own filter, so it does not count as a way out of Musou)
 
+  fatalis   - the White Fatalis GX decorations: refined from White Fatalis armour (player request 26 Dec 2026: "they
+              are REALLY expensive"). The Road shop sells them too, so the rule reads the refinement alone
+
 A tag holds only when every way to get the item needs it (one recipe without a Festival material keeps a
-decoration off the festival list).
+decoration off the festival list); raviente, by name, and fatalis are the exceptions.
 
 Two more lists are by what the item gives, not where it comes from (player request 22 Dec 2026: "exclude weapon
 tech and PZ cuffs"):
@@ -28,13 +31,28 @@ tech and PZ cuffs"):
               cuff ("SnS・S. Atk") and the "Hiden?" / "True?" decorations
   pz        - a P cuff with a Zenith skill (index.json cuff kind "P" and a Zenith id: the PZ cuffs)
 
+"hr" in the file is the rank rule (player request 26 Dec 2026: sets of Low, High, HR5 or HR6 gear had GX decorations):
+{HR band 1-7: [the decorations and cuffs a hunter can first get in that band]}. An item that is not in it needs G Rank
+(js/armor-rank.js itemFits). The rank of an item = the lowest rank of any way to get it here (hr_bands()):
+  - quest rewards, monster drops, shop rows with their gate, the Sky Corridor: as dev/armor_upgrade_rank.py ranks
+    materials (the Hunting Road shop and the Sky Corridor need GR 1);
+  - a recipe (smithy, cuff workshop, Combiner, combining): the highest rank among its materials, themselves ranked the
+    same way; a recipe with a material of unknown rank does not count;
+  - refining armour: GR 1 (the smithy's Refine G menu, hvmhfz_re docs/armor-builder.md);
+  - a cuff with the game's G flag (GR 50) or an item with a Zenith skill needs G Rank whatever its recipe;
+  - the Diva GCP shop does not count: its rows carry no rank, and the 40 decorations it sells are GX ones. 30 are ranked
+    by their other ways (G Rank); the 10 Jess GX ones have none, so their rank is unknown.
+Unknown rank = needs G Rank (left out); the script lists those items.
+
     python3 dev/make-deco-sources.py           (writes the file)
     python3 dev/make-deco-sources.py --check   (exit 1 when the file differs from what the data gives)
 
-Run it after dev/make-armor-data.py or an item-sources refresh that changes recipes."""
+Run it after dev/make-armor-data.py or an item-sources refresh that changes recipes, quests or shops."""
 import json
 import os
 import sys
+
+import armor_upgrade_rank   # dev/armor_upgrade_rank.py: the rank at which a material can be obtained here
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "armor", "deco-sources.json")
@@ -45,7 +63,10 @@ NAMES = {
     "musou": "Musou decorations (Elysium, Demonclad, Dojiclad, Rafan, Bonne, Fonce, Heruto, Iroasu and any other needing a Musou-only material)",
     "tech": "Weapon Tech skills (Hiden cuffs and decorations)",
     "pz": "PZ cuffs (P cuffs with a Zenith skill)",
+    "fatalis": "White Fatalis decorations (refined from White Fatalis armour)",
 }
+FATALIS = "White Fatalis "       # the armour's name in the item sources ("White Fatalis GX Helm")
+NO_RANK_SHOP = "gcp-item-shop"   # its rows carry no rank
 MUSOU_CATEGORY = "Musou"
 # The player's own list of Musou decoration series (.itsfred, #feature-requests 22 Dec 2026 15:59 UTC: "All decos from
 # musous: Elysium Demonclad Dojiclad Rafan Bonne Fonce Heruto Iroasu"). The material rule misses Bonne (Freezing Iron:
@@ -156,7 +177,51 @@ def tags(row):
         recipes.append(set())
     if recipes:
         out |= set.intersection(*recipes)
+    if any(p[2].startswith(FATALIS) for w in ways if w[0] == "armour-refinement" for p in w[1].get("pieces") or []):
+        out.add("fatalis")
     return out
+
+
+def item_ranks(index):
+    """{item: rank tuple (dev/armor_upgrade_rank.py) or None when no way to get it has a rank}, for every item."""
+    sources = armor_upgrade_rank.Sources([b[0] for b in index["rank"]["bands"]])
+    for row in index["decorations"]:
+        d = sources.items.get(row[0])
+        if d:
+            d["where"] = [w for w in d.get("where") or [] if w[0] != NO_RANK_SHOP]
+    ranks, recipes = {}, []
+    for i, d in sources.items.items():
+        ranks[i] = sources.item(i)
+        for src, info in d.get("where") or []:
+            if src == "armour-refinement":
+                ranks[i] = min(ranks[i] or armor_upgrade_rank.GR1, armor_upgrade_rank.GR1)
+            elif info.get("mats"):
+                recipes.append((i, [m[0] for m in info["mats"]]))
+    # a recipe's materials can be made themselves: go round until no recipe lowers a rank any more
+    changed = True
+    while changed:
+        changed = False
+        for i, mats in recipes:
+            needs = [ranks.get(m) for m in mats]
+            if all(needs) and (ranks[i] is None or max(needs) < ranks[i]):
+                ranks[i] = max(needs)
+                changed = True
+    return ranks
+
+
+def hr_bands(index):
+    """({band: [items an HR hunter can first get in it]}, [rows of the obtainable items of unknown rank])."""
+    ranks = item_ranks(index)
+    bands, unknown = {}, []
+    for row in index["decorations"]:
+        if not row[5]:
+            continue
+        rank = ranks.get(row[0])
+        if rank is None:
+            unknown.append(row)
+        elif not rank[1] and not row[6] and not (row[2] == "c" and row[10]):   # no GR, no Zenith skill, no G cuff
+            bands.setdefault(str(rank[0]), []).append(row[0])
+    return {b: sorted(bands[b]) for b in sorted(bands)}, unknown
 
 
 def build():
@@ -172,15 +237,18 @@ def build():
             lists["tech"].append(row[0])
         if row[2] == "c" and len(row) > 9 and row[9] == "P" and row[6]:
             lists["pz"].append(row[0])
+    bands, unknown = hr_bands(index)
     return {
-        "_about": "Decorations and skill cuffs per source, for Find sets' source filter (dev/make-deco-sources.py)",
+        "_about": "Decorations and skill cuffs per source, for Find sets' source filter, and by the HR band a hunter "
+                  "can first get them in (hr; not listed = needs G Rank) (dev/make-deco-sources.py)",
         "version": index.get("version", ""),
         "sources": [[k, NAMES[k], sorted(lists[k])] for k in NAMES],
-    }
+        "hr": bands,
+    }, unknown
 
 
 def main():
-    data = build()
+    data, unknown = build()
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
     if "--check" in sys.argv:
         old = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else ""
@@ -193,6 +261,9 @@ def main():
         f.write(text)
     for k, name, ids in data["sources"]:
         print("%-9s %4d  %s" % (k, len(ids), name))
+    for band, ids in data["hr"].items():
+        print("HR band %s %4d" % (band, len(ids)))
+    print("rank unknown, so left out before G Rank: %d (%s)" % (len(unknown), ", ".join(r[1] for r in unknown)))
     return 0
 
 

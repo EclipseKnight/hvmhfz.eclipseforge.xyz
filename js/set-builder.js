@@ -157,7 +157,7 @@
     note.id = prefix === "find" ? "sb-find-canget-note" : "sb-canget-note";
     box.appendChild(note);
     box.title = "Pieces the smithy offers at your HR band, GR and GSR (G-rank and Zenith upgrades need G Rank; an HR " +
-      "hunter gets no cuffs and no G-rank or Zenith decorations), and only what players can get on this server. " +
+      "hunter gets only decorations and cuffs of that rank), and only what players can get on this server. " +
       "Only what I own is a different filter: what is in your boxes.";
     return box;
   }
@@ -421,7 +421,7 @@
       if (d[2] === "c" || (tower ? d[2] !== "g" : d[3] > room)) return;
       if (!spPiece && data.items[d[0]] && data.items[d[0]].sp) return;
       if (own ? !mine.ownsItem(d[0]) : state.obtainable && !d[5] && !ownsItem(d[0])) return;
-      // an HR hunter: no G-rank or Zenith decorations, except what the character has
+      // an HR hunter: only the decorations of that rank (js/armor-rank.js itemFits), and what the character has
       if (!Rank.itemFits(data.items[d[0]], rank) && !(mine && mine.loaded() && mine.ownsItem(d[0]))) return;
       rows.push({ id: d[0], name: d[1], icon: itemIcon(d[0]), size: tower ? 1 : d[3], skills: d[4],
                   kind: d[2] === "g" ? "Road gem" : "", text: (d[1] + " " + skillText(d[4])).toLowerCase(),
@@ -457,7 +457,7 @@
     data.index.decorations.forEach(function (d) {
       if (d[2] !== "c") return;
       if (own ? !mine.ownsItem(d[0]) : state.obtainable && !d[5] && !ownsItem(d[0])) return;
-      if (!Rank.itemFits(data.items[d[0]], rank) && !(mine && mine.loaded() && mine.ownsItem(d[0]))) return;   // no cuffs before G Rank
+      if (!Rank.itemFits(data.items[d[0]], rank) && !(mine && mine.loaded() && mine.ownsItem(d[0]))) return;   // as the decorations
       rows.push({ id: d[0], name: d[1], icon: itemIcon(d[0]), size: d[3], skills: d[4], kind: d[9] === "H" ? "Hiden" : "",
                   text: (d[1] + " " + skillText(d[4]) + (d[9] === "H" ? " hiden" : "")).toLowerCase(),
                   owned: mine && mine.loaded() ? mine.itemHint(d[0]) : "", obtainable: !!d[5] });
@@ -2394,8 +2394,10 @@
       getJson("/data/armor/rules.json"),
       getJson("/data/weapons/index.json"),
       UI.loadIcons(["items"]),
-      Api.signedIn() ? getJson("/data/weapons/ids.json") : null
+      Api.signedIn() ? getJson("/data/weapons/ids.json") : null,
+      getJson("/data/armor/deco-sources.json?v=5").catch(function () { return null; })   // without it: no source filters
     ]).then(function (all) {
+      data.decoSources = all[5];
       data.weaponIds = all[4];
       data.index = all[0];
       data.rules = window.ArmorRules.make(all[1]);
@@ -2416,6 +2418,7 @@
         data.items[s[0]] = { item: s[0], name: s[1], kind: "s", slots: 1, skills: s[3], effect: s[2], zenith: s[4],
                              firstTree: s[5], firstPoints: s[6] };
       });
+      Rank.setHrBands(data.items, data.decoSources);
       document.getElementById("sb-data").textContent = "Game data: client patch " + data.index.version +
         ". Skill rules: the game's own, read from the client.";
       state.set.data = data.index.version;

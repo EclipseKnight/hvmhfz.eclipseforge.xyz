@@ -41,6 +41,10 @@
      them only in its SP pieces. The 13 and 15 skill and the 12 + 2 Zenith searches used to answer with sets that
      each put SP decorations in non-SP pieces; this engine finds no valid one in time, so an empty answer there
      must say truncated.
+   - gear tiers before G Rank (player request 26 Dec 2026): Low, High, HR5 and HR6 searches gave GX decorations with the
+     engine before (OLD_ENGINE, read from git) and use only what deco-sources.json "hr" lists for the tier now; with G
+     Rank or Zenith among the tiers, no tier filter, or an older saved source list, the same sets as before; what is
+     kept by hand stays; the White Fatalis list on and off.
    Browser (headless Chromium): the Web Worker loads the data, sends progress and a result that passes the same
    checks inside the browser budget (BROWSER_BUDGET_MS, default 8000 ms, data loading included); "cancel" stops a
    search with no answer for it, and the next search still answers.
@@ -78,7 +82,8 @@ WEAPON_CLASSES.forEach(function (cls) {
   weaponFiles[cls] = readJson("data/weapons/" + weaponTypes.types.find(function (t) { return t["class"] === cls; }).slug + ".json");
 });
 Search.setData({ rules: readJson("data/armor/rules.json"), index: index, pieces: pieceFiles, weaponTypes: weaponTypes,
-                 weapons: weaponFiles });
+                 weapons: weaponFiles, decoSources: readJson("data/armor/deco-sources.json") });
+const HR_LISTS = readJson("data/armor/deco-sources.json").hr;   // {HR band: [decorations and cuffs first had in it]}
 const D = Search.data();
 const R = D.R;
 
@@ -200,7 +205,8 @@ function problemsOf(res, q, need) {
       if (p && ((p.limitKind & 3) || p.rarity >= 8)) out.push(p.name + " (G-rank or Zenith) for an HR hunter");
       a[3].forEach(function (d) {
         const it = D.items[d];
-        if (it.zenith || / G(F|X)?\d*$|^G\s/.test(it.name)) out.push(it.name + " (a G-rank or Zenith decoration) for an HR hunter");
+        const band = Number(Object.keys(HR_LISTS).find(function (b) { return HR_LISTS[b].indexOf(d) !== -1; }) || 99);
+        if (it.zenith || band > hunter.band) out.push(it.name + " (not to be had at that rank) for an HR hunter");
       });
     });
   }
@@ -435,6 +441,84 @@ for (let k = 0; k < 4; k++) {
     });
   });
 }
+
+/* ---- decorations of the gear tiers (player request 26 Dec 2026: "when searching for low, high and HR5-6 sets it will
+   suggest gx decos") ---- */
+console.log("decorations of the gear tiers");
+(function () {
+  const OLD_ENGINE = "be5119c3af";   // the commit before the rule
+  const deco = readJson("data/armor/deco-sources.json");
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "armor-search-old-"));
+  ["armor-rules.js", "armor-calc.js", "armor-owned.js", "armor-rank.js", "armor-search.js"].forEach(function (f) {
+    fs.writeFileSync(path.join(dir, f), require("child_process").execFileSync("git", ["show", OLD_ENGINE + ":js/" + f], { cwd: ROOT }));
+  });
+  const Old = require(path.join(dir, "armor-search.js"));
+  fs.rmSync(dir, { recursive: true });
+  Old.setData({ rules: readJson("data/armor/rules.json"), index: index, pieces: pieceFiles, weaponTypes: weaponTypes, weapons: weaponFiles, decoSources: deco });
+  const itemsOf = function (r) { return [].concat(r.set.weapon[3], r.set.cuffs, ...r.set.armour.map(function (a) { return a[3]; })); };
+  const using = function (res, bad) { return res.results.filter(function (r) { return itemsOf(r).some(bad); }).length; };
+  const isGx = function (id) { return / G[FX]\d*$/.test(D.items[id].name); };
+  const sets = function (res) { return JSON.stringify(res.results.map(function (r) { return [r.set, r.defence, r.freeSlots]; })); };
+  const base = { wanted: wanted(["Attack Up Large", "Critical Eye +3", "Evasion+2"]), weaponClass: 7, gender: "male", hunterType: "blade" };
+  const find = function (engine, more) { return engine.search(Object.assign({}, base, more)); };
+
+  // the last HR band of each choice, written out here on purpose (not read from armor-rank.js)
+  [[["low"], 2], [["high"], 4], [["hr5"], 5], [["hr6"], 7], [["hr5", "hr6"], 7], [["low", "high", "hr5", "hr6"], 7]].forEach(function (c) {
+    const name = c[0].join("+"), may = new Set();
+    Object.keys(deco.hr).forEach(function (b) { if (Number(b) <= c[1]) deco.hr[b].forEach(function (id) { may.add(id); }); });
+    const before = find(Old, { tiers: c[0] }), now = find(Search, { tiers: c[0] });
+    check(using(before, isGx) > 0, name + ": the engine before gave GX decorations (" + using(before, isGx) + " sets)");
+    check(now.results.length === 50 && now.stats.complete && now.results.every(function (r) { return r.met; }), name + ": 50 sets, complete");
+    check(using(now, isGx) === 0 && using(now, function (id) { return !may.has(id); }) === 0,
+          name + ": only decorations and cuffs of that rank (" + using(now, function (id) { return !may.has(id); }) + " sets with another)");
+    now.results.forEach(function (r) { const p = problemsOf(r, base, now.stats.wanted); if (p.length) check(false, name + ": " + p.join("; ")); });
+    console.log("  " + name + ": " + may.size + " decorations and cuffs; sets with GX before " + using(before, isGx) + ", now " + using(now, isGx));
+  });
+
+  // G Rank, Zenith or Sky Corridor gear among the tiers, no tier filter, an older saved list of sources: as before
+  [["low+high+hr5+hr6+gx", { tiers: ["low", "high", "hr5", "hr6", "gx"] }], ["low+g", { tiers: ["low", "g"] }], ["hr6+z", { tiers: ["hr6", "z"] }],
+   ["low+sky", { tiers: ["low", "sky"] }], ["every tier", { tiers: null }], ["saved sources without fatalis", { excludeSources: ["raviente", "musou"], tiers: ["gx", "zx"] }]
+  ].forEach(function (c) {
+    const before = find(Old, c[1]), now = find(Search, c[1]);
+    check(now.results.length > 0 && now.stats.complete && sets(before) === sets(now), c[0] + ": the same sets as before (" + before.results.length + " / " + now.results.length + ")");
+  });
+
+  // kept by hand: a G cuff and a GX piece stay in Low sets, and what the search adds still follows the tier
+  const gCuff = D.decos.find(function (it) { return it.kind === "c" && it.gCuff && it.obtainable && it.slots === 1; });
+  const gxHead = D.pieces.head.find(function (p) { return p.tier === "gx" && p.obtainable && R.canWear(p.flags, "male") && R.kindFits(p.flags, "blademaster"); });
+  const kept = find(Search, { tiers: ["low"], fixedCuffs: [gCuff.item], fixed: { head: gxHead.id } });
+  check(kept.results.length > 0 && kept.results.every(function (r) { return r.set.cuffs[0] === gCuff.item && r.set.armour[0][1] === gxHead.id; }) &&
+        using(kept, isGx) === 0, "Low with a kept G cuff (" + gCuff.name + ") and GX head: both in every set, no GX decoration added");
+
+  // Road gems on a kept Sky Corridor weapon: none with tiers before G Rank
+  const tower = Object.keys(D.weapons[7]).map(function (id) { return D.weapons[7][id]; }).find(function (w) { return w.tower && w.slots < 3; });
+  const gem = { wanted: wanted(["Attack Up Large"]), weaponId: tower.id };
+  check(find(Search, Object.assign({ tiers: null }, gem)).stats.gems.length > 0 && !find(Search, Object.assign({ tiers: ["low"] }, gem)).stats.gems.length,
+        "Road gems on a kept Sky Corridor weapon only with G Rank among the tiers");
+
+  // the rule itself: the tiers' hunter, and an old cached deco-sources.json (no "hr"): the names decide
+  check(Rank.tierHunter(null) === null && Rank.tierHunter([]) === null && Rank.tierHunter(["low", "gf"]) === null && Rank.tierHunter(["low", "hr5"]).band === 5, "tierHunter");
+  const plain = { 1: { kind: "d", name: "Abi BM GX3", obtainable: true }, 2: { kind: "d", name: "Attack 2 Deco", obtainable: true } };
+  Rank.setHrBands(plain, { sources: [] });
+  check(!Rank.itemFits(plain[1], Rank.tierHunter(["hr6"])) && Rank.itemFits(plain[2], Rank.tierHunter(["low"])), "without \"hr\" the names decide");
+  // SP β decorations are made from SP α ones, which need a G Rank material; Flute G only from HR100 materials
+  const by = function (n) { return D.decos.find(function (it) { return it.name === n; }); };
+  check(by("Flute G").hrBand === 5 && by("Jess BM GX1").hrBand === 0 && by("SnS Hiden? White").hrBand === 0 && by("Paralysis 1 Deco").hrBand === 1,
+        "ranks from the data: Flute G HR100, Jess GX, Hiden? G Rank, Paralysis 1 Deco HR1");
+
+  // White Fatalis decorations: their list, and the tick on and off
+  const wf = new Set(deco.sources.find(function (s) { return s[0] === "fatalis"; })[2]);
+  check(Array.from(wf).every(function (id) {   // what the tick's hint says (js/set-builder-find.js SOURCES)
+    return readJson("data/items/" + id + ".json").where.some(function (x) { return /^road-shop/.test(x[0]) && x[1].price === 30000 && x[1].gate === "GR1"; });
+  }), "the Road shop sells the White Fatalis decorations for 30,000 Road points from GR 1, as the page says");
+  const isWf = function (id) { return wf.has(id); };
+  const fq = { wanted: wanted(["Rush", "Skilled", "Stylish", "Issen+3"]), gender: "" };
+  const on = find(Search, fq), off = find(Search, Object.assign({ excludeSources: ["fatalis"] }, fq));
+  check(wf.size === 10 && Array.from(wf).every(function (id) { return /^Wht Fatalis /.test(D.items[id].name); }), "the White Fatalis list: 10 decorations");
+  check(using(on, isWf) > 0 && off.results.length === 50 && off.stats.complete && using(off, isWf) === 0,
+        "White Fatalis on " + using(on, isWf) + " sets, off " + using(off, isWf));
+  check(sets(on) === sets(find(Old, fq)), "White Fatalis ticked (the default): the same sets as before");
+})();
 
 /* ---- common searches and constraints ---- */
 console.log("common searches");

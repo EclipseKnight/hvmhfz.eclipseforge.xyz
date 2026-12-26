@@ -98,6 +98,9 @@ function sorted(o) { const r = {}; Object.keys(o).sort().forEach(function (k) { 
 const SLOTS = ["head", "chest", "arms", "waist", "legs"];
 const index = readJson("data/armor/index.json");
 const decoSourcesJson = readJson("data/armor/deco-sources.json");
+// the decorations and cuffs an HR100-299 hunter can get (deco-sources.json "hr", bands 1-5), by id and by name
+const HR5_ITEMS = new Set([].concat(...Object.keys(decoSourcesJson.hr).filter(function (b) { return Number(b) <= 5; }).map(function (b) { return decoSourcesJson.hr[b]; })));
+const HR5_NAMES = new Set(index.decorations.filter(function (d) { return HR5_ITEMS.has(d[0]); }).map(function (d) { return d[1]; }));
 const RankJs = require(path.join(ROOT, "js/armor-rank.js"));
 const rulesJson = readJson("data/armor/rules.json");
 const rules = Rules.make(rulesJson);
@@ -985,8 +988,8 @@ async function run(chromium) {
       await pg.click('[data-focus="filter|band|5"]');
       await pg.waitForSelector('[data-focus="filter|band|5"][aria-pressed="true"]');
       const hrDecos = await decoNames();
-      check(hrDecos.length > 3 && !hrDecos.some(function (n) { return / G(F|X)?\d*$/.test(n) || / [SP]Z\d*$/.test(n); }),
-            V + " HR100-299: no G-rank or Zenith decoration " + hrDecos.slice(0, 5).join(", "));
+      check(hrDecos.length > 3 && hrDecos.every(function (n) { return HR5_NAMES.has(n) && !/ G[FX]\d*$/.test(n); }),
+            V + " HR100-299: only decorations of that rank " + hrDecos.slice(0, 5).join(", "));
       await closeModal();
       await pg.click('[data-focus="cuff|0"]');
       await pg.waitForSelector('#sb-list[data-kind="cuff"]');
@@ -1562,7 +1565,7 @@ async function realSearch(browser, base, view, shots) {
     set.armour.forEach(function (a) {
       const row = a[1] ? pieceById[a[0]][a[1]] : null;
       if (row && ((row[14] & 3) || row[2] >= 8)) gBad = gBad || "#" + (i + 1) + " " + row[1] + " (rarity " + row[2] + ")";
-      a[3].forEach(function (d) { if (items[d].zenith || / G(F|X)?\d*$/.test(items[d].name)) gBad = gBad || "#" + (i + 1) + " " + items[d].name; });
+      a[3].forEach(function (d) { if (!HR5_ITEMS.has(d)) gBad = gBad || "#" + (i + 1) + " " + items[d].name; });
     });
   });
   check(list.length > 0 && !gBad, V + " HR100-299: no G-rank or Zenith piece, decoration or cuff in " + list.length + " cards " + (gBad || ""));
@@ -1945,6 +1948,25 @@ async function realSearch(browser, base, view, shots) {
   await pg.click('[data-focus="find|tier|all"]');
   await pg.click('[data-focus="find|source|raviente"]');
 
+  // Low gear only (player request 26 Dec 2026): no G Rank decoration or cuff in the sets, and a line says so; with a G
+  // Rank tier added the line goes
+  await pg.click('[data-focus="find|tier|low"]');
+  check(/none from G Rank/.test(await pg.textContent(".sb-sources-note")), V + " Low only: a line says the decorations follow the tier");
+  await shot("find-low-filters");
+  await searched();
+  q = await lastQuery();
+  list = await cards();
+  const LOW = new Set((decoSourcesJson.hr["1"] || []).concat(decoSourcesJson.hr["2"] || []));
+  const lowBad = [].concat(...list.map(function (c) { const s = Calc.decode(c.set); return [].concat(s.weapon[3], s.cuffs, ...s.armour.map(function (a) { return a[3]; })); }))
+    .filter(function (id) { return !LOW.has(id); }).map(function (id) { return items[id].name; });
+  check(JSON.stringify(q.tiers) === '["low"]' && list.length > 0 && list.every(function (c) { return !c.unmet; }) && !lowBad.length,
+        V + " Low only: " + list.length + " cards, only decorations and cuffs up to HR30 " + lowBad.slice(0, 5).join(", "));
+  allConfirmed(list, [level("Attack", 25), level("Evasion", 20)], "Low only", false, 3);
+  await shot("find-low");
+  await pg.click('[data-focus="find|tier|gx"]');
+  check(!(await pg.$(".sb-sources-note")), V + " Low and GX: no such line");
+  await pg.click('[data-focus="find|tier|all"]');
+
   // Musou, Weapon Tech and PZ cuffs (player request 22 Dec 2026, Fred: "musou decos", "exclude weapon tech and PZ
   // cuffs"): on by default; each one unticked sends its deco-sources.json list in excludeSources and no card has an item of it. This Long
   // Sword list has a Musou decoration, a Weapon Tech item and a PZ cuff in every one of its 50 sets with all ticked.
@@ -1990,10 +2012,10 @@ async function leaveOutCase(pg, V, h) {
   await pg.click('[data-focus="find|clear"]');
   for (const w of [h.zPick("Skill Slots Up+1"), h.byName("Strong Attack+4"), h.byName("Issen+2"), h.byName("LS Tech (Kaiden)")]) await h.want(w);
   // one list (owner, 22 Dec 2026): a tick always means "may be used", all on by default; no "Zenith pieces" tick
-  const ALL = ["raviente", "festival", "musou", "road", "tower", "tech", "pz"];
+  const ALL = ["raviente", "festival", "musou", "fatalis", "road", "tower", "tech", "pz"];
   const boxes = await pg.$$eval("#sb-find-sources input", function (l) { return l.map(function (i) { return [i.getAttribute("data-focus"), i.checked]; }); });
   check(JSON.stringify(boxes) === JSON.stringify(ALL.map(function (k) { return ["find|source|" + k, true]; })),
-        V + " one list of seven decoration and cuff ticks, all on by default " + JSON.stringify(boxes));
+        V + " one list of eight decoration and cuff ticks, all on by default " + JSON.stringify(boxes));
   const filterText = await pg.textContent(".sb-find-filters");
   check(!(await pg.$('[data-focus="find|zenith"], [data-focus="find|tower"], #sb-find-leaveout, [data-focus^="find|leaveout"]')) &&
         !/Leave out Musou|Zenith pieces/.test(filterText) && !!(await pg.$('[data-focus="find|owned"]')),
