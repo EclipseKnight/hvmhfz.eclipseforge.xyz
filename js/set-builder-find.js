@@ -1687,13 +1687,11 @@
       body.appendChild(list);
     }
 
-    /** Loads a result's set into the builder; decorations for "any weapon" are named in the note (they need a weapon). */
-    function loadResult(set0, note) {
-      var set = set0, wd = !set.weapon[1] ? set.weapon[3] : [];
-      if (wd.length) { set = Calc.normalize(JSON.parse(JSON.stringify(set))); set.weapon[3] = []; }
-      host.loadSet(set, note + (wd.length
-        ? " Pick a weapon with " + f.askedSlots + " slot" + (f.askedSlots === 1 ? "" : "s") + " and put in it: " +
-          wd.map(function (id) { var d = host.data.items[id]; return d ? d.name : "#" + id; }).join(", ") + "." : ""));
+    /** Loads a result's set into the builder. Decorations for "any weapon" stay in the set and count there; the weapon
+        card shows them until a weapon is picked (js/set-builder.js anyWeaponSlots). */
+    function loadResult(set, note) {
+      host.loadSet(set, note + (!set.weapon[1] && set.weapon[3].length
+        ? " Choose your weapon next: its decorations are ready on the weapon card." : ""));
     }
 
     function rarityClass(rarity) {

@@ -288,7 +288,17 @@
     };
   }
 
-  function compute(set) { return Calc.compute(set, ctx()); }
+  /** The weapon slots a set without a weapon uses: a set from Find sets keeps its "any weapon with N slots"
+      decorations (weapon id 0), and they count until a weapon is picked, as they did in the search (Fred, 26 Dec
+      2026: Strong Attack was 50 in the result and 47 in the opened set). 0 with a weapon or no such decorations. */
+  function anyWeaponSlots(set) {
+    if (set.weapon[1]) return 0;
+    var used = set.weapon[3].reduce(function (sum, id) { return sum + itemSize(id); }, 0);
+    return Math.min(used, Calc.MAX_DECOS);
+  }
+
+  /** extra: more ctx for js/armor-calc.js compute (Find sets: anyWeaponSlots, the weapon slots a result fills). */
+  function compute(set, extra) { return Calc.compute(set, Object.assign(ctx(), { anyWeaponSlots: anyWeaponSlots(set) }, extra || {})); }
 
   function cloneSet(set) { return Calc.normalize(JSON.parse(JSON.stringify(set))); }
 
@@ -521,10 +531,14 @@
       preview change a set. A new piece keeps the decorations that still fit. */
   function applyChoice(set, t, id) {
     if (t.kind === "class") {
-      set.weapon = [id, 0, [], []];
+      set.weapon = [id, 0, [], set.weapon[1] ? [] : set.weapon[3]];
     } else if (t.kind === "weapon") {
+      // the decorations of "any weapon" (anyWeaponSlots) move to the weapon picked, those that fit; a Sky Corridor
+      // weapon takes none
+      var picked = id ? ctx().weapon(set.weapon[0], id) : null;
+      var room = picked && !picked.tower && !set.weapon[1] ? picked.slots : 0;
       set.weapon[1] = id;
-      set.weapon[3] = [];
+      set.weapon[3] = set.weapon[3].filter(function (d) { room -= itemSize(d); return room >= 0; });
     } else if (t.kind === "piece") {
       var a = set.armour[slotIndex(t.slot)];
       var piece = id ? ctx().piece(t.slot, id) : null;
@@ -760,7 +774,8 @@
   function weaponCard(result) {
     var cls = state.set.weapon[0];
     var type = typeOf(cls);
-    var w = result.weapon;
+    var any = result.weapon && result.weapon.any ? result.weapon : null;   // decorations without a weapon yet
+    var w = any ? null : result.weapon;
     var c = card("weapon", "Weapon", cls >= 0 ? weaponIcon(cls, w) : UI.PLACEHOLDER);
     c.box.classList.add("sb-weapon");
     if (w) modelPicture(c, weaponTable(cls), w.id, w.name);
@@ -771,10 +786,12 @@
     c.main.appendChild(kind);
     if (cls < 0) {
       c.main.appendChild(editButton("sb-card-name is-empty", "Choose a weapon class", "weapon|class", { kind: "class" }));
+      if (any) anyWeaponDecos(c, any);
       return c.box;
     }
+    var anyName = "Any " + type.name + (any ? " with " + slotWord(any.slots) : "");
     var name = w ? actButton("sb-card-name", w.name, "weapon|id", w.name + ": details, decorations, change", function () { openView({ view: "slot", where: "weapon" }); })
-      : editButton("sb-card-name is-empty", "Any " + type.name + ": choose one", "weapon|id", { kind: "weapon" }, "Any " + type.name + ": choose a weapon");
+      : editButton("sb-card-name is-empty", anyName + ": choose one", "weapon|id", { kind: "weapon" }, anyName + ": choose a weapon");
     if (w) name.setAttribute("aria-haspopup", "dialog");
     c.main.appendChild(name);
     c.top.appendChild(clearButton("weapon|clear", "Remove the weapon", function () { state.set.weapon = [-1, 0, [], []]; changed(); }));
@@ -793,8 +810,16 @@
     } else {
       c.main.appendChild(el("p", "sb-card-facts", kindLabel(cls) + (mine && mine.loaded() ? " · yours: " + mine.weaponCount(cls) : "") +
         " · skills that do nothing with it are marked"));
+      if (any) anyWeaponDecos(c, any);
     }
     return c.box;
+  }
+
+  /** The weapon card's decorations while no weapon is picked (a set from Find sets). */
+  function anyWeaponDecos(c, any) {
+    c.main.appendChild(el("p", "sb-card-facts sb-any-weapon", "These decorations count already. They go into the weapon you choose if it has " +
+      (any.slots < Calc.MAX_DECOS ? "at least " : "") + slotWord(any.slots) + "."));
+    c.box.appendChild(sockets("weapon", state.set.weapon[3], any.slots, false, any.name, "weapon"));
   }
 
   /** The Damage calculator (/damage.html, js/damage.js) with the set's weapon and the active skills it models
@@ -803,7 +828,7 @@
       weapon (the calculator covers blademasters) or when the type's data is not loaded. */
   function damageHref(result) {
     var cls = state.set.weapon[0], type = typeOf(cls), w = result.weapon, list = data.weapons[cls];
-    if (!w || !type || !list || list.kind !== "melee" || !window.HvDamageSkills) return null;
+    if (!w || w.any || !type || !list || list.kind !== "melee" || !window.HvDamageSkills) return null;
     var names = [];
     result.active.forEach(function (s) { if (!s.dropped && s.works && names.indexOf(s.name) < 0) names.push(s.name); });
     (result.zenith || []).forEach(function (z) { if (z.lit && names.indexOf(z.name) < 0) names.push(z.name); });
@@ -1754,7 +1779,7 @@
       var cls = state.set.weapon[0];
       var w = result.weapon;
       ui.modal.setTitle("Weapon");
-      if (!w) { box.appendChild(UI.note("No weapon picked.")); return; }
+      if (!w || w.any) { box.appendChild(UI.note("No weapon picked.")); return; }
       state.edit = { kind: "weapon" };
       box.appendChild(aboutHead(aboutRow("weapon", w.id)));
       var cw = editButton("btn btn-primary", "Change weapon", "sheet|change", { kind: "weapon" }, null, true);
@@ -2143,6 +2168,7 @@
     if (set.weapon[0] < 0) throw new Error("Pick a weapon class first: community sets are listed by weapon.");
     var empty = !set.weapon[1] && !set.armour.some(function (a) { return a[1]; });
     if (empty) throw new Error("Pick a weapon or some armour first: there is nothing to post yet.");
+    if (!set.weapon[1] && set.weapon[3].length) throw new Error("Choose a weapon first: this set has decorations for its weapon slots.");
     return { title: v.title, notes: v.notes, set: set, band: v.band, stage: v.stage, skills: activeSkillIds(),
              showAuthor: v.showAuthor, charId: v.charId };
   }
@@ -2440,8 +2466,7 @@
         box: findBox, data: data, mine: mine, getSet: function () { return state.set; },
         gender: function () { return state.gender; },
         loadForSet: loadForSet, typeOf: typeOf,
-        // extra: more ctx for js/armor-calc.js compute (Find sets: anyWeaponSlots, the weapon slots a result fills)
-        compute: function (set, extra) { return Calc.compute(set, Object.assign(ctx(), extra || {})); }, weaponIcon: weaponIcon, pieceIcon: pieceIcon,
+        compute: compute, weaponIcon: weaponIcon, pieceIcon: pieceIcon,
         itemIcon: itemIcon, colourOf: colourOf, treeName: treeName, thresholds: thresholds, deltaNode: deltaNode,
         piece: function (slot, id) { return ctx().piece(slot, id); },
         rank: hunterRank, rankControls: rankControls, rankText: function (craft) { return Rank.text(craft, rankClasses()); },

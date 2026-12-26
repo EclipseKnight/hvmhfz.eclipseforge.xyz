@@ -1971,6 +1971,7 @@ async function realSearch(browser, base, view, shots) {
   // cuffs"): on by default; each one unticked sends its deco-sources.json list in excludeSources and no card has an item of it. This Long
   // Sword list has a Musou decoration, a Weapon Tech item and a PZ cuff in every one of its 50 sets with all ticked.
   await leaveOutCase(pg, V, { want: want, searched: searched, lastQuery: lastQuery, cards: cards, zPick: zPick, byName: byName, shot: shot });
+  await openAnyWeaponCase(pg, V, { want: want, searched: searched, cards: cards, byName: byName, shot: shot });
 
   const over = await pg.evaluate(function () {
     const m = document.querySelector("main") || document.body;
@@ -1979,6 +1980,56 @@ async function realSearch(browser, base, view, shots) {
   check(over <= 0, V + ": no sideways scrolling (" + over + " px)");
   check(!errors.length, V + ": no script errors " + errors.join(" | "));
   await ctx.close();
+}
+
+/** A result with decorations for "any weapon" opened in the builder shows the same skill points as its card, and picking a
+    weapon keeps the decorations that fit (Fred, 26 Dec 2026: Strong Attack 50 on the card, 47 in the opened set). */
+async function openAnyWeaponCase(pg, V, h) {
+  // (leaveOutCase cleared the wanted skills) Low gear: small decorations, so the sets need the weapon's slots, and the search is quick
+  await pg.click('[data-focus="find|tier|low"]');
+  const names = [level("Attack", 25), level("Sharpness", 10)];
+  for (const w of names) await h.want(w);
+  await h.searched();
+  const list = await h.cards();
+  const at = list.findIndex(function (c) { const s = Calc.decode(c.set); return !s.weapon[1] && s.weapon[3].length; });
+  check(at >= 0, V + " open a result: one of " + list.length + " cards has decorations for any weapon");
+  if (at < 0) return;
+  const sel = '.sb-result[data-index="' + at + '"]', want = Calc.decode(list[at].set);
+  const bars = await pg.$$eval(sel + " .sb-rbar", function (l) {
+    return l.map(function (b) { return [b.getAttribute("data-skill"), parseInt(b.querySelector(".sb-rbar-pts").textContent, 10)]; });
+  });
+  await pg.click(sel + " .sb-result-load");
+  await pg.waitForFunction(function () { return document.getElementById("sb-app").getAttribute("data-view") === "equip"; });
+  const inAddress = function () {
+    return pg.evaluate(function () { return location.hash; }).then(function (x) { return Calc.decode(/s=([A-Za-z0-9_-]+)/.exec(x)[1]); });
+  };
+  const points = function () {
+    return pg.$$eval("#sb-summary .sb-skill-meta", function (l) { return l.map(function (e) { return e.textContent; }).join(" | "); });
+  };
+  const opened = await inAddress(), text = await points();
+  check(opened.weapon[1] === 0 && JSON.stringify(opened.weapon[3]) === JSON.stringify(want.weapon[3]),
+        V + " the opened set keeps the weapon's decorations " + JSON.stringify(opened.weapon));
+  check(bars.length === names.length && bars.every(function (b) { return text.indexOf(" +" + b[1]) !== -1; }),
+        V + " the opened set shows the card's points " + JSON.stringify(bars) + " in " + text.slice(0, 160));
+  check(!/need a weapon picked/.test(await pg.textContent("#sb-app")), V + " no problem line about the missing weapon");
+  check((await pg.$$(".sb-weapon .sb-socket.is-filled")).length === want.weapon[3].length && !!(await pg.$(".sb-any-weapon")),
+        V + " the weapon card shows them without a weapon");
+  await h.shot("open-any-weapon");
+  // pick a weapon with 3 slots: they move into it
+  await pg.click('[data-focus="weapon|id"]');
+  await pg.waitForSelector("#sb-rows .sb-row-name");
+  const name = await pg.$$eval("#sb-rows tbody tr", function (l) {
+    const tr = l.find(function (x) { const c = x.querySelector('[data-label="Slots"]'); return c && c.textContent === "\u25cf\u25cf\u25cf"; });
+    if (!tr) return "";
+    tr.querySelector(".sb-use").click();
+    return tr.querySelector(".sb-row-name").textContent;
+  });
+  check(!!name, V + " the weapon list has a weapon with 3 slots");
+  await pg.waitForFunction(function () { return !document.querySelector("dialog[open]"); });
+  const picked = await inAddress(), after = await points();
+  check(picked.weapon[1] > 0 && JSON.stringify(picked.weapon[3]) === JSON.stringify(want.weapon[3]),
+        V + " a weapon with 3 slots takes the decorations " + JSON.stringify(picked.weapon) + " " + name);
+  check(bars.every(function (b) { return after.indexOf(" +" + b[1]) !== -1; }), V + " the points stay with the weapon " + after.slice(0, 160));
 }
 
 /** The decoration and cuff ticks with the real engine (see the call in realSearch). h: realSearch's helpers. */
