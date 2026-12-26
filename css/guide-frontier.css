@@ -40,6 +40,10 @@ main.sheet figure.hb-fig img{box-sizing:content-box;max-width:calc(100% - 2px);h
 main.sheet figure.hb-fig figcaption{margin-top:.5em}
 main.sheet .hb-gallery{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin:1.2em 0}
 main.sheet .hb-gallery figure.hb-fig{margin:0;flex:0 1 auto}
+/* two columns where there is room, one on a phone (guide-game-options.html, On PS3) */
+main.sheet .hb-pairs{display:block;columns:2 380px;column-gap:12px}
+main.sheet .hb-pairs figure.hb-fig{width:auto;margin:0 0 12px;break-inside:avoid;scroll-margin-top:calc(var(--nav-h) + 72px)}
+main.sheet .hb-pairs figure.hb-wide{column-span:all}
 main.sheet img.hb-icon{display:inline-block;width:auto;height:1.6em;vertical-align:middle;margin-right:.3em}
 main.sheet ul.hb-icon-list{list-style:none;padding:0;columns:220px;column-gap:24px}
 main.sheet ul.hb-icon-list li{break-inside:avoid;padding:3px 0}

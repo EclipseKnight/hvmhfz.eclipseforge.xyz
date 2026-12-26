@@ -656,6 +656,10 @@ main.sheet pre code{background:none;border:0;padding:0;color:inherit;font-size:.
 main.sheet figure{margin:1.8em 0;padding:8px;background:linear-gradient(160deg,#4a3520,#2b1d12);
   border:1px solid #7d5d33;box-shadow:0 12px 26px rgba(50,32,12,.35),inset 0 0 0 1px rgba(232,200,119,.25)}
 main.sheet figure img{display:block;border:1px solid #2a1d12}
+/* a picture at its own size, smaller on a narrow screen (Play, Features); .hb-fig on a sheet page keeps it from filling the width */
+.fit-pic{width:fit-content;max-width:100%;margin:1em 0}
+.fit-pic img{display:block;height:auto;margin:0 auto}
+.fit-pic figcaption{color:var(--text-dim);font-size:.83rem;margin-top:.5em}
 /* (the Frontier guide's pictures keep their width and height attributes, so a lazy one holds its room before it loads) */
 main.sheet figure:not(.hb-fig) img{width:100%}
 main.sheet figcaption{color:var(--text-dim);font-size:.83rem;font-style:italic;text-align:center;margin-top:.7em}
