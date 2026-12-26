@@ -1,1 +1,1 @@
-{"id":11766,"rows":[["melee",14086,1,"u"],["melee",14303,1,"c"],["melee",13295,1,"c"],["ranged",3355,1,"c"]]}
+{"id":11766,"rows":[{"g":"use","name":"Smithy","page":"/guide-frontier-armour.html#upgrading-armour","s":"armour-level","text":"Levels up 61 armour pieces"},{"g":"use","name":"Smithy, GLv upgrades","s":"g-level","text":"Raises the GLv of 12 weapons, such as Ex Fury Lance Grief"},["melee",14086,1,"u"],["melee",14303,1,"c"],["melee",13295,1,"c"],["ranged",3355,1,"c"]]}

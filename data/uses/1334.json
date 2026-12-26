@@ -1,1 +1,1 @@
-{"id":1334,"rows":[["melee",3981,3,"u"],["ranged",764,4,"u"]]}
+{"id":1334,"rows":[{"g":"use","name":"Smithy, GLv upgrades","s":"g-level","text":"Raises the GLv of 22 weapons, such as Dual Kut-Ku"},{"g":"use","name":"Gu-ku Pot, My Garden","page":"/guide-frontier-house.html#guku-cooking","s":"guku-pot","text":"Cook 10 of it into something else"},["melee",3981,3,"u"],["ranged",764,4,"u"]]}

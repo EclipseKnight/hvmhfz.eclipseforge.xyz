@@ -241,7 +241,7 @@
     return fetch("/data/uses/status.json").then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; }).then(function (d) {
         status = {};
-        FILTERS.forEach(function (f) {
+        FILTERS.concat("why").forEach(function (f) {
           var set = {};
           ((d && d[f]) || []).forEach(function (id) { set[id] = true; });
           status[f] = set;
@@ -256,7 +256,7 @@
     if (!status) return [];
     if (status.unreleased[id]) return [["unreleased", "unreleased"]];
     var out = [];
-    if (status.no_use[id]) out.push(["no-use", "no known use"]);
+    if (status.no_use[id]) out.push(["no-use", status.why[id] ? "nothing uses it" : "no known use"]);
     if (status.no_source[id]) out.push(["no-source", "no source yet"]);
     return out;
   }

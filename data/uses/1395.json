@@ -1,1 +1,1 @@
-{"id":1395,"rows":[["melee",4567,3,"u"],["melee",3979,2,"u"],["melee",9543,2,"u"]]}
+{"id":1395,"rows":[{"g":"use","name":"Smithy, GLv upgrades","s":"g-level","text":"Raises the GLv of 40 weapons, such as Azm Blade"},{"g":"use","name":"Gu-ku Pot, My Garden","page":"/guide-frontier-house.html#guku-cooking","s":"guku-pot","text":"Cook 5 of it into something else"},["melee",4567,3,"u"],["melee",3979,2,"u"],["melee",9543,2,"u"]]}

@@ -1,1 +1,1 @@
-{"id":287,"rows":[["melee",9661,6,"u"],{"g":"quest","name":"Hunted! Gathered! Bug Hunt","obj":"sub A","qty":10,"quest":102},{"g":"use","s":"cooking"}]}
+{"id":287,"rows":[{"g":"use","name":"Smithy","page":"/guide-frontier-armour.html#upgrading-armour","s":"armour-level","text":"Levels up 20 armour pieces"},["melee",9661,6,"u"],{"g":"quest","name":"Hunted! Gathered! Bug Hunt","obj":"sub A","qty":10,"quest":102},{"g":"use","s":"cooking"}]}

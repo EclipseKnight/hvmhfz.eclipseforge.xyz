@@ -75,9 +75,10 @@
     head.appendChild(el("p", "kicker", groups[src.group] || "Source"));
     head.appendChild(el("h1", null, src.name));
     var distinct = {};
-    src.rows.forEach(function (r) { distinct[r.item] = true; });
+    src.rows.forEach(function (r) { distinct[r.item || r.name] = true; });
+    var songs = !src.rows[0].item; // the Diva shop sells Song Skills, no items
     var n = Object.keys(distinct).length;
-    head.appendChild(el("p", "page-sub", (src.about ? src.about + " " : "") + num(n) + (n === 1 ? " item" : " items") +
+    head.appendChild(el("p", "page-sub", (src.about ? src.about + " " : "") + num(n) + (songs ? " Song Skills" : n === 1 ? " item" : " items") +
       (src.cur ? ", prices in " + src.cur : "") + "."));
     view.appendChild(head);
     // the rows that differ on our server, before the list (js/hv-values.js, data/hv/sources.json)
@@ -111,7 +112,7 @@
     var wrap = el("div", "table-wrap");
     var table = el("table", "data-table sticky-first source-table");
     var tr = el("tr");
-    tr.appendChild(el("th", null, "Item"));
+    tr.appendChild(el("th", null, songs ? "Song Skill" : "Item"));
     cols.forEach(function (c) { tr.appendChild(el("th", c[2] || null, c[1])); });
     table.appendChild(el("thead")).appendChild(tr);
     var body = el("tbody");
@@ -128,7 +129,7 @@
     var trs = src.rows.map(function (r) {
       var row = el("tr");
       var name = el("td", "source-item");
-      name.appendChild(itemCell(r.item, items));
+      name.appendChild(r.item ? itemCell(r.item, items) : el("span", null, r.name));
       if (r.builtin) name.appendChild(el("span", "item-src", " *"));
       row.appendChild(name);
       cols.forEach(function (c) {
@@ -167,7 +168,7 @@
         row.appendChild(td);
       });
       var it = items[r.item];
-      row.dataset.hay = ((it ? it[1] + " " + (it[3] || "") : "") + " " + r.item).toLowerCase();
+      row.dataset.hay = ((it ? it[1] + " " + (it[3] || "") : "") + " " + (r.item || r.name)).toLowerCase();
       return row;
     });
     var empty = el("tr");

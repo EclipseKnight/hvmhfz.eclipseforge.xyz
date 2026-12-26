@@ -15,7 +15,8 @@ Writes:
                               "chance", "limit", "gate", "when", "note", "builtin", "cur", "mats": [[item, qty]],
                               "pieces": [[slot, id, name]], "quests", "badges": [[code, name, tier]]}]} (fields
                               only where set; "badges": a bounty milestone's badges, source bounty-milestones,
-                              linked to /achievements.html#<code>);
+                              linked to /achievements.html#<code>); the Diva shop's rows are Song Skills, no items:
+                              "name" instead of "item";
   - data/items/<id>.json      adds "where": [[source id, row without item]] (monster drops in quests players can
                               start as ["monster", {"monster": game id, "name", "when": rank, "methods", "note"}]),
                               "gather" (quest ids players can start
@@ -103,6 +104,8 @@ def build(detail, names, places=None):
         page["rows"].append(row)
         per_item.setdefault(r["item"], {}).setdefault("where", []).append(
             [r["src"], {k: v for k, v in row.items() if k != "item"}])
+    for sid, s in detail.get("songs", {}).items():   # Diva Defense's Song Skills: sold like items, but no items
+        pages[sid] = dict(s, id=sid)
     for sid, (name, about) in QUEST_SOURCES.items():
         if sid in pages:
             raise ValueError("quest source %s is also a source of the detail file" % sid)
@@ -134,7 +137,7 @@ def build(detail, names, places=None):
                   "data/item_sources_detail.json. sources: [id, name, group, currency, items, about].",
         "taken": (detail.get("taken_at") or "")[:10],
         "groups": [list(g) for g in GROUPS if any(p["group"] == g[0] for p in listed)],
-        "sources": [[p["id"], p["name"], p["group"], p["cur"], len({r["item"] for r in p["rows"]}), p["about"]]
+        "sources": [[p["id"], p["name"], p["group"], p["cur"], len({r.get("item", r.get("name")) for r in p["rows"]}), p["about"]]
                     for p in listed],
         "skipped": skipped,
     }

@@ -1,1 +1,1 @@
-{"id":13356,"rows":[["ranged",3535,4,"c"],{"g":"deco","item":13491,"note":"category 1","qty":1,"s":"cuff","with":[[13353,5],[11714,1]]}]}
+{"id":13356,"rows":[{"g":"use","name":"Smithy","page":"/guide-frontier-armour.html#upgrading-armour","s":"armour-level","text":"Levels up 40 armour pieces"},{"g":"use","name":"Master Felyne at the Smithy","page":"/guide-frontier-g-rank.html#making-sigils","s":"sigil-make","text":"Goes into 1 sigil recipe"},["ranged",3535,4,"c"],{"g":"deco","item":13491,"note":"category 1","qty":1,"s":"cuff","with":[[13353,5],[11714,1]]}]}

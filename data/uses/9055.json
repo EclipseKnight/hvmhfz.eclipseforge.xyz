@@ -1,1 +1,1 @@
-{"id":9055,"rows":[["melee",11653,1,"u"],["ranged",2615,1,"c"]]}
+{"id":9055,"rows":[{"g":"use","name":"Smithy","page":"/guide-frontier-armour.html#upgrading-armour","s":"armour-level","text":"Levels up 10 armour pieces"},{"g":"use","name":"Master Felyne at the Smithy","page":"/guide-frontier-g-rank.html#making-sigils","s":"sigil-make","text":"Goes into 1 sigil recipe"},{"g":"use","name":"Smithy, GLv upgrades","s":"g-level","text":"Raises the GLv of 26 weapons, such as Tepost Eigler"},["melee",11653,1,"u"],["ranged",2615,1,"c"]]}

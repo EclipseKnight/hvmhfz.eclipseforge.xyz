@@ -132,22 +132,17 @@ def place(rows):
 
 # ---- the lists ----
 # Uses that several events share. Basis in the comments.
-RASTA = "Use one in a quest to bring your contracted Legend Rasta along. Solo play only."          # item 14063 text
+USE = "item page"                                                                                   # the page's own sentence: item_use()
 NEKO = "For Partnya decorations, made at the Smithy."                                               # item text, uses "jewel"
 ORE = "cuff"                                                                                        # uses deco/cuff: cuff_use()
 CUFF = "Cuff base for Poogie outfit skill cuffs."                                                   # item text, uses deco/cuff
-DISH = "Ingredient for your guild's clan dishes."                                                   # item text
 PAW = "1 is one draw from the {0} Pawstamp Box: materials for Felyne accessories."                  # uses gacha 108-110
 PALLONE_TRSR = "Trade 3 for 3 Kind Hearts, Reisei Petals or other items: Series Quests, Pallone tab."  # uses exchange/series
 MONEY = "Money: 5 of them sell for {0}z."                                                          # items' sell price
-TRAIN = "Give it to your Partnya: trains its {0}."                                                  # item texts
 MAT = "For {0} armour, 1 for each piece."                                                          # uses head..legs, 1 "c"
 GOUSHU = "Opens the tough Goushu quests, or 10 GCP each."                                           # item text, uses gcp-sell
 GPT = "Trade it for guild contribution at the General Shop, or 10 GCP each."                        # item text, uses gcp-sell
-SIGIL = "Counts as sigil material when you trade in a sigil."                                       # item text
-MEDAL = "Money for the Guild Medal Exchange in the Sky Corridor menu."                              # currencies.json tower-medal
 BOOK = "book"                                                                                       # uses exchange/series: book_use()
-SOUL_GEM = "Carry it in a quest for extra souls."                                                   # item text, guide #festival-basics
 RECIPE = "auto"
 
 GIFT = PLAIN("5 GW Lottery Tickets and 5 Trial Coin G", "/currencies.html#event-tickets",
@@ -175,7 +170,7 @@ EVENTS = {
                       "Money for the coin shop in week 3. They stay with you for later events."),
                 PLAIN("Reward songs", DIVA_GUIDE + "#week-2", "a song, not an item", "8 songs, from 300 to 14,000 points",
                       "Listen to one in week 2: your gems work for 60 minutes."),
-                ITEM("Legendary Rasta Tkt", RASTA, "11 in all below G Rank, 6 in G Rank, from 500 to 9,000 points"),
+                ITEM("Legendary Rasta Tkt", USE, "11 in all below G Rank, 6 in G Rank, from 500 to 9,000 points"),
                 ITEM("Ranze L Tkt", "Recipe for the lance Lanze Azul Ⅰ."),
                 ITEM("30k Cheque", MONEY.format("250,000"), "Below G Rank: 5 each at 10, 30, 150 and 250 points"),
                 ITEM("50k Gz Cheque", MONEY.format("250,000"), "G Rank: 5 each at 10, 30, 150 and 250 points"),
@@ -195,10 +190,10 @@ EVENTS = {
                 ITEM("White Neko Jewel", NEKO), ITEM("Black Neko Jewel", NEKO), ITEM("Tea Neko Jewel", NEKO),
                 ITEM("Ash Neko Jewel", NEKO), ITEM("Orange Neko Jewel", NEKO), ITEM("Sakura Neko Jwl", NEKO),
                 ITEM("Water Neko Jwl", NEKO), ITEM("Blood Neko Jwl", NEKO),
-                ITEM("Guigui Dumbell", TRAIN.format("attack")), ITEM("Pospos Gloves", TRAIN.format("guts")),
-                ITEM("Bunbun Stick", TRAIN.format("reflexes")), ITEM("Kunkun Aroma", TRAIN.format("luck")),
-                ITEM("Suyasuya Pillow", TRAIN.format("health")), ITEM("Beyond Belt", TRAIN.format("defense")),
-                ITEM("Mellow Felvine", "Give it to your Partnya: it will be in high spirits."),
+                ITEM("Guigui Dumbell", USE), ITEM("Pospos Gloves", USE),
+                ITEM("Bunbun Stick", USE), ITEM("Kunkun Aroma", USE),
+                ITEM("Suyasuya Pillow", USE), ITEM("Beyond Belt", USE),
+                ITEM("Mellow Felvine", USE),
             ], points),
             LIST("What your GCP buys", "gcp-item-shop", [
                 # hvmhfz_re docs/prayer-gems.md; series-exchange Diva tab; items' own uses
@@ -208,7 +203,7 @@ EVENTS = {
                 ITEM("Prayer Leaves", RECIPE), ITEM("Prayer Branch", RECIPE), ITEM("Prayer Seed", RECIPE), ITEM("Prayer Tree Ore", RECIPE),
             ], gcp, "Only the best known ones. The shop has 133 items: the link below opens the whole list."),
             LIST("Diva coin shop", "diva-coin-shop", [
-                ITEM("Legendary Rasta Tkt", RASTA), ITEM("Pallone Trsr", PALLONE_TRSR),
+                ITEM("Legendary Rasta Tkt", USE), ITEM("Pallone Trsr", PALLONE_TRSR),
                 ITEM("Golden Pawstamp", PAW.format("Golden")), ITEM("Silver Pawstamp", PAW.format("Silver")),
                 ITEM("Bronze Pawstamp", PAW.format("Bronze")),
                 ITEM("Cat Eye Ore [Red]", ORE), ITEM("Cat Eye Ore [Blue]", ORE),
@@ -222,8 +217,8 @@ EVENTS = {
                 ITEM("Guild Ticket", RECIPE),
                 ITEM("C.Base G・Narcissus", CUFF), ITEM("C.Base G・Daffodil", CUFF), ITEM("C.Base G・Decumaria", CUFF),
                 ITEM("C.Base G・Bamboo", CUFF), ITEM("C.Base G・Physalis", CUFF), ITEM("C.Base G・Aubergine", CUFF),
-                ITEM("Taiko Olive", DISH), ITEM("Gutsy Meat", DISH), ITEM("Monochrome Shroom", DISH), ITEM("Miracle Herb", DISH),
-                ITEM("Rainbow Mint", DISH), ITEM("Bright Grain", DISH), ITEM("Iron Cannon Fish", DISH),
+                ITEM("Taiko Olive", USE), ITEM("Gutsy Meat", USE), ITEM("Monochrome Shroom", USE), ITEM("Miracle Herb", USE),
+                ITEM("Rainbow Mint", USE), ITEM("Bright Grain", USE), ITEM("Iron Cannon Fish", USE),
             ], progress, "1 step is 100 points your guild's members earned together. 100 steps is everything."),
             LIST("Guild ranking rewards", "diva-list-3", [
                 ITEM("Might Pill", "fx"), ITEM("Mega Demondrug", "fx"), ITEM("Demondrug", "fx"), ITEM("Armorskin", "fx"), ITEM("Mega Dash Juice", "fx"),
@@ -240,13 +235,13 @@ EVENTS = {
                 ITEM("Special Secret Tkt", RECIPE), ITEM("BOF Tkt", RECIPE), ITEM("EVA Tkt", RECIPE), ITEM("EVA Tkt Ⅱ", RECIPE),
             ], once, "One of each, once per character."),
             LIST("New & Returning Hunter Pack", "campaign-1001", [
-                ITEM("Goushu Ticket", GOUSHU), ITEM("Guild Point Tkt", GPT), ITEM("Sigil Mat Ticket", SIGIL),
-                ITEM("Sky Corridor Medal", MEDAL), ITEM("Ancient Potion", "fx"), ITEM("Max Potion", "fx"), ITEM("Lifepowder", "fx"),
+                ITEM("Goushu Ticket", GOUSHU), ITEM("Guild Point Tkt", GPT), ITEM("Sigil Mat Ticket", USE),
+                ITEM("Sky Corridor Medal", USE), ITEM("Ancient Potion", "fx"), ITEM("Max Potion", "fx"), ITEM("Lifepowder", "fx"),
                 ITEM("Mega Demondrug", "fx"), ITEM("Mega Armorskin", "fx"), ITEM("Energy Drink", "fx"), ITEM("Mega Nutrients", "fx"),
                 ITEM("Mega Potion", "fx"),
             ], once, "Once per character."),
             LIST("Weekly Supply Drop", "campaign-1002", [
-                ITEM("Goushu Ticket", GOUSHU), ITEM("Guild Point Tkt", GPT), ITEM("Sky Corridor Medal", MEDAL),
+                ITEM("Goushu Ticket", GOUSHU), ITEM("Guild Point Tkt", GPT), ITEM("Sky Corridor Medal", USE),
                 ITEM("Max Potion", "fx"), ITEM("Lifepowder", "fx"), ITEM("Mega Demondrug", "fx"), ITEM("Mega Armorskin", "fx"),
                 ITEM("Energy Drink", "fx"), ITEM("Mega Potion", "fx"),
             ], once, "Every week."),
@@ -256,7 +251,7 @@ EVENTS = {
         "worth": "Fine to do casually: one clear is enough for the prize everyone gets. Only the top 10 get more.",
         "lists": [LIST("Prizes", "speedrun-cup", [
             ITEM("Champion Tkt", "Makes the hammer Victor Hammer."),
-            ITEM("Competition Ticket", "Collect 5 and bring them to the Veggie Elder."),                       # item text
+            ITEM("Competition Ticket", USE),
             ITEM("Cuff Base・White", "For Poogie outfit skill cuffs, 10 to 30 for a cuff."),                    # uses deco/cuff
             ITEM("Wht Half-Tkt", "Pays for the ticket quest White Half Ticket Exchange HR1."),                 # uses quest 26680 (offered)
             gift("If you have a clear, an hour after the cup closes"),
@@ -266,7 +261,7 @@ EVENTS = {
         "worth": "Fine to do casually: one clear is enough for the prize everyone gets. Each round you win can add more.",
         "lists": [LIST("Prizes", "vs-bracket", [
             ITEM("Champion Tkt", "Makes the hammer Victor Hammer."),
-            ITEM("Competition Ticket", "Collect 5 and bring them to the Veggie Elder."),
+            ITEM("Competition Ticket", USE),
             ITEM("Cuff Base・White", "For Poogie outfit skill cuffs, 10 to 30 for a cuff."),
             ITEM("Wht Half-Tkt", "Pays for the ticket quest White Half Ticket Exchange HR1."),
             gift("If you signed up, an hour after the bracket ends"),
@@ -279,8 +274,8 @@ EVENTS = {
                 ITEM("Festi Ticket", RECIPE), ITEM("Festival Gem", RECIPE), ITEM("Ceremony Lyrics", RECIPE),
                 ITEM("Power Ritual・Dark", BOOK), ITEM("Power Ritual・Blue", BOOK), ITEM("Power Ritual・Red", BOOK),
                 ITEM("Purity Ritual・Blue", BOOK), ITEM("Purity Ritual・Red", BOOK),
-                ITEM("80 Soul Gem", SOUL_GEM), ITEM("40 Soul Gem", SOUL_GEM), ITEM("20 Soul Gem", SOUL_GEM),
-                ITEM("80 Soul Gem G", SOUL_GEM), ITEM("40 Soul Gem G", SOUL_GEM), ITEM("20 Soul Gem G", SOUL_GEM),
+                ITEM("80 Soul Gem", USE), ITEM("40 Soul Gem", USE), ITEM("20 Soul Gem", USE),
+                ITEM("80 Soul Gem G", USE), ITEM("40 Soul Gem G", USE), ITEM("20 Soul Gem G", USE),
                 gift("If you handed in souls, an hour after the prizes open"),
             ], souls, "Souls are not spent: your total unlocks each prize."),                                   # currencies.json souls
             LIST("Guild prizes", "festa-guild", [
@@ -297,14 +292,14 @@ EVENTS = {
                 ITEM("Goushu Ticket", GOUSHU), ITEM("Mega Demondrug", "fx"), ITEM("Max Potion", "fx"),
             ], place),
             LIST("Personal ranking", "pallone:personal_rank", [
-                ITEM("Premium Sigil Tkt", "Recipe for a special sigil. Take it to the Master Felyne."),            # item text
-                ITEM("Sigil Catalyst", "Used to separate sigils."),                                             # item text
-                ITEM("Sigil Mat Ticket", SIGIL), ITEM("Golden Pawstamp", PAW.format("Golden")),
+                ITEM("Premium Sigil Tkt", USE),
+                ITEM("Sigil Catalyst", USE),
+                ITEM("Sigil Mat Ticket", USE), ITEM("Golden Pawstamp", PAW.format("Golden")),
                 ITEM("Silver Pawstamp", PAW.format("Silver")), ITEM("Bronze Pawstamp", PAW.format("Bronze")),
             ], place),
             LIST("Guild ranking", "pallone:guild_rank", [
                 ITEM("Golden Pawstamp", PAW.format("Golden")), ITEM("Silver Pawstamp", PAW.format("Silver")),
-                ITEM("Bronze Pawstamp", PAW.format("Bronze")), ITEM("Sigil Mat Ticket", SIGIL),
+                ITEM("Bronze Pawstamp", PAW.format("Bronze")), ITEM("Sigil Mat Ticket", USE),
             ], place),
         ],
     },
@@ -313,15 +308,15 @@ EVENTS = {
         "worth": "Come for the hunt, not for the gems: a claim pays up to 90 or 450 of them, and one top Raviente weapon takes about "
                  "17,500 Secret and 497,200 Divine Power Gems from start to end.",
         "lists": [LIST("Reward claim", "raviente", [
-            ITEM("Divine Power Gem", "Levels up Raviente weapons in the G lines. The Road shop sells them too.", "2 to 450 by your points, from the G Rank hunts"),
-            ITEM("Secret Power Gem", "Levels up Raviente weapons.", "2 to 90 by your points, from the HR hunts"),
+            ITEM("Divine Power Gem", USE, "2 to 450 by your points, from the G Rank hunts"),
+            ITEM("Secret Power Gem", USE, "2 to 90 by your points, from the HR hunts"),
         ], claim)],
     },
     "sky_corridor": {
         "worth": "Fine to do casually: your first floor and your first clear already pay 10 medals each.",
         "lists": [LIST("Present box", "sky-present-box", [
             ITEM("Ancient Gold Shard", "Used to make Sky Corridor Sigils at the Tower Felyne."),                 # item text, uses tower
-            ITEM("Sky Corridor Medal", MEDAL),
+            ITEM("Sky Corridor Medal", USE),
         ], present, "Once per hunter.")],
     },
 }
@@ -399,8 +394,24 @@ def book_use(i):
     return f"Trade {r['qty']} for {r.get('n', 1)} {ITEMS[r['item']]}: Series Quests, Item exchange tab, GR 1 and up."
 
 
+def item_use(i):
+    """What the item's own page says first, so the two pages always say the same."""
+    rows = [r for r in uses(i) if isinstance(r, dict) and r.get("text")]
+    if not rows:
+        raise SystemExit(f"the page of {ITEMS[i]} ({i}) tells no use in a sentence: see dev/make-use-data.py")
+    r = rows[0]
+    text = r["text"]
+    if r["s"] == "money":
+        text = text.replace("Money there", "Money for the " + r["name"])
+    elif r["s"] == "sigil-make":
+        text += f" ({r['name']})"
+    return text.rstrip(".") + "."
+
+
 def use_line(row, i):
     use = row["use"]
+    if use == USE:
+        return item_use(i)
     if use == RECIPE:
         return recipe(i)
     if use == "fx":

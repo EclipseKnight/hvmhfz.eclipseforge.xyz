@@ -1,1 +1,1 @@
-{"id":4768,"rows":[["melee",6693,5,"u"],["melee",6924,4,"u"],["melee",7535,3,"u"],["ranged",1265,4,"c"],["head",2369,2,"c"],["head",2371,2,"c"],["waist",2251,2,"c"],["waist",2254,2,"c"]]}
+{"id":4768,"rows":[{"g":"use","name":"Smithy","page":"/guide-frontier-armour.html#upgrading-armour","s":"armour-level","text":"Levels up 10 armour pieces"},["melee",6693,5,"u"],["melee",6924,4,"u"],["melee",7535,3,"u"],["ranged",1265,4,"c"],["head",2369,2,"c"],["head",2371,2,"c"],["waist",2251,2,"c"],["waist",2254,2,"c"]]}

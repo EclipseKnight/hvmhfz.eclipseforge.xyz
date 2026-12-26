@@ -1,1 +1,1 @@
-{"id":8922,"rows":[["melee",11492,1,"u"],["ranged",2551,1,"c"],{"g":"quest","name":"Uruki Ecology Survey!","obj":"sub A","qty":5,"quest":50822}]}
+{"id":8922,"rows":[{"g":"use","name":"Smithy, GLv upgrades","s":"g-level","text":"Raises the GLv of 116 weapons, such as Wolven Fang \"Dragon\""},["melee",11492,1,"u"],["ranged",2551,1,"c"],{"g":"quest","name":"Uruki Ecology Survey!","obj":"sub A","qty":5,"quest":50822}]}

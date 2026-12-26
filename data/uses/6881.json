@@ -1,1 +1,1 @@
-{"id":6881,"rows":[["melee",13601,3,"u"],["melee",13604,3,"u"],["melee",13597,3,"c"],["melee",13606,3,"c"],["melee",13609,3,"c"],["melee",14423,5,"c"]]}
+{"id":6881,"rows":[{"g":"use","name":"Smithy","page":"/guide-frontier-armour.html#upgrading-armour","s":"armour-level","text":"Levels up 30 armour pieces"},{"g":"use","name":"Smithy, GLv upgrades","s":"g-level","text":"Raises the GLv of 6 weapons, such as Heavenly Shantien Sword"},["melee",13601,3,"u"],["melee",13604,3,"u"],["melee",13597,3,"c"],["melee",13606,3,"c"],["melee",13609,3,"c"],["melee",14423,5,"c"]]}

@@ -1,1 +1,1 @@
-{"id":9000,"rows":[{"cur":"fee","g":"craft","item":14334,"price":100,"qty":10,"s":"combiner"},{"cur":"fee","g":"craft","item":16386,"price":100,"qty":40,"s":"combiner","with":[[9001,40],[9002,40]]}]}
+{"id":9000,"rows":[{"g":"use","name":"Smithy","page":"/guide-frontier-armour.html#upgrading-armour","s":"armour-level","text":"Levels up 40 armour pieces"},{"cur":"fee","g":"craft","item":14334,"price":100,"qty":10,"s":"combiner"},{"cur":"fee","g":"craft","item":16386,"price":100,"qty":40,"s":"combiner","with":[[9001,40],[9002,40]]}]}

@@ -1,1 +1,1 @@
-{"id":3726,"rows":[["melee",5483,1,"u"],["melee",5635,1,"u"],["melee",6327,1,"u"],["melee",7009,1,"u"],["melee",7189,1,"u"],["ranged",2775,1,"c"]]}
+{"id":3726,"rows":[{"g":"use","name":"Smithy","page":"/guide-frontier-armour.html#upgrading-armour","s":"armour-level","text":"Levels up 2 armour pieces"},{"g":"use","name":"Gu-ku Pot, My Garden","page":"/guide-frontier-house.html#guku-cooking","s":"guku-pot","text":"Cook 1 of it into something else"},["melee",5483,1,"u"],["melee",5635,1,"u"],["melee",6327,1,"u"],["melee",7009,1,"u"],["melee",7189,1,"u"],["ranged",2775,1,"c"]]}

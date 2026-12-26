@@ -1,1 +1,1 @@
-{"id":12372,"rows":[["melee",13680,15,"u"],["melee",13686,15,"u"],["melee",13692,15,"u"],["melee",13695,30,"u"],["melee",14425,15,"c"]]}
+{"id":12372,"rows":[{"g":"use","name":"Smithy","page":"/guide-frontier-armour.html#upgrading-armour","s":"armour-level","text":"Levels up 30 armour pieces"},{"g":"use","name":"Smithy, GLv upgrades","s":"g-level","text":"Raises the GLv of 6 weapons, such as Anorupatisu Teeth+"},["melee",13680,15,"u"],["melee",13686,15,"u"],["melee",13692,15,"u"],["melee",13695,30,"u"],["melee",14425,15,"c"]]}

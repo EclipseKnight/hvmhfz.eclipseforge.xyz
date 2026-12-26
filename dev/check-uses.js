@@ -6,9 +6,10 @@
    shows "Used for" right after "Where to get it", its groups in order with their counts, each line linked (pieces
    to /equipment.html, items to /item.html); a long group shows 8 lines, "Show all" more, and its filter narrows
    the lines; an item with deliver quests lists them under Quests with "Needed to enter" first when the item has
-   entry quests; an item with no use says "No known use" and its sell price, an unused entry of the game's list
+   entry quests; an item with no use says "No known use" and its sell price, or why nothing
+   uses it when we know, an unused entry of the game's list
    says "Unreleased content"; an item shows its description and facts (Type, Rarity, Carry limit, Sell) and an
-   item pouch item its "What it does" line with the effect lines under it (and a charm its carried line and
+   item pouch item its "What it is for" line with the effect lines under it (and a charm its carried line and
    lines); the Items list's "No known use" filter shows only items with that
    badge (data/uses/status.json) and keeps ?only= in the address; the equipment page of an upgraded piece shows where
    it comes from and what it upgrades into (its tree) and the materials of each way to make it, linked; a weapon on the Weapons page lists its
@@ -43,8 +44,11 @@ const unreleased = new Set(status.unreleased);
 /* the Items list leaves out decorations, Road gems and cuffs (js/catalog.js sectionRows, data/armor/index.json) */
 const ownTab = new Set(readJson("data/armor/index.json").decorations.filter(function (x) { return x[2]; }).map(function (x) { return x[0]; }));
 const noUseListed = status.no_use.filter(function (i) { return items.has(i) && !ownTab.has(i); }).length;
-const none = status.no_use.find(function (i) { return !unreleased.has(i); });
+const reasoned = new Set(status.why);
+const none = status.no_use.find(function (i) { return !unreleased.has(i) && !reasoned.has(i); });
+const keepsake = status.why[0];
 const unused = status.unreleased[0];
+const sold = ids.find(function (i) { return uses[i][1].join() === "sell"; });
 const infoOf = function (i) { return (readJson("data/uses/info/" + Math.floor(i / 512) + ".json").items || {})[i] || {}; };
 const pouch = ids.find(function (i) {
   return uses[i][1].indexOf("use") !== -1 && infoOf(i).desc &&
@@ -60,9 +64,9 @@ const wtypes = readJson("data/weapons/ids.json");
 const weapon = melee.findIndex(function (n, i) {
   return n && n[2] && wtypes.melee.charAt(i) !== "." && melee.some(function (m) { return m && m[2] === i; });
 });
-check(big && needs && none && unused && pouch && carried && weapon > 0, "found test items in the data (" + [big, needs, none, unused, pouch, carried, weapon] + ")");
+check(big && needs && none && keepsake && sold && unused && pouch && carried && weapon > 0, "found test items in the data (" + [big, needs, none, unused, pouch, carried, weapon] + ")");
 check((infoOf(pouch).fx || []).length > 0, "the pouch test item " + pouch + " has effect lines");
-const GROUPS = ["What it does", "Crafting", "Weapons", "Armour", "Decorations", "Sky Corridor", "Exchanges", "Trade-ins and gacha", "Quests"];
+const GROUPS = ["What it is for", "Crafting", "Weapons", "Armour", "Decorations", "Sky Corridor", "Exchanges", "Trade-ins and gacha", "Quests", "Sell it"];
 
 function serve() {
   const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -112,7 +116,7 @@ async function run(chromium) {
       const note = await pg.textContent("#uses .panel-head-note");
       check(note.replace(/,/g, "").indexOf(String(uses[big][0])) === 0, V + ": count " + note + " = " + uses[big][0]);
       const links = await hrefs("#uses .where-src a");
-      check(links.length > 0 && links.every(function (h) { return /^\/(equipment\.html\?slot=[a-z]+&id=\d+|item\.html\?id=\d+|quest\.html\?id=\d+|source\.html\?id=[a-z0-9-]+)$/.test(h) || h === "#needs"; }), V + ": every line linked");
+      check(links.length > 0 && links.every(function (h) { return /^\/(equipment\.html\?slot=[a-z]+&id=\d+|item\.html\?id=\d+|quest\.html\?id=\d+|source\.html\?id=[a-z0-9-]+|[a-z-]+\.html(#[a-z0-9-]+)?)$/.test(h) || h === "#needs"; }), V + ": every line linked");
       const weaponsBlock = (await pg.$$("#uses .where-group"))[heads.indexOf("Weapons")];
       const before = await weaponsBlock.$$eval(".where-line", function (l) { return l.length; });
       const total = Number((await weaponsBlock.$eval("h3", function (h) { return h.textContent; })).split(" · ")[1].replace(/,/g, ""));
@@ -145,6 +149,25 @@ async function run(chromium) {
       check(noneInfo.sell ? (await pg.textContent("#uses")).indexOf("sells for " + noneInfo.sell.toLocaleString("en-US") + " z") !== -1 : /can't be sold/.test(await pg.textContent("#uses")),
         V + ": the no-use line gives the sell price");
 
+      /* an item nothing takes says why, the money of an exchange names it first (the owner's example, 26 Dec 2026), and
+         an item with nothing else says what it sells for */
+      await pg.goto(base + "/item.html?id=" + keepsake, { waitUntil: "load" });
+      await pg.waitForSelector("#uses");
+      const whyText = await pg.textContent("#uses");
+      check(whyText.indexOf(infoOf(keepsake).why[1]) !== -1 && !/No known use/.test(whyText), V + ": item " + keepsake + " says why nothing uses it: " + whyText);
+      await noSideways("item nothing uses");
+      await shot("item-why-" + keepsake);
+      await pg.goto(base + "/item.html?id=11167", { waitUntil: "load" });
+      await pg.waitForSelector("#uses");
+      const medal = await pg.$eval("#uses .where-line", function (l) { return [l.textContent, l.querySelector("a").getAttribute("href")]; });
+      check(/^Guild Medal Exchange.*it buys \d+ different items/.test(medal[0]) && medal[1] === "/source.html?id=guild-medal-exchange", V + ": the Sky Corridor Medal's first use: " + medal.join(" "));
+      await noSideways("Sky Corridor Medal");
+      await shot("item-money-11167");
+      await pg.goto(base + "/item.html?id=" + sold, { waitUntil: "load" });
+      await pg.waitForSelector("#uses");
+      check((await pg.textContent("#uses")).indexOf(infoOf(sold).sell.toLocaleString("en-US") + "z each") !== -1, V + ": item " + sold + " is good to sell, with the price");
+      await shot("item-sell-" + sold);
+
       /* an unused entry of the game's list */
       await pg.goto(base + "/item.html?id=" + unused, { waitUntil: "load" });
       await pg.waitForSelector("#uses");
@@ -157,7 +180,7 @@ async function run(chromium) {
       const facts = await pg.textContent(".item-hero .item-facts");
       check(["Type", "Rarity", "Carry limit", "Sell"].every(function (f) { return facts.indexOf(f) !== -1; }), V + ": facts " + facts);
       const ownHeads = await pg.$$eval("#uses h3", function (h) { return h.map(function (x) { return x.textContent.split(" · ")[0]; }); });
-      check(ownHeads[0] === "What it does" && /Item pouch/.test(await pg.textContent("#uses")), V + ": What it does first: " + ownHeads.join(", "));
+      check(ownHeads[0] === "What it is for" && /Item pouch/.test(await pg.textContent("#uses")), V + ": What it is for first: " + ownHeads.join(", "));
       const fxShown = await pg.$$eval("#uses .item-fx li", function (l) { return l.map(function (x) { return x.textContent; }); });
       check(JSON.stringify(fxShown) === JSON.stringify(infoOf(pouch).fx), V + ": the effect lines under the pouch line: " + fxShown.join(" | "));
       check(!/the description above/.test(await pg.textContent("#uses")), V + ": no pointer to the description when the lines are there");

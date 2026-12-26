@@ -393,10 +393,11 @@
   /* "Used for": every recipe, piece of equipment, Tower upgrade, exchange and quest that takes the item
      (data/uses/<id>.json, dev/make-use-data.py). Equipment rows are [slot, id, qty, kind], named from
      data/equipment/<slot>/names.json ([name, rarity, parent id] by id) and linked to /equipment.html. */
-  var USE_GROUPS = [["use", "What it does"], ["craft", "Crafting"], ["weapon", "Weapons"], ["armour", "Armour"],
+  var USE_GROUPS = [["use", "What it is for"], ["craft", "Crafting"], ["weapon", "Weapons"], ["armour", "Armour"],
                     ["deco", "Decorations"], ["tower", "Sky Corridor"], ["exchange", "Exchanges"],
-                    ["trade", "Trade-ins and gacha"], ["quest", "Quests"]];
-  /* The "What it does" lines (hvmhfz_re item_info.py): [title, what to do with it]. Items whose effect the
+                    ["trade", "Trade-ins and gacha"], ["quest", "Quests"], ["sell", "Sell it"]];
+  /* The "What it is for" lines (hvmhfz_re item_info.py): [title, what to do with it]; a row with a "text" of its own
+     (dev/make-use-data.py: SENTENCES, "known", "money" and "sell") is shown as it is, its place linked to its "page". Items whose effect the
      client's item-use code shows (hvmhfz_re item_effects.py, info "fx") list it under the pouch line instead
      of pointing at the description. */
   var OWN_USES = { pouch: ["Item pouch", "use it from the item pouch during a quest (what it does: the description above)"],
@@ -413,7 +414,9 @@
                   deco: ["Smithy decoration", "smithy-decorations"], cuff: ["Skill cuff workshop", "cuff-workshop"],
                   tower: ["Sky Corridor smithy", "tower-smithy"], "tower-gem": ["Sky Corridor Decos", "tower-gems"],
                   "gem-mixer": ["Gem mixer", "gem-mixer"], "tower-up": ["Sky Corridor weapon upgrade", null],
-                  series: ["Series Quests exchange", "series-exchange"] };
+                  series: ["Series Quests exchange", "series-exchange"],
+                  medal: ["Guild Medal Exchange", "guild-medal-exchange"],
+                  "guild-ticket": ["Guild hall store", "guild-ticket-exchange"] };
   var SLOT_NAMES = { head: "Head", chest: "Chest", arms: "Arms", waist: "Waist", legs: "Legs", melee: "Melee", ranged: "Ranged" };
   var USE_TOP = 8, USE_PAGE = 200;
 
@@ -453,6 +456,13 @@
       head.appendChild(eqLink(ctx.names, r.eq[0], r.eq[1]));
       facts.push(r.stat + " to its maximum (" + r.levels + (r.levels === 1 ? " level" : " levels") + ")", "x" + num(r.qty) + " in all");
       text = eqName(ctx.names, r.eq[0], r.eq[1]) + " " + r.stat;
+    } else if (r.text) {
+      var place = el(r.page ? "a" : "span", null, r.name);
+      if (r.page) place.href = r.page;
+      head.appendChild(place);
+      facts.push(r.text);
+      text = r.name + " " + r.text;
+      if (r.s === "g-level") li.setAttribute("data-names-keep", ""); // it names a weapon
     } else if (r.g === "use") {
       var own = OWN_USES[r.s] || [r.s, ""];
       fx = (r.s === "pouch" || r.s === "carry") && ctx.info && ctx.info.fx || null;
@@ -555,12 +565,14 @@
     return block;
   }
 
-  /* The line an item with no use shows: an unused slot of the game's list, or what it sells for. */
+  /* The line an item with no use shows: an unused slot of the game's list, why nothing takes it (info.why), or what
+     it sells for. */
   function noUseText(info) {
     if (info && info.status) {
       return "Unreleased content: this is an unused " + (info.status === "dev" ? "development" : info.status) +
         " entry of the game's item list. Nothing in the game or on this server uses it.";
     }
+    if (info && info.why) return "Nothing uses it. " + info.why[1] + (info.sell ? "" : " It can't be sold either.");
     var sell = info && info.sell ? "sells for " + num(info.sell) + " z" : info ? "it can't be sold for zenny" : "";
     return "No known use" + (sell ? ": " + sell + "." : ".") +
       " No recipe, piece of equipment, Sky Corridor upgrade, exchange, trade-in or quest takes it, and its game data marks no other use.";

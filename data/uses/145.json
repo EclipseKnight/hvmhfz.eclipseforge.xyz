@@ -1,1 +1,1 @@
-{"id":145,"rows":[["melee",1109,1,"c"],{"g":"craft","item":302,"qty":1,"s":"combining","with":[[175,1]]},{"g":"quest","name":"Gu-ku's Society Debut!?","obj":"sub B","qty":2,"quest":63078},{"g":"use","s":"pouch"}]}
+{"id":145,"rows":[{"g":"use","name":"Partnya gear, Smithy","page":"/guide-frontier-house.html#partnyaa","s":"partnya-gear","text":"Makes 2 pieces of Partnya gear"},["melee",1109,1,"c"],{"g":"craft","item":302,"qty":1,"s":"combining","with":[[175,1]]},{"g":"quest","name":"Gu-ku's Society Debut!?","obj":"sub B","qty":2,"quest":63078},{"g":"use","s":"pouch"}]}

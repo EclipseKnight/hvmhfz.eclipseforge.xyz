@@ -129,12 +129,14 @@ def check_data():
         page = json.loads(path.read_text(encoding="utf-8"))
         if page["id"] != sid or page["group"] != s[2] or s[2] not in groups:
             problems.append(f"source {sid}: id or group differs from the index")
-        mine = {r["item"] for r in page["rows"]}
-        by_source[sid] = mine
+        mine = {r.get("item", r.get("name")) for r in page["rows"]}
+        by_source[sid] = {i for i in mine if isinstance(i, int)}   # Song Skills are no items
         if len(mine) != s[4]:
             problems.append(f"source {sid}: index says {s[4]} items, the page has {len(mine)}")
+        if sid == "diva-shop" and any("item" in r for r in page["rows"]):
+            problems.append("source diva-shop: it sells Song Skills, no items (hvmhfz_re docs/item-sources.md 26.4)")
         for r in page["rows"]:
-            for i in [r["item"]] + [m[0] for m in r.get("mats", [])]:
+            for i in ([r["item"]] if "item" in r else []) + [m[0] for m in r.get("mats", [])]:
                 if i not in items:
                     problems.append(f"source {sid}: item {i} is not in data/items/index.json")
     monsters = json.loads((DATA / "monsters" / "index.json").read_text(encoding="utf-8"))

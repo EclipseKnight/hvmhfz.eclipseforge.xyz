@@ -39,9 +39,9 @@ KINDS = {"material": "Material", "consumable": "Consumable", "tool": "Tool", "am
          "road-gem": "Road gem (Sky Corridor Deco)", "felyne-jewel": "Partnya jewel", "skill-scroll": "Sigil",
          "sigil": "Sigil", "armor-sphere": "Armour sphere", "special-material": "Special material",
          "poogie": "Poogie item", "house": "House item", "pot": "Pot", "song": "Song"}
-USE_GROUPS = [("use", "What it does"), ("craft", "Crafting"), ("weapon", "Weapons"), ("armour", "Armour"),
+USE_GROUPS = [("use", "What it is for"), ("craft", "Crafting"), ("weapon", "Weapons"), ("armour", "Armour"),
               ("deco", "Decorations"), ("tower", "Sky Corridor"), ("exchange", "Exchanges"),
-              ("trade", "Trade-ins and gacha"), ("quest", "Quests")]
+              ("trade", "Trade-ins and gacha"), ("quest", "Quests"), ("sell", "Sell it")]
 OWN_USES = {"pouch": ("Item pouch", "use it from the item pouch during a quest"),
             "carry": ("Item pouch", "works while it is in your item pouch"),
             "ammo": ("Bowgun ammo", "load it into a bowgun"),
@@ -56,7 +56,9 @@ USE_SYS = {"combining": ("Item combining", "combining"), "combiner": ("Combiner"
            "deco": ("Smithy decoration", "smithy-decorations"), "cuff": ("Skill cuff workshop", "cuff-workshop"),
            "tower": ("Sky Corridor smithy", "tower-smithy"), "tower-gem": ("Sky Corridor Decos", "tower-gems"),
            "gem-mixer": ("Gem mixer", "gem-mixer"), "tower-up": ("Sky Corridor weapon upgrade", None),
-           "series": ("Series Quests exchange", "series-exchange")}
+           "series": ("Series Quests exchange", "series-exchange"),
+           "medal": ("Guild Medal Exchange", "guild-medal-exchange"),
+           "guild-ticket": ("Guild hall store", "guild-ticket-exchange")}
 SLOT_NAMES = {"head": "Head", "chest": "Chest", "arms": "Arms", "waist": "Waist", "legs": "Legs",
               "melee": "Melee", "ranged": "Ranged"}
 WHERE_PATCH = {"stable": "stable patch only", "pre": "pre-release patch (Test land) only"}
@@ -361,6 +363,9 @@ class Kinds:
         elif r.get("s") == "tower-up":
             head = self.link(f"/equipment.html?slot={r['eq'][0]}&id={r['eq'][1]}", self.eq_name(r["eq"][0], r["eq"][1]))
             facts += [f"{r['stat']} to its maximum ({self.plural(r['levels'], 'level')})", f"x{self.num(r['qty'])} in all"]
+        elif r.get("text"):  # told in a sentence (dev/make-use-data.py)
+            head = self.link(r["page"], r["name"]) if r.get("page") else e(r["name"])
+            facts.append(r["text"])
         elif r.get("g") == "use":
             own = OWN_USES.get(r["s"], (r["s"], ""))
             head = e(own[0])
@@ -411,6 +416,9 @@ class Kinds:
             g = ("weapon" if r[0] in ("melee", "ranged") else "armour") if isinstance(r, list) else r.get("g")
             groups.setdefault(g, []).append(r)
         total = len(rows) + len(needs)
+        if not total and info and info.get("why"):
+            return self.section("uses", "Used for", '<p class="empty-state">' + e(
+                "Nothing uses it. " + info["why"][1] + ("" if info.get("sell") else " It can't be sold either.")) + "</p>")
         if not total:
             sell = f"sells for {self.num(info['sell'])} z" if info.get("sell") else "it can't be sold for zenny" if info else ""
             return self.section("uses", "Used for", '<p class="empty-state">' + e(

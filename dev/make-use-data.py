@@ -8,7 +8,8 @@ item combining, the Combiner, the Tower smithy and its weapon upgrades, the Seri
 facts and the uses its own data shows: item pouch, ammo, coating, S.Crystal, cooking, decoration skills, Road
 gems, Partnya jewels, sigils, and from live the Frontier Point trade-ins, the GCP sell list and gacha roll
 costs); this site's data/quest-objectives.json (deliver objectives), data/search/quests.json (quest names),
-data/items/index.json (item names and icons) and data/items/<id>.json (written before this by
+data/items/index.json (item names and icons), data/sources (the exchanges paid in items), data/levels and data/armor (what
+armour levels take) and data/items/<id>.json (written before this by
 dev/make-source-data.py: "where", "offered", "gather", "fish", "supply" = has a source, "quests" = needed to enter a
 quest).
 
@@ -25,17 +26,22 @@ Writes:
                                {"g": "use", "s": pouch | carry | ammo | coating | crystal | cooking | deco | gem
                                | jewel | sigil} and {"g": "trade", "s": fp-trade ("qty", "fp") | gcp-sell ("qty", "gcp")
                                | gacha ("gacha" id, "name", "qty", "rolls")};
+                               a use told in a sentence: {"g": "use", "s", "name" (where), "text" (what to do there),
+                               "page" (the shop's or guide's page, when there is one)}: the kinds of SENTENCES below,
+                               "known" (hvmhfz_re data/item_known_uses.tsv, the text as it is) and "money" (the item
+                               buys things at an exchange of this site's data/sources, MONEY_SOURCES; "src" its id);
+                               {"g": "sell", "s": "sell", "name", "text"} only for an item with nothing else;
   - data/uses/index.json       {"_about", "items": {id: [uses, groups]}}: what the checks read;
   - data/uses/info/<id // 512>.json  {"items": {id: {"desc", "from" (game | site), "kind", "r", "stack",
-                               "buy", "sell", "status", "slots", "fx" [line]}}}: the item page's description, facts
+                               "buy", "sell", "status", "slots", "fx" [line], "why" [kind, reason nothing takes it]}}}: the item page's description, facts
                                and what using or carrying the item does with the numbers ("fx": hvmhfz_re
                                item_effects.py, from the client's item-use code; shown under "What it does"), for
                                every item of the index (only with item_info.json; skill points are
                                dev/make-skill-data.py's);
-  - data/uses/status.json      {"_about", "no_use": [ids], "no_source": [ids], "unreleased": [ids]}: the Items
+  - data/uses/status.json      {"_about", "no_use": [ids], "no_source": [ids], "unreleased": [ids], "why": [ids]}: the Items
                                list's filters (no use = no row and no quest needs it; no source = no "where",
                                "offered", "gather", "fish" or "supply"; unreleased = an unused slot of the game's list with
-                               neither);
+                               neither; why = the ones of no_use whose page says why nothing takes them);
   - data/equipment/<slot>/names.json  {"names": [[name, rarity, parent id or 0] or 0, ...] by id}: every piece a
                                recipe names, parent = the first piece it is upgraded from (the item page names
                                its rows, the equipment page draws the line and what it upgrades into);
@@ -57,13 +63,31 @@ RE_USES = pathlib.Path("/root/mhfz/hvmhfz_re/data/item_uses.json")
 WEAPON = ("melee", "ranged")
 ARMOUR = ("head", "chest", "arms", "waist", "legs")
 GROUP_OF = {"combining": "craft", "combiner": "craft", "deco": "deco", "cuff": "deco", "tower": "tower",
-            "tower-gem": "tower", "gem-mixer": "tower", "tower-up": "tower", "series": "exchange"}
+            "tower-gem": "tower", "gem-mixer": "tower", "tower-up": "tower", "series": "exchange",
+            "medal": "exchange", "guild-ticket": "exchange"}
 DELIVER = (2, 4098)     # data/objective-types.json: Deliver, Deliver Flag
 OBJECTIVES = ("main", "sub A", "sub B")
 CHUNK = 1024
 INFO_CHUNK = 512
 TRADE = ("fp-trade", "gcp-sell", "gacha")
-INFO_KEYS = ("desc", "from", "kind", "r", "stack", "buy", "sell", "status", "slots", "fx")
+INFO_KEYS = ("desc", "from", "kind", "r", "stack", "buy", "sell", "status", "slots", "fx", "why")
+HOUSE, G_RANK = "/guide-frontier-house.html", "/guide-frontier-g-rank.html"
+# item_info.json's uses that say no more than a count: kind -> (where, what to do there, page). The order is the order on
+# the page, after "known" and "money"; the item page and the static pages print these rows as they are.
+SENTENCES = {
+    "armour-level": ("Smithy", "Levels up {n} armour piece{s}", "/guide-frontier-armour.html#upgrading-armour"),
+    "sigil-make": ("Master Felyne at the Smithy", "Goes into {n} sigil recipe{s}", G_RANK + "#making-sigils"),
+    "dish": ("Clan dishes, guild hall", "Ingredient for your guild's clan dishes", "/guide-frontier-guild.html#special-cooking"),
+    "info-book": ("Monster List, My House", "Own it to read its monsters' pages", HOUSE + "#bookshelf-and-dining"),
+    "partnya-gear": ("Partnya gear, Smithy", "Makes {n} piece{s} of Partnya gear", HOUSE + "#partnyaa"),
+    "guku-design": ("Gu-ku board, My Garden", "{qty} of it open{v} a new look for your Gu-kus or their home",
+                    HOUSE + "#guku-interactions"),
+    "cuff-on": ("Skill cuff", "Put it on a Poogie outfit for the skill points", HOUSE + "#pugi-cuffs"),
+    "g-level": ("Smithy, GLv upgrades", "Raises the GLv of {n} weapon{s}{eq}", ""),
+    "guku-pot": ("Gu-ku Pot, My Garden", "Cook {qty} of it into something else", HOUSE + "#guku-cooking")}
+FIRST = ("known", "money")
+# exchanges paid in items: source id -> the recipe system its rows have in item_uses.json
+MONEY_SOURCES = {"guild-medal-exchange": "medal", "guild-ticket-exchange": "guild-ticket", "series-exchange": "series"}
 SOURCE_KEYS = ("where", "offered", "gather", "fish", "supply")   # dev/make-source-data.py: the item has a source
 
 
@@ -86,9 +110,80 @@ def info_rows(info):
     out = {}
     for item, e in (info or {}).items():
         for u in e.get("uses", []):
+            if u["s"] in SENTENCES or u["s"] == "known":
+                continue   # add_sentences()
             row = dict(u, g="trade" if u["s"] in TRADE else "use")
             out.setdefault(int(item), []).append(row)
     return out
+
+
+def sentence(u, equipment=None):
+    """The row of a use of SENTENCES."""
+    name, text, page = SENTENCES[u["s"]]
+    n = u.get("n", 1)
+    eq = ((equipment or {}).get(u["eq"][0]) or {}).get(str(u["eq"][1])) if u.get("eq") else None
+    row = {"g": "use", "s": u["s"], "name": name,
+           "text": text.format(n="{:,}".format(n), s="" if n == 1 else "s", qty=u.get("qty", 1),
+                               v="s" if u.get("qty", 1) == 1 else "", eq=", such as " + eq[0] if eq else "")}
+    return dict(row, page=page) if page else row
+
+
+def money_rows(sources):
+    """{item: [row]}: the items an exchange of MONEY_SOURCES takes for at least two different things; one thing is
+    shown by its own row. SOURCES = {source id: data/sources/<id>.json}."""
+    out = {}
+    for sid in MONEY_SOURCES:
+        page = sources.get(sid)
+        bought = {}
+        for r in (page or {}).get("rows", []):
+            for m, _q in r.get("mats", []):
+                bought.setdefault(m, set()).add(r["item"])
+        for item, got in bought.items():
+            if len(got) > 1:
+                out.setdefault(item, []).append({
+                    "g": "use", "s": "money", "src": sid, "name": page["name"], "page": "/source.html?id=" + sid,
+                    "text": "Money there: it buys {:,} different items".format(len(got))})
+    return out
+
+
+def level_uses(armour, lists):
+    """{item: {"s": "armour-level", "n": pieces}} from data/levels: ARMOUR = [(list index by piece id, {piece: max
+    level})] per slot, LISTS = armour-lists.json's lists (a piece takes its first max level - 1 steps)."""
+    n = {}
+    for index, levels in armour:
+        for piece, top in levels.items():
+            k = index[piece] if piece < len(index) else -1
+            if k < 0 or top < 2:
+                continue
+            for item in {m[0] for step in lists[str(k)][:top - 1] for m in step}:
+                n[item] = n.get(item, 0) + 1
+    return {i: {"s": "armour-level", "n": c} for i, c in n.items()}
+
+
+def add_sentences(per_item, info, equipment=None, money=None, levels=None, needed=()):
+    """The uses told in a sentence, best first and before the rows of the game's own flags, and what an item with
+    nothing else sells for. NEEDED = the items a quest takes at the counter (those have a use without a row)."""
+    order = FIRST + tuple(SENTENCES)
+    extra = {i: list(rows) for i, rows in (money or {}).items()}
+    for item, e in (info or {}).items():
+        item = int(item)
+        rows = extra.setdefault(item, [])
+        for u in e.get("uses", []):
+            if u["s"] == "known":
+                rows.append(dict({k: u[k] for k in ("s", "name", "text", "page") if k in u}, g="use"))
+            elif u["s"] in SENTENCES:
+                rows.append(sentence(u, equipment))
+        if item in (levels or {}):
+            rows.append(sentence(levels[item]))
+        if not rows and item not in per_item and item not in needed and e.get("sell") and not e.get("status"):
+            why = (e.get("why") or ["", "No recipe, shop or quest takes it."])[1]
+            rows.append({"g": "sell", "s": "sell", "name": "Sell it", "text": "{:,}z each. {}".format(e["sell"], why)})
+    for item, rows in extra.items():
+        if rows:
+            rows.sort(key=lambda r: order.index(r["s"]) if r["s"] in order else 0)
+            have = per_item.setdefault(item, {"rows": []})
+            have["rows"] = rows + have["rows"]
+    return per_item
 
 
 def item_uses(uses, delivered=None, info=None):
@@ -208,7 +303,8 @@ def item_status(item_index, per_item, details, info):
             unreleased.append(item)
     return {"_about": "Items list filters (dev/make-use-data.py): items with no known use, no source on this "
                       "server, and unused slots of the game's item list with neither.",
-            "no_use": no_use, "no_source": no_source, "unreleased": unreleased}
+            "no_use": no_use, "no_source": no_source, "unreleased": unreleased,
+            "why": [i for i in no_use if (info or {}).get(str(i), {}).get("why")]}
 
 
 def info_chunks(info, item_index):
@@ -249,6 +345,21 @@ def write(per_item, names, pieces, item_index, out=DATA, info=None, status=None)
     return index
 
 
+def load_sources():
+    paths = {sid: DATA / "sources" / (sid + ".json") for sid in MONEY_SOURCES}
+    return {sid: json.loads(p.read_text(encoding="utf-8")) for sid, p in paths.items() if p.exists()}
+
+
+def load_levels():
+    armour = []
+    for slot in ARMOUR:
+        pieces = json.loads((DATA / "armor" / (slot + ".json")).read_text(encoding="utf-8"))
+        i, top = pieces["fields"].index("id"), pieces["fields"].index("maxLevel")
+        index = json.loads((DATA / "levels" / ("armour-%s.json" % slot)).read_text(encoding="utf-8"))["list"]
+        armour.append((index, {p[i]: p[top] for p in pieces["pieces"]}))
+    return armour, json.loads((DATA / "levels" / "armour-lists.json").read_text(encoding="utf-8"))["lists"]
+
+
 def main(argv):
     src = RE_USES
     if len(argv) == 3 and argv[1] == "--re":
@@ -268,6 +379,10 @@ def main(argv):
     for p in (DATA / "items").glob("*.json"):
         if p.stem.isdigit():
             details[int(p.stem)] = json.loads(p.read_text(encoding="utf-8"))
+    if info:
+        needed = {i for i, d in details.items() if d.get("quests")}
+        add_sentences(per_item, info, uses["equipment"], money_rows(load_sources()), level_uses(*load_levels()), needed)
+        per_item = {i: e for i, e in per_item.items() if i in item_index and i}
     status = item_status(item_index, per_item, details, info) if info else None
     names, pieces = equipment(uses)
     index = write(per_item, names, pieces, item_index, info=info, status=status)

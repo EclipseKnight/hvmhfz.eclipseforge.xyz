@@ -12,7 +12,8 @@
    names.json, and has its entry in the chunk file; every material of the chunk files is in the item index and
    in the chunk's "items"; every "from" and every parent is a named piece; every quest row's quest has a page;
    with item info (data/uses/info, data/uses/status.json): every info entry is an item in its own chunk, every
-   "use"/"trade" row has a known kind, the status lists name items, "no_use" is exactly the items with no uses
+   every page a use links to is there; the Events page, the Currencies page and the exchanges never contradict an item's
+   page (check_one_truth); "use"/"trade" row has a known kind, the status lists name items, "no_use" is exactly the items with no uses
    file and no entry quest, "unreleased" items have no use, no source and an unused-slot status.
 3. Tests the item info part of make-use-data.py: the item's own uses become "use"/"trade" rows, the facts go
    to their 512-id chunk without "uses", the status lists.
@@ -110,7 +111,69 @@ def test_info(m):
           "test info: the effect lines go to the chunk: %r" % chunks[0]["items"]["35"])
 
 
-USE_KINDS = {"use": {"pouch", "carry", "ammo", "coating", "crystal", "cooking", "deco", "gem", "jewel", "sigil"},
+def test_sentences(m):
+    info = {"10": {"kind": "ticket", "r": 1, "uses": [{"s": "guku-pot", "qty": 5}, {"s": "sigil-make", "n": 1},
+                                                      {"s": "known", "name": "Smithy", "text": "Do it", "page": "/x.html"}]},
+            "11": {"kind": "material", "r": 1, "sell": 1500}, "12": {"kind": "material", "r": 1, "why": ["keep", "A keepsake."]},
+            "13": {"kind": "material", "r": 1, "sell": 5, "why": ["unused", "Nothing takes it."]},
+            "14": {"kind": "material", "r": 1, "sell": 5}}
+    page = {"name": "Medal Exchange", "rows": [{"item": 20, "mats": [[15, 8]]}, {"item": 21, "mats": [[15, 9]]},
+                                               {"item": 20, "mats": [[16, 1]]}]}
+    money = m.money_rows({"guild-medal-exchange": page})
+    check(sorted(money) == [15] and money[15][0]["text"] == "Money there: it buys 2 different items", "test: money rows: %r" % money)
+    levels = m.level_uses([([-1, 0, 0], {1: 2, 2: 3})], {"0": [[[10, 1]], [[17, 2]]]})
+    check(levels == {10: {"s": "armour-level", "n": 2}, 17: {"s": "armour-level", "n": 1}}, "test: armour levels: %r" % levels)
+    per = m.add_sentences({10: {"rows": [["melee", 1, 1, "c"]]}}, info, {}, money, levels, needed={14})
+    check([r["s"] if isinstance(r, dict) else "gear" for r in per[10]["rows"]] ==
+          ["known", "armour-level", "sigil-make", "guku-pot", "gear"], "test: best use first: %r" % per[10]["rows"])
+    check(per[10]["rows"][2]["text"] == "Goes into 1 sigil recipe", "test: one, not one items")
+    check(per[11]["rows"] == [{"g": "sell", "s": "sell", "name": "Sell it", "text": "1,500z each. No recipe, shop or quest takes it."}],
+          "test: only good to sell: %r" % per[11])
+    check(per[13]["rows"][0]["text"] == "5z each. Nothing takes it.", "test: sold, with its reason: %r" % per[13])
+    check(12 not in per and 14 not in per, "test: a keepsake has no use, and a quest's own item is not called junk")
+
+
+def check_one_truth(index):
+    """The pages must not contradict each other: a use on the Events page or the Currencies page, or an exchange that takes
+    the item, needs a use on the item's own page."""
+    load = lambda p: json.loads((DATA / p).read_text(encoding="utf-8"))
+    status = load("uses/status.json")
+    none = set(status["no_use"])
+    js = (ROOT / "js" / "event-rewards.js").read_text(encoding="utf-8")
+    events = [json.loads(line.strip().rstrip(",")) for line in js.splitlines() if line.startswith('   {"id": ')]
+    check(len(events) > 100, "one truth: read only %d rows of js/event-rewards.js" % len(events))
+    for r in events:
+        check(not r["use"] or r["id"] not in none, "one truth: the Events page gives %s (%d) a use, its page none" % (r["name"], r["id"]))
+    for c in load("currencies.json")["currencies"]:
+        for i in c.get("items") or []:
+            check(i not in none, "one truth: the Currencies page spends item %d (%s), its page has no use" % (i, c["name"]))
+    exchanges = load_module().MONEY_SOURCES
+    taken = 0
+    for p in sorted((DATA / "sources").glob("*.json")):
+        if p.stem == "index":
+            continue
+        page = json.loads(p.read_text(encoding="utf-8"))
+        want = {}
+        for r in page["rows"]:
+            for i, _q in r.get("mats", []):
+                want.setdefault(i, set()).add(r.get("item"))
+        for i, got in want.items():
+            check(str(i) in index, "one truth: %s takes item %d, its page has no use" % (p.stem, i))
+            if p.stem in exchanges and str(i) in index:
+                taken += 1
+                rows = [r for r in load("uses/%d.json" % i)["rows"] if isinstance(r, dict)]
+                check(any(r.get("src") == p.stem or r.get("s") == exchanges[p.stem] for r in rows),
+                      "one truth: %s takes item %d, its page does not name it" % (p.stem, i))
+    check(taken > 5, "one truth: only %d items are money at an exchange" % taken)
+    for i in status["why"]:
+        check(i in none, "one truth: item %d has a use and a reason for none" % i)
+    return len(events), taken
+
+
+OWN_KINDS = ("known", "money", "armour-level", "sigil-make", "dish", "info-book", "partnya-gear", "guku-design", "cuff-on",
+             "g-level", "guku-pot")
+USE_KINDS = {"use": {"pouch", "carry", "ammo", "coating", "crystal", "cooking", "deco", "gem", "jewel", "sigil"} | set(OWN_KINDS),
+             "sell": {"sell"},
              "trade": {"fp-trade", "gcp-sell", "gacha"}}
 
 
@@ -155,7 +218,7 @@ def check_data():
     def named(slot, i):
         return slot in names and 0 < i < len(names[slot]) and bool(names[slot][i])
 
-    rows = 0
+    rows, pages = 0, set()
     for stem in sorted(files, key=int):
         d = json.loads((DATA / "uses" / (stem + ".json")).read_text())
         check(d["id"] == int(stem) and int(stem) in items, "uses/%s.json: id not an item" % stem)
@@ -173,6 +236,10 @@ def check_data():
                 check(r["quest"] in quests, "uses/%s.json: quest %s has no page" % (stem, r["quest"]))
             if r.get("g") in USE_KINDS:
                 check(r.get("s") in USE_KINDS[r["g"]], "uses/%s.json: unknown %s kind %r" % (stem, r["g"], r.get("s")))
+            if r.get("s") in OWN_KINDS or r.get("g") == "sell":
+                check(r.get("name") and r.get("text"), "uses/%s.json: a use without its sentence: %r" % (stem, r))
+                if r.get("page"):
+                    pages.add(r["page"])
             for i in [r.get("item")] + [w[0] for w in r.get("with", [])] + [x[0] for x in r.get("made", [])]:
                 check(i is None or i in items, "uses/%s.json: item %s is not in the item index" % (stem, i))
     for (slot, c), body in chunks.items():
@@ -185,20 +252,28 @@ def check_data():
     for slot, ns in names.items():
         for i, n in enumerate(ns):
             check(not n or not n[2] or named(slot, n[2]), "%s names: %d's parent %s unnamed" % (slot, i, n and n[2]))
-    return len(index), rows, check_info(items, index)
+    for page in sorted(pages):   # the guide or shop a use links to, with its #part
+        path, _, part = page.partition("#")
+        path, _, query = path.partition("?id=")
+        file = ROOT / path.lstrip("/")
+        check(file.exists() and (not part or 'id="%s"' % part in file.read_text(encoding="utf-8"))
+              and (not query or (DATA / "sources" / (query + ".json")).exists()), "a use links to %s, which is not there" % page)
+    return len(index), rows, check_info(items, index), check_one_truth(index)
 
 
 def main():
     m = load_module()
     test_script(m)
     test_info(m)
-    n, rows, described = check_data()
+    test_sentences(m)
+    n, rows, described, (events, taken) = check_data()
     for f in fails[:40]:
         print("FAIL " + f)
     if fails:
         print("%d problems" % len(fails))
         return 1
-    print("uses OK (%d items, %d rows, %d items with facts)" % (n, rows, described))
+    print("uses OK (%d items, %d rows, %d items with facts; one truth: %d event rewards, %d items an exchange takes)"
+          % (n, rows, described, events, taken))
     return 0
 
 

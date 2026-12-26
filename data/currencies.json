@@ -392,8 +392,12 @@
       "what": "An item used as money at the Guild Medal Exchange, in the Sky Corridor menu of the Hunting Road / Sky Corridor counter.",
       "spend": [
         [
-          "What the exchange sold in the original game",
-          "/guide-frontier-hunters-road.html#tower-medals"
+          "Guild Medal Exchange: everything it sells",
+          "/source.html?id=guild-medal-exchange"
+        ],
+        [
+          "Guide: which of it is worth it",
+          "/guide-frontier-hunters-road.html#medal-store"
         ]
       ],
       "cap": null,

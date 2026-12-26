@@ -1,1 +1,1 @@
-{"id":8919,"rows":[["melee",11642,2,"u"],["melee",11657,2,"u"],["melee",11470,1,"u"],["ranged",2565,1,"c"]]}
+{"id":8919,"rows":[{"g":"use","name":"Smithy","page":"/guide-frontier-armour.html#upgrading-armour","s":"armour-level","text":"Levels up 20 armour pieces"},{"g":"use","name":"Smithy, GLv upgrades","s":"g-level","text":"Raises the GLv of 105 weapons, such as Grayble G Brave"},["melee",11642,2,"u"],["melee",11657,2,"u"],["melee",11470,1,"u"],["ranged",2565,1,"c"]]}

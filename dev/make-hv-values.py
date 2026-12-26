@@ -61,7 +61,7 @@ SHOP_COLS = ("shop_type", "shop_id", "id", "item_id", "cost", "quantity", "min_h
 ROAD_TABS = ("Basic", "Gatherables", "HR1-4 materials", "HR5-7 materials", "Decorations", "Other", "G materials",
              "Limited", "Special")
 # the shops the site's Sources pages list (hvmhfz_re tools/items/item_source_records.py SHOP_NAMES); type 10 = Road
-SHOPS = {(5, 5): ("gcp-item-shop", "GCP"), (8, 5): ("diva-shop", "GCP"), (8, 7): ("diva-limited-shop", "GCP"),
+SHOPS = {(5, 5): ("gcp-item-shop", "GCP"), (8, 7): ("diva-limited-shop", "GCP"),
          (9, 0): ("diva-coin-shop", "coins")}
 # what each quest-file bundle changed, by the manifest's folder name (/root/work/<name>/bundle/manifest.tsv)
 BUNDLES = {"zenith-gr-exotic": "Zenith quests need 100 more GR (17 Nov 2026)",

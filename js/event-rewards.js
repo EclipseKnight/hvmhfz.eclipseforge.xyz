@@ -8,7 +8,7 @@ var REWARDS = {
    {"name": "GCP", "href": "/currencies.html#gcp", "how": "15,300 by 100 points, 50,200 by 5,000, 102,000 by 14,000", "use": "Money for the Diva shops: Prayer Pebbles, Prayer Stones and Song Skills."},
    {"name": "Diva coins", "href": "/currencies.html#diva-coins", "how": "10 in all, from 700 to 6,700 points", "use": "Money for the coin shop in week 3. They stay with you for later events."},
    {"name": "Reward songs", "href": "/diva-defense-guide.html#week-2", "how": "8 songs, from 300 to 14,000 points", "use": "Listen to one in week 2: your gems work for 60 minutes."},
-   {"id": 14063, "name": "Legendary Rasta Tkt", "how": "11 in all below G Rank, 6 in G Rank, from 500 to 9,000 points", "use": "Use one in a quest to bring your contracted Legend Rasta along. Solo play only."},
+   {"id": 14063, "name": "Legendary Rasta Tkt", "how": "11 in all below G Rank, 6 in G Rank, from 500 to 9,000 points", "use": "Take one on a quest to bring your contracted Legendary Rasta along. Solo play only."},
    {"id": 13021, "name": "Ranze L Tkt", "how": "1 at 1 point", "use": "Recipe for the lance Lanze Azul Ⅰ."},
    {"id": 1472, "name": "30k Cheque", "how": "Below G Rank: 5 each at 10, 30, 150 and 250 points", "use": "Money: 5 of them sell for 250,000z."},
    {"id": 7976, "name": "50k Gz Cheque", "how": "G Rank: 5 each at 10, 30, 150 and 250 points", "use": "Money: 5 of them sell for 250,000z."},
@@ -52,7 +52,7 @@ var REWARDS = {
    {"id": 9344, "name": "Prayer Tree Ore", "how": "1 for 1,000 GCP", "use": "For the weapon Torag Isam."}
   ]},
   {"title": "Diva coin shop", "source": "/source.html?id=diva-coin-shop", "rows": [
-   {"id": 14063, "name": "Legendary Rasta Tkt", "how": "1 for 1 Diva coin", "use": "Use one in a quest to bring your contracted Legend Rasta along. Solo play only."},
+   {"id": 14063, "name": "Legendary Rasta Tkt", "how": "1 for 1 Diva coin", "use": "Take one on a quest to bring your contracted Legendary Rasta along. Solo play only."},
    {"id": 11440, "name": "Pallone Trsr", "how": "15 for 2 Diva coins", "use": "Trade 3 for 3 Kind Hearts, Reisei Petals or other items: Series Quests, Pallone tab."},
    {"id": 10187, "name": "Golden Pawstamp", "how": "1 for 1 Diva coin", "use": "1 is one draw from the Golden Pawstamp Box: materials for Felyne accessories."},
    {"id": 10188, "name": "Silver Pawstamp", "how": "1 for 1 Diva coin", "use": "1 is one draw from the Silver Pawstamp Box: materials for Felyne accessories."},
@@ -126,7 +126,7 @@ var REWARDS = {
    {"id": 1662, "name": "Goushu Ticket", "how": "x3", "use": "Opens the tough Goushu quests, or 10 GCP each."},
    {"id": 13190, "name": "Guild Point Tkt", "how": "x3", "use": "Trade it for guild contribution at the General Shop, or 10 GCP each."},
    {"id": 7183, "name": "Sigil Mat Ticket", "how": "x2", "use": "Counts as sigil material when you trade in a sigil."},
-   {"id": 11167, "name": "Sky Corridor Medal", "how": "x3", "use": "Money for the Guild Medal Exchange in the Sky Corridor menu."},
+   {"id": 11167, "name": "Sky Corridor Medal", "how": "x3", "use": "Money for the Guild Medal Exchange: it buys 54 different items."},
    {"id": 28, "name": "Ancient Potion", "how": "x2", "use": "Max stamina +150 (up to 150). Max health +150 (up to 150)."},
    {"id": 27, "name": "Max Potion", "how": "x3", "use": "Max health +150 (up to 150). Restores 150 health."},
    {"id": 34, "name": "Lifepowder", "how": "x5", "use": "Restores 50 health."},
@@ -139,7 +139,7 @@ var REWARDS = {
   {"title": "Weekly Supply Drop", "note": "Every week.", "source": "/source.html?id=campaign-1002", "campaign": 1002, "rows": [
    {"id": 1662, "name": "Goushu Ticket", "how": "x1", "use": "Opens the tough Goushu quests, or 10 GCP each."},
    {"id": 13190, "name": "Guild Point Tkt", "how": "x1", "use": "Trade it for guild contribution at the General Shop, or 10 GCP each."},
-   {"id": 11167, "name": "Sky Corridor Medal", "how": "x1", "use": "Money for the Guild Medal Exchange in the Sky Corridor menu."},
+   {"id": 11167, "name": "Sky Corridor Medal", "how": "x1", "use": "Money for the Guild Medal Exchange: it buys 54 different items."},
    {"id": 27, "name": "Max Potion", "how": "x1", "use": "Max health +150 (up to 150). Restores 150 health."},
    {"id": 34, "name": "Lifepowder", "how": "x2", "use": "Restores 50 health."},
    {"id": 16, "name": "Mega Demondrug", "how": "x2", "use": "True attack +5 until you faint or the quest ends."},
@@ -151,7 +151,7 @@ var REWARDS = {
  "speedrun_cup": {"worth": "Fine to do casually: one clear is enough for the prize everyone gets. Only the top 10 get more.", "lists": [
   {"title": "Prizes", "source": "/source.html?id=speedrun-cup", "rows": [
    {"id": 4371, "name": "Champion Tkt", "how": "1 for first place", "use": "Makes the hammer Victor Hammer."},
-   {"id": 696, "name": "Competition Ticket", "how": "1 for everyone with a clear, 2 more for the top 10", "use": "Collect 5 and bring them to the Veggie Elder."},
+   {"id": 696, "name": "Competition Ticket", "how": "1 for everyone with a clear, 2 more for the top 10", "use": "Give 5 from your item pouch to the Veggie Elder: a random item back, from a Lifepowder or an Ancient Potion to a Silver Egg or a Gold Egg."},
    {"id": 2538, "name": "Cuff Base・White", "how": "2 for everyone with a clear", "use": "For Poogie outfit skill cuffs, 10 to 30 for a cuff."},
    {"id": 3653, "name": "Wht Half-Tkt", "how": "3 for everyone with a clear", "use": "Pays for the ticket quest White Half Ticket Exchange HR1."},
    {"name": "5 GW Lottery Tickets and 5 Trial Coin G", "href": "/currencies.html#event-tickets", "how": "If you have a clear, an hour after the cup closes", "use": "Tickets are draws at the Gacha Cat's Event Ticket Box. Claim the gift within 28 days."}
@@ -160,7 +160,7 @@ var REWARDS = {
  "vs_bracket": {"worth": "Fine to do casually: one clear is enough for the prize everyone gets. Each round you win can add more.", "lists": [
   {"title": "Prizes", "source": "/source.html?id=vs-bracket", "rows": [
    {"id": 4371, "name": "Champion Tkt", "how": "1 for each finalist, 1 more for the champion", "use": "Makes the hammer Victor Hammer."},
-   {"id": 696, "name": "Competition Ticket", "how": "1 for everyone with a clear, 2 more for the semi-finals or better", "use": "Collect 5 and bring them to the Veggie Elder."},
+   {"id": 696, "name": "Competition Ticket", "how": "1 for everyone with a clear, 2 more for the semi-finals or better", "use": "Give 5 from your item pouch to the Veggie Elder: a random item back, from a Lifepowder or an Ancient Potion to a Silver Egg or a Gold Egg."},
    {"id": 2538, "name": "Cuff Base・White", "how": "2 for the quarter-finals or better", "use": "For Poogie outfit skill cuffs, 10 to 30 for a cuff."},
    {"id": 3653, "name": "Wht Half-Tkt", "how": "3 for everyone with a clear", "use": "Pays for the ticket quest White Half Ticket Exchange HR1."},
    {"name": "5 GW Lottery Tickets and 5 Trial Coin G", "href": "/currencies.html#event-tickets", "how": "If you signed up, an hour after the bracket ends", "use": "Tickets are draws at the Gacha Cat's Event Ticket Box. Claim the gift within 28 days."}
@@ -176,12 +176,12 @@ var REWARDS = {
    {"id": 11381, "name": "Power Ritual・Red", "how": "3 at 150 souls", "use": "Trade 1 for 1 50k Gz Cheque: Series Quests, Item exchange tab, GR 1 and up."},
    {"id": 11385, "name": "Purity Ritual・Blue", "how": "3 at 800 souls", "use": "Trade 1 for 2 50k Gz Cheque: Series Quests, Item exchange tab, GR 1 and up."},
    {"id": 11384, "name": "Purity Ritual・Red", "how": "3 at 400 souls", "use": "Trade 1 for 1 50k Gz Cheque: Series Quests, Item exchange tab, GR 1 and up."},
-   {"id": 7470, "name": "80 Soul Gem", "how": "5 at 250 souls (tiers 1 and 2)", "use": "Carry it in a quest for extra souls."},
-   {"id": 7469, "name": "40 Soul Gem", "how": "5 at 100 souls (tiers 1 and 2)", "use": "Carry it in a quest for extra souls."},
-   {"id": 7468, "name": "20 Soul Gem", "how": "5 at 1 soul (tiers 1 and 2)", "use": "Carry it in a quest for extra souls."},
-   {"id": 7467, "name": "80 Soul Gem G", "how": "5 at 250 souls (tier 3)", "use": "Carry it in a quest for extra souls."},
-   {"id": 7466, "name": "40 Soul Gem G", "how": "5 at 100 souls (tier 3)", "use": "Carry it in a quest for extra souls."},
-   {"id": 7465, "name": "20 Soul Gem G", "how": "5 at 1 soul (tier 3)", "use": "Carry it in a quest for extra souls."},
+   {"id": 7470, "name": "80 Soul Gem", "how": "5 at 250 souls (tiers 1 and 2)", "use": "Carry one in a quest during the festival: extra souls when you clear it."},
+   {"id": 7469, "name": "40 Soul Gem", "how": "5 at 100 souls (tiers 1 and 2)", "use": "Carry one in a quest during the festival: extra souls when you clear it."},
+   {"id": 7468, "name": "20 Soul Gem", "how": "5 at 1 soul (tiers 1 and 2)", "use": "Carry one in a quest during the festival: extra souls when you clear it."},
+   {"id": 7467, "name": "80 Soul Gem G", "how": "5 at 250 souls (tier 3)", "use": "Carry one in a quest during the festival: extra souls when you clear it."},
+   {"id": 7466, "name": "40 Soul Gem G", "how": "5 at 100 souls (tier 3)", "use": "Carry one in a quest during the festival: extra souls when you clear it."},
+   {"id": 7465, "name": "20 Soul Gem G", "how": "5 at 1 soul (tier 3)", "use": "Carry one in a quest during the festival: extra souls when you clear it."},
    {"name": "5 GW Lottery Tickets and 5 Trial Coin G", "href": "/currencies.html#event-tickets", "how": "If you handed in souls, an hour after the prizes open", "use": "Tickets are draws at the Gacha Cat's Event Ticket Box. Claim the gift within 28 days."}
   ]},
   {"title": "Guild prizes", "note": "Your guild's souls together.", "source": "/source.html?id=festa-guild", "rows": [
@@ -201,8 +201,8 @@ var REWARDS = {
    {"id": 27, "name": "Max Potion", "how": "3 for clearing one stage", "use": "Max health +150 (up to 150). Restores 150 health."}
   ]},
   {"title": "Personal ranking", "rows": [
-   {"id": 8889, "name": "Premium Sigil Tkt", "how": "2 for 1st place, 1 for places 2 to 3", "use": "Recipe for a special sigil. Take it to the Master Felyne."},
-   {"id": 7282, "name": "Sigil Catalyst", "how": "1 for places 4 to 10", "use": "Used to separate sigils."},
+   {"id": 8889, "name": "Premium Sigil Tkt", "how": "2 for 1st place, 1 for places 2 to 3", "use": "Goes into 6 sigil recipes (Master Felyne at the Smithy)."},
+   {"id": 7282, "name": "Sigil Catalyst", "how": "1 for places 4 to 10", "use": "Takes a sigil off a weapon: 1 each time."},
    {"id": 7183, "name": "Sigil Mat Ticket", "how": "3 for places 11 to 30, 1 for places 31 to 100", "use": "Counts as sigil material when you trade in a sigil."},
    {"id": 10187, "name": "Golden Pawstamp", "how": "3 for 1st place, 2 for places 2 to 3", "use": "1 is one draw from the Golden Pawstamp Box: materials for Felyne accessories."},
    {"id": 10188, "name": "Silver Pawstamp", "how": "3 for places 4 to 10, 1 for places 11 to 30", "use": "1 is one draw from the Silver Pawstamp Box: materials for Felyne accessories."},
@@ -217,14 +217,14 @@ var REWARDS = {
  ]},
  "raviente": {"worth": "Come for the hunt, not for the gems: a claim pays up to 90 or 450 of them, and one top Raviente weapon takes about 17,500 Secret and 497,200 Divine Power Gems from start to end.", "lists": [
   {"title": "Reward claim", "source": "/source.html?id=raviente", "rows": [
-   {"id": 12306, "name": "Divine Power Gem", "how": "2 to 450 by your points, from the G Rank hunts", "use": "Levels up Raviente weapons in the G lines. The Road shop sells them too."},
-   {"id": 2158, "name": "Secret Power Gem", "how": "2 to 90 by your points, from the HR hunts", "use": "Levels up Raviente weapons."}
+   {"id": 12306, "name": "Divine Power Gem", "how": "2 to 450 by your points, from the G Rank hunts", "use": "Turn it into Gg points at the Smithy, which level up Raviente weapons of the G line."},
+   {"id": 2158, "name": "Secret Power Gem", "how": "2 to 90 by your points, from the HR hunts", "use": "Turn it into g points at the Smithy, which level up Raviente weapons."}
   ]}
  ]},
  "sky_corridor": {"worth": "Fine to do casually: your first floor and your first clear already pay 10 medals each.", "lists": [
   {"title": "Present box", "note": "Once per hunter.", "source": "/source.html?id=sky-present-box", "rows": [
    {"id": 11163, "name": "Ancient Gold Shard", "how": "20 in all, for floors climbed, clears and town districts", "use": "Used to make Sky Corridor Sigils at the Tower Felyne."},
-   {"id": 11167, "name": "Sky Corridor Medal", "how": "195 in all, for floors climbed, clears and town districts", "use": "Money for the Guild Medal Exchange in the Sky Corridor menu."}
+   {"id": 11167, "name": "Sky Corridor Medal", "how": "195 in all, for floors climbed, clears and town districts", "use": "Money for the Guild Medal Exchange: it buys 54 different items."}
   ]}
  ]}
 };
