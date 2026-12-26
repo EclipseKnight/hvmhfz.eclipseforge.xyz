@@ -7,7 +7,8 @@
      fake.refuse      { "/chat": [400, { message: "..." }] }  // that path's PUTs are refused
      fake.s           the stored values and what the answer sends; change it and reload the page
 
-   The option names, texts and fields are those of hvmhfz_rest_api's qol package (25 Dec 2026). */
+   The option names, texts and fields are those of hvmhfz_rest_api's qol package (26 Dec 2026, with the
+   PS3's skip button and Wider menus). "today: true" with PS3_TODAY() is the API that was live on 25 Dec 2026, before them. */
 "use strict";
 
 const http = require("http");
@@ -60,11 +61,14 @@ const DEFAULTS = () => ({
   rebind: { select: { pad: "default", key: "none" }, l3: { pad: "default", key: "none" }, r3: { pad: "default", key: "none" } },
   rebindStored: false,
   guide: { mode: "auto", size: "normal" },
+  text: { preset: "game", previewYellow: false, widerMenus: true },
+  today: false,             // the API before the PS3 update of parts 495 and 503: no "widerMenus", /rebind wants every "key"
   ps3: null                 // null: an API without "ps3"; else what it sends
 });
 
-const PS3 = () => ({ player: true, bounty: { popups: true, size: "normal", popupSound: "default", goldSound: "same", menuButton: "r1" },
+const PS3_TODAY = () => ({ player: true, bounty: { popups: true, size: "normal", popupSound: "default", goldSound: "same", menuButton: "r1" },
   meter: { smallMonsters: "auto", questSummary: true }, camera: { freeCamera: false, flySpeed: 4 } });
+const PS3 = () => Object.assign(PS3_TODAY(), { buttons: { skipButton: "none" } });
 
 function create(options) {
   const s = Object.assign(DEFAULTS(), options || {});
@@ -82,13 +86,15 @@ function create(options) {
       controller: Object.assign({ buttons: s.controller, name: "Controller buttons", description: CONTROLLER, minPatch: "1.22-pre1" }, lock(pre)),
       stablePatch: pre ? "v1.20" : "v1.52", channel: s.pre === "open" ? "pre:mods" : "stable",
       chatBubbles: s.chatBubbles, telemetry: s.telemetry, panel: s.panel, extraStored: s.extraStored,
-      rebind: s.rebind, rebindStored: s.rebindStored, textPreset: "fixed", previewYellow: true, guide: s.guide, guideStored: false
+      rebind: s.rebind, rebindStored: s.rebindStored, textPreset: s.text.preset, previewYellow: s.text.previewYellow, widerMenus: s.text.widerMenus, guide: s.guide, guideStored: false
     };
     if (s.ps3) out.ps3 = s.ps3;
+    if (s.today) delete out.widerMenus;
     s.omit.forEach((k) => { delete out[k]; });
     return JSON.parse(JSON.stringify(out));
   };
 
+  // stores the change; gives the API's message when it refuses it
   function store(where, body) {
     if (where === "") Object.entries(body).forEach(([id, on]) => { s.on = s.on.filter((x) => x !== id).concat(on ? [id] : []); });
     else if (where === "/keys") s.keys = body;
@@ -98,13 +104,25 @@ function create(options) {
     else if (where === "/sharpness") s.sharpness = body.hitsLeft;
     else if (where === "/controller") s.controller = body.buttons;
     else if (where === "/guide") s.guide = Object.assign({}, s.guide, body);
-    else if (where === "/rebind") { s.rebind = body; s.rebindStored = true; }
-    else if (where === "/ps3") Object.entries(body).forEach(([k, v]) => { ["bounty", "meter", "camera"].forEach((p) => { if (s.ps3[p] && k in s.ps3[p]) s.ps3[p][k] = v; }); });
+    else if (where === "/rebind") {
+      const rows = ["select", "l3", "r3"];
+      if (Object.keys(body).length !== 3 || rows.some((r) => !body[r] || !body[r].pad || (s.today && !body[r].key))) return "All three rows are required";
+      rows.forEach((r) => { s.rebind[r] = Object.assign({}, s.rebind[r], body[r]); });   // a row without "key" keeps its key
+      s.rebindStored = true;
+    }
+    else if (where === "/ps3") {
+      const parts = Object.values(s.ps3).filter((p) => p && typeof p === "object");
+      if (Object.keys(body).some((k) => !parts.some((p) => k in p))) return "Unknown option";
+      Object.entries(body).forEach(([k, v]) => parts.forEach((p) => { if (k in p) p[k] = v; }));
+    }
     else {
       if (where === "/chat") s.chatBubbles = Object.assign({}, s.chatBubbles, body);
       else if (where === "/panel") s.panel = Object.assign({}, s.panel, body.openKey === null ? { openKey: "Ctrl+F10" } : body);
       else if (where === "/telemetry") s.telemetry = { send: body.send, chosen: true };
-      else throw new Error("fake API: no such path " + where);
+      else if (where === "/text") {
+        if (Object.keys(body).some((k) => !(k in s.text) || (s.today && k === "widerMenus"))) return "Unknown option";
+        s.text = Object.assign({}, s.text, body);
+      } else throw new Error("fake API: no such path " + where);
       s.extraStored = true;
     }
   }
@@ -130,8 +148,8 @@ function create(options) {
         fake.puts.push([where, body]);
         if (fake.gate) await fake.gate;
         if (fake.refuse[where]) return reply(fake.refuse[where][0], fake.refuse[where][1]);
-        store(where, body);
-        return reply(200, fake.answer());
+        const refused = store(where, body);
+        return refused ? reply(400, { error: refused }) : reply(200, fake.answer());
       }
       if (p === "/api/account") return reply(200, { username: "hunter", roles: ["ROLE_USER"], characters: 0, lastLogin: null });
       if (p === "/api/public/road/versions") return reply(200, [
@@ -158,4 +176,4 @@ function serve() {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve({ base: "http://127.0.0.1:" + server.address().port, close: () => server.close() })));
 }
 
-module.exports = { create, serve, PS3, FEATURES, SHARPNESS, CONTROLLER, LOCKED };
+module.exports = { create, serve, PS3, PS3_TODAY, FEATURES, SHARPNESS, CONTROLLER, LOCKED };

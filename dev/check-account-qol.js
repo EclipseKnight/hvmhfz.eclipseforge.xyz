@@ -25,14 +25,18 @@
    controls   Controller buttons, View + Start, the rebind rows, the panel's key, crash and usage data
    pre        "Being tested: pre-release only" on Stable, on a slot, and once stable has the options
    older      answers of older APIs: what is not sent is not shown, a group without anything names what the game has
+   text       Game text, Wider menus and Preview crafts in yellow, for PC players too; the per-PC note
    ps3        the marks, with each part of the answer; the filter; every PS3 option with all its choices
+   ps3Skip    the PS3's skip button and the texts around it
+   ps3Buttons Select, L3 and R3 for a PS3 player: no "key" in the body, the PC's keys stay; the per-PC notes
+   ps3Today   a PS3 player on the API from before the PS3 update of parts 495 and 503: nothing new, the texts of then
    phone      375 px: nothing passes the screen in any group, controls are 44 px high
 
    Every part also fails on a page error. Exit code 0 = every case as expected, 1 = a difference. */
 "use strict";
 
 const { chromium } = require("playwright");
-const { create, serve, PS3, SHARPNESS, CONTROLLER, LOCKED, FEATURES } = require("./account-qol-fake.js");
+const { create, serve, PS3, PS3_TODAY, SHARPNESS, CONTROLLER, LOCKED, FEATURES } = require("./account-qol-fake.js");
 
 const J = JSON.stringify;
 const GROUPS = ["combat", "meter", "chat", "guide", "quest", "keys", "controls", "look", "data"];
@@ -114,13 +118,13 @@ PARTS.groups = [{ on: ["damageNumbers", "trueRaw"], unknown: true }, async (t) =
   check("next-login note", (await t.text("#qol-panel")).includes("Changes take effect at your next login to the game."));
   const names = await page.$$eval(".qol-tab", (n) => n.filter((x) => x.offsetParent).map((x) => x.querySelector(".qol-tab-name").textContent));
   check("the in-game panel's groups in its order", J(names) === J(["Combat", "Meter", "Chat", "Guide & Bounties", "Quest tools", "Keys", "Controls", "Look", "Data", "More"]), J(names));
-  check("the word for what is on", J(await t.words()) === J({ combat: "1 on", meter: "Off", chat: "On", guide: "Auto", quest: "Off", keys: "1 set", controls: "PlayStation", look: "1 on", data: "On", more: "Off" }), J(await t.words()));
+  check("the word for what is on", J(await t.words()) === J({ combat: "1 on", meter: "Off", chat: "On", guide: "Auto", quest: "Off", keys: "1 set", controls: "PlayStation", look: "2 on", data: "On", more: "Off" }), J(await t.words()));
   const where = {};
   for (const g of GROUPS.concat("more")) where[g] = await page.$$eval(PANEL + g + " .qol-body > .qol-item, " + PANEL + g + " #qol-viewer > .qol-item, " + PANEL + g + " .qol-keys > .qol-item", (n) => n.map((x) => x.id.replace("qol-row-", "")));
   check("every option in its group", J(where) === J({ combat: ["damageNumbers", "iframeViewer", "sharpnessHitsLeft"], meter: ["damageMeter"], chat: ["qol-cb-on"], guide: ["qol-guide-mode"],
     quest: ["quickRetire", "skipCompleteWait", "quickTalk", "boxSwap"],
     keys: ["qol-key-open-the-panel", "qol-key-retire-key", "qol-key-skip-wait-key"].concat([1, 2, 3, 4, 5].map((i) => "qol-key-remote-talk-key-" + i)),
-    controls: ["qol-controller", "qol-panel-combo"], look: ["trueRaw", "trueElement"], data: ["qol-telemetry"], more: ["monsterBar"] }), J(where));
+    controls: ["qol-controller", "qol-panel-combo"], look: ["trueRaw", "trueElement", "qol-text-preset", "qol-text-widerMenus", "qol-text-previewYellow"], data: ["qol-telemetry"], more: ["monsterBar"] }), J(where));
   check("an unknown option shows the API's first sentence", (await t.text("#qol-row-monsterBar .qol-desc")) === "Shows the monster's remaining health.");
   check("what only the game has, with the guide", (await t.text(PANEL + "quest .qol-in-game")) === "Only in the game (Ctrl+F10): Free camera and its keys. Guide"
     && (await page.getAttribute(PANEL + "quest .qol-in-game a", "href")) === "/guide-game-options.html#free-camera" && !(await t.has(PANEL + "chat .qol-in-game")));
@@ -216,7 +220,7 @@ PARTS.landing = [{ on: ["quickRetire", "quickTalk", "skipCompleteWait", "iframeV
 PARTS.switches = [{ unknown: true }, async (t) => {
   const { check, s } = t;
   await t.goto("#game-options-look");
-  check("all switches off", (await t.page.$$eval(PANEL + "combat [role=switch], " + PANEL + "quest [role=switch], " + PANEL + "look [role=switch]", (n) => n.length === 9 && n.every((x) => !x.checked))));
+  check("all switches off", (await t.page.$$eval(PANEL + "combat [role=switch], " + PANEL + "quest [role=switch], " + PANEL + "look [role=switch]:not([id^=qol-text-])", (n) => n.length === 9 && n.every((x) => !x.checked))));
   const row = await t.text("#qol-row-trueRaw");
   check("name, short line and the API's text", row.includes("True raw attack") && row.includes("Weapon attack without the class multiplier.") && row.includes(description("trueRaw")), row);
   check("true element too", (await t.text("#qol-row-trueElement")).includes(description("trueElement")));
@@ -231,7 +235,7 @@ PARTS.switches = [{ unknown: true }, async (t) => {
   await t.saves("qol-trueRaw", undefined, "", { trueRaw: true }, "Saved. True raw attack is on from your next login to the game.");
   check("the open ? stays open through a save", await t.shown("#qol-trueRaw-more"));
   check("the other stays off", !(await t.value("qol-trueElement")));
-  check("the group's word follows", (await t.words()).look === "1 on");
+  check("the group's word follows", (await t.words()).look === "2 on");
   check("the note is a live region", (await t.page.getAttribute("#qol-note", "aria-live")) === "polite");
   await t.goto("#game-options-look");
   check("still on after a reload", await t.value("qol-trueRaw"));
@@ -535,7 +539,7 @@ PARTS.pre = [{ pre: "locked", unknown: true, on: ["damageNumbers", "damageMeter"
   const where = async (label) => {
     check(label + ": the last group, with its name and slot", (await t.page.$$eval(".qol-tab", (n) => n.filter((x) => !x.hidden).pop().querySelector(".qol-tab-name").textContent)) === "Being tested: pre-release only"
       && (await t.text(PANEL + "pre .qol-pre-note")) === "Slot: mods. These work only on a pre-release patch on the Test land.", await t.text(PANEL + "pre .qol-pre-note"));
-    check(label + ": tested options there, stable ones not", J(await rows()) === J(TESTED) && J(await t.controls(PANEL + "look")) === J(["qol-trueRaw", "qol-trueElement"]), J(await rows()));
+    check(label + ": tested options there, stable ones not", J(await rows()) === J(TESTED) && J(await t.controls(PANEL + "look")) === J(["qol-trueRaw", "qol-trueElement", "qol-text-preset", "qol-text-widerMenus", "qol-text-previewYellow"]), J(await rows()));
     check(label + ": the keys and the viewer's options too", await t.has(PANEL + "pre #qol-keys .qol-key") && await t.has(PANEL + "pre #qol-viewer-options") && await t.has(PANEL + "pre #qol-controller"));
     check(label + ": the group they come from says where they are", (await t.text(PANEL + "combat")).includes("Some of this group is being tested: see Being tested."));
   };
@@ -630,13 +634,42 @@ PARTS.older = [{ on: ["damageNumbers", "damageMeter", "iframeViewer", "quickReti
   check("no options at all: said", (await t.text("#qol-wait")) === "No options are available yet." && (await t.shown("#qol-wait")));
 }];
 
+const TEXT_ROWS = ["qol-text-preset", "qol-text-widerMenus", "qol-text-previewYellow"];
+const LOOK_GAME = "Only in the game (Ctrl+F10): Language, Monster names, Smithy shows every piece, fonts, Menu style, Panel size, Move overlays. Guide";
+const LOOK_TODAY = "nly in the game (Ctrl+F10): Language, Monster names, Game text, fonts, Menu style, Panel size, Move overlays. Guide";
+
+PARTS.text = [{}, async (t) => {
+  const { check, s } = t;
+  await t.goto("#game-options-look");
+  check("three rows, for a PC player too, without a mark", J((await t.controls(PANEL + "look")).slice(2)) === J(TEXT_ROWS) && !(await t.has(PANEL + "look .qol-mark")), J(await t.controls(PANEL + "look")));
+  check("the choices, the game's own first", J(await t.options("qol-text-preset")) === J([["game", "Default game"], ["fixed", "Fixed"], ["compact", "Compact"]]));
+  check("the defaults", J(await Promise.all(TEXT_ROWS.map(t.value))) === J(["game", true, false]));
+  check("the per-PC note while nothing is stored", (await t.text(PANEL + "look .qol-extra-note")) === "Until you change these here or in the game, each PC keeps its own choice.");
+  check("they are not in the list of what only the game has", (await t.text(PANEL + "look .qol-in-game")) === LOOK_GAME, await t.text(PANEL + "look .qol-in-game"));
+  const said = SAVED("Game text");
+  await t.saves("qol-text-preset", "compact", "/text", { preset: "compact" }, said);
+  check("the note goes after a save", !(await t.has(PANEL + "look .qol-extra-note")));
+  await t.saves("qol-text-preset", "fixed", "/text", { preset: "fixed" }, said);
+  await t.saves("qol-text-widerMenus", undefined, "/text", { widerMenus: false }, said);
+  await t.saves("qol-text-previewYellow", undefined, "/text", { previewYellow: true }, said);
+  await t.refused("qol-text-preset", "game", "/text", [400, { error: "no" }], "Could not save the game text options: no");
+  check("all three are kept", J(s.text) === J({ preset: "fixed", previewYellow: true, widerMenus: false }), J(s.text));
+  s.today = true;
+  await t.goto("#game-options-look");
+  check("an API without widerMenus: no rows, the text of then", J(await t.controls(PANEL + "look")) === J(["qol-trueRaw", "qol-trueElement"]) && (await t.text(PANEL + "look .qol-in-game")) === "O" + LOOK_TODAY, await t.text(PANEL + "look .qol-in-game"));
+}];
+
 PARTS.ps3 = [{ on: ["damageNumbers", "damageMeter", "iframeViewer"] }, async (t) => {
   const { check, s } = t;
   const marks = () => t.page.$$eval("#qol-groups .qol-mark", (n) => n.map((m) => m.parentNode.textContent.trim()));
-  const NUMBERS = ["Damage numbers PS3", "Multi-hit numbers PC only", "Weak-spot star PC only", "Raw and element apart PC only", "Show move id PC only"];
-  const CHAT = ["Chat bubbles PS3", "Chat style PC only"];
+  const NUMBERS = ["Damage numbers PS3"], CHAT = ["Chat bubbles PS3"];
+  // before the update of parts 495 and 503 ("ps3" without "buttons")
+  const NUMBERS_THEN = NUMBERS.concat("Multi-hit numbers PC only", "Weak-spot star PC only", "Raw and element apart PC only", "Show move id PC only");
+  const CHAT_THEN = CHAT.concat("Chat style PC only");
+  const REBIND = ["Select button actions PS3", "Select: key or mouse PC only", "L3 actions PS3", "L3: key or mouse PC only", "R3 actions PS3", "R3: key or mouse PC only"];
   const QUEST = ["Quick retire PS3", "Skip the quest-complete wait PS3", "Remote talk PS3", "Box swap PS3"];
   const LOOK = ["True raw attack PS3", "True element PS3"];
+  const TEXT = ["Game text PS3", "Wider menus PS3", "Preview crafts in yellow PS3"];
   const METER = ["Iframe viewer PS3", "Show sharpness hits left PS3"];
   const METER_ROWS = ["Damage meter PS3", "Small monsters PS3 only", "Show quest summary PS3 only"];
   const BOUNTY = ["Bounty popups PS3 only", "Popup sound PS3 only", "Gold and Frontier sound PS3 only", "Bounty size PS3 only"];
@@ -651,19 +684,21 @@ PARTS.ps3 = [{ on: ["damageNumbers", "damageMeter", "iframeViewer"] }, async (t)
   check("its link opens Game options for them too", (await t.shown("#qol-panel")) && !(await t.shown("#qol-ps3")));
   const only = async (part) => { s.ps3 = { player: true, [part]: PS3()[part] }; await t.goto(); };
   await only("bounty");
-  await same("marks with the bounty part only", [].concat(NUMBERS, CHAT, "Guide window PS3", BOUNTY, QUEST, BUTTON, LOOK));
+  await same("marks with the bounty part only", [].concat(NUMBERS_THEN, CHAT_THEN, "Guide window PS3", BOUNTY, QUEST, BUTTON, LOOK));
   await only("meter");
-  await same("marks with the meter part only", [].concat(NUMBERS, METER, METER_ROWS, CHAT, QUEST, LOOK));
+  await same("marks with the meter part only", [].concat(NUMBERS_THEN, METER, METER_ROWS, CHAT_THEN, QUEST, LOOK));
   await only("camera");
-  await same("marks with the camera part only", [].concat(NUMBERS, CHAT, QUEST, "Free camera PS3 only", LOOK));
+  await same("marks with the camera part only", [].concat(NUMBERS_THEN, CHAT_THEN, QUEST, "Free camera PS3 only", LOOK));
+  await only("buttons");
+  await same("marks with the buttons part only", [].concat(NUMBERS, CHAT, QUEST, REBIND, LOOK, TEXT));
 
   s.ps3 = PS3();
   await t.goto("#game-options-guide");
-  await same("marks with all parts", [].concat(NUMBERS, METER, METER_ROWS, CHAT, "Guide window PS3", BOUNTY, QUEST, "Free camera PS3 only", BUTTON, LOOK));
+  await same("marks with all parts", [].concat(NUMBERS, METER, METER_ROWS, CHAT, "Guide window PS3", BOUNTY, QUEST, "Free camera PS3 only", BUTTON, REBIND, LOOK, TEXT));
   const legend = await t.text("#qol-ps3-legend");
-  check("the legend", (await t.shown("#qol-ps3-legend")) && ["PS3 works on your PlayStation 3 too, with the options under it, except those marked PC only.", "PS3 only is for the PlayStation 3: a PC sets it in the game.", "Without a mark: the PC game only.", "at your next login, or when you change land."].every((x) => legend.includes(x)), legend);
+  check("the legend", (await t.shown("#qol-ps3-legend")) && ["PS3 works on your PlayStation 3 too, with the options under it, except those marked PC only.", "PS3 only is for the PlayStation 3 and changes nothing on a PC.", "Without a mark: the PC game only.", "at your next login, or when you change land."].every((x) => legend.includes(x)), legend);
   const notes = await t.page.$$eval(".qol-item > .qol-on-ps3", (n) => n.map((p) => p.textContent));
-  check("the PS3's own buttons are named", notes.length === 4 && notes[0].includes("Extra small shows as Small") && notes[1].includes("L3 + Select") && notes[2].includes("R3 + Select") && notes[3].includes("R3 + D-pad down"), J(notes));
+  check("the PS3's own buttons are named", notes.length === 4 && notes[0] === "On the PS3 it only shows on screen; no list is written." && notes[1].includes("L3 + Select") && notes[1].includes("at zero health, as you choose") && notes[2].includes("R3 + Select") && notes[3].includes("R3 + D-pad down"), J(notes));
   check("the keys are the PC's", (await t.text("#qol-keys")).includes("Keyboard keys are for the PC."));
   check("what a PC has only in the game", (await t.text(PANEL + "guide .qol-in-game")).startsWith("On a PC, only in the game (Ctrl+F10): "));
 
@@ -700,8 +735,8 @@ PARTS.ps3 = [{ on: ["damageNumbers", "damageMeter", "iframeViewer"] }, async (t)
 
   // the filter
   await t.page.click("#qol-ps3-only");
-  check("Works on my PS3: no group without a marked option", J(Object.keys(await t.words())) === J(["combat", "meter", "chat", "guide", "quest", "keys", "look"]), J(await t.words()));
-  check("only marked rows", !(await marks()).some((m) => m.endsWith("PC only")) && !(await t.has("#qol-dn-multiHit")) && !(await t.has("#qol-cb-style")) && !(await t.has("#qol-telemetry")) && !(await t.has(".qol-in-game")));
+  check("Works on my PS3: no group without a marked option", J(Object.keys(await t.words())) === J(["combat", "meter", "chat", "guide", "quest", "keys", "controls", "look"]), J(await t.words()));
+  check("only marked rows", !(await marks()).some((m) => m.endsWith("PC only")) && await t.has("#qol-dn-multiHit") && await t.has("#qol-cb-style") && !(await t.has("#qol-telemetry")) && !(await t.has("#qol-controller")) && !(await t.has(".qol-in-game")));
   check("the keys a PS3 listens to stay", await t.has("#qol-key-retire-key") && await t.has("#qol-key-skip-wait-key") && await t.has("#qol-ps3-bounty-menuButton") && !(await t.has("#qol-key-remote-talk-key-1")) && !(await t.has("#qol-key-open-the-panel")));
   s.keys.talkKeys = ["F1", null, null, null, null];
   await t.goto();
@@ -716,6 +751,100 @@ PARTS.ps3 = [{ on: ["damageNumbers", "damageMeter", "iframeViewer"] }, async (t)
   await t.goto("#game-options-ps3");
   await t.page.waitForTimeout(150);
   check("#game-options-ps3 turns it on, away from a group without anything", (await t.value("qol-ps3-only")) && (await t.shown("#qol-ps3")) && (await t.current()) === "combat", await t.current());
+}];
+
+PARTS.ps3Skip = [{ on: ["skipCompleteWait", "quickRetire"], ps3: PS3(), keys: { retireKey: "Ctrl+R", retireOnDeath: "health", retireCarts: 1, skipWaitKey: null, talkKeys: [null, null, null, null, null] } }, async (t) => {
+  const { check, s } = t;
+  const id = "qol-ps3-buttons-skipButton";
+  await t.goto("#game-options-quest");
+  check("under its switch, PS3 only", J(await t.controls("#qol-row-skipCompleteWait .qol-sub")) === J([id]) && (await t.text("#" + id + "-name")) === "Skip button PS3 only", await t.text("#qol-row-skipCompleteWait"));
+  check("its line", (await t.text("#qol-row-" + id + " .qol-desc")) === "With a button chosen, the wait is skipped when you press it, no longer by itself.", await t.text("#qol-row-" + id + " .qol-desc"));
+  check("the choices", J(await t.options(id)) === J([["none", "None"], ["l3", "L3"], ["r3", "R3"], ["select", "Select"], ["start", "Start"]]) && (await t.value(id)) === "none");
+  for (const v of ["l3", "r3", "select", "start", "none"]) await t.saves(id, v, "/ps3", { skipButton: v }, SAVED("PlayStation 3"));
+  check("it counts from a change of land too", (await t.result(id)) === "Saved, from your next login or change of land");
+  await t.refused(id, "l3", "/ps3", [503, { error: "These PlayStation 3 options are not available yet." }], "Could not save the PlayStation 3 options: These PlayStation 3 options are not available yet.");
+  const row = await t.text("#qol-row-skipCompleteWait");
+  check("no text says the PS3 always skips", row.includes("On the PS3 it skips by itself. If you set a skip-wait key under Keys, press R3 + Select instead; if you choose a skip button below, press that.") && row.includes("Skip-wait key: none.") && !row.includes("always skips"), row);
+  check("retire at zero health, and the text says so", (await t.value("qol-retire-mode")) === "health" && (await t.text("#qol-row-quickRetire")).includes("By itself when you cart or at zero health, as you choose below."));
+  check("the keys' texts", (await t.text("#qol-keys")).includes("The PS3 has its own buttons: see Quick retire") && (await t.text("#qol-keys")).includes("No key: a PC always skips."));
+  await t.page.focus("#" + id);
+  await t.page.keyboard.press("ArrowDown");
+  await t.idle();
+  check("with the keyboard, the focus stays", s.ps3.buttons.skipButton === "l3" && (await t.page.evaluate(() => document.activeElement.id)) === id, s.ps3.buttons.skipButton);
+  check("the label names the control", (await t.page.$eval("#" + id, (n) => n.labels.length)) === 1);
+  await t.set("qol-skipCompleteWait");
+  check("folded away while the switch is off", !(await t.has("#" + id)) && (await t.text("#qol-row-skipCompleteWait .qol-folded")) === "Turn it on for 1 more option.");
+  s.ps3 = Object.assign(PS3(), { player: false });
+  s.on = ["skipCompleteWait"];
+  await t.goto("#game-options-quest");
+  check("not for a PC player", !(await t.has("#" + id)) && (await t.text("#qol-row-skipCompleteWait")).includes("No key: always skips."));
+}];
+
+PARTS.ps3Buttons = [{ ps3: PS3(), rebind: { select: { pad: "default", key: "q" }, l3: { pad: "default", key: "none" }, r3: { pad: "start", key: "wheel_up" } } }, async (t) => {
+  const { check, s } = t;
+  const NOTE = "Do you play on a PC too? Until you change one of these, here or in the game, each PC keeps its own choice. After that, every PC uses what is saved on your account.";
+  await t.goto("#game-options-controls");
+  await t.page.click("#qol-ps3-only");
+  await t.group("controls");
+  const pads = ["select", "l3", "r3"].map((r) => "qol-rb-" + r + "-pad");
+  check("Works on my PS3: only the three buttons", J(await t.controls(PANEL + "controls")) === J(pads), J(await t.controls(PANEL + "controls")));
+  let same = true;
+  for (const id of pads) same = same && J(await t.options(id)) === J(PADS);
+  check("all 18 choices", same);
+  const text = await t.text(PANEL + "controls");
+  check("no word of keys and mouse buttons", !/key|mouse/i.test(text.replace(/Until you change.*$/, "")), text);
+  check("our own pairs stay", text.includes("Button pairs such as L3 + Select or L3 + R3 stay where they are on the PS3."));
+  check("the per-PC note, in words for a PS3 player", (await t.text(".qol-rebind-note")) === NOTE && !text.includes("Until you change these here"), await t.text(".qol-rebind-note"));
+  await t.saves("qol-rb-l3-pad", "dpad_up", "/rebind", { select: { pad: "default" }, l3: { pad: "dpad_up" }, r3: { pad: "start" } }, SAVED("Button change"));
+  check("the PC's keys stay as they were", J(s.rebind) === J({ select: { pad: "default", key: "q" }, l3: { pad: "dpad_up", key: "none" }, r3: { pad: "start", key: "wheel_up" } }), J(s.rebind));
+  check("the note goes once stored", !(await t.has(".qol-rebind-note")));
+  await t.refused("qol-rb-r3-pad", "none", "/rebind", [400, { error: "no" }], "Could not save the button change options: no");
+  // two quick changes: the second body has the first one, still no key
+  const answer = t.fake.hold();
+  const n = t.puts.length;
+  await t.page.selectOption("#qol-rb-select-pad", "l1");
+  await t.page.selectOption("#qol-rb-r3-pad", "none");
+  answer();
+  await t.page.waitForFunction(() => ["select", "r3"].every((r) => !document.getElementById("qol-rb-" + r + "-pad").disabled));
+  check("two quick changes", J(t.puts.slice(n)) === J([["/rebind", { select: { pad: "l1" }, l3: { pad: "dpad_up" }, r3: { pad: "start" } }], ["/rebind", { select: { pad: "l1" }, l3: { pad: "dpad_up" }, r3: { pad: "none" } }]]), J(t.puts.slice(n)));
+
+  await t.page.click("#qol-ps3-only");
+  check("without the filter: the PC's rows too", (await t.controls("#qol-rb-options")).length === 6 && await t.has("#qol-controller"));
+  await t.saves("qol-rb-l3-pad", "default", "/rebind", { select: { pad: "l1" }, l3: { pad: "default" }, r3: { pad: "none" } });
+  await t.saves("qol-rb-l3-key", "f", "/rebind", { select: { pad: "l1", key: "q" }, l3: { pad: "default", key: "f" }, r3: { pad: "none", key: "wheel_up" } }, SAVED("Controller and key rebinds"));
+
+  // the notes of the other options
+  for (const g of ["chat", "look"]) check(g + ": the same note", (await t.text(PANEL + g + " .qol-extra-note")) === NOTE, await t.text(PANEL + g + " .qol-extra-note"));
+  await t.group("chat");
+  await t.saves("qol-cb-style", "boxes", "/chat", { style: "boxes" });
+  check("and gone once stored", !(await t.has(".qol-extra-note")));
+}];
+
+PARTS.ps3Today = [{ today: true, ps3: PS3_TODAY(), on: ["damageNumbers", "skipCompleteWait", "quickRetire"] }, async (t) => {
+  const { check, s } = t;
+  await t.goto("#game-options-quest");
+  const quest = await t.text(PANEL + "quest");
+  check("no skip button", !(await t.has("#qol-ps3-buttons-skipButton")) && !(await t.has("#qol-row-skipCompleteWait .qol-sub")));
+  check("the texts of then", quest.includes("By itself only when you cart, not at zero health.") && quest.includes("On the PS3: always, or with R3 + Select when a skip-wait key is set under Keys.") && quest.includes("No key: always skips."), quest);
+  check("Extra small is not on the PS3 yet", (await t.text("#qol-row-damageNumbers")).includes("On the PS3 the size Extra small shows as Small.") && !(await t.text("#qol-row-damageNumbers")).includes("no list is written"));
+  check("PC only on what the PS3 does not have", J(await t.page.$$eval(".qol-mark.is-pc", (n) => n.filter((x) => x.closest(".qol-item")).map((x) => x.closest(".qol-name").textContent)))
+    === J(["Multi-hit numbers PC only", "Weak-spot star PC only", "Raw and element apart PC only", "Show move id PC only", "Chat style PC only"]));
+  check("the keys' texts", (await t.text("#qol-keys")).includes("The PS3's buttons are fixed: see Quick retire") && (await t.text("#qol-keys")).includes("No key: always skip."));
+  check("no Game text rows, still named under what only the game has", !(await t.has("[id^=qol-text-]")) && (await t.text(PANEL + "look .qol-in-game")) === "On a PC, o" + LOOK_TODAY, await t.text(PANEL + "look .qol-in-game"));
+  check("the per-PC notes of then", (await t.page.$$eval(".qol-extra-note, .qol-rebind-note", (n) => n.length === 5 && n.every((x) => x.textContent === "Until you change these here or in the game, each PC keeps its own choice."))));
+  check("no marks in Controls", !(await t.has(PANEL + "controls .qol-mark")) && !(await t.has(PANEL + "controls .qol-on-ps3")));
+  await t.group("controls");
+  const none = { pad: "default", key: "none" };
+  await t.saves("qol-rb-l3-pad", "r1", "/rebind", { select: none, l3: { pad: "r1", key: "none" }, r3: none }, SAVED("Controller and key rebinds"));
+  await t.page.click("#qol-ps3-only");
+  check("Works on my PS3: the groups of then", J(Object.keys(await t.words())) === J(["combat", "meter", "chat", "guide", "quest", "keys", "look"]), J(await t.words()));
+  check("and no option it does not have", !(await t.has("#qol-dn-multiHit")) && !(await t.has("#qol-cb-style")) && !(await t.has("#qol-rb-options")));
+  // the new API while the server still lacks the PS3 column: a PC player's new rows, the PS3's texts of then
+  s.today = false;
+  await t.goto("#game-options-look");
+  check("the new API without ps3.buttons: no Game text for the PS3", !(await t.has("[id^=qol-text-]")) && !(await t.has("#qol-rb-options")));
+  await t.page.click("#qol-ps3-only");
+  check("but for the PC, without a mark", (await t.has("#qol-text-preset")) && !(await t.has("#qol-text-preset-name .qol-mark")));
 }];
 
 PARTS.phone = [{ on: FEATURES.map((f) => f[1]), unknown: true, ps3: PS3(), viewport: { width: 375, height: 812 } }, async (t) => {
@@ -761,7 +890,7 @@ async function runPart(name) {
   if (asked.includes("--list")) { console.log(Object.keys(PARTS).join("\n")); return; }
   const unknown = asked.filter((a) => !PARTS[a]);
   if (unknown.length) { console.error("no such part: " + unknown.join(", ")); process.exit(2); }
-  const LONG = ["ps3", "oldLinks", "links", "pre", "landing"];
+  const LONG = ["ps3", "phone", "oldLinks", "links", "pre", "landing"];
   // the longest first, so the three lanes end together
   const todo = asked.length ? asked : LONG.concat(Object.keys(PARTS).filter((p) => !LONG.includes(p)));
   site = await serve();

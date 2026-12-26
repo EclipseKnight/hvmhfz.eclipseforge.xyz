@@ -18,8 +18,12 @@
      normally hides" are behind the "?".
    - "damageNumbers", "damageMeter", "chatBubbles", "guide", "viewer": the options under a switch (SUB_OPTIONS and CHAT, GUIDE,
      VIEWER), PUT .../damage-numbers, /damage-meter, /chat, /guide with only the changed key, .../viewer with all six.
+   - "textPreset", "previewYellow", "widerMenus" (under Look): PUT .../text {preset | previewYellow | widerMenus}, only the changed
+     one. A PC takes them from the account at login too (hvmhfz_re mods/hvmods/mod_settings.c pc_apply), so everybody has them.
+     They wait for "widerMenus": the API sent the other two long before the page had rows for them.
    - "sharpness" PUT .../sharpness {hitsLeft}; "controller" .../controller {buttons}; "panel" .../panel {openKey} (under
-     Keys) or {controllerCombo} (under Controls); "telemetry" .../telemetry {send}; "rebind" .../rebind, always all three rows.
+     Keys) or {controllerCombo} (under Controls); "telemetry" .../telemetry {send}; "rebind" .../rebind, always all three rows
+     (a PS3 player's change of a pad button leaves "key" out: the PC's keys stay as they are stored).
    - "keys": PUT .../keys, always all five settings. "Retire on death" and its carts (under Quick retire) save at once with the
      stored keys. The keys themselves wait for "Save keys": swapping two of them has a step in between that must not be stored.
    Everything a smaller answer (an older API) does not send is not there.
@@ -33,8 +37,10 @@
 
    PlayStation 3: only while the answer has "ps3" with "player" true (a PS3 character or a linked PlayStation).
    - Marks: "PS3" on what works there too, "PC only" on an option under it that does not, "PS3 only" on a row of PS3_ROWS.
-     What works is PS3_WORKS and the fields' pcOnly, from hvmhfz_re docs/ps3-patching.md sections 26, 30, 31, 34, 39.1,
-     40.1 and 40.9: change them only with a new PS3 part.
+     What works is PS3_WORKS and the fields' newOnPs3 and ps3Note, from hvmhfz_re docs/ps3-patching.md sections 26, 30, 31, 34,
+     39.1, 40.1, 40.9, 42 and 43: change them only with a new PS3 part.
+   - "ps3.buttons" in the answer means the PS3 update of parts 495 and 503 is out (ps3New()): only then do its options and
+     texts show. Without it the page says what the PS3 did before.
    - "Works on my PS3" (#qol-ps3-only) leaves only the marked rows; remembered on this device, and on by itself from
      #game-options-ps3.
    - To add a PS3 option: one line in PS3_ROWS. It is sent as {id: value} to PUT .../ps3 and shows only while the answer has it. */
@@ -73,7 +79,8 @@
     quest: { game: "Free camera and its keys", whole: "quick retire, skipping the wait, remote talk, box swap, the free camera", link: "free-camera" },
     keys: { game: "Bounty menu key and button", whole: "the keys for the panel, the bounty menu, quick retire, skipping the wait and remote talk" },
     controls: { game: "World-style mouse (Mouse look, sensitivity, buttons)", whole: "button pictures, moving Select, L3 and R3, World-style mouse" },
-    look: { game: "Language, Monster names, Game text, fonts, Menu style, Panel size, Move overlays", whole: "language, monster names, game text, true raw and element, fonts, menu style, moving the overlays" },
+    look: { game: "Language, Monster names, Game text, fonts, Menu style, Panel size, Move overlays", whole: "language, monster names, game text, true raw and element, fonts, menu style, moving the overlays",
+      withText: "Language, Monster names, Smithy shows every piece, fonts, Menu style, Panel size, Move overlays" },   // once the page has the Game text rows
     data: { game: "Discord status", whole: "crash and usage data, Discord status" },
     more: { game: "", whole: "" },
     pre: { game: "", whole: "" }
@@ -143,15 +150,18 @@
   function lockOf(id) { return byId[id] && byId[id].lockedMessage ? byId[id].lockedMessage : ""; }
 
   /* ---- What works on a PS3 too ---- */
-  // By option id: the part of the answer it came to the PS3 with ("" = any), and what is different there.
+  // By option id: the part of the answer it came to the PS3 with ("" = any), what is different there, and the same since the
+  // update that came with "ps3.buttons" (left out: no change).
   var PS3_WORKS = {
     trueRaw: ["", ""],
     trueElement: ["", ""],
     boxSwap: ["", ""],
-    quickRetire: ["", "On the PS3: L3 + Select, while a retire key is set under Keys. By itself only when you cart, not at zero health."],
-    skipCompleteWait: ["", "On the PS3: always, or with R3 + Select when a skip-wait key is set under Keys."],
+    quickRetire: ["", "On the PS3: L3 + Select, while a retire key is set under Keys. By itself only when you cart, not at zero health.",
+      "On the PS3: L3 + Select, while a retire key is set under Keys. By itself when you cart or at zero health, as you choose below."],
+    skipCompleteWait: ["", "On the PS3: always, or with R3 + Select when a skip-wait key is set under Keys.",
+      "On the PS3 it skips by itself. If you set a skip-wait key under Keys, press R3 + Select instead; if you choose a skip button below, press that."],
     quickTalk: ["", "On the PS3: R3 + D-pad down remembers the NPC or object you target (one, until you close the game), R3 + D-pad up talks to it."],
-    damageNumbers: ["", "On the PS3 the size Extra small shows as Small."],
+    damageNumbers: ["", "On the PS3 the size Extra small shows as Small.", ""],
     iframeViewer: ["meter", ""],
     damageMeter: ["meter", ""],
     sharpnessHitsLeft: ["meter", ""],
@@ -162,8 +172,13 @@
   // The answer's "ps3" for a PS3 player, else null.
   function ps3() {
     var p = lastData && lastData.ps3;
-    return p && p.player === true && (p.bounty || p.meter || p.camera) ? p : null;
+    return p && p.player === true && (p.bounty || p.meter || p.camera || p.buttons) ? p : null;
   }
+
+  // A PS3 player whose PS3 has the update of parts 495 and 503.
+  function ps3New() { return !!(ps3() && ps3().buttons); }
+
+  function ps3Text(id) { var w = PS3_WORKS[id]; return ps3New() && w[2] !== undefined ? w[2] : w[1]; }
 
   function onPs3(id) {
     var works = PS3_WORKS[id];
@@ -333,7 +348,7 @@
   /* ---- The options under a switch ---- */
   /* A field: { id, type "check" | "select", label, hint: the short line, more: longer help, options, fallback, num: sent as a
      number, def: on when the answer does not say (check), optional: not shown when the answer has no such key, under: only
-     while that other field is on, pcOnly: not on a PS3 } */
+     while that other field is on, newOnPs3: works there only with ps3New(), ps3Note: what is different there then } */
   var OVERLAY_SIZES = [["small", "Small"], ["normal", "Normal"], ["large", "Large"], ["huge", "Huge"]];
   // The damage numbers also have Extra small (stored as Small plus users.qol_extra bit 26; hvmods.dll 28).
   var NUMBER_SIZES = [["extraSmall", "Extra small"]].concat(OVERLAY_SIZES);
@@ -350,13 +365,14 @@
     damageNumbers: { key: "damageNumbers", path: "/damage-numbers", prefix: "qol-dn-", name: "Damage numbers", fields: [
       { id: "othersHits", type: "check", label: "Other players' hits", hint: "Also shows the other hunters' hits, in grey." },
       { id: "size", type: "select", label: "Size", options: NUMBER_SIZES, fallback: "normal", hint: "Extra small needs the newest game patch; an older one shows Small." },
-      { id: "multiHit", type: "select", pcOnly: true, label: "Multi-hit numbers", options: [["spread", "Spread"], ["combine", "Combine"]], fallback: "spread", hint: "Every hit its own number, or rapid hits added up.",
+      { id: "multiHit", type: "select", newOnPs3: true, label: "Multi-hit numbers", options: [["spread", "Spread"], ["combine", "Combine"]], fallback: "spread", hint: "Every hit its own number, or rapid hits added up.",
         more: "Spread shows every hit as its own number; Combine adds up rapid hits on one spot." },
-      { id: "weakSpotStar", type: "check", pcOnly: true, label: "Weak-spot star", optional: true, hint: "A small gold star above the number when you hit a weak spot (45 or more)." },
-      { id: "elementsApart", type: "check", pcOnly: true, label: "Raw and element apart", optional: true, hint: "Two numbers: raw, and each element with its icon.",
+      { id: "weakSpotStar", type: "check", newOnPs3: true, label: "Weak-spot star", optional: true, hint: "A small gold star above the number when you hit a weak spot (45 or more)." },
+      { id: "elementsApart", type: "check", newOnPs3: true, label: "Raw and element apart", optional: true, hint: "Two numbers: raw, and each element with its icon.",
         more: "Split each hit into its raw part and each element part, with the element's icon (one number when off)." },
-      { id: "showMoveId", type: "check", pcOnly: true, label: "Show move id", hint: "The move's id next to your hits, for testing move names.",
-        more: "Shows which move hit (its attack record id, weapon and style) next to each of your damage numbers, and writes every hit to hvmods.log in the game folder so you can send us the list. For testing move names." }
+      { id: "showMoveId", type: "check", newOnPs3: true, label: "Show move id", hint: "The move's id next to your hits, for testing move names.",
+        more: "Shows which move hit (its attack record id, weapon and style) next to each of your damage numbers, and writes every hit to hvmods.log in the game folder so you can send us the list. For testing move names.",
+        ps3Note: "On the PS3 it only shows on screen; no list is written." }
     ] },
     damageMeter: { key: "damageMeter", path: "/damage-meter", prefix: "qol-dm-", name: "Damage meter", fields: [
       { id: "corner", type: "select", label: "Corner", options: [["topRight", "Top right"], ["topLeft", "Top left"], ["bottomRight", "Bottom right"], ["bottomLeft", "Bottom left"]], fallback: "topRight" },
@@ -380,13 +396,22 @@
     { id: "seconds", type: "select", num: true, label: "Bubble time", options: [[6, "6 s"], [4, "4 s"], [10, "10 s"], [15, "15 s"]], fallback: 6, hint: "How long each line stays." },
     { id: "ownLines", type: "check", label: "Your own lines", hint: "A bubble over your own hunter too." },
     { id: "linesPerHunter", type: "select", num: true, label: "Lines per hunter", options: [[3, "3"], [1, "1"], [2, "2"], [4, "4"]], fallback: 3, hint: "How many lines stand over one hunter." },
-    { id: "style", type: "select", pcOnly: true, label: "Chat style", options: [["outlined", "Outlined text"], ["boxes", "Boxes"], ["rasta", "Rasta"]], fallback: "outlined", hint: "Outlined text over the head, each line in a box, or Rasta style." }
+    { id: "style", type: "select", newOnPs3: true, label: "Chat style", options: [["outlined", "Outlined text"], ["boxes", "Boxes"], ["rasta", "Rasta"]], fallback: "outlined", hint: "Outlined text over the head, each line in a box, or Rasta style." }
   ] };
   // The in-game guide window (users.qol_guide).
   var GUIDE = { key: "guide", path: "/guide", prefix: "qol-guide-", name: "Guide window", fields: [
     { id: "mode", type: "select", label: "Guide window", options: [["auto", "Auto"], ["on", "On"], ["off", "Off"]], fallback: "auto",
       hint: "Your next step in a small window in town. Auto: while you are new (before G Rank, or a new character)." },
     { id: "size", type: "select", label: "Guide size", options: [["normal", "Normal"], ["small", "Small"], ["large", "Large"]], fallback: "normal", hint: "Size of the guide window." }
+  ] };
+
+  // The game's letters and menus (users.qol_extra), with the words of the game's panel.
+  var TEXT = { key: "text", path: "/text", prefix: "qol-text-", name: "Game text", fields: [
+    { id: "preset", type: "select", label: "Game text", options: [["game", "Default game"], ["fixed", "Fixed"], ["compact", "Compact"]], fallback: "game", hint: "Fixed and Compact have narrower letters, so long names fit.",
+      more: "Default game: the game's own wide letters; long names may be cut off. Fixed: normal-width English and smaller text in lists. Compact: smaller still, for the longest names. On a PC some text changes only after you restart the game." },
+    { id: "widerMenus", type: "check", def: true, label: "Wider menus", hint: "Wider counter menus and quest lists, for English titles. Works with any Game text." },
+    { id: "previewYellow", type: "check", label: "Preview crafts in yellow", hint: "The game's yellow for pieces the smithy only previews.",
+      more: "The game shows pieces you can only preview in yellow. On our server that is nearly every row at the smithy, so they have the plain colour unless you turn this on." }
   ] };
 
   function valueOf(o, values) {
@@ -410,14 +435,15 @@
     var id = sub.prefix + o.id;
     var value = valueOf(o, values);
     return item({ id: id, name: o.label, check: o.type === "check", help: o.hint, more: [o.more],
-      marks: [opts.mark || (o.pcOnly && ps3() && "PC only")],
+      marks: [opts.mark || (o.newOnPs3 && ps3() && !ps3New() && "PC only")],
+      lines: [o.ps3Note && ps3New() ? el("p", "note-text qol-on-ps3", o.ps3Note) : null],
       control: o.type === "check" ? checkbox(id, value, opts.locked, change) : select(id, o.options, value, opts.locked, change) });
   }
 
   function fieldRows(box, sub, values, opts) {
     sub.fields.forEach(function (o) {
       if (o.optional && values[o.id] === undefined) return;   // an older API without this option
-      if (o.pcOnly && onlyPs3()) return;
+      if (o.newOnPs3 && onlyPs3() && !ps3New()) return;
       var parent = o.under && sub.fields.filter(function (f) { return f.id === o.under; })[0];
       if (parent && !valueOf(parent, values)) return;
       box.appendChild(fieldRow(sub, o, values, opts));
@@ -446,6 +472,7 @@
     { part: "bounty", id: "goldSound", at: "guide", under: "popups", type: "select", label: "Gold and Frontier sound", options: sounds("Rank (0x72)", ["same", "Same"]), fallback: "default", hint: "The sound for Gold and Frontier badges. Same: the Popup sound." },
     { part: "bounty", id: "size", at: "guide", type: "select", label: "Bounty size", options: [["normal", "Normal"], ["small", "Small"], ["large", "Large"]], fallback: "normal", hint: "Size of the bounty list beside the Start menu and of the popups." },
     { part: "bounty", id: "menuButton", at: "keys", type: "select", label: "Bounty menu button", options: [["r1", "R1"], ["l1", "L1"], ["triangle", "Triangle"], ["r3", "R3"], ["l3", "L3"], ["none", "Off"]], fallback: "r1", hint: "The button that moves you into the bounty menu beside the Start menu." },
+    { part: "buttons", id: "skipButton", at: "skipCompleteWait", type: "select", label: "Skip button", options: [["none", "None"], ["l3", "L3"], ["r3", "R3"], ["select", "Select"], ["start", "Start"]], fallback: "none", hint: "With a button chosen, the wait is skipped when you press it, no longer by itself." },
     { part: "meter", id: "smallMonsters", at: "damageMeter", type: "select", label: "Small monsters", options: [["auto", "Auto"], ["show", "Show"], ["hide", "Hide"]], fallback: "auto", hint: "Auto: only while 2 or fewer monsters were hit.",
       more: "Auto: small monsters only while 2 or fewer monsters were hit, then large ones only. Hide: never." },
     { part: "meter", id: "questSummary", at: "damageMeter", type: "check", label: "Show quest summary", hint: "The meter's summary mid-screen after a quest.",
@@ -485,8 +512,11 @@
 
   function heading(group, text) { body(group).appendChild(el("h4", "qol-heading", text)); }
 
-  function eachPcNote(group, stored) {
-    if (stored === false) body(group).appendChild(el("p", "note-text qol-extra-note", "Until you change these here or in the game, each PC keeps its own choice."));
+  // Nothing is stored for the account yet. A PS3 player may never have seen the PC game, so for them it says whom it is about.
+  function eachPcNote(group, stored, className) {
+    if (stored !== false) return;
+    body(group).appendChild(el("p", "note-text " + (className || "qol-extra-note"), !ps3New() ? "Until you change these here or in the game, each PC keeps its own choice."
+      : "Do you play on a PC too? Until you change one of these, here or in the game, each PC keeps its own choice. After that, every PC uses what is saved on your account."));
   }
 
   function longHelp(o) {
@@ -516,7 +546,7 @@
         change[f.bodyKey || f.id] = input.checked;
         save({ path: f.path || "", input: input, body: change, said: "Saved. " + f.name + " is " + (input.checked ? "on" : "off") + " from your next login to the game." });
       }),
-      lines: [works && PS3_WORKS[f.id][1] ? el("p", "note-text qol-on-ps3", PS3_WORKS[f.id][1]) : null, on ? keyLine(f.id) : null],
+      lines: [works && ps3Text(f.id) ? el("p", "note-text qol-on-ps3", ps3Text(f.id)) : null, on ? keyLine(f.id) : null],
       locked: f.lockedMessage, sub: under(box, on) });
     return row;
   }
@@ -586,6 +616,7 @@
     if (p && p.camera) count("quest", p.camera.freeCamera);
     drawKeys(data);
     drawControls(data, tested);
+    drawText(data);
     drawData(data);
 
     if (tally.pre.rows) {
@@ -610,7 +641,7 @@
     tabOf(group).hidden = empty && (group === "more" || group === "pre" || onlyPs3());
     tabOf(group).querySelector(".qol-tab-on").textContent = t.word || (empty ? (t.tested ? "" : "in game") : !t.switches ? "" : t.switches === 1 ? (t.on ? "On" : "Off") : t.on ? t.on + " on" : "Off");
     if (t.tested) body(group).appendChild(line(["Some of this group is being tested: see ", link("Being tested", "#game-options-pre"), "."], "qol-tested"));
-    var names = empty && !t.tested ? g.whole : g.game;
+    var names = empty && !t.tested ? g.whole : (g.withText && lastData.widerMenus !== undefined && g.withText) || g.game;
     if (!names || onlyPs3()) return;
     body(group).appendChild(line([(ps3() ? "On a PC, only in the game" : "Only in the game") + " (Ctrl+F10): " + names + ". ", link("Guide", "/guide-game-options.html#" + (g.link || "tabs"))], "qol-in-game"));
   }
@@ -644,7 +675,10 @@
   }
 
   function drawControls(data, tested) {
-    if (onlyPs3()) return;   // a PC's buttons
+    if (onlyPs3()) {   // the rest is a PC's
+      if (ps3New()) drawRebind(data);
+      return;
+    }
     var c = data.controller, panel = data.panel;
     var here = isObject(c) && !c.preReleaseOnly;
     if (here || (isObject(data.chatBubbles) && isObject(panel))) heading("controls", "Controller");
@@ -658,6 +692,17 @@
       count("controls", combo);
     }
     if (isObject(data.chatBubbles)) drawRebind(data);
+  }
+
+  function drawText(data) {
+    if (data.widerMenus === undefined || (onlyPs3() && !ps3New())) return;   // an older API
+    heading("look", "Letters and menus");
+    eachPcNote("look", data.extraStored);
+    var values = { preset: data.textPreset, widerMenus: data.widerMenus, previewYellow: data.previewYellow };
+    TEXT.fields.forEach(function (o) {
+      add("look", fieldRow(TEXT, o, values, { mark: ps3New() && "PS3" }));
+      if (o.type === "check") count("look", valueOf(o, values));
+    });
   }
 
   function drawData(data) {
@@ -683,21 +728,27 @@
   function drawRebind(data) {
     var r = data.rebind;
     if (!isObject(r)) return;   // an older API
+    var fresh = ps3New();
     heading("controls", "Select, L3 and R3");
-    body("controls").appendChild(el("p", "note-text", "Moves every action the game ties to the button to another pad button, and can add a key or mouse button for them."));
-    if (data.rebindStored === false) body("controls").appendChild(el("p", "note-text qol-rebind-note", "Until you change these here or in the game, each PC keeps its own choice."));
+    body("controls").appendChild(el("p", "note-text", onlyPs3() ? "Moves every action the game ties to the button to another button."
+      : "Moves every action the game ties to the button to another pad button, and can add a key or mouse button for them."));
+    if (fresh) body("controls").appendChild(el("p", "note-text qol-on-ps3", "Button pairs such as L3 + Select or L3 + R3 stay where they are on the PS3."));
+    eachPcNote("controls", data.rebindStored, "qol-rebind-note");
     var parts = [["pad", 1, REBIND_PADS, "default"], ["key", 2, REBIND_KEYS, "none"]];
     function stored(from, row, part) { return pick(part[2], isObject(from) && isObject(from[row[0]]) ? from[row[0]][part[0]] : undefined, part[3]); }
     var box = el("div", "qol-rebinds");
     box.id = "qol-rb-options";
     REBIND_ROWS.forEach(function (row) {
       parts.forEach(function (part) {
+        if (part[0] === "key" && onlyPs3()) return;
         var id = "qol-rb-" + row[0] + "-" + part[0];
-        box.appendChild(item({ id: id, name: row[part[1]], control: select(id, part[2], stored(r, row, part), false, function (input) {
+        // a PS3 player's change of a button does not touch the PC's keys
+        var sent = fresh && part[0] === "pad" ? parts.slice(0, 1) : parts;
+        box.appendChild(item({ id: id, name: row[part[1]], marks: [fresh && (part[0] === "pad" ? "PS3" : "PC only")], control: select(id, part[2], stored(r, row, part), false, function (input) {
           var value = input.value;
-          saveOption("Controller and key rebinds", { path: "/rebind", input: input, body: function (now) {
+          saveOption(onlyPs3() ? "Button change" : "Controller and key rebinds", { path: "/rebind", input: input, body: function (now) {
             var out = {};
-            REBIND_ROWS.forEach(function (x) { out[x[0]] = {}; parts.forEach(function (y) { out[x[0]][y[0]] = stored(now.rebind, x, y); }); });
+            REBIND_ROWS.forEach(function (x) { out[x[0]] = {}; sent.forEach(function (y) { out[x[0]][y[0]] = stored(now.rebind, x, y); }); });
             out[row[0]][part[0]] = value;
             return out;
           } });
@@ -801,7 +852,9 @@
     var k = lastData.keys;
     if (!k || KEY_IDS.indexOf(id) < 0 || (id === "quickTalk" && onlyPs3())) return null;
     var keys = storedKeys(k), text, to;
-    if (id === "quickRetire") { text = "Retire key: " + (fmt(keys.retire) || "none"); to = "qol-key-retire-key"; }
+    // "always skips" is only true of a PC: a PS3 may have a skip button
+    if (id === "skipCompleteWait" && !keys.skip && ps3New()) { text = "Skip-wait key: none"; to = "qol-key-skip-wait-key"; }
+    else if (id === "quickRetire") { text = "Retire key: " + (fmt(keys.retire) || "none"); to = "qol-key-retire-key"; }
     else if (id === "skipCompleteWait") { text = keys.skip ? "Skip-wait key: " + fmt(keys.skip) : "No key: always skips"; to = "qol-key-skip-wait-key"; }
     else { text = "Keys: " + (keys.talk.map(fmt).filter(Boolean).join(", ") || "none yet, it needs one"); to = "qol-key-remote-talk-key-1"; }
     return line([text + ". ", rowLink(keysGroup() === "pre" ? "Change it below" : "Change it under Keys", to)], "qol-key-line");
@@ -912,10 +965,10 @@
       rows.forEach(function (r) { box.appendChild(r); });
       if (lockOf(id)) box.appendChild(el("p", "note-text qol-locked", lockOf(id)));
     }
-    if (ps3()) box.appendChild(el("p", "note-text qol-on-ps3", "Keyboard keys are for the PC. The PS3's buttons are fixed: see Quick retire, Skip the quest-complete wait and Remote talk under Quest tools."));
+    if (ps3()) box.appendChild(el("p", "note-text qol-on-ps3", "Keyboard keys are for the PC. The PS3" + (ps3New() ? " has its own buttons" : "'s buttons are fixed") + ": see Quick retire, Skip the quest-complete wait and Remote talk under Quest tools."));
     block("Quest keys", "quickRetire", [picker({ label: "Retire key", locked: lockOf("quickRetire"), help: switchLine("quickRetire"),
       get: function () { return draft.retire; }, set: function (v) { draft.retire = v; changed(); } })]);
-    box.appendChild(picker({ label: "Skip-wait key", locked: lockOf("skipCompleteWait"), help: ["No key: always skip. "].concat(switchLine("skipCompleteWait")),
+    box.appendChild(picker({ label: "Skip-wait key", locked: lockOf("skipCompleteWait"), help: [ps3New() ? "No key: a PC always skips. " : "No key: always skip. "].concat(switchLine("skipCompleteWait")),
       get: function () { return draft.skip; }, set: function (v) { draft.skip = v; changed(); } }));
     if (lockOf("skipCompleteWait")) box.appendChild(el("p", "note-text qol-locked", lockOf("skipCompleteWait")));
     if (!onlyPs3()) {
