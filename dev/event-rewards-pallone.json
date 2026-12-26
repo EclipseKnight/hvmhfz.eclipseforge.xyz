@@ -1,0 +1,101 @@
+{
+ "_about": "Pallone Fest's prizes, read from Erupe schemas/hvmhfz/2026-12-pallone.sql by dev/make-event-rewards.py --pallone",
+ "rows": {
+  "everyone": [
+   {
+    "item": 27,
+    "qty": 3,
+    "when": "clearing one stage"
+   },
+   {
+    "item": 16,
+    "qty": 2,
+    "when": "clearing 3 routes"
+   },
+   {
+    "item": 1662,
+    "qty": 2,
+    "when": "clearing 10 routes"
+   }
+  ],
+  "personal_rank": [
+   {
+    "item": 8889,
+    "qty": 2,
+    "when": "1st place"
+   },
+   {
+    "item": 10187,
+    "qty": 3,
+    "when": "1st place"
+   },
+   {
+    "item": 8889,
+    "qty": 1,
+    "when": "places 2 to 3"
+   },
+   {
+    "item": 10187,
+    "qty": 2,
+    "when": "places 2 to 3"
+   },
+   {
+    "item": 7282,
+    "qty": 1,
+    "when": "places 4 to 10"
+   },
+   {
+    "item": 10188,
+    "qty": 3,
+    "when": "places 4 to 10"
+   },
+   {
+    "item": 7183,
+    "qty": 3,
+    "when": "places 11 to 30"
+   },
+   {
+    "item": 10188,
+    "qty": 1,
+    "when": "places 11 to 30"
+   },
+   {
+    "item": 7183,
+    "qty": 1,
+    "when": "places 31 to 100"
+   },
+   {
+    "item": 10189,
+    "qty": 2,
+    "when": "places 31 to 100"
+   }
+  ],
+  "guild_rank": [
+   {
+    "item": 10187,
+    "qty": 2,
+    "when": "1st place"
+   },
+   {
+    "item": 7183,
+    "qty": 2,
+    "when": "1st place"
+   },
+   {
+    "item": 10188,
+    "qty": 2,
+    "when": "places 2 to 3"
+   },
+   {
+    "item": 7183,
+    "qty": 1,
+    "when": "places 2 to 3"
+   },
+   {
+    "item": 10189,
+    "qty": 2,
+    "when": "places 4 to 10"
+   }
+  ]
+ }
+}

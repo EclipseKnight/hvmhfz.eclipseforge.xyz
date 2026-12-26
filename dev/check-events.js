@@ -10,11 +10,20 @@
      there and opens, and the page has no errors;
    - at 375 px: tap target at least 44 px, no sideways scroll with every card open;
    - js/event-info.js: one entry per card key, the sections filled, no internal words, every link target and
-     anchor exists in this repo.
+     anchor exists in this repo;
+   - the reward lists (js/event-rewards.js): up to date with the server's reward data, every item with its page, every
+     event with items has one, no reward named in the text without its link; on the page every reward is a link, the
+     lists start folded and open, the campaigns show the open packs only, all of it at 375 px too;
+   - the event guides (diva-defense-guide.html, guide-frontier-events.html): item links by name, Pallone Fest's prizes
+     as the server has them, the Diva guide's dates from the calendar (js/diva-dates.js);
+   - the dates come from the live schedules: no fixed date of a cycle in the text.
 
    Screenshots go to dev-shots/ (events-open-*.png).
 
-     NODE_PATH=/root/work/pw-tools/node_modules node dev/check-events.js
+     NODE_PATH=/root/work/pw-tools/node_modules node dev/check-events.js [part ...]
+
+   All parts take about two minutes. To go faster, run some of them side by side: info, live, schedules, api, keyboard,
+   mobile, rewards, guide.
 
    Exit code 0 = every case as expected, 1 = a difference. */
 "use strict";
@@ -22,6 +31,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { spawnSync } = require("child_process");
 const { chromium } = require("playwright");
 const Events = require("../js/events.js");
 
@@ -58,7 +68,8 @@ const CURRENT = { now: NOW, festa: null, events: [
   row("campaigns", "open", { campaigns: [{ title: "Weekly Supply Drop" }] })
 ] };
 const POOL = { questCount: 1, quests: [{ questId: 58043, questType: 48, maxPlayers: 4, startTime: "2024-03-08T00:00:00Z" }],
-  prizes: [{ tier: 1, type: "Item", soulsReq: 100, itemName: "Potion", quantity: 2 }] };
+  prizes: [{ tier: 1, type: "personal", soulsReq: 50, itemId: 1520, itemName: "Festi Tkt", quantity: 5 },
+    { tier: 1, type: "guild", soulsReq: 250, itemId: 10201, itemName: "", quantity: 5 }] };
 
 // Pallone Fest's card: from the calendar's runs, or (no calendar answer) a static card until its first run is over.
 const PALLONE_STATIC_UNTIL = Date.UTC(2026, 11, 31, 15, 0);
@@ -131,9 +142,9 @@ async function everyCardOpens(page, label, pallone) {
   }
 }
 
-async function openCards(browser, base) {
+async function liveCards(browser, base) {
   // Live schedules, the full API.
-  let r = await open(browser, base + "/events.html", { pool: POOL, current: CURRENT, festa: { festival: { phase: "souls" } }, calendar: calendarNow() });
+  const r = await open(browser, base + "/events.html", { pool: POOL, current: CURRENT, festa: { festival: { phase: "souls" } }, calendar: calendarNow() });
   await everyCardOpens(r.page, "live");
   const pallone = (await r.page.$$eval("#events-root .event-tile", (ns) => ns.map((n) => n.textContent))).find((t) => t.includes("Pallone Fest")) || "";
   check("live: Pallone Fest card in its event period", pallone.includes("Event period") && pallone.includes("Route Quest Counter") && pallone.includes("Next run:") && pallone.includes("Live"), pallone);
@@ -146,7 +157,10 @@ async function openCards(browser, base) {
   check("live: when has the live dates", when.includes("Open: clear the quest") && when.includes("Clears count until"), when);
   check("live: errors", r.errors.length === 0, r.errors.join("; "));
   await r.page.context().close();
+}
 
+async function noSchedules(browser, base) {
+  let r;
   // No schedules: the static cards.
   for (const [label, current] of [["404", undefined], ["empty list", { now: NOW, festa: null, events: [] }]]) {
     r = await open(browser, base + "/events.html", { pool: POOL, current }, 1280);
@@ -154,7 +168,10 @@ async function openCards(browser, base) {
     check(`schedules ${label}: errors`, r.errors.length === 0, r.errors.join("; "));
     await r.page.context().close();
   }
+}
 
+async function noApi(browser, base) {
+  let r;
   // The whole API missing, and an API that answers with nothing.
   for (const [label, api] of [["API missing", {}], ["API empty", { pool: {}, current: {}, festa: {} }],
     ["pool empty", { pool: { questCount: 0, quests: [], prizes: [] }, current: null }]]) {
@@ -261,6 +278,163 @@ async function mobile(browser, base) {
   await d.page.context().close();
 }
 
+/* ---- the reward lists (js/event-rewards.js) ---- */
+
+const REWARDS = Events.rewards;
+// Events that give no items, so they have no list: the reasons are in dev/make-event-rewards.py (NO_LIST).
+const NO_LIST = ["mezfes", "caravan_rankings", "road_vote", "event_quests"];
+
+function rewardData() {
+  const made = spawnSync("python3", [path.join(root, "dev/make-event-rewards.py"), "--check"], { encoding: "utf8" });
+  check("rewards: js/event-rewards.js is up to date and every reward has a page", made.status === 0, made.stderr || String(made.error || ""));
+  const names = new Map(JSON.parse(fs.readFileSync(path.join(root, "data/items/index.json"), "utf8")).items.map((i) => [i[0], i[1]]));
+  check("rewards: every event has a list or a reason", KEYS.every((k) => !!REWARDS[k] !== NO_LIST.includes(k)), KEYS.filter((k) => !!REWARDS[k] === NO_LIST.includes(k)).join());
+  for (const [key, event] of Object.entries(REWARDS)) {
+    check(`rewards ${key}: a sentence on the effort`, event.worth.length > 20);
+    const listed = new Set();
+    for (const list of event.lists) {
+      for (const r of list.rows) {
+        listed.add(r.name);
+        if (r.id) check(`rewards ${key}: ${r.name} is item ${r.id}`, names.get(r.id) === r.name && r.name !== "None");
+        else {
+          const [file, anchor] = String(r.href).split("#");
+          const target = path.join(root, file.split("?")[0]);
+          check(`rewards ${key}: ${r.name} has a page`, fs.existsSync(target), r.href);
+          if (anchor && !file.startsWith("/currencies")) check(`rewards ${key}: anchor of ${r.name}`, fs.readFileSync(target, "utf8").includes(`id="${anchor}"`), r.href);
+        }
+        check(`rewards ${key}: ${r.name} says how many`, r.how && !/undefined|None|NaN/.test(r.how), r.how);
+      }
+    }
+    // The words above the lists have no links, so no reward may be named in them.
+    const text = (Events.info[key].gets || []).join("\n");
+    for (const name of listed) check(`rewards ${key}: ${name} is not named without a link`, /^(GCP|Diva coins|Reward songs)$/.test(name) || !text.includes(name));
+  }
+}
+
+async function rewards(browser, base) {
+  rewardData();
+  const campaigns = (ids) => ({ now: NOW, festa: null, events: CURRENT.events.map((e) => (e.event === "campaigns"
+    ? row("campaigns", "open", { campaigns: ids.map((id) => ({ id, title: "Pack " + id })) }) : e)) });
+  for (const [width, touch] of [[1280, false], [375, true]]) {
+    const r = await open(browser, base + "/events.html", { pool: POOL, current: campaigns([1225, 1001]), calendar: calendarNow() }, width, touch);
+    const page = r.page;
+    for (const button of await toggles(page)) await button.click();
+    const folds = await page.$$("#events-root .event-rewards details");
+    const want = Object.entries(REWARDS).reduce((n, [k, e]) => n + (k === "campaigns" ? 2 : e.lists.length), 0);
+    check(`${width}: every reward list is there`, folds.length === want, folds.length + " of " + want);
+    check(`${width}: the lists start folded`, (await page.$$eval("#events-root .event-rewards details[open]", (ns) => ns.length)) === 0);
+    check(`${width}: a folded list hides its rewards`, !(await folds[0].$eval(".reward-list", (n) => n.checkVisibility())));
+    for (const fold of folds) {
+      const summary = await fold.$("summary");
+      const box = await summary.boundingBox();
+      check(`${width}: a list's line is at least 44 px high`, box && box.height >= 44, JSON.stringify(box));
+      await summary.click();
+    }
+    check(`${width}: every list opens`, (await page.$$eval("#events-root .event-rewards details[open]", (ns) => ns.length)) === folds.length);
+    const rows = await page.$$eval("#events-root .reward-list li", (ns) => ns.map((n) => {
+      const a = n.querySelector("a.reward-name");
+      return { text: n.textContent, href: a && a.getAttribute("href"), icon: !!(a && a.querySelector(".gi")), name: a && a.textContent, high: a ? a.getBoundingClientRect().height : 0 };
+    }));
+    check(`${width}: every reward is a link to its page`, rows.length > 100 && rows.every((x) => /^\/(item\.html\?id=\d+|currencies\.html#|diva-defense-guide\.html#|source\.html\?id=)/.test(x.href || "")),
+      rows.filter((x) => !x.href).map((x) => x.text).join("; "));
+    check(`${width}: every item has its icon`, rows.every((x) => x.icon === /item\.html/.test(x.href)));
+    check(`${width}: every reward link is a 44 px target`, rows.every((x) => x.high >= 44));
+    check(`${width}: no sideways scroll with every list open`, (await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
+    const wide = await page.$$eval("#events-root .reward-list, #events-root .reward-list li", (ns) => ns.filter((n) => n.scrollWidth > n.clientWidth + 1).length);
+    check(`${width}: no reward wider than its place`, wide === 0, String(wide));
+    const packs = await page.$$eval("#event-more-campaigns .event-rewards summary h3", (ns) => ns.map((n) => n.textContent));
+    check(`${width}: only the open packs`, packs.join() === "Christmas Present 2026,New & Returning Hunter Pack", packs.join());
+    check(`${width}: the effort sentence is first`, await page.$eval("#event-more-diva", (n) => n.firstElementChild.className === "event-worth"));
+    const prizes = await page.$$eval("#festa-prizes .prize-name a", (as) => as.map((a) => a.getAttribute("href") + " " + a.textContent));
+    check(`${width}: the Festa prizes link to their items, with today's names`, prizes.join("|") === "/item.html?id=1520 Festi Ticket|/item.html?id=10201 Redrust Neko Jewel", prizes.join("|"));
+    check(`${width}: rewards: errors`, r.errors.length === 0, r.errors.join("; "));
+    await shot(page, `events-rewards-${width}.png`);
+    await page.context().close();
+  }
+  // Without a schedule the season's present is left out: nobody can say it is open.
+  const r = await open(browser, base + "/events.html", { pool: POOL });
+  const packs = await r.page.$$eval("#event-more-campaigns .event-rewards summary h3", (ns) => ns.map((n) => n.textContent));
+  check("no schedule: the packs that never close", packs.length === 3 && !packs.join().includes("Christmas"), packs.join());
+  await r.page.context().close();
+}
+
+/* The event guides: a linked item's name is that item's (or its plural), and no prize cell names one without a link. */
+const GUIDES = ["diva-defense-guide.html", "guide-frontier-events.html"];
+function guideLinks() {
+  const names = new Map(JSON.parse(fs.readFileSync(path.join(root, "data/items/index.json"), "utf8")).items.map((i) => [String(i[0]), i[1]]));
+  for (const file of GUIDES) {
+    const html = fs.readFileSync(path.join(root, file), "utf8");
+    const links = [...html.matchAll(/<a href="\/item\.html\?id=(\d+)">([^<]*)<\/a>/g)];
+    check(`${file}: has item links`, links.length > 5, String(links.length));
+    for (const [, id, text] of links) check(`${file}: ${text} is item ${id}`, names.get(id) === text || names.get(id) + "s" === text, names.get(id));
+  }
+  const events = fs.readFileSync(path.join(root, GUIDES[1]), "utf8");
+  const pallone = events.slice(events.indexOf('id="pallone-fest-prizes"'), events.indexOf('id="pallone-fest-claim"'));
+  const prizes = (pallone.match(/ x\d+/g) || []).length;
+  check("guide: every Pallone Fest prize is linked", prizes === 18 && (pallone.match(/<\/a> x\d+/g) || []).length === prizes, String(prizes));
+  // The prizes in the guide are the ones of the card: same items, same numbers.
+  const inGuide = [...pallone.matchAll(/id=(\d+)">[^<]*<\/a> x(\d+)/g)].map((m) => m[1] + "x" + m[2]).sort().join();
+  const source = JSON.parse(fs.readFileSync(path.join(root, "dev/event-rewards-pallone.json"), "utf8")).rows;
+  check("guide: Pallone Fest prizes are the server's", inGuide === [].concat(...Object.values(source)).map((x) => x.item + "x" + x.qty).sort().join(), inGuide);
+}
+
+async function guide(browser, base) {
+  guideLinks();
+  const pick = require("../js/diva-dates.js").pick;
+  const n = Date.now();
+  const divaRun = (from) => ({ event: "diva", startsAt: iso(from), endsAt: iso(from + 21 * DAY), phases: [["personal", 0], ["tactics", 7], ["rewards", 14]]
+    .map(([name, d]) => ({ name, starts_at: iso(from + d * DAY), ends_at: iso(from + (d + 7) * DAY - 3600000) })) });
+  const on = divaRun(n - 8 * DAY), later = divaRun(n + 27 * DAY);
+  check("guide dates: the run that is on", pick({ current: on, next: later, runs: [on, later] }, n).run === on && pick({ current: on }, n).on);
+  check("guide dates: else the next one", pick({ current: { event: "festa" }, runs: [later] }, n).run === later && !pick({ runs: [later] }, n).on);
+  check("guide dates: a run that is over is not shown", pick({ runs: [divaRun(n - 30 * DAY)] }, n) === null && pick(null, n) === null);
+  for (const width of [1280, 375]) {
+    for (const calendar of [{ current: on, next: null, runs: [on, later] }, undefined]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.route("https://api.hvmhfz.eclipseforge.xyz/**", (route) => {
+        const body = new URL(route.request().url()).pathname === "/api/public/events/calendar" ? calendar : undefined;
+        route.fulfill({ status: body ? 200 : 404, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(body || {}) });
+      });
+      await page.goto(base + "/diva-defense-guide.html");
+      if (calendar) await page.waitForFunction(() => /on now/.test(document.getElementById("diva-now").textContent), null, { timeout: 5000 }).catch(() => {});
+      const cells = await page.$$eval("[data-diva]", (ns) => ns.map((x) => x.textContent));
+      const where = `guide ${width}, ${calendar ? "calendar" : "no calendar"}`;
+      if (calendar) check(`${where}: dates of the three weeks`, /^Over since/.test(cells[0]) && /^On now, until/.test(cells[1]) && / to /.test(cells[2]), cells.join(" | "));
+      else check(`${where}: points to the Events page`, cells.length === 3 && cells.every((c) => c === "See the Events page"), cells.join(" | "));
+      await page.$$eval("main details", (ds) => ds.forEach((d) => { d.open = true; }));
+      check(`${where}: no sideways scroll`, (await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
+      const dead = await page.$$eval('main a[href^="#"]', (as) => as.filter((a) => !document.getElementById(a.getAttribute("href").slice(1))).map((a) => a.getAttribute("href")));
+      check(`${where}: its own links lead somewhere`, dead.length === 0, dead.join());
+      check(`${where}: errors`, errors.length === 0, errors.join("; "));
+      await context.close();
+    }
+  }
+}
+
+/* The Diva Defense, cup, bracket and festival cards take their dates from the schedules (js/events.js). */
+function liveDates() {
+  const N = Date.UTC(2026, 11, 26, 12);
+  const run = (event, from, to) => ({ event, startsAt: iso(from), coreEndsAt: iso(to), endsAt: iso(to) });
+  const calendar = { runs: [run("festa", Date.UTC(2027, 0, 11, 3), Date.UTC(2027, 1, 8, 3)), run("diva", Date.UTC(2026, 11, 21, 3), Date.UTC(2027, 0, 11, 3)),
+    run("speedrun_cup", Date.UTC(2026, 11, 31, 15), Date.UTC(2027, 0, 7, 15))] };
+  const diva = Events.cardFromRow(row("diva", "personal", { next_run: { starts_at: "2027-01-25T03:00:00Z" } }), N);
+  check("dates: the Diva card names the week's end and the next run", /The week ends/.test(diva.text) && /^Next Diva Defense: /.test((diva.details || [])[0]), JSON.stringify(diva));
+  const by = (cards, key) => cards.find((c) => c.key === key);
+  const festa = { festival: { phase: "rewards", rewardsEnd: "2027-01-11T03:00:00Z" } };
+  const cards = Events.staticCards(festa, N, calendar);
+  check("dates: no schedule, the calendar says it is on", by(cards, "diva").badge === "Live");
+  check("dates: no schedule, the calendar has the next cup", by(cards, "speedrun_cup").badge.startsWith("From "));
+  check("dates: festival prizes and the next festival", /Take yours before/.test(by(cards, "festival").text) && /^Next festival: /.test(by(cards, "festival").details[0]), JSON.stringify(by(cards, "festival")));
+  const blind = Events.staticCards(null, N, null);
+  check("dates: nothing known, nothing claimed", ["diva", "speedrun_cup", "vs_bracket", "festival"].every((k) => by(blind, k).badge === "Comes and goes" && !/\d (Nov|Dec|Jan)/.test(by(blind, k).text)));
+  for (const key of ["diva", "speedrun_cup", "vs_bracket", "festival"]) {
+    check(`dates ${key}: no fixed date in the text`, !/\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/.test(Events.info[key].when), Events.info[key].when);
+  }
+}
+
 /* ---- Pallone Fest's card from the calendar's runs (js/events.js palloneCard) ---- */
 
 function pallone() {
@@ -358,18 +532,21 @@ function info() {
   check("info: every event with a 4 Nov change links the changelog", ["diva", "mezfes", "campaigns", "speedrun_cup", "vs_bracket", "festival"]
     .every((k) => INFO[k].links.some((l) => l[1].startsWith("/changelog.html#d-2026-11-04"))));
   check("info: VS Bracket explains !vs join", INFO.vs_bracket.steps.join(" ").includes("!vs join"));
-  check("info: new events say so", ["diva", "mezfes", "speedrun_cup", "vs_bracket"].every((k) => /new/i.test(INFO[k].what + INFO[k].tips.join(" "))));
+  liveDates();
+  check("info: events nobody has reported on yet say so", ["mezfes", "vs_bracket"].every((k) => /new/i.test(INFO[k].what + INFO[k].tips.join(" "))));
 }
 
+const PARTS = { live: liveCards, schedules: noSchedules, api: noApi, keyboard, mobile, rewards, guide };
 (async () => {
-  info();
+  const asked = process.argv.slice(2);
+  const unknown = asked.filter((p) => p !== "info" && !PARTS[p]);
+  if (unknown.length) throw new Error("no such part: " + unknown.join(", "));
+  if (!asked.length || asked.includes("info")) info();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = "http://127.0.0.1:" + server.address().port;
   const browser = await chromium.launch();
   try {
-    await openCards(browser, base);
-    await keyboard(browser, base);
-    await mobile(browser, base);
+    for (const name of Object.keys(PARTS)) if (!asked.length || asked.includes(name)) await PARTS[name](browser, base);
   } finally {
     await browser.close();
     server.close();
@@ -378,5 +555,5 @@ function info() {
     failures.forEach((f) => console.log("FAIL " + f));
     process.exit(1);
   }
-  console.log("events OK");
+  console.log("events OK" + (asked.length ? " (" + asked.join(", ") + ")" : ""));
 })().catch((e) => { console.error(e); server.close(); process.exit(1); });

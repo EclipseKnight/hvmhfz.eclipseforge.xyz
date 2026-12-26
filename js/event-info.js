@@ -4,7 +4,7 @@
    Entry fields (all optional except what):
      what   1-2 sentences: what the event is
      steps  how to take part, in order (the NPC, counter or menu, and what to do)
-     gets   what you get (rewards, with the numbers of our setup)
+     gets   what you get, in short: the items themselves are in js/event-rewards.js (dev/make-event-rewards.py), with links
      when   the schedule (the card itself shows the live dates)
      tips   short tips and "new, not much played yet" notes
      links  [text, href] pairs: guide section, Tournaments, changelog
@@ -25,28 +25,27 @@
 
   var INFO = {
     diva: {
-      what: "A 3-week event where you and your guild hunt Diva quests for points. Points turn into reward songs, items and Diva coins. New on our server and not much played yet.",
+      what: "A 3-week event where you and your guild hunt Diva quests for points. Points turn into reward songs, items, GCP and Diva coins.",
       steps: [
-        "In town, open the Diva Defense menu and pick one Prayer Gem a day in week 1 (Storm, Power, Unity or Song Guard). A day you miss is filled in, so you can start late.",
+        "In town, open the Diva Defense menu and pick one Prayer Gem a day in week 1 (Storm, Power, Unity or Song Guard). It is free. A day you miss is filled in, so you can start late.",
         "Hunt. Check View Bonus Tasks each day: every gem gets 3 Diva quests that give 200% points. Each clear adds event points for you and your guild.",
-        "Week 2 is guild week: your guild's progress fills its map, and you can listen to a reward song you earned (it lasts 1 hour).",
+        "Week 2 is guild week: your guild's progress fills its map. Listen to a reward song you earned: it turns your gems on for 60 minutes.",
         "Week 3: open View/Claim Rewards and take your personal, guild and ranking rewards, then spend Diva coins in the coin shop."
       ],
       gets: [
-        "Personal rewards by event points, all reached at 14,000 points: a Ranze L Tkt from 1 point, 30,000 Cheques, GCP, Legendary Rasta Tkts, Neko Jewels, Pawstamps and Diva coins.",
-        "8 reward songs, from 300 to 14,000 points.",
-        "Guild rewards by guild progress (1 step per 100 guild points, full at 100): Guild Tickets, food, Cat Eye Ore and Gem, and 50,000 GCP at the top.",
-        "Ranking rewards (Mega Dash Juice, Demondrug, Mega Demondrug, Might Pill, Armorskin): every guild with points gets at least one.",
-        "Diva coins buy items in the coin shop: 12 items at 1 to 3 coins each."
+        "Your own rewards by event points, from the first point to 14,000 points, with 8 reward songs among them.",
+        "Guild rewards by guild progress (1 step per 100 guild points, full at 100), with 50,000 GCP at the top.",
+        "Ranking rewards: every guild with points gets some.",
+        "Diva coins for the coin shop: 12 items at 1 or 2 coins each."
       ],
-      when: "A 3-week cycle that repeats by itself, from Mon 2 Nov: week 1 (personal points) until 9 Nov, week 2 (guild week) until 16 Nov, week 3 (rewards and coin shop) after that. The next cycle starts 23 Nov. Weeks turn over each " +
+      when: "Three weeks: week 1 (personal points), week 2 (guild week), week 3 (rewards and coin shop). It takes turns with the Hunter Festival. Weeks turn over each " +
         at("2026-11-02T03:00Z", "JST", 9, { date: "weekday" }, "Monday at 03:00 UTC (12:00 JST)") + ".",
       tips: [
         "You claim up to 32 rewards at a time: claim again if you have more.",
         "The guild map is a simple row of 10 cells, one per 10 steps of progress.",
-        "Not tested in game yet: what a reward song does, the GCP skills and the Diva GCP shop."
+        "Rewards you have not taken stay there until the next Diva Defense starts, and Diva coins stay with you."
       ],
-      links: [["Guide: Diva Defense", GUIDE + "#diva-basics"], CHANGELOG]
+      links: [["Diva Defense, explained week by week", "/diva-defense-guide.html"], ["Guide: Diva Defense", GUIDE + "#diva-basics"], CHANGELOG]
     },
 
     mezfes: {
@@ -76,8 +75,9 @@
         "Claim it. The items go into your item box."
       ],
       gets: [
-        "New & Returning Hunter Pack, once per character: Mega Potion x10, Max Potion x3, Ancient Potion x2, Mega Nutrients x5, Mega Demondrug x5, Mega Armorskin x5, Energy Drink x5, Lifepowder x5, Goushu Ticket x3, Guild Point Tkt x3, Sigil Mat Ticket x2, Sky Corridor Medal x3.",
-        "Weekly Supply Drop, every Monday: Mega Potion x5, Max Potion x1, Energy Drink x3, Mega Demondrug x2, Mega Armorskin x2, Lifepowder x2, Goushu Ticket x1, Guild Point Tkt x1, Sky Corridor Medal x1."
+        "New & Returning Hunter Pack, once per character: 12 kinds of items.",
+        "Weekly Supply Drop, every Monday: 9 kinds of items.",
+        "Ticket Gifts, once per character: 17 recipe tickets for armour and weapons. Season presents come and go."
       ],
       when: "Always open. The Weekly Supply Drop can be received again each week from " + at("2026-11-08T15:00Z", "JST", 9, { date: "weekday" }, "Monday 00:00 JST (Sunday 15:00 UTC)") + ".",
       tips: [
@@ -89,7 +89,7 @@
     },
 
     speedrun_cup: {
-      what: "A weekly timed-clear contest on one event quest. There is nothing to sign up for: clear the quest, and your fastest time counts. New, not much played yet.",
+      what: "A one-week timed-clear contest on one event quest. There is nothing to sign up for: clear the quest, and your fastest time counts.",
       steps: [
         "Open the event quest list at the quest counter in town. The week's two Cup quests are in it: one solo and one for a group of four.",
         "Clear one as fast as you can. You can try again; your fastest clear counts.",
@@ -97,11 +97,9 @@
         "After the tally, your prize is in the gift box."
       ],
       gets: [
-        "Everyone with a time: Speedrun Cup prize with White Half-Tkt x3, Cuff Base White x2 and a Competition Ticket x1.",
-        "Top 10: 2 more Competition Tickets. First place: a Champion Tkt."
+        "A prize for everyone with a time, more for the top 10, and a ticket for first place."
       ],
-      when: "Every week. The first cup opened " + at("2026-11-05T15:00Z", "JST", 9, { weekday: true }, "Thu 5 Nov at 15:00 UTC (Fri 6 Nov, 00:00 JST)") +
-        ". Clears count for 6 days, until " + at("2026-11-11T15:00Z", "JST", 9, { date: "weekday" }, "Wednesday 15:00 UTC") + "; the tally takes about an hour, then the results stay up until the next cup. The quest changes each week: Espinas, then Breeding Hypnocatrice, and so on.",
+      when: "The cup takes turns with the VS Bracket; its next dates are on the card. Clears count for 6 days; the tally takes about an hour, then the results stay up until the week is over. Each cup has another quest.",
       tips: [
         "One clear of either quest is enough for the prize.",
         "Your solo time goes in the list of the weapon type you saved with before the quest.",
@@ -119,12 +117,9 @@
         "The faster clear goes on to the next round. After the last round, prizes are in the gift box."
       ],
       gets: [
-        "Everyone with at least one clear: White Half-Tkt x3 and Competition Ticket x1.",
-        "Quarter-finals or better: Cuff Base White x2. Semi-finals or better: 2 more Competition Tickets.",
-        "The two finalists get a Champion Tkt, and the champion a second one."
+        "A prize for everyone with at least one clear, and more from the quarter-finals, the semi-finals and the final on."
       ],
-      when: "A bracket every 14 days. Sign-up opened " + at("2026-11-05T15:00Z", "JST", 9, { weekday: true }, "Thu 5 Nov at 15:00 UTC (Fri 6 Nov, 00:00 JST)") +
-        " and closed " + at("2026-11-08T15:00Z", "JST", 9, { weekday: true }, "Sunday 8 Nov at 15:00 UTC") + ", when the draw is made. Each round then lasts 2 days. With fewer than two hunters there is no bracket that time.",
+      when: "A bracket lasts 14 days and takes turns with the Speedrun Cup. Sign-up is open for the first 3 days, then the draw is made. Each round then lasts 2 days. With fewer than two hunters there is no bracket that time.",
       tips: [
         "If neither of you clears, the one who signed up first goes on. If only one of you clears, that hunter goes on. A hunter with no clear gets no prize, even after a walkover.",
         "A round's quest can be the same as the week's Cup quest: one clear then counts for both."
@@ -133,21 +128,21 @@
     },
 
     festival: {
-      what: "The Hunter Festival: two teams, Red and Blue, compete by collecting Souls, and your Souls buy festival prizes. Guilds take part together.",
+      what: "The Hunter Festival: two teams, Red and Blue, compete by collecting Souls, and your Souls unlock festival prizes. Guilds take part together.",
       steps: [
         "Sign-up week: the guild leader, or a vice-leader, signs the guild up. It is given Red or Blue at random. Hunters vote on the trials.",
         "Soul week: hunt, and hand your Souls in to the Festival Manager near the blacksmith. You carry 500 Souls at most, so hand in often, or turn on the automatic hand-in in Options, then Other.",
         "After the judging (2.5 hours) the winner is shown.",
-        "Prize weeks: use your Souls on the prize table (below on this page), and pick up the once-only final reward."
+        "Prize weeks: take every prize your Souls have unlocked (the table is below on this page), and pick up the once-only final reward."
       ],
       gets: [
         "Prizes in tiers by Souls: see the Festa prizes table on this page.",
         "A final reward, once per festival."
       ],
-      when: "A festival is about 8 weeks: 14 days of sign-up and trial vote, 21 days of Souls, 2.5 hours of judging, then 21 days of prizes. Festivals now follow each other back to back: the next one starts " + at("2026-11-17T15:00Z", "JST", 9, { weekday: true }, "17 Nov at 15:00 UTC") + ", and each later one at the first midnight JST after the last one's prizes end.",
+      when: "Sign-up with the trial vote, then the Souls, 2.5 hours of judging, then the prizes. It takes turns with Diva Defense; the card shows the dates of the festival that is on and the next one.",
       tips: [
         "Soul Gems (20, 40 or 80 Souls) and a Diva Song add extra Souls to a quest.",
-        "From 17 Nov the festival uses a curated list of easier prizes.",
+        "Our festival has its own list of easier prizes.",
         "The festival points exchange has no entries here; Secret Quests and Winners' Quests were not checked."
       ],
       links: [["Guide: Hunter Festival", GUIDE + "#festival-basics"], ["Festa prizes", "#festa-prizes"], CHANGELOG]
@@ -163,11 +158,11 @@
         "Claim challenge prizes from the Pallone Fest menu at any time during the run. In the reward week, open the final ranking list and take your rank prize from the same menu. Guild ranking prizes go only to members who posted a score."
       ],
       gets: [
-        "Participation: Max Potion x3 for clearing a stage. Route clears: Mega Demondrug x2 for 3 and Goushu Ticket x2 for 10 (placeholders that may change).",
-        "Personal rank prizes for the top 100: Premium Sigil Tkts, Sigil Catalyst, Sigil Mat Tickets and Golden, Silver or Bronze Pawstamps.",
-        "Guild rank prizes for the top 10 guilds, for members who scored: Pawstamps and Sigil Mat Tickets."
+        "A prize for clearing a stage, and more for clearing 3 and 10 routes (these may change).",
+        "Personal rank prizes for the top 100.",
+        "Guild rank prizes for the top 10 guilds, for members who scored."
       ],
-      when: "A new run every 4 weeks: 7 days of play (the event period), then 7 days of reward week. The first run starts " +
+      when: "A new run every 4 weeks: 7 days of play (the event period), then 7 days of reward week. The first run started " +
         at("2026-12-17T15:00Z", "UTC", 0, { weekday: true, year: true }, "Thu 17 Dec 2026 at 15:00 UTC") + ".",
       tips: [
         "Each prize can be claimed once per run, and only until the run ends. Rank prizes can be claimed only in the reward week.",
@@ -187,7 +182,8 @@
       ],
       gets: [
         "Contribution Points, which raise your Caravan Gem.",
-        "Raviente materials for Raviente weapons and armour, and the decorations from them."
+        "Raviente materials for Raviente weapons and armour, and the decorations from them.",
+        "Power gems from the reward claim, more the more points you made."
       ],
       when: "Always open, with no set time. Ask in Discord to gather a group.",
       tips: [
@@ -222,7 +218,7 @@
         "Pick up the present box rewards from the present box in town."
       ],
       gets: [
-        "Treasure chests, Sky Corridor Medals and the materials for Sky Corridor weapons and armour.",
+        "Treasure chests, medals and the materials for Sky Corridor weapons and armour.",
         "Present box rewards, once per hunter, at milestones of floors or Sky Corridor clears.",
         "Guild missions in pages of three goals, at half the original goals."
       ],

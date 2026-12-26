@@ -1,0 +1,16 @@
+/* The Events page's reward lists (js/events.js rewardLists, js/event-rewards.js): folded, one reward per row, the name a
+   44 px link. Also the prize names of the Festa table. */
+.event-worth{grid-column:1/-1;margin:0;padding:8px 12px;border-left:4px solid var(--gold);background:rgba(255,250,236,.6);font-size:.92rem;overflow-wrap:anywhere}
+.event-more{grid-auto-flow:dense}
+.event-rewards{grid-column:1/-1;min-width:0}
+.event-rewards details.fold{margin-top:0}
+.reward-note{margin:0 0 8px;font-size:.85rem;color:var(--ink-soft)}
+.reward-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 28px;margin:0;padding:0;list-style:none}
+.reward-list li{min-width:0;padding:4px 0 8px;border-top:1px solid var(--line)}
+.reward-name{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;overflow-wrap:anywhere;border-bottom:0;text-decoration:none}
+.reward-name span:last-child{border-bottom:1px dotted currentColor}
+.reward-name .gi{flex:none}
+.reward-how,.reward-use{display:block;font-size:.85rem;overflow-wrap:anywhere}
+.reward-how{color:var(--ink-soft)}
+.reward-all{display:inline-flex;align-items:center;min-height:44px;font-size:.88rem}
+.prize-name a{display:inline-flex;align-items:center;min-height:44px}

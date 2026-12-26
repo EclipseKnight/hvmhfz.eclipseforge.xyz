@@ -134,7 +134,7 @@ async function eventsPage(browser, base) {
   let list = await cards(r.page);
   check("events live: card order", (await names(r.page)).join() === "Diva Defense,MezFes,Event campaigns,Speedrun Cup,VS Bracket,Hunter Festival" + PF + ",Raviente,Caravan rankings,Sky Corridor,Hunting Road vote,Event quests",
     (await names(r.page)).join());
-  const find = (name) => list.find((t) => t.includes(name)) || "";
+  const find = (name) => list.find((t) => t.startsWith("Server event" + name)) || "";
   check("events live: cup", find("Speedrun Cup").includes("Open: clear the quest") && find("Speedrun Cup").includes("Speedrun Cup: Espinas")
     && find("Speedrun Cup").includes("Clears count until") && find("Speedrun Cup").includes("Live"), find("Speedrun Cup"));
   check("events live: vs round", find("VS Bracket").includes("Round 2 of 3") && find("VS Bracket").includes("VS Round: Rathian")
@@ -176,7 +176,7 @@ async function eventsPage(browser, base) {
     await r.page.waitForSelector("#events-root .event-tile", { timeout: 5000 });
     check(`events ${label}: static cards`, (await names(r.page)).join() === "Diva Defense,MezFes,Event campaigns,Speedrun Cup,VS Bracket,Hunter Festival" + PF + ",Raviente,Caravan rankings,Sky Corridor,Hunting Road vote,Event quests");
     list = await cards(r.page);
-    check(`events ${label}: static text`, list.some((t) => t.includes("Weekly timed clears of the event quest")) && list.some((t) => t.includes("New & Returning Hunter Pack")));
+    check(`events ${label}: static text`, list.some((t) => t.includes("A week of timed clears of one quest")) && list.some((t) => t.includes("New & Returning Hunter Pack")));
     check(`events ${label}: tournaments link in the note`, (await r.page.$$eval("#events-root .panel-note a", (as) => as.map((a) => a.getAttribute("href")))).includes("/tournaments.html"));
     check(`events ${label}: errors`, r.errors.length === 0, r.errors.join("; "));
     if (label === "404") await shot(r.page, "events-404-1280.png");

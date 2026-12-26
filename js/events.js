@@ -4,6 +4,8 @@
 
   // The text of each card's "how it works" part: js/event-info.js (a script tag in the page, require under node).
   var INFO = typeof HvEventInfo !== "undefined" ? HvEventInfo : require("./event-info.js");
+  // What each event gives, with item ids (js/event-rewards.js, written by dev/make-event-rewards.py).
+  var REWARDS = typeof HvEventRewards !== "undefined" ? HvEventRewards : typeof require === "function" ? require("./event-rewards.js") : {};
 
   var API = "https://api.hvmhfz.eclipseforge.xyz";
   var state = { q: "" };
@@ -59,13 +61,8 @@
     return wrap;
   }
 
-  // The events we run, with their real schedules (Erupe release of 4 Nov 2026). The API's /api/public/events
-  // lists only what the old game tables hold (its 2023 "diva" row is stale and is not shown); only the
-  // Hunter Festival is read live, from /api/public/festa. Dates are UTC.
-  var DAY = 86400000;
-  var DIVA_START = Date.UTC(2026, 10, 2, 3, 0);          // Diva Defense cycle 1: Mon 2 Nov, 03:00 UTC
-  var CUP_START = Date.UTC(2026, 10, 5, 15, 0);          // Speedrun Cup and VS Bracket: Fri 6 Nov 00:00 JST
-  var NEXT_FESTIVAL = Date.UTC(2026, 10, 17, 15, 0);
+  // The API's /api/public/events lists only what the old game tables hold (its 2023 "diva" row is stale and is not
+  // shown). Every event's dates come from the live schedules, the festival and the calendar, never from this file.
   // Pallone Fest: the first run (7 days of play, then 7 days of rewards; a new run every 4 weeks after it). The
   // calendar API lists the runs; these two dates are only for the static card shown while the calendar cannot be read.
   var PALLONE_START = Date.UTC(2026, 11, 17, 15, 0);
@@ -78,26 +75,37 @@
     return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(ms));
   }
 
-  function divaCard(now) {
-    var week = Math.floor(((now - DIVA_START) / DAY) / 7) % 3 + 1;
-    var names = ["Week 1: personal points, one Prayer Gem a day", "Week 2: guild week", "Week 3: reward lists and the coin shop"];
-    return { key: "diva", name: "Diva Defense", badge: "Live", text: names[week - 1] + ". A 3-week cycle, repeating; this one started 2 Nov." };
+  // The calendar's run of an event that is on now (which = "now") or the first one after now ("next"), or null.
+  function calendarRun(calendar, event, now, which) {
+    var runs = calendar && Array.isArray(calendar.runs) ? calendar.runs : [];
+    return runs.filter(function (r) {
+      if (!r || r.event !== event || ms(r.startsAt) === null || ms(r.endsAt) === null) return false;
+      return which === "now" ? ms(r.startsAt) <= now && now < ms(r.endsAt) : ms(r.startsAt) > now;
+    }).sort(function (a, b) { return ms(a.startsAt) - ms(b.startsAt); })[0] || null;
   }
 
-  function weeklyCard(key, name, start, now, text) {
-    return { key: key, name: name, badge: now >= start ? "Live" : "From " + shortDate(start), text: text };
+  // A card without a live schedule row: its badge and its next date from the calendar; no dates without one.
+  function plannedCard(key, name, calendar, now, text) {
+    var on = calendarRun(calendar, key, now, "now"), next = calendarRun(calendar, key, now, "next");
+    return { key: key, name: name, badge: on ? "Live" : next ? "From " + shortDate(ms(next.startsAt)) : "Comes and goes", text: text };
   }
 
-  function festaCard(festa, now) {
-    var phases = { entry: "Entry and vote", souls: "Collecting souls", judging: "Judging", rewards: "Prizes open" };
-    var phase = festa && festa.festival && festa.festival.phase;
-    if (phases[phase]) return { key: "festival", name: "Hunter Festival", badge: "Live", text: phases[phase] + ". Festivals now follow each other back to back." };
-    return {
-      key: "festival",
-      name: "Hunter Festival",
-      badge: now < NEXT_FESTIVAL ? "From " + shortDate(NEXT_FESTIVAL) : "Soon",
-      text: "Festivals follow each other back to back: the next one starts when the last one's prizes end."
-    };
+  function festaCard(festa, now, calendar) {
+    var phases = { entry: ["Sign-up and vote", "Sign-up ends", "entryEnd"], souls: ["Collecting souls", "Souls count until", "soulsEnd"],
+      judging: ["Judging", "Prizes open", "judgingEnd"], rewards: ["Prizes open", "Take yours before", "rewardsEnd"] };
+    var festival = (festa && festa.festival) || {};
+    var phase = phases[festival.phase];
+    var next = calendarRun(calendar, "festa", now, "next");
+    var card = { key: "festival", name: "Hunter Festival", details: [] };
+    if (phase) {
+      card.badge = "Live";
+      card.text = phase[0] + "." + endsText(phase[1], festival[phase[2]]);
+      if (next) card.details.push("Next festival: " + longDate(ms(next.startsAt)));
+    } else {
+      card.badge = next ? "From " + shortDate(ms(next.startsAt)) : "Comes and goes";
+      card.text = (festa ? "No festival is on now." : "Two teams collect Souls for prizes.") + " It takes turns with Diva Defense.";
+    }
+    return card;
   }
 
   var TOURNAMENTS = "/tournaments.html";
@@ -182,19 +190,19 @@
   // from before the schedules, or an error). Each card: name, badge, text, and optionally details
   // (extra lines), note (muted, e.g. a stale schedule) and href/linkText.
   function staticCards(festa, now, calendar) {
-    var cup = weeklyCard("speedrun_cup", "Speedrun Cup", CUP_START, now, "Weekly timed clears of the event quest, no sign-up. Prizes in the gift box.");
+    var cup = plannedCard("speedrun_cup", "Speedrun Cup", calendar, now, "A week of timed clears of one quest, no sign-up. Prizes in the gift box.");
     cup.href = TOURNAMENTS;
     cup.linkText = "Standings";
-    var vs = weeklyCard("vs_bracket", "VS Bracket", CUP_START, now, "Every 14 days, play whenever you like. Sign up with !vs join. Prizes in the gift box.");
+    var vs = plannedCard("vs_bracket", "VS Bracket", calendar, now, "Two weeks, play whenever you like. Sign up with !vs join. Prizes in the gift box.");
     vs.href = TOURNAMENTS;
     vs.linkText = "Bracket";
     return [
-      divaCard(now),
+      plannedCard("diva", "Diva Defense", calendar, now, "Three weeks: personal points, then the guild week, then rewards and the coin shop."),
       MEZFES,
       { key: "campaigns", name: "Event campaigns", badge: "Live", text: "New & Returning Hunter Pack once per character; Weekly Supply Drop every Monday." },
       cup,
       vs,
-      festaCard(festa, now),
+      festaCard(festa, now, calendar),
       palloneCard(calendar, now)
     ].filter(Boolean).concat(alwaysCards());
   }
@@ -265,14 +273,18 @@
     if (weeks[row.phase]) card.text = weeks[row.phase] + "." + endsText("The week ends", row.phaseEndsAt);
     else if (row.phase === "between") card.text = "A short pause between two weeks." + endsText("Next week starts", row.phaseEndsAt);
     else card.text = "The next Diva Defense is coming." + endsText("It starts", row.startsAt);
+    var next = ms(((row.extra || {}).next_run || {}).starts_at);
+    if (next !== null) card.details = ["Next Diva Defense: " + longDate(next)];
     return card;
   }
 
   // A campaign that was not shown before: only the open ones appear; none open means no card.
   function campaignsCard(row) {
-    var list = ((row.extra || {}).campaigns || []).map(function (c) { return c.title; }).filter(Boolean);
+    var open = (row.extra || {}).campaigns || [];
+    var list = open.map(function (c) { return c.title; }).filter(Boolean);
     if (row.phase !== "open" || !list.length) return null;
-    return { key: "campaigns", name: "Event campaigns", text: "Open now: " + list.join(", ") + "." + endsText("Next change", row.phaseEndsAt), details: [] };
+    return { key: "campaigns", name: "Event campaigns", text: "Open now: " + list.join(", ") + "." + endsText("Next change", row.phaseEndsAt), details: [],
+      open: open.map(function (c) { return c.id; }).filter(Boolean) };
   }
 
   // One schedule row as card data, or null when the row has nothing to show. The badge is "Live" once the
@@ -302,7 +314,7 @@
     push(cards, cardFromRow(byEvent.diva, now, bracket));
     cards.push(MEZFES);
     ["campaigns", "speedrun_cup", "vs_bracket"].forEach(function (name) { push(cards, cardFromRow(byEvent[name], now, bracket)); });
-    cards.push(festaCard(festa, now));
+    cards.push(festaCard(festa, now, calendar));
     push(cards, palloneCard(calendar, now));
     return cards.concat(alwaysCards());
   }
@@ -357,15 +369,66 @@
     return sec;
   }
 
+  // A reward's name: its icon and a link to its item page (a reward that is no item links to the page about it).
+  function rewardLink(reward, className) {
+    var a = el("a", className);
+    a.href = reward.href || "/item.html?id=" + reward.id;
+    if (reward.id && typeof window !== "undefined" && window.HvGameIcons) a.appendChild(window.HvGameIcons.itemIcon({ id: reward.id }, "prize-icon"));
+    a.appendChild(el("span", reward.id ? "names-item" : null, reward.name));
+    return a;
+  }
+
+  // An event's reward lists, folded: name, how many and when, what it is good for. The campaigns show the packs that are
+  // open (event.open, their ids from the schedule); without a schedule, the ones that never close.
+  function rewardLists(event) {
+    var data = REWARDS[event.key];
+    var lists = ((data && data.lists) || []).filter(function (l) {
+      return !l.campaign || (event.open && event.open.length ? event.open.indexOf(l.campaign) !== -1 : l.campaign !== 1225);
+    });
+    if (!lists.length) return null;
+    var sec = el("div", "event-sec event-rewards");
+    sec.setAttribute("data-sec", "rewards");
+    sec.appendChild(el("h3", "event-sec-head", "Every reward, and what it is for"));
+    lists.forEach(function (l) {
+      var fold = el("details", "fold");
+      var sum = el("summary");
+      sum.appendChild(el("h3", null, l.title));
+      sum.appendChild(el("span", "fold-hint", l.rows.slice(0, 3).map(function (r) { return r.name; }).join(", ") +
+        (l.rows.length > 3 ? " and " + (l.rows.length - 3) + " more" : "")));
+      fold.appendChild(sum);
+      if (l.note) fold.appendChild(el("p", "reward-note", l.note));
+      var ul = el("ul", "reward-list");
+      l.rows.forEach(function (r) {
+        var li = el("li");
+        li.appendChild(rewardLink(r, "reward-name"));
+        li.appendChild(el("span", "reward-how", r.how));
+        if (r.use) li.appendChild(el("span", "reward-use", r.use));
+        ul.appendChild(li);
+      });
+      fold.appendChild(ul);
+      if (l.source) {
+        var all = el("a", "reward-all", "The whole list");
+        all.href = l.source;
+        fold.appendChild(all);
+      }
+      sec.appendChild(fold);
+    });
+    return sec;
+  }
+
   // The part a card opens: what the event is, how to take part, what you get, when, tips and links. "When"
   // adds what the card says right now (its live dates).
   function infoPanel(event, info, id) {
     var box = el("div", "event-more");
     box.id = id;
     box.hidden = true;
+    var worth = (REWARDS[event.key] || {}).worth;
+    if (worth) box.appendChild(el("p", "event-worth", worth));
     infoSection(box, "what", "What it is", info.what);
     infoSection(box, "how", "How to take part", info.steps);
     infoSection(box, "gets", "What you get", info.gets);
+    var rewards = rewardLists(event);
+    if (rewards) box.appendChild(rewards);
     var when = infoSection(box, "when", "When", info.when || event.text);
     if (when && info.when) {
       var now = el("p", "event-sec-text event-now");
@@ -374,7 +437,7 @@
       when.appendChild(now);
     }
     infoSection(box, "tips", "Tips", info.tips);
-    if (typeof window !== "undefined" && window.HvNames) window.HvNames.apply(box);
+    if (typeof window !== "undefined" && window.HvNames) window.HvNames.apply(box, ".names-item");
     if ((info.links || []).length) {
       var sec = el("div", "event-sec");
       sec.setAttribute("data-sec", "links");
@@ -454,7 +517,7 @@
 
     var panel = el("section", "panel");
     panel.appendChild(el("h2", "panel-head", "Running now"));
-    var note = el("p", "panel-note", "Tap a card to see what the event is and how to take part. Times are in your own time zone. The 4 Nov 2026 Events entry in the changelog has the details. Speedrun Cup standings and the VS Bracket: ");
+    var note = el("p", "panel-note", "Tap a card to see what the event is and how to take part. Times are in your own time zone. Each opened card lists its rewards with links. Speedrun Cup standings and the VS Bracket: ");
     var tournaments = el("a", null, "Tournaments");
     tournaments.href = TOURNAMENTS;
     note.appendChild(tournaments);
@@ -484,7 +547,7 @@
     if (!prizes.length) {
       prizePanel.appendChild(el("p", "empty-state", pool ? "No prize table loaded." : "The prize table could not be loaded. Try again in a moment."));
     } else {
-      prizePanel.appendChild(el("p", "panel-note", "Rewards exchangeable with Festa souls, grouped by tier."));
+      prizePanel.appendChild(el("p", "panel-note", "Prizes your Festa souls unlock, by tier. Souls are not spent."));
       var byTier = {};
       prizes.forEach(function (p) {
         if (!byTier[p.tier]) byTier[p.tier] = [];
@@ -494,15 +557,16 @@
       var tabs = el("div", "tabs");
       var prizeBody = el("div");
       var currentTier = tiers[0];
+      var festaNames = {}; // the API's own names are older, and empty for some
+      ((REWARDS.festival || {}).lists || []).forEach(function (l) { l.rows.forEach(function (r) { if (r.id) festaNames[r.id] = r.name; }); });
 
       function renderTier(tier) {
         clear(prizeBody);
         var rows = byTier[tier].map(function (p) {
-          var name = el("span", "prize-name");
-          if (p.itemId && window.HvGameIcons) { // every prize is an item; its game icon by id
-            name.appendChild(window.HvGameIcons.itemIcon({ id: p.itemId }, "prize-icon"));
-          }
-          name.appendChild(document.createTextNode(p.itemName || ("Item " + p.itemId)));
+          var name = el("span", "prize-name"); // every prize is an item: its page by id, its name as on that page
+          if (p.itemId) name.appendChild(rewardLink({ id: p.itemId, name: festaNames[p.itemId] || p.itemName || ("Item " + p.itemId) }));
+          else name.appendChild(document.createTextNode(p.itemName || "Item"));
+          if (window.HvNames) window.HvNames.apply(name, ".names-item");
           return [p.type, Number(p.soulsReq).toLocaleString(), name, "x" + p.quantity];
         });
         prizeBody.appendChild(table(["Type", "Souls", "Item", "Qty"], rows));
@@ -582,7 +646,7 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { staticCards: staticCards, eventCards: eventCards, palloneCard: palloneCard, cardFromRow: cardFromRow, shortDate: shortDate, info: INFO, calendarLine: calendarLine, sideLine: sideLine };
+    module.exports = { staticCards: staticCards, eventCards: eventCards, palloneCard: palloneCard, cardFromRow: cardFromRow, shortDate: shortDate, info: INFO, rewards: REWARDS, calendarLine: calendarLine, sideLine: sideLine };
   }
   if (typeof document === "undefined") return;
 

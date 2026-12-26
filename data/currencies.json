@@ -94,8 +94,8 @@
           "/source.html?id=gcp-item-shop"
         ],
         [
-          "Diva shop",
-          "/source.html?id=diva-shop"
+          "Song Skills, in week 2 of Diva Defense",
+          "/diva-defense-guide.html#gcp-skills"
         ],
         [
           "Diva limited shop",
@@ -530,7 +530,7 @@
       "name": "Diva coins",
       "also": [],
       "group": "event",
-      "what": "Coins from Diva Defense, kept by each character from one event to the next and spent at the Diva Defense coin exchange (1 to 3 coins an item).",
+      "what": "Coins from Diva Defense, kept by each character from one event to the next and spent at the Diva Defense coin exchange (1 or 2 coins an item).",
       "spend": [
         [
           "Diva Defense coin exchange",

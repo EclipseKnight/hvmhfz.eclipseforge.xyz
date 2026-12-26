@@ -9,7 +9,7 @@
    - leaderboards: the Reached column is a <time> in the visitor's zone with the UTC title; the week note
      says when the 00:00 UTC reset is for the visitor; the "Weeks start Monday 00:00 UTC" line adds it too;
    - Sky Corridor: the last clear in the visitor's zone;
-   - Events: the MezFes and Speedrun Cup texts give JST resets in the visitor's time ("your time (00:00 JST)");
+   - Events: the MezFes text gives the JST reset in the visitor's time ("your time (00:00 JST)"), the Speedrun Cup's no fixed date;
    - Play: the current patch and the older patches' release times, UTC on hover;
    - Balance changes: the version's date;
    - js/time.js itself: text, utc, relative and boundary.
@@ -158,9 +158,8 @@ async function events(browser, base, zone) {
   const sun = partsIn("2026-11-08T15:00:00Z", zone.id);
   const want = sun.weekday + " " + sun.hour + ":" + sun.minute + " your time (Mon 00:00 JST)";
   check(zone.id + " MezFes reset", info.mezfes.includes(want), info.mezfes);
-  const cup = partsIn("2026-11-05T15:00:00Z", zone.id);
-  check(zone.id + " Cup start", info.cup.includes(cup.weekday + " " + Number(cup.day) + " Nov, " + cup.hour + ":" + cup.minute +
-    " your time (Fri 6 Nov, 00:00 JST)"), info.cup);
+  // The cup's dates stand on its card, from the calendar: a fixed one in this text would go out of date.
+  check(zone.id + " Cup text has no fixed date", info.cup && !/\d (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|JST|UTC/.test(info.cup), info.cup);
   check(zone.id + " events: no page error", !errors.length, errors.join("; "));
   await context.close();
 }
