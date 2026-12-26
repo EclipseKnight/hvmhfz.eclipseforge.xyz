@@ -32,6 +32,7 @@ function check(ok, msg) { if (!ok) { failed++; console.log("FAIL " + msg); } }
 function readJson(rel) { return JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8")); }
 
 const index = readJson("data/sources/index.json");
+const places = readJson("data/places.json");
 const items = new Map(readJson("data/items/index.json").items.map(function (r) { return [r[0], r]; }));
 const road = readJson("data/sources/road-shop-4.json");
 
@@ -109,9 +110,12 @@ async function run(chromium) {
       /* sources.html */
       await pg.goto(base + "/sources.html", { waitUntil: "load" });
       await pg.waitForSelector("#sources-view .sources-group");
-      const listed = await pg.$$eval("#sources-view tbody a", function (a) { return a.map(function (x) { return x.getAttribute("href"); }); });
+      const listed = await pg.$$eval("#sources-view tbody td:first-child a, #sources-view tbody th a", function (a) { return a.map(function (x) { return x.getAttribute("href"); }); });
       check(listed.length === index.sources.length, V + ": sources.html lists " + listed.length + " of " + index.sources.length);
       check(listed.every(function (h) { return /^\/source\.html\?id=[a-z0-9-]+$/.test(h); }), V + ": every source links its page");
+      const who = await pg.$$eval("#sources-view .sources-who a", function (a) { return a.map(function (x) { return x.getAttribute("href"); }); });
+      check(who.length === Object.keys(places.sources).length && who.every(function (h) { return /^\/guide-mezeporta[a-z-]*\.html#[a-z0-9-]+$/.test(h); }),
+            V + ": who has it, for " + who.length + " of " + Object.keys(places.sources).length + " sources with a place");
       const groups = await pg.$$eval("#sources-view .sources-group h2", function (h) { return h.map(function (x) { return x.textContent; }); });
       check(groups.join("|") === index.groups.map(function (g) { return g[1]; }).join("|"), V + ": groups in order: " + groups.join(", "));
       await noSideways("sources.html");
@@ -132,8 +136,15 @@ async function run(chromium) {
       const hrefs = await pg.$$eval(".source-table tbody td.source-item a", function (a) { return a.map(function (x) { return x.getAttribute("href"); }); });
       check(hrefs.length === rows && hrefs.every(function (h) { const m = /^\/item\.html\?id=(\d+)$/.exec(h); return m && items.has(Number(m[1])); }), V + ": every item link opens an item that exists");
       check(/RdP/.test(await pg.textContent(".source-table tbody")), V + ": prices in RdP");
+      check((await pg.$$(".src-place img")).length === 3 && (await pg.getAttribute(".src-place p a", "href")) === places.places["road-counter"].page,
+            V + ": who has it: place, portrait, map and the link to the guide");
       await noSideways("source.html");
       await shot("source-road-decorations");
+      await pg.goto(base + "/source.html?id=quest-rewards", { waitUntil: "load" });
+      await pg.waitForSelector(".source-table tbody tr");
+      check((await pg.$$(".src-place")).length === 0, V + ": a source without a place has no box");
+      await pg.goto(base + "/source.html?id=road-shop-4", { waitUntil: "load" });
+      await pg.waitForSelector(".source-table tbody tr");
       if (V === "desktop") {
         const priceTh = await pg.$$eval(".source-table thead th", function (t) { return t.map(function (x) { return x.textContent; }).indexOf("Price"); });
         await pg.click(".source-table thead th:nth-child(" + (priceTh + 1) + ")");

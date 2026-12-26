@@ -20,6 +20,8 @@ import re
 from urllib.parse import quote
 from functools import lru_cache
 
+from places.table import COUNTERS
+
 ITEM_TOP = 12        # source lines per group
 DROP_TOP = 12        # monster drop rows
 REWARD_TOP = 15      # quests that reward the item
@@ -641,7 +643,9 @@ class Kinds:
         for p in where.get("places") or []:
             more = [x for x in [f"needs {p['need']}" if p.get("need") else "", WHERE_PATCH.get(p.get("patch"), ""), p.get("note") or ""] if x]
             line = p["path"] + (f" ({'; '.join(more)})" if more else "")
-            place_lines.append(f'<div class="quest-where-place">{e(line)}' + ("" if p.get("sure") is not False else " (not sure)") + "</div>")
+            counter = p["path"].split(" > ")[0]
+            text = self.link("/" + COUNTERS[counter], counter) + e(line[len(counter):]) if counter in COUNTERS else e(line)
+            place_lines.append(f'<div class="quest-where-place">{text}' + ("" if p.get("sure") is not False else " (not sure)") + "</div>")
         rows.append(("Where to take it on Hunsterverse", "".join(place_lines) or "A counter offers it"))
         if qid in self.holidays:
             rows.append(("Holiday event", self.holiday_line(*self.holidays[qid])))

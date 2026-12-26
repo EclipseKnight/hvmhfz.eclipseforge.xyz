@@ -1,6 +1,6 @@
 /* Sources: /sources.html, every place items come from on Hunsterverse (data/sources/index.json, from
    dev/make-source-data.py), grouped (shops, gacha, events and gifts, Sky Corridor, crafting, exchanges, quests),
-   each with how many items it gives and linking to its page /source.html?id=. The box filters by name as you type
+   each with how many items it gives, who has it (data/places.json) and linking to its page /source.html?id=. The box filters by name and person as you type
    (?q= stays in the address). */
 (function () {
   "use strict";
@@ -18,7 +18,25 @@
 
   function num(n) { return Number(n).toLocaleString("en-US"); }
 
-  function render(data) {
+  /* Who runs it: portrait and name, linked to the place in the guide (data/places.json, dev/make-places.py). */
+  function whoCell(place) {
+    var td = el("td", "sources-who");
+    if (!place) { td.textContent = "-"; return td; }
+    var link = td.appendChild(el("a"));
+    link.href = place.page;
+    if (place.who) {
+      var face = link.appendChild(el("img"));
+      face.src = "/assets/guide/places/people/" + place.who + ".webp";
+      face.alt = "";
+      face.width = 32;
+      face.height = 40;
+      face.loading = "lazy";
+    }
+    link.appendChild(el("span", null, place.title));
+    return td;
+  }
+
+  function render(data, where) {
     view.textContent = "";
     var rows = [];
     (data.groups || []).forEach(function (g) {
@@ -34,7 +52,7 @@
       var wrap = el("div", "table-wrap");
       var table = el("table", "data-table sticky-first sources-table");
       var tr = el("tr");
-      [["Source"], ["Items", "num"], ["Currency"], ["What it is"]].forEach(function (h) { tr.appendChild(el("th", h[1] || null, h[0])); });
+      [["Source"], ["Items", "num"], ["Currency"], ["Who has it"], ["What it is"]].forEach(function (h) { tr.appendChild(el("th", h[1] || null, h[0])); });
       table.appendChild(el("thead")).appendChild(tr);
       var body = el("tbody");
       mine.forEach(function (s) {
@@ -46,8 +64,10 @@
         n.dataset.sort = s[4];
         row.appendChild(n);
         row.appendChild(el("td", null, s[3] || "-"));
+        var place = where.places[where.sources[s[0]]];
+        row.appendChild(whoCell(place));
         row.appendChild(el("td", null, s[5] || ""));
-        row.dataset.hay = (s[1] + " " + g[1] + " " + (s[3] || "")).toLowerCase();
+        row.dataset.hay = (s[1] + " " + g[1] + " " + (s[3] || "") + " " + (place ? place.title : "")).toLowerCase();
         body.appendChild(row);
         rows.push([row, panel]);
       });
@@ -86,7 +106,11 @@
     fetch("/data/sources/index.json").then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
-    }).then(render).catch(function () {
+    }).then(function (data) {
+      // who and where is an extra: without it the list shows everything else
+      return fetch("/data/places.json").then(function (r) { return r.json(); }).catch(function () { return { places: {}, sources: {} }; })
+        .then(function (where) { render(data, where); });
+    }).catch(function () {
       view.textContent = "";
       view.appendChild(el("p", "empty-state", "The list of sources could not be loaded."));
       var b = el("button", "ghost-btn small", "Try again");

@@ -1,0 +1,70 @@
+/* Today's places (guide-mezeporta*.html and the place pictures in other pages, dev/make-places.py): numbered maps, cards, people. */
+main.sheet .pl-plan{position:relative;margin:0 auto}
+main.sheet figure.pl-map,main.sheet figure.pl-wide{width:auto}
+main.sheet .pl-plan img,main.sheet .pl-place figure img,main.sheet .pl-steps img,main.sheet figure.pl-one img,main.sheet figure.pl-wide img{height:auto}
+main.sheet figure.pl-one figcaption a{color:#e8c877}
+main.sheet figure.pl-map{max-width:900px;margin-left:auto;margin-right:auto}
+main.sheet figure.pl-map img,main.sheet figure.pl-wide img,main.sheet .pl-steps figure.hb-fig img{width:100%;max-width:100%;box-sizing:border-box}
+main.sheet figure.pl-map.pl-tall{max-width:720px}
+.pl-pin{position:absolute;display:grid;place-items:center;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;
+  background:#fff3d6;color:#2a1c10;border:2px solid #8a2f1c;box-shadow:0 1px 5px rgba(0,0,0,.7);font:700 .82rem/1 var(--font-ui);
+  text-decoration:none}
+main.sheet a.pl-pin{color:#2a1c10;text-decoration:none}
+main.sheet a.pl-pin:hover,main.sheet a.pl-pin:focus-visible{background:#8a2f1c;color:#fff;z-index:2}
+main.sheet a.pl-pin:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pl-places{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px;margin:1.2em 0;padding:0;list-style:none}
+main.sheet .pl-place{display:flex;flex-direction:column;margin:0;background:rgba(255,250,236,.55);border:1px solid var(--line);border-radius:3px;
+  scroll-margin-top:calc(var(--nav-h,64px) + 60px)}
+main.sheet .pl-place:target{border-color:var(--wax);box-shadow:0 0 0 2px var(--wax)}
+main.sheet .pl-place figure.hb-fig{margin:0;padding:0;border-width:0 0 1px;width:auto;box-shadow:none}
+main.sheet .pl-place figure.hb-fig img{width:100%;max-width:100%;box-sizing:border-box;border:0}
+main.sheet .pl-place .pl-body{display:flex;gap:12px;padding:12px 14px 13px}
+main.sheet .pl-place .pl-body>div{min-width:0;flex:1}
+main.sheet .pl-place img.pl-face{flex:none;width:72px;height:90px;margin:0;object-fit:cover;border:1px solid var(--line);border-radius:3px;background:#2b1d12}
+main.sheet .pl-place h3{display:flex;align-items:center;gap:9px;margin:0;font-size:1.06rem;line-height:1.3;letter-spacing:.01em;
+  text-transform:none;color:#2a1c10;border:0;padding:0;overflow-wrap:anywhere}
+main.sheet .pl-place p{margin:5px 0 0;font-size:.95rem}
+main.sheet .pl-place:not(:has(figure)){align-self:start}
+main.sheet .pl-place p.pl-lists{font-size:.84rem;color:var(--ink-soft)}
+.pl-n{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#8a2f1c;color:#fff8e8;
+  font:700 .8rem/1 var(--font-ui)}
+.pl-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;margin:1.2em 0;padding:0;list-style:none}
+main.sheet .pl-people li{margin:0;background:rgba(255,250,236,.55);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+main.sheet .pl-people img{display:block;width:100%;height:auto;margin:0;border:0;background:#2b1d12}
+.pl-people strong{display:block;padding:9px 11px 0;font-size:.95rem;line-height:1.25}
+.pl-people span{display:block;padding:3px 11px 11px;font-size:.86rem;line-height:1.4;color:var(--ink-soft)}
+.pl-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin:1.2em 0}
+main.sheet .pl-steps figure.hb-fig{margin:0;width:auto}
+main.sheet .pl-people a{display:block;color:inherit;text-decoration:none;border:0}
+main.sheet .pl-people a:hover strong,main.sheet .pl-people a:focus-visible strong{color:var(--wax);text-decoration:underline}
+main.sheet .pl-people li>a>strong{padding-bottom:10px}
+/* one place in another guide: picture and a line under it */
+main.sheet figure.pl-one{max-width:min(100%,560px)}
+main.sheet figure.pl-one img{width:100%;max-width:100%;box-sizing:border-box}
+main.sheet .pl-steps figure.pl-one{max-width:none}
+/* the same on a page that is not a parchment sheet */
+main:not(.sheet) figure.pl-one{margin:14px 0;max-width:min(100%,460px)}
+main:not(.sheet) figure.pl-one img{display:block;width:100%;height:auto;border:1px solid var(--frame);border-radius:3px;background:#2b1d12}
+main:not(.sheet) figure.pl-one figcaption{margin-top:6px;font-size:.85rem;opacity:.85}
+/* the box on source.html (js/source.js): the place, who stands there and the way, a small map with a pin */
+.src-place{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr) auto;gap:20px;align-items:start}
+.src-place>*{min-width:0}
+.src-place h2{margin:0 0 .3em;font-size:1.3rem}
+.src-place p{margin:.5em 0 0}
+.src-place .src-who{display:flex;gap:14px;align-items:flex-start}
+.src-place .src-who img{flex:none;width:88px;height:110px;object-fit:cover;border:1px solid var(--frame);border-radius:3px;background:#2b1d12}
+.src-place .src-view img,.src-place .src-map img{display:block;width:100%;height:auto;border:1px solid var(--frame);border-radius:3px;background:#2b1d12}
+.src-place .src-map{position:relative;width:220px;max-width:100%}
+.src-place figure{margin:0}
+.src-place figcaption{margin-top:6px;font-size:.82rem;color:var(--ink-soft)}
+.src-place .pl-pin{width:16px;height:16px;margin:-8px 0 0 -8px;font-size:0;background:#c22f16;border:3px solid #fff3d6}
+/* the portraits in the list on sources.html (js/sources.js) */
+.sources-who a{display:flex;align-items:center;gap:9px;min-width:150px}
+.sources-who img{flex:none;width:32px;height:40px;object-fit:cover;border-radius:2px;background:#2b1d12}
+@media (max-width:1000px){.src-place{grid-template-columns:minmax(0,1fr) auto}.src-place .src-view{grid-column:1/-1}}
+@media (max-width:760px){.src-place{gap:14px}.src-place .src-map{width:112px}
+  .src-place .src-who img{display:none}}
+@media (max-width:560px){
+  .pl-pin{width:21px;height:21px;margin:-10.5px 0 0 -10.5px;font-size:.68rem;border-width:1.5px}
+  .pl-people{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}

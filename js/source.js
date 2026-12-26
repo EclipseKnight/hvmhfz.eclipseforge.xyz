@@ -2,7 +2,7 @@
    table...). Data from dev/make-source-data.py: data/sources/index.json (names, groups) and data/sources/<id>.json
    (every item it gives with quantity, price, chance, limits and materials); item names and icons from
    data/items/index.json. The table filters as you type (?q= stays in the address) and sorts by any column
-   (js/tablesort.js), 50 rows to a page (js/pager.js). Each item links to its page, whose "Where to get it" links back here. */
+   (js/tablesort.js), 50 rows to a page (js/pager.js). A shop or counter shows who runs it and where (data/places.json). Each item links to its page, whose "Where to get it" links back here. */
 (function () {
   "use strict";
 
@@ -58,6 +58,54 @@
     return a;
   }
 
+  /* Who runs this source and where: picture of the place, portrait, map with a pin and the way there
+     (data/places.json, written by dev/make-places.py; css/places.css). A source without a place gets no box. */
+  function placePicture(name, alt, sizes, wide, tall) {
+    var img = el("img");
+    img.srcset = "/assets/guide/places/" + name + "-" + wide[0] + ".webp " + wide[0] + "w, /assets/guide/places/" + name + ".webp " + wide[1] + "w";
+    img.sizes = sizes;
+    img.src = "/assets/guide/places/" + name + "-" + wide[0] + ".webp";
+    img.alt = alt;
+    img.width = wide[1];
+    img.height = tall;
+    img.loading = "lazy";
+    img.decoding = "async";
+    return img;
+  }
+
+  function placeBox(place) {
+    var box = el("section", "panel src-place");
+    box.setAttribute("aria-labelledby", "src-place-title");
+    if (place.pic) {
+      var view = box.appendChild(el("figure", "src-view"));
+      view.appendChild(placePicture(place.pic, place.title + " (" + place.room + ")", "(max-width:760px) 92vw, 460px", [800, 1600], 900));
+      view.appendChild(el("figcaption", null, place.title + ". Drawn from the game's files."));
+    }
+    var who = box.appendChild(el("div", "src-who"));
+    if (place.who) {
+      var face = el("img");
+      face.src = "/assets/guide/places/people/" + place.who + ".webp";
+      face.alt = place.title + ", up close";
+      face.width = 320;
+      face.height = 400;
+      face.loading = "lazy";
+      who.appendChild(face);
+    }
+    var text = who.appendChild(el("div"));
+    text.appendChild(el("h2", null, place.title)).id = "src-place-title";
+    text.appendChild(el("p", null, place.how));
+    text.appendChild(el("p")).appendChild(el("a", null, "See it in the guide")).href = place.page;
+    if (place.map) {
+      var map = box.appendChild(el("div", "src-map"));
+      map.appendChild(placePicture(place.map, "Map with a pin where to find " + place.title, "220px", [700, 1200], place.tall));
+      var pin = map.appendChild(el("span", "pl-pin", "\u25CF"));
+      pin.setAttribute("aria-hidden", "true");
+      pin.style.left = place.pin[0] + "%";
+      pin.style.top = place.pin[1] + "%";
+    }
+    return box;
+  }
+
   /* The columns a source's rows use, in this order; a column shows only when a row has a value for it. */
   var COLUMNS = [
     ["qty", "Qty", "num"], ["price", "Price", "num"], ["chance", "Chance", "num"], ["quests", "Quests", "num"],
@@ -65,7 +113,7 @@
     ["badges", "Badge"]
   ];
 
-  function render(src, groups, items) {
+  function render(src, groups, items, place) {
     document.title = src.name + " · Hunsterverse";
     if (window.HvCrumbs) window.HvCrumbs.item(src.name);
     var placeholder = document.getElementById("source-head");
@@ -81,6 +129,7 @@
     head.appendChild(el("p", "page-sub", (src.about ? src.about + " " : "") + num(n) + (songs ? " Song Skills" : n === 1 ? " item" : " items") +
       (src.cur ? ", prices in " + src.cur : "") + "."));
     view.appendChild(head);
+    if (place) view.appendChild(placeBox(place));
     // the rows that differ on our server, before the list (js/hv-values.js, data/hv/sources.json)
     if (window.HvValues) view.appendChild(window.HvValues.mount("source", src.id));
 
@@ -200,7 +249,9 @@
     fail("No source chosen.");
     return;
   }
-  Promise.all([json("/data/sources/index.json"), json("/data/items/index.json")]).then(function (res) {
+  // the place is an extra: without it the page shows everything else
+  var places = json("/data/places.json").catch(function () { return { places: {}, sources: {} }; });
+  Promise.all([json("/data/sources/index.json"), json("/data/items/index.json"), places]).then(function (res) {
     var known = (res[0].sources || []).some(function (s) { return s[0] === id; });
     if (!known) {
       fail("There is no source called " + id + ".");
@@ -210,6 +261,6 @@
     (res[0].groups || []).forEach(function (g) { groups[g[0]] = g[1]; });
     var items = {};
     (res[1].items || []).forEach(function (r) { items[r[0]] = r; });
-    return json("/data/sources/" + id + ".json").then(function (src) { render(src, groups, items); });
+    return json("/data/sources/" + id + ".json").then(function (src) { render(src, groups, items, res[2].places[res[2].sources[id]]); });
   }).catch(function () { fail("The source could not be loaded.", true); });
 })();

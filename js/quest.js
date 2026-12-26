@@ -40,6 +40,29 @@
     return p.path + (more.length ? " (" + more.join("; ") + ")" : "");
   }
 
+  // The counter a path starts with, as a link to its picture and its number on the map (dev/places/table.py has the names).
+  var COUNTERS = {
+    "General Quest Counter": "guide-mezeporta.html#general-counter", "G Rank Quest Counter": "guide-mezeporta.html#g-rank-counter",
+    "Series Quest Counter": "guide-mezeporta.html#series-counter", "Winner Quest Counter": "guide-mezeporta.html#winner-counter",
+    "Guild Master (Mezeporta)": "guide-mezeporta.html#guild-master", "H.Road/Sky Corridor": "guide-mezeporta.html#road-counter",
+    "Caravan Quest Counter": "guide-mezeporta-caravan.html#caravan-counter"
+  };
+
+  function placeLine(p) {
+    var line = el("div", "quest-where-place");
+    var text = wherePlaceText(p);
+    var name = p.path.split(" > ")[0];
+    if (COUNTERS[name]) {
+      var link = el("a", null, name);
+      link.href = "/" + COUNTERS[name];
+      link.title = "See where it is";
+      line.appendChild(link);
+      text = text.slice(name.length);
+    }
+    line.appendChild(document.createTextNode(text));
+    return line;
+  }
+
   function whereRow(where) {
     var tr = row("Where to take it on Hunsterverse", "");
     var cell = tr.lastChild;
@@ -61,7 +84,7 @@
       }
       return tr;
     }
-    sure.forEach(function (p) { cell.appendChild(el("div", "quest-where-place", wherePlaceText(p))); });
+    sure.forEach(function (p) { cell.appendChild(placeLine(p)); });
     unsure.forEach(function (p) {
       cell.appendChild(el("div", "cell-sub muted", "Unconfirmed: " + wherePlaceText(p)));
     });

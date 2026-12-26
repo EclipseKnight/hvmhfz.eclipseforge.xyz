@@ -20,6 +20,8 @@ PAGE_CARD = {
     "sky-corridor.html": "sky-corridor", "tower-weapons.html": "tower-weapons", "road-data.html": "road-data", "road-history.html": "road-history",
     "road.html": "road", "report.html": "report", "diagnostics-data.html": "diagnostics-data", "guide-roads.html": "guide-roads",
     "guide-game-options.html": "guide-game-options",
+    "guide-mezeporta.html": "guide-mezeporta", "guide-mezeporta-rooms.html": "guide-mezeporta-rooms", "guide-mezeporta-house.html": "guide-mezeporta-house",
+    "guide-mezeporta-guild-hall.html": "guide-mezeporta-guild-hall", "guide-mezeporta-caravan.html": "guide-mezeporta-caravan",
     "guide-frontier.html": "guide-frontier", "faq.html": "faq",
 }
 # Every Frontier guide chapter with a card of its own (dev/make-og.py); the moved chapters keep the guide's.

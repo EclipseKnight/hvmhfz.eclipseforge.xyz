@@ -45,7 +45,7 @@
         "The guild map is a simple row of 10 cells, one per 10 steps of progress.",
         "Rewards you have not taken stay there until the next Diva Defense starts, and Diva coins stay with you."
       ],
-      links: [["Diva Defense, explained week by week", "/diva-defense-guide.html"], ["Guide: Diva Defense", GUIDE + "#diva-basics"], CHANGELOG]
+      links: [["Diva Defense, explained week by week", "/diva-defense-guide.html"], ["Where the Diva counter is", "/guide-mezeporta.html#diva-counter"], ["Guide: Diva Defense", GUIDE + "#diva-basics"], CHANGELOG]
     },
 
     mezfes: {
@@ -64,7 +64,7 @@
         "If you are online at the Monday refill, log in again to get the new week's tickets.",
         "New and not tested in the game yet: tell us on Discord if something misbehaves."
       ],
-      links: [["Worlds", "/worlds.html"], CHANGELOG]
+      links: [["Worlds", "/worlds.html"], ["Pictures of the MezFes grounds", "/guide-mezeporta-caravan.html#mezfes"], CHANGELOG]
     },
 
     campaigns: {
@@ -145,7 +145,7 @@
         "Our festival has its own list of easier prizes.",
         "The festival points exchange has no entries here; Secret Quests and Winners' Quests were not checked."
       ],
-      links: [["Guide: Hunter Festival", GUIDE + "#festival-basics"], ["Festa prizes", "#festa-prizes"], CHANGELOG]
+      links: [["Guide: Hunter Festival", GUIDE + "#festival-basics"], ["Where the festival counter is", "/guide-mezeporta.html#festival-counter"], ["Festa prizes", "#festa-prizes"], CHANGELOG]
     },
 
     pallone: {
@@ -169,7 +169,7 @@
         "While the event period runs, ★ Rank Quests are hidden at the Route Quest Counter. They are still at the Caravan Quest Counter in the Caravan area.",
         "The ★3 to ★10 tabs and the guild's Hunter Jewel points are not built."
       ],
-      links: [["Guide: Pallone Fest", GUIDE + "#pallone-fest"], ["Prizes", GUIDE + "#pallone-fest-prizes"]]
+      links: [["Guide: Pallone Fest", GUIDE + "#pallone-fest"], ["Where the Route Quest Counter is", "/guide-mezeporta.html#route-counter"], ["Prizes", GUIDE + "#pallone-fest-prizes"]]
     },
 
     raviente: {
@@ -206,7 +206,7 @@
       tips: [
         "The boards show this week only; they start again from zero each week."
       ],
-      links: [["Guide: Caravan", GUIDE + "#caravan-area"]]
+      links: [["Guide: Caravan", GUIDE + "#caravan-area"], ["The Caravan, with a map", "/guide-mezeporta-caravan.html"]]
     },
 
     sky_corridor: {
@@ -227,7 +227,7 @@
         "Clears of hunters without a guild count since the client patch of 4 Nov: download the patch again, or let the launcher fetch it.",
         "All four districts show in game: Sky Corridor Info and District Progress, in the Sky Corridor menu at the Hunting Road counter."
       ],
-      links: [["Sky Corridor", "/sky-corridor.html"], ["Guide: Sky Corridor Medals", "/guide-frontier-hunters-road.html#tower-medals"], ["Changelog, 3 Nov", "/changelog.html#d-2026-11-03-sky-corridor"]]
+      links: [["Sky Corridor", "/sky-corridor.html"], ["Where the counter is", "/guide-mezeporta.html#road-counter"], ["Guide: Sky Corridor Medals", "/guide-frontier-hunters-road.html#tower-medals"], ["Changelog, 3 Nov", "/changelog.html#d-2026-11-03-sky-corridor"]]
     },
 
     road_vote: {
@@ -247,7 +247,7 @@
         "You need a Hunsterverse account to submit and vote.",
         "Past winners and the Road data are on the site."
       ],
-      links: [["Rotation and vote", "/road-vote.html"], ["Road builder", "/road.html"], ["Past winners", "/road-history.html"], ["Guide: Roads in game", "/guide-roads.html"]]
+      links: [["Rotation and vote", "/road-vote.html"], ["Road builder", "/road.html"], ["Past winners", "/road-history.html"], ["Guide: Roads in game", "/guide-roads.html"], ["Where the counter is", "/guide-mezeporta.html#road-counter"]]
     },
 
     event_quests: {
