@@ -1,1 +1,1 @@
-{"id":729,"rows":[{"g":"sell","name":"Sell it","s":"sell","text":"2,000z each. No recipe, shop or quest takes it."}]}
+{"id":729,"rows":[{"g":"craft","item":731,"qty":1,"s":"combining","with":[[728,1],[730,1]]}]}

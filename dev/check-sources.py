@@ -295,11 +295,23 @@ def test_custom_quests(mod):
     return problems
 
 
+def check_combining():
+    """The combining page has the recipes of three items with all three (hvmhfz_re part 525: it once named two wrong
+    ones for 45 of them), and no recipe makes more than 5 at once at the least."""
+    rows = json.loads((DATA / "sources" / "combining.json").read_text(encoding="utf-8"))["rows"]
+    have = {(r["item"], tuple(sorted(m[0] for m in r["mats"]))) for r in rows}
+    problems = ["combining: no recipe %s = item %d" % (mats, item) for item, mats in (
+        (27, (7, 8, 330)), (20, (29, 201, 207)), (13, (47, 180, 260))) if (item, mats) not in have]
+    if sum(len(mats) == 3 for _item, mats in have) < 40:
+        problems.append("combining: fewer than 40 recipes of three items")
+    return problems + ["combining: item %d x%d" % (r["item"], r["qty"]) for r in rows if r["qty"] > 5]
+
+
 def main():
     mod = load_module()
     problems = test_build(mod) + test_v132(mod) + test_custom_quests(mod)
     more, notes = check_data()
-    problems += more
+    problems += more + check_combining()
     for n in notes:
         print(n)
     for p in problems[:50]:

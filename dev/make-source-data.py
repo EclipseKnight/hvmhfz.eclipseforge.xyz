@@ -11,11 +11,11 @@ Writes:
                               currency, items, about]], "custom": {quest id: [title, rank, where it is listed]}}:
                               every source page, for sources.html, the item page and the search; "custom" only when
                               an approved custom quest is on the event list;
-  - data/sources/<id>.json    one source: {"id", "name", "group", "cur", "about", "rows": [{"item", "qty", "price",
+  - data/sources/<id>.json    one source: {"id", "name", "group", "cur", "about", "rows": [{"item", "qty", "qty_max", "price",
                               "chance", "limit", "gate", "when", "note", "builtin", "cur", "mats": [[item, qty]],
                               "pieces": [[slot, id, name]], "quests", "badges": [[code, name, tier]]}]} (fields
                               only where set; "badges": a bounty milestone's badges, source bounty-milestones,
-                              linked to /achievements.html#<code>); the Diva shop's rows are Song Skills, no items:
+                              linked to /achievements.html#<code>; "qty_max": combining makes qty to qty_max); the Diva shop's rows are Song Skills, no items:
                               "name" instead of "item";
   - data/items/<id>.json      adds "where": [[source id, row without item]] (monster drops in quests players can
                               start as ["monster", {"monster": game id, "name", "when": rank, "methods", "note"}]),

@@ -292,8 +292,8 @@
 <section id="combinations">
 <h2>Combinations</h2>
 <p>Frontier has two combination modes: 2 item and 3 item combinations. For example, you can make an Ancient Potion by combining either <strong>Immunizer + Kelbi Horn</strong> or <strong>Catalyst + Dragon Toadstool + Kelbi Horn</strong>. Items are not limited to two recipes, so one result can have several.</p>
-<p>Each line below is one recipe, with its percentage (the chance the combination works). Each recipe makes 1 item unless the line says otherwise. Some recipes carry an <strong>[Alchemy]</strong> or <strong>[Mission]</strong> mark in the guide, which the guide does not explain. Our client text says combining needs the Alchemy skill or the Combo Book G: Alchemy for some recipes, and some (such as Throwing Knife ones) only work during a quest. Numbers are the guide's own recipe numbers.</p>
-<div class="box note"><p>The guide's recipe table was flattened when it was saved, and the recipes below are rebuilt from it, then checked against our combining data (the client's own table, <a href="/sources.html">Sources</a>). Item names are the game's own English ones, which differ from the names the guide used (for example Dash Juice for the guide's Power Juice, Crystalized Scale for its Dragon Herb, Dragonfell Berry for its Dragon Seed, Jumbo Bone for its Giant Bone, Stinkhopper for its Bughopper, Lg Bomb Arowana and Lg Burst Arowana for its large arrowana and large rumblefish). Two-ingredient recipes were matched to the client table one by one. The three-ingredient recipes cannot be read from it, so they are as the guide gave them (not checked in game). The percentages are the guide's too: our data does not hold them. Two-ingredient recipes the client table does not have were dropped (Raw Meat + Red Oil, Energy Drink + Ripe Mushroom, Piscine Liver + Ripe Mushroom, and five Mocha Pot rows). The BBQ recipes (110 to 117) are not in the client's combining table either. Recipes 136 to 138 (secret-area and book items with no English names) are left out.</p></div>
+<p>Each line below is one recipe, with its percentage: the chance it works once you have made it before (the first time it is 5 points lower, except for the 100% ones). Books of Combos and combining skills raise it. The Combo Shop never fails, but only makes recipes you already know. Each recipe makes 1 item unless the line says otherwise. <strong>[Alchemy]</strong>: you need the <a href="/item.html?id=6">Alchemy Guide</a> or the Alchemy skill. <strong>[Mission]</strong>: only during a quest, and only with the skill Throwing Knives+1 or +2. Numbers are the guide's own recipe numbers; a dash marks a recipe the guide does not have.</p>
+<div class="box note"><p>The guide's recipe table was flattened when it was saved, and the recipes below are rebuilt from it, then checked against our combining data (the client's own table, <a href="/sources.html">Sources</a>). Item names are the game's own English ones, which differ from the names the guide used (for example Dash Juice for the guide's Power Juice, Crystalized Scale for its Dragon Herb, Dragonfell Berry for its Dragon Seed, Jumbo Bone for its Giant Bone, Stinkhopper for its Bughopper, Lg Bomb Arowana and Lg Burst Arowana for its large arrowana and large rumblefish). All recipes, with two and with three ingredients, are in the client's table with the same percentages and amounts. The recipes with a dash, and a few others the guide's saved table had lost, come from the client.</p></div>
 
 <h3 id="recipes-healing">Healing items, drugs and powders</h3>
 <div class="hb-table"><table>
@@ -302,7 +302,7 @@
 <tr><td>1</td><td>Potion</td><td>Day Herb + Blue Mushroom: 95%<br>Herb + Blue Mushroom: 95%</td></tr>
 <tr><td>2</td><td>Mega Potion</td><td>Potion + Honey: 90%<br>Honey + Day Herb + Blue Mushroom: 90%<br>Honey + Herb + Blue Mushroom: 90%</td></tr>
 <tr><td>3</td><td>Nutrients</td><td>Energy Drink + Choice Mushroom: 75% [Alchemy]<br>Godbug + Blue Mushroom: 90%<br>Day Herb + Sunset Herb + Blue Mushroom: 90%</td></tr>
-<tr><td>4</td><td>Mega Nutrients</td><td>Nutrients + Honey: 75%<br>Honey + Godbug + Blue Mushroom: 75%</td></tr>
+<tr><td>4</td><td>Mega Nutrients</td><td>Nutrients + Honey: 75%<br>Honey + Godbug + Blue Mushroom: 75%<br>Energy Drink + Ripe Mushroom: 75% [Alchemy]</td></tr>
 <tr><td>5</td><td>Antidote</td><td>Antidote Herb + Blue Mushroom: 95%</td></tr>
 <tr><td>6</td><td>Immunizer</td><td>Catalyst + Dragon Toadstool: 75%<br>Honey + Dragon Toadstool + Bitterbug: 65%</td></tr>
 <tr><td>7</td><td>Dash Juice</td><td>Catalyst + Rare Steak: 75%<br>Rare Steak + Honey + Bitterbug: 65%<br>Blue Mushroom + Toadstool + Deadly Mushroom: 65% [Alchemy]</td></tr>
@@ -320,7 +320,7 @@
 <tr><td>19</td><td>Herbal Medicine</td><td>Gloamgrass Root + Bitterbug: 90%<br>Dung + Garbage + Insect Husk: 65% [Alchemy]</td></tr>
 <tr><td>20</td><td>Max Potion</td><td>Mega Nutrients + Dragon Toadstool: 65%<br>Crystalized Scale + Potion + Mega Potion: 90%<br>Nutrients + Honey + Dragon Toadstool: 65%</td></tr>
 <tr><td>21</td><td>Ancient Potion</td><td>Immunizer + Kelbi Horn: 55%<br>Catalyst + Dragon Toadstool + Kelbi Horn: 55%</td></tr>
-<tr><td>22</td><td>Catalyst</td><td>Honey + Bitterbug: 75%</td></tr>
+<tr><td>22</td><td>Catalyst</td><td>Honey + Bitterbug: 75%<br>Piscine Liver + Ripe Mushroom: 65% [Alchemy]</td></tr>
 <tr><td>23</td><td>Energy Drink</td><td>Honey + Sunset Herb: 65%</td></tr>
 <tr><td>24</td><td>Gunpowder</td><td>Fire Herb + Nitroshroom: 95%</td></tr>
 <tr><td>25</td><td>Lifecrystals</td><td>Godbug + Wyvern Fang: 90%</td></tr>
@@ -336,7 +336,7 @@
 <thead><tr><th>No.</th><th>Result</th><th>Recipes</th></tr></thead>
 <tbody>
 <tr><td>30</td><td>Raw Meat</td><td>Burnt Meat + Dung: 95% [Alchemy]</td></tr>
-<tr><td>31</td><td>Oiled Meat</td><td>Raw Meat + Sunset Herb: 95%<br>Raw Meat + Power Lard: 95%</td></tr>
+<tr><td>31</td><td>Oiled Meat</td><td>Raw Meat + Sunset Herb: 95%<br>Raw Meat + Power Lard: 95%<br>Raw Meat + Red Oil: 95%</td></tr>
 <tr><td>32</td><td>Spiced Meat</td><td>Raw Meat + Hot Pepper: 95%</td></tr>
 <tr><td>33</td><td>Glazed meat</td><td>Raw Meat + Ice Crystal: 95%</td></tr>
 <tr><td>34</td><td>Poisoned Meat</td><td>Raw Meat + Toadstool: 90%</td></tr>
@@ -458,7 +458,7 @@
 <tr><td>114</td><td>Meat BBQ</td><td>Glazed meat + Universal BBQ Set</td></tr>
 <tr><td>115</td><td>Meat BBQ</td><td>Poisoned Meat + Universal BBQ Set</td></tr>
 <tr><td>116</td><td>Fish BBQ</td><td>Knife Mackerel + Universal BBQ Set<br>Pin Tuna + Universal BBQ Set<br>Rumblefish + Universal BBQ Set</td></tr>
-<tr><td>117</td><td>Fish BBQ</td><td>Lg Knife Mackarel + Universal BBQ Set<br>Lg Pin Tuna + Universal BBQ Set</td></tr>
+<tr><td>117</td><td>Fish BBQ</td><td>Lg Knife Mackarel + Universal BBQ Set<br>Lg Pin Tuna + Universal BBQ Set<br>Lg Burst Arowana + Universal BBQ Set</td></tr>
 </tbody>
 </table></div>
 
@@ -495,6 +495,13 @@
 <tr><td>139</td><td>Mainsail</td><td>Blangonga Pelt + Blangonga Whisker: 100%<br>Vibrant Pelt + Blangonga Pelt: 100%</td></tr>
 <tr><td>140</td><td>Main Mast</td><td>Lg Monster Bone + Congalala Pelt: 100%<br>Jumbo Bone + Congalala Pelt: 100%</td></tr>
 <tr><td>168</td><td>Throwing Knife G</td><td>Machalite Ore + Knife Kit: 100% [Mission]</td></tr>
+<tr><td>-</td><td>Power Taloncharm</td><td>Powercharm + Powertalon: 100%</td></tr>
+<tr><td>-</td><td>Armor Taloncharm</td><td>Armorcharm + Armortalon: 100%</td></tr>
+<tr><td>-</td><td>Hunter's Taloncharm</td><td>Power Taloncharm + Armor Taloncharm: 100%<br>Powercharm + Powertalon + Armor Taloncharm: 100%<br>Armorcharm + Armortalon + Power Taloncharm: 100%</td></tr>
+<tr><td>-</td><td>Mysterious Set</td><td>Mysterious Compass + Mysterious Map + Mysterious Tools: 100%</td></tr>
+<tr><td>-</td><td>White Dragon Book</td><td>Demise Book + Legendary Book + Elder Dragon Book: 100%</td></tr>
+<tr><td>-</td><td>Ancient Tower Book</td><td>Tower Frag Prequel + Tower Frag Novel + Tower Frag Sequel: 100%</td></tr>
+<tr><td>-</td><td>Ninja Code・Heaven</td><td>Ninja Code・Land + Ninja Code・Sea + Ninja Code・Sky: 100%</td></tr>
 </tbody>
 </table></div>
 
@@ -513,6 +520,8 @@
 <tr><td>148</td><td>Mocha・Green</td><td>Dash Juice</td></tr>
 <tr><td>149</td><td>Mocha・Red</td><td>Burnt Meat</td></tr>
 <tr><td>150</td><td>Mocha・Red</td><td>Rare Steak</td></tr>
+<tr><td>-</td><td>Mocha・Red</td><td>Rare Fish</td></tr>
+<tr><td>-</td><td>Mocha・Red</td><td>Burnt Fish</td></tr>
 <tr><td>153</td><td>Mocha・Yellow</td><td>Day Herb</td></tr>
 <tr><td>154</td><td>Mocha・Yellow</td><td>Sunset Herb</td></tr>
 <tr><td>155</td><td>Mocha・Yellow</td><td>Fire Herb</td></tr>
@@ -525,6 +534,9 @@
 <tr><td>162</td><td>Mocha・Yellow</td><td>Rice Bug</td></tr>
 <tr><td>166</td><td>Mocha・Yellow</td><td>Insect Husk</td></tr>
 <tr><td>167</td><td>Mocha・Yellow</td><td>Garbage</td></tr>
+<tr><td>-</td><td>Mocha・Yellow</td><td>Warwheat</td></tr>
+<tr><td>-</td><td>Mocha・Yellow</td><td>Red Oil</td></tr>
+<tr><td>-</td><td>Mocha・Yellow</td><td>Dry Margarine</td></tr>
 </tbody>
 </table></div>
 <aside class="box hv-note hv-same" id="hv-combinations"><p><strong class="hv-verdict">Works the same.</strong> Combining works the same as in the final Z client.</p></aside>

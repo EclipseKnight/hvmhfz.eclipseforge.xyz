@@ -206,7 +206,7 @@
           td.textContent = pct(r.chance);
           td.dataset.sort = r.chance;
         } else if (k === "qty") {
-          td.textContent = "x" + (r.qty || 1);
+          td.textContent = "x" + (r.qty || 1) + (r.qty_max ? "-" + r.qty_max : "");
           td.dataset.sort = r.qty || 1;
         } else if (r[k] !== undefined) {
           td.textContent = typeof r[k] === "number" ? num(r[k]) : r[k];

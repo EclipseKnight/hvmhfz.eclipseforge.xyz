@@ -304,7 +304,8 @@ async function run(chromium) {
 
       /* the Database search */
       await pg.goto(base + "/database.html?q=" + encodeURIComponent("Diva limited shop"), { waitUntil: "load" });
-      await pg.waitForFunction(function () { return /Sources/.test((document.getElementById("db-results") || {}).textContent || ""); }, null, { timeout: 15000 }).catch(function () {});
+      /* wait for the result itself: the word "Sources" can be there while the lists are still loading */
+      await pg.waitForSelector("#db-results a[href='/source.html?id=diva-limited-shop']", { timeout: 15000 }).catch(function () {});
       const hit = await pg.$$eval("#db-results a", function (a) { return a.map(function (x) { return x.getAttribute("href"); }); });
       check(hit.indexOf("/source.html?id=diva-limited-shop") !== -1, V + ": the Database search finds the Diva limited shop");
       await shot("database-search");

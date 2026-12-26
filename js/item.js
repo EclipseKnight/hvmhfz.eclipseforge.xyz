@@ -169,7 +169,7 @@
     var parts = [];
     var c = r.cur || cur || "";
     if (r.price !== undefined) parts.push((r.qty > 1 ? "x" + r.qty + " for " : "") + num(r.price) + (c ? " " + c : ""));
-    else if (r.qty > 1) parts.push("x" + r.qty);
+    else if (r.qty > 1 || r.qty_max) parts.push("x" + r.qty + (r.qty_max ? "-" + r.qty_max : ""));
     if (r.chance !== undefined) parts.push(pct(r.chance) + (r.mats || r.note && /gems/.test(r.note) ? " chance" : " a draw"));
     if (r.when) parts.push(r.when);
     if (r.gate) parts.push(r.gate);

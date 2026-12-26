@@ -1,1 +1,1 @@
-{"id":36,"rows":[{"g":"craft","item":14640,"qty":1,"s":"combining","with":[[35,1]]},{"g":"use","s":"carry"}]}
+{"id":36,"rows":[{"g":"craft","item":14640,"qty":1,"s":"combining","with":[[35,1]]},{"g":"craft","item":14642,"qty":1,"s":"combining","with":[[35,1],[14641,1]]},{"g":"use","s":"carry"}]}

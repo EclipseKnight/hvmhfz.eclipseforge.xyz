@@ -243,8 +243,8 @@ class Kinds:
         if r.get("price") is not None:
             parts.append((f"x{self.num(r['qty'])} for " if (r.get("qty") or 0) > 1 else "") + self.num(r["price"])
                          + (f" {c}" if c else ""))
-        elif (r.get("qty") or 0) > 1:
-            parts.append(f"x{self.num(r['qty'])}")
+        elif (r.get("qty") or 0) > 1 or r.get("qty_max"):
+            parts.append(f"x{self.num(r['qty'])}" + (f"-{r['qty_max']}" if r.get("qty_max") else ""))
         if r.get("chance") is not None:
             parts.append(self.pct(r["chance"]) + (" chance" if r.get("mats") or (r.get("note") and "gems" in r["note"])
                                                   else " a draw"))
