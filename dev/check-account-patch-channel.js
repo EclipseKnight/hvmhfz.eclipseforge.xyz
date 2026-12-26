@@ -23,7 +23,9 @@
      it is visible again or gets focus; a failing refresh keeps the box; a refresh leaves an open confirmation alone;
    - no horizontal overflow at 375px, no page errors.
 
-     NODE_PATH=/root/work/pw-tools/node_modules node dev/check-account-patch-channel.js
+     NODE_PATH=/root/work/pw-tools/node_modules node dev/check-account-patch-channel.js [part...]
+
+   Parts (three at a time): unavailable, user, confirm, no-slots, tester, not-out, refresh, phone.
 
    Exit code 0 = every case as expected, 1 = a difference. */
 "use strict";
@@ -119,7 +121,9 @@ async function open(browser, base, mode, state, width, clock) {
 const marked = (page) => page.$$eval("#patch-channel-choices [data-channel]", (n) => n.filter((b) => b.classList.contains("is-on") && b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.channel));
 const J = JSON.stringify;
 
-async function run(browser, base) {
+// every part has pages and an account of its own; three run at a time, or only the ones named on the command line
+const PARTS = {};
+PARTS["unavailable"] = async (browser, base) => {
   // An API without the endpoint, or a broken one: the box stays hidden.
   // An API from before slots ({channel, eligible} only) too: its answer would show a wrong picture.
   for (const mode of ["missing", "broken", "old"]) {
@@ -129,7 +133,9 @@ async function run(browser, base) {
     check("no page errors for " + mode, !errors.length, errors.join("; "));
     await page.close();
   }
+};
 
+PARTS["user"] = async (browser, base) => {
   // A plain user: information only, no switch.
   {
     const { page, errors } = await open(browser, base, "user", { channel: "stable", puts: [], slots: SLOTS });
@@ -152,7 +158,9 @@ async function run(browser, base) {
     check("no page errors (user)", !errors.length, errors.join("; "));
     await page.close();
   }
+};
 
+PARTS["confirm"] = async (browser, base) => {
   // The first pre-release choice of a plain user: explanation, cancel, "I understand", then no more questions.
   {
     const st = { channel: "stable", puts: [], slots: SLOTS, role: false };
@@ -203,7 +211,9 @@ async function run(browser, base) {
     check("409 then confirm", J(s3.puts) === J([{ channel: "pre:mods" }, { channel: "pre:mods", confirm: true }]) && s3.channel === "pre:mods", J(s3.puts));
     await t.page.close();
   }
+};
 
+PARTS["no-slots"] = async (browser, base) => {
   // No slot out, and the slot list not loadable.
   {
     const a = await open(browser, base, "user", { channel: "stable", puts: [], slots: [] });
@@ -218,7 +228,9 @@ async function run(browser, base) {
     check("choice stays with Stable while on a pre-release", J(await c.page.$$eval("#patch-channel-choices [data-channel]", (n) => n.map((x) => x.dataset.channel))) === J(["stable", "pre:mods"]));
     await c.page.close();
   }
+};
 
+PARTS["tester"] = async (browser, base) => {
   // A tester.
   const state = { channel: "stable", puts: [], refuse: false, slots: SLOTS };
   const { page, errors } = await open(browser, base, "tester", state);
@@ -260,7 +272,9 @@ async function run(browser, base) {
   check("buttons usable again", !(await page.isDisabled('[data-channel="pre:mods"]')));
   check("no page errors", !errors.length, errors.join("; "));
   await page.close();
+};
 
+PARTS["not-out"] = async (browser, base) => {
   // On a slot that is not out: shown and marked, saying what the player gets.
   {
     const st = { channel: "pre:ghost", puts: [], slots: SLOTS };
@@ -270,7 +284,9 @@ async function run(browser, base) {
     check("unpublished slot marked", J(await marked(o.page)) === J(["pre:ghost"]));
     await o.page.close();
   }
+};
 
+PARTS["refresh"] = async (browser, base) => {
   // The box refreshes by itself, without a reload. A fake clock drives the 20 second poll.
   {
     const st = { channel: "pre:mods", puts: [], slots: SLOTS, role: true };
@@ -278,7 +294,12 @@ async function run(browser, base) {
     await page.evaluate(() => { window.__sameDocument = 1; });
     const SWITCHED = "Your account was switched back to Stable (you joined a normal land on a pre-release patch).";
     check("starts on the pre-release, no notice", J(await marked(page)) === J(["pre:mods"]) && !(await page.isVisible("#patch-switched-notice")));
-    const g0 = st.gets, q0 = st.qolGets || 0; // Game options loads only when its tab opens: none yet on Client patch
+    // From here only runFor moves the page's clock, and the count starts right after a refresh: on a busy machine the time
+    // the page took to load must not count.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    for (let g = st.gets, n = 0; st.gets === g && n < 25; n++) { await page.clock.runFor(1000); await page.waitForTimeout(50); }
+    await page.waitForTimeout(300);
+    const g0 = st.gets, q0 = st.qolGets || 0; // Game options loads with the Game setup tab, once
     await page.clock.runFor(19000);
     check("no refresh before 20 seconds", st.gets === g0, st.gets + " vs " + g0);
     await page.clock.runFor(1500);
@@ -349,7 +370,9 @@ async function run(browser, base) {
     check("no page errors (refresh)", !errors.length, errors.join("; "));
     await page.close();
   }
+};
 
+PARTS["phone"] = async (browser, base) => {
   // 375px: nothing passes the screen (tester, long notes; the page's own tab strip scrolls sideways, so only the box is measured).
   {
     const st = { channel: "pre:mods", puts: [], slots: [{ slot: "mods", version: "v1.21-pre2", published: "2026-11-09T21:15:37Z",
@@ -361,13 +384,20 @@ async function run(browser, base) {
     check("no page errors (375px)", !m.errors.length, m.errors.join("; "));
     await m.page.close();
   }
-}
+};
 
 (async () => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const base = "http://127.0.0.1:" + server.address().port;
   const browser = await chromium.launch();
-  try { await run(browser, base); } catch (e) { failures.push("crashed: " + e.message); }
+  const asked = process.argv.slice(2).filter((name) => PARTS[name]);
+  const todo = asked.length ? asked : ["refresh", "confirm"].concat(Object.keys(PARTS).filter((name) => name !== "refresh" && name !== "confirm"));
+  const lane = async () => {
+    for (let name = todo.shift(); name; name = todo.shift()) {
+      try { await PARTS[name](browser, base); } catch (e) { failures.push(name + " crashed: " + e.message); }
+    }
+  };
+  await Promise.all([lane(), lane(), lane()]);
   await browser.close();
   server.close();
   if (failures.length) { console.log("FAIL\n- " + failures.join("\n- ")); process.exit(1); }

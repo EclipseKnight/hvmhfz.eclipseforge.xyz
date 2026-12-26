@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="/css/styles.css?v=46" />
     <link rel="stylesheet" href="/css/guild.css?v=2" />
     <link rel="stylesheet" href="/css/bounties.css?v=2" />
-    <link rel="stylesheet" href="/css/account.css?v=4" />
+    <link rel="stylesheet" href="/css/account.css?v=5" />
     <script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=7" defer></script>
     <script src="/js/tablesort.js?v=2" defer></script>
@@ -168,7 +168,7 @@
            inner tab and any closed fold around it. Long sections fold (details.sec-fold, js/folds.js). -->
       <div class="subtabs-bar">
       <nav class="tabs" role="tablist" aria-label="Account sections" data-subtabs="account" data-subtabs-jump="6"
-           data-subtabs-aliases='{"overview": "home", "storage": "characters", "details": "characters", "game-options": "qol-panel", "qol": "qol-panel", "options": "qol-panel", "settings": "qol-panel", "roads": "road-pref-panel", "patch": "client-patch", "patch-channel": "client-patch", "diag": "diagnostics", "discord": "discord-panel", "gifts": "gifts-panel", "road-rewards": "road-rewards-panel", "activity": "activity-panel", "game-options-keys": "qol-keys", "game-options-viewer": "qol-viewer", "game-options-pre": "qol-pre", "game-options-ps3": "qol-ps3"}'>
+           data-subtabs-aliases='{"overview": "home", "storage": "characters", "details": "characters", "game-options": "qol-panel", "qol": "qol-panel", "options": "qol-panel", "settings": "qol-panel", "roads": "road-pref-panel", "patch": "client-patch", "patch-channel": "client-patch", "diag": "diagnostics", "discord": "discord-panel", "gifts": "gifts-panel", "road-rewards": "road-rewards-panel", "activity": "activity-panel", "game-options-viewer": "qol-viewer", "qol-pre": "game-options-pre", "game-options-ps3": "qol-ps3"}'>
         <a class="tab" id="tab-home" role="tab" aria-controls="panel-home" aria-selected="true" href="#home"><span class="ic ic-home" aria-hidden="true"></span>Home</a>
         <a class="tab" id="tab-characters" role="tab" aria-controls="panel-characters" aria-selected="false" href="#characters"><span class="ic ic-character" aria-hidden="true"></span>Characters <span class="tab-count" id="count-characters"></span></a>
         <a class="tab" id="tab-quests" role="tab" aria-controls="panel-quests" aria-selected="false" href="#quests"><span class="ic ic-quests" aria-hidden="true"></span>Quests</a>
@@ -432,51 +432,81 @@
 
       </section>
 
-      <!-- Game setup: Roads you play, Game options, Client patch: inner tabs, one at a time (js/subtabs.js) -->
+      <!-- Game setup: Game options, Roads you play, Client patch: inner tabs, one at a time (js/subtabs.js) -->
       <section class="tab-panel" id="panel-game-setup" role="tabpanel" aria-labelledby="tab-game-setup" hidden>
         <div class="chips inner-tabs" role="tablist" aria-label="Game setup sections" data-inner-tabs="account.setup">
-          <button type="button" class="chip" role="tab" aria-controls="road-pref-panel" aria-selected="true">Roads you play</button>
-          <button type="button" class="chip" role="tab" aria-controls="qol-panel" aria-selected="false">Game options</button>
+          <button type="button" class="chip" role="tab" aria-controls="qol-panel" aria-selected="true">Game options</button>
+          <button type="button" class="chip" role="tab" aria-controls="road-pref-panel" aria-selected="false">Roads you play</button>
           <button type="button" class="chip" role="tab" aria-controls="client-patch" aria-selected="false">Client patch</button>
         </div>
+        <!-- Game options: js/account-qol.js. The groups are inner tabs too (js/subtabs.js: links #game-options-<group>, keyboard,
+             the last one remembered), with the names and order of the game's own panel (Ctrl+F10). css/account.css puts them
+             beside the open group, and on a phone each name above its own group. The script fills each .qol-body. -->
+        <section class="panel" id="qol-panel">
+          <div class="panel-head"><h2>Game options</h2><span class="panel-note">display only</span></div>
+          <p class="note-text" id="qol-ingame">You can also change these in game: Ctrl+F10, or hold View + Start on a controller. The groups have the same names there. <a href="/guide-game-options.html">How each option works</a></p>
+          <p class="note-text">Changes take effect at your next login to the game. Changes made in the game are saved here.</p>
+          <!-- Only for a PS3 player, once the API sends the PS3 options (js/account-qol.js); #game-options-ps3 opens it. -->
+          <div class="qol-ps3" id="qol-ps3" hidden>
+            <label class="qol-label"><input type="checkbox" role="switch" id="qol-ps3-only" /> <span class="qol-name">Works on my PS3</span></label>
+            <p class="note-text" id="qol-ps3-legend">Turn it on to see only the marked options. <span class="qol-mark">PS3</span> works on your PlayStation 3 too, with the options under it, except those marked <span class="qol-mark is-pc">PC only</span>. <span class="qol-mark is-ps3">PS3 only</span> is for the PlayStation 3: a PC sets it in the game. Without a mark: the PC game only. On the PS3 a change takes effect at your next login, or when you change land.</p>
+          </div>
+          <p class="form-alert" id="qol-alert" hidden></p>
+          <p class="note-text" id="qol-wait"><span class="skeleton-line w60"></span></p>
+          <!-- what a save did, for screen readers; on the screen it stands at the option that was changed -->
+          <p class="visually-hidden" id="qol-note" role="status" aria-live="polite"></p>
+          <div class="qol-groups" id="qol-groups" hidden>
+            <div class="qol-tabs" role="tablist" aria-label="Groups of game options" aria-orientation="vertical" data-inner-tabs="account.options">
+            <button type="button" class="qol-tab" role="tab" id="qol-tab-combat" aria-controls="game-options-combat" aria-selected="true"><span class="ic ic-swords" aria-hidden="true"></span><span class="qol-tab-name">Combat</span> <span class="qol-tab-on"></span></button>
+            <button type="button" class="qol-tab" role="tab" id="qol-tab-meter" aria-controls="game-options-meter" aria-selected="false"><span class="ic ic-chart" aria-hidden="true"></span><span class="qol-tab-name">Meter</span> <span class="qol-tab-on"></span></button>
+            <button type="button" class="qol-tab" role="tab" id="qol-tab-chat" aria-controls="game-options-chat" aria-selected="false"><span class="ic ic-community" aria-hidden="true"></span><span class="qol-tab-name">Chat</span> <span class="qol-tab-on"></span></button>
+            <button type="button" class="qol-tab" role="tab" id="qol-tab-guide" aria-controls="game-options-guide" aria-selected="false"><span class="ic ic-bounty" aria-hidden="true"></span><span class="qol-tab-name">Guide &amp; Bounties</span> <span class="qol-tab-on"></span></button>
+            <button type="button" class="qol-tab" role="tab" id="qol-tab-quest" aria-controls="game-options-quest" aria-selected="false"><span class="ic ic-quests" aria-hidden="true"></span><span class="qol-tab-name">Quest tools</span> <span class="qol-tab-on"></span></button>
+            <button type="button" class="qol-tab" role="tab" id="qol-tab-keys" aria-controls="game-options-keys" aria-selected="false"><span class="ic ic-tools" aria-hidden="true"></span><span class="qol-tab-name">Keys</span> <span class="qol-tab-on"></span></button>
+            <button type="button" class="qol-tab" role="tab" id="qol-tab-controls" aria-controls="game-options-controls" aria-selected="false"><span class="ic ic-play" aria-hidden="true"></span><span class="qol-tab-name">Controls</span> <span class="qol-tab-on"></span></button>
+            <button type="button" class="qol-tab" role="tab" id="qol-tab-look" aria-controls="game-options-look" aria-selected="false"><span class="ic ic-idea" aria-hidden="true"></span><span class="qol-tab-name">Look</span> <span class="qol-tab-on"></span></button>
+            <button type="button" class="qol-tab" role="tab" id="qol-tab-data" aria-controls="game-options-data" aria-selected="false"><span class="ic ic-activity" aria-hidden="true"></span><span class="qol-tab-name">Data</span> <span class="qol-tab-on"></span></button>
+            <button type="button" class="qol-tab" role="tab" id="qol-tab-more" aria-controls="game-options-more" aria-selected="false" hidden><span class="ic ic-settings" aria-hidden="true"></span><span class="qol-tab-name">More</span> <span class="qol-tab-on"></span></button>
+            <button type="button" class="qol-tab" role="tab" id="qol-tab-pre" aria-controls="game-options-pre" aria-selected="false" hidden><span class="ic ic-patch" aria-hidden="true"></span><span class="qol-tab-name">Being tested: pre-release only</span> <span class="qol-tab-on"></span></button>
+            </div>
+          <div class="qol-group" id="game-options-combat" hidden><h3>Combat</h3><div class="qol-body"><div id="qol-viewer"></div></div></div>
+          <div class="qol-group" id="game-options-meter" hidden><h3>Meter</h3><div class="qol-body"></div></div>
+          <div class="qol-group" id="game-options-chat" hidden><h3>Chat</h3><div class="qol-body"></div></div>
+          <div class="qol-group" id="game-options-guide" hidden><h3>Guide &amp; Bounties</h3><div class="qol-body"></div></div>
+          <div class="qol-group" id="game-options-quest" hidden><h3>Quest tools</h3><div class="qol-body"></div></div>
+          <div class="qol-group" id="game-options-keys" hidden><h3>Keys</h3><div class="qol-body"><div id="qol-keys"></div></div></div>
+          <div class="qol-group" id="game-options-controls" hidden><h3>Controls</h3><div class="qol-body"></div></div>
+          <div class="qol-group" id="game-options-look" hidden><h3>Look</h3><div class="qol-body"></div></div>
+          <div class="qol-group" id="game-options-data" hidden><h3>Data</h3><div class="qol-body"></div></div>
+          <div class="qol-group" id="game-options-more" hidden><h3>More</h3><div class="qol-body"></div></div>
+          <div class="qol-group" id="game-options-pre" hidden><h3>Being tested: pre-release only</h3><div class="qol-body"></div></div>
+          </div>
+        </section>
+
         <section class="panel" id="road-pref-panel">
           <div class="panel-head"><h2>Roads you play</h2><span class="panel-note">applies to rooms you open</span></div>
-          <p class="note-text">Erupe pins your party Road when you open a quest room. A room can still change it in game with <code>!road</code>, and that choice lasts for that room only. Your solo Road is yours alone: change it in game with <code>!road solo</code>.</p>
           <div class="field">
             <label for="road-pref-select">Party Road</label>
             <select id="road-pref-select"><option value="">Follow the live Road</option></select>
+            <p class="field-help">Every Road quest except the solo one; a party plays the host's.</p>
           </div>
-          <p class="note-text">Every Road quest except the solo one; a party plays the host's.</p>
           <div class="field">
             <label for="road-pref-solo-select">Solo Road</label>
             <select id="road-pref-solo-select"><option value="">Same as my party Road</option></select>
+            <p class="field-help">The solo Road quest &laquo;I Walk a Lonely Road&raquo;, for you alone.</p>
           </div>
-          <p class="note-text">The solo Road quest &laquo;I Walk a Lonely Road&raquo;. The Zenith Road's own solo half is the Original solo Road, so with the Zenith Road (the live Road now) as your party Road and &laquo;Same as my party Road&raquo; here, the solo quest plays the Original solo Road: pick Zenith here for the Zenith solo Road. A change applies after you go back to town once; if you are in game, the server sends you to town once when you next open a quest room alone.</p>
-          <p class="note-text"><a href="/guide-roads.html">How Roads work in game</a>: the commands, and what the rest of the party sees.</p>
-          <p class="note-text" id="road-pref-note" aria-live="polite"></p>
           <button type="button" class="btn btn-primary btn-small" id="road-pref-save">Save Roads</button>
-        </section>
-
-        <section class="panel" id="qol-panel">
-          <div class="panel-head"><h2>Game options</h2><span class="panel-note">display only</span></div>
-          <p class="note-text" id="qol-ingame">You can also change these in game: Ctrl+F10, or hold View + Start on a controller. The free camera and the bounty window size are only there. <a href="/guide-game-options.html">How each option works</a></p>
-          <p class="note-text">Changes take effect at your next login to the game.</p>
-          <!-- Only for a PS3 player, once the API sends the PS3 options (js/account-qol.js); so is the PlayStation 3 fold. -->
-          <p class="note-text" id="qol-ps3-legend" hidden><span class="qol-mark">PS3</span> works on your PlayStation 3 too, with the options under it, except those marked <span class="qol-mark is-pc">PC only</span>. Without a mark: the PC game only.</p>
-          <p class="form-alert" id="qol-alert" hidden></p>
-          <div id="qol-list" class="qol-list" aria-live="polite"><span class="skeleton-line w60"></span></div>
-          <div id="qol-extra" hidden></div>
-          <!-- Rarely used groups fold (closed until opened or linked: #game-options-ps3, -keys, -viewer, -pre). js/account-qol.js
-               fills each fold after its <summary>. -->
-          <details id="qol-ps3" class="qol-keys fold" data-fold="qol-ps3" hidden><summary><h3>PlayStation 3</h3><span class="fold-hint">options that only the PS3 needs from here</span></summary></details>
-          <details id="qol-keys" class="qol-keys fold" hidden><summary><h3>Keys</h3><span class="fold-hint">quick retire, skip the wait, remote talk</span></summary></details>
-          <details id="qol-viewer" class="qol-keys fold" hidden><summary><h3>Viewer options</h3><span class="fold-hint">what the iframe viewer shows</span></summary></details>
-          <details id="qol-pre" class="qol-keys qol-pre fold" hidden>
-            <summary><h3>Being tested: pre-release only</h3><span class="fold-hint">options for the pre-release patches</span></summary>
-            <p class="note-text" id="qol-pre-note"></p>
-            <div id="qol-pre-list" class="qol-list"></div>
+          <p class="note-text road-pref-saved" id="road-pref-note" aria-live="polite"></p>
+          <details class="fold" id="road-pref-rules" data-fold="road-rules">
+            <summary><h3>How it works</h3><span class="fold-hint">rooms, the solo Road, when a change applies</span></summary>
+            <ul>
+              <li><b>Party Road:</b> Erupe pins it when you open a quest room. A room can still change it in game with <code>!road</code>, and that choice lasts for that room only.</li>
+              <li><b>Solo Road:</b> yours alone. You can also change it in game with <code>!road solo</code>.</li>
+              <li><b>Zenith:</b> the Zenith Road's own solo half is the Original solo Road. So with the Zenith Road (the live Road now) as your party Road and &laquo;Same as my party Road&raquo; as your solo Road, the solo quest plays the Original solo Road. Pick Zenith as your solo Road for the Zenith one.</li>
+              <li><b>When it applies:</b> a new solo Road applies after you go back to town once. If you are in game, the server sends you to town once when you next open a quest room alone.</li>
+            </ul>
           </details>
-          <p class="note-text" id="qol-note" aria-live="polite"></p>
+          <p class="note-text"><a href="/guide-roads.html">How Roads work in game</a>: the commands, and what the rest of the party sees.</p>
         </section>
 
         <div class="setup-part" id="client-patch">
@@ -490,6 +520,7 @@
           <h3 class="patch-sub">Pre-releases</h3>
           <div id="patch-slots" aria-live="polite"></div>
           <div id="patch-switch" hidden>
+            <h3 class="patch-sub">Your patch</h3>
             <p class="note-text">Choose which patch the Mezeporta launcher gives you at its next login: Stable, or one of the pre-releases above. Only the Mezeporta launcher follows this setting.</p>
             <div class="patch-channel-choices" id="patch-channel-choices" role="group" aria-label="Client patch channel"></div>
             <p class="patch-warning" id="patch-warning" role="note">Pre-release patches play only on the Test land, where nothing is saved. They cannot play on normal lands; switch back to Stable to play normally (if you try a normal land, you are switched back automatically).</p>
@@ -781,7 +812,7 @@
     <script src="/js/road-preference.js?v=5"></script>
     <script src="/js/folds.js?v=1"></script>
     <script src="/js/subtabs.js?v=4"></script>
-    <script src="/js/account-qol.js?v=16"></script>
+    <script src="/js/account-qol.js?v=17"></script>
     <script src="/js/account-patch-channel.js?v=7"></script>
     <script src="/js/account-diag.js?v=6"></script>
     <script src="/js/account-telemetry.js?v=2"></script>

@@ -13,9 +13,9 @@
      #storage, #details, #hunts, #guild to Characters (#hunts and #guild on that section of the character view);
      #quests; #game-options, #qol, #options, #settings, #client-patch, #patch, #patch-channel to Game setup;
      #diagnostics, #diag, #live-reports to Diagnostics; #backups, #transfer, #account to Account; #discord to Home;
-   - Game setup, Diagnostics and Account show one inner tab at a time (Roads you play / Game options / Client patch;
+   - Game setup, Diagnostics and Account show one inner tab at a time (Game options / Roads you play / Client patch;
      Send a report / Live reports; Account / Backups / Transfer; dev/check-account-compact.js checks them closely);
-   - nested anchors: #game-options-keys opens Game setup and its Game options inner tab, opens the closed Keys fold
+   - nested anchors: #game-options-keys opens Game setup, its Game options inner tab and the Keys group
      and scrolls it into view below the sticky bar; #client-patch, #diag-drop, #live-reports, #backups, #transfer,
      #hunts and #guild scroll to their part (an inner tab's panel: its row of inner tabs) below the bar (and stay there
      while the lazy parts above them load); a hash change in the page does the same; the skip link (#content) leaves
@@ -40,6 +40,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
+const qol = require("./account-qol-fake.js");
 
 const root = path.join(__dirname, "..");
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json",
@@ -69,16 +70,7 @@ const CHARACTERS = [
 const GUILDS = [{ id: 100, name: "Test Guild", comment: "", rankRp: 0, eventRp: 0, towerRp: 0, roomRp: 0, recruiting: false,
   createdAt: "2026-01-01T00:00:00Z", roomExpiry: null, leaderName: "Aldra", memberLimit: 30, myRole: "Leader", applications: [],
   members: [{ characterId: 10, name: "Aldra", rank: "Leader", own: true, hr: 999, gr: 120, weapon: "Long Sword" }] }];
-const QOL = {
-  features: [
-    { id: "trueRaw", bit: 0, name: "True raw attack", description: "Shows the true raw.", enabled: false, revealsHiddenInfo: false, minPatch: "1.20" },
-    { id: "quickRetire", bit: 3, name: "Quick retire", description: "Leave a quest at once.", enabled: false, revealsHiddenInfo: false, minPatch: "1.21" },
-    { id: "iframeViewer", bit: 5, name: "Iframe viewer", description: "Draws bars.", enabled: false, revealsHiddenInfo: true, minPatch: "1.21" }
-  ],
-  flags: 0, takesEffect: "next login",
-  keys: { retireKey: "Ctrl+R", retireOnDeath: "off", retireCarts: 1, skipWaitKey: null, talkKeys: [null, null, null, null, null] },
-  viewer: { iframeBar: true, iframeCount: false, hitstopBar: true, hitIndicator: false, position: "top", size: "normal" }
-};
+const QOL = qol.create({ on: qol.FEATURES.map((f) => f[1]) });
 const PATCH = { channel: "stable", slot: null, eligible: true, confirmationRequired: false, slotsAvailable: true, slots: [],
   characters: [{ name: "Aldra", clientPatch: 21, clientPatchName: "v1.21", clientPatchSeenAt: "2026-11-10T10:00:00Z" }], currentPatch: 21 };
 
@@ -105,7 +97,7 @@ async function open(browser, width, hash, opts) {
     if (p === "/api/account/guilds") return reply(200, GUILDS);
     if (/^\/api\/account\/characters\/\d+\/hunts$/.test(p)) return reply(200, { totalKills: 1, monsters: [], recent: [] });
     if (p === "/api/account/discord") return reply(200, { linked: true });
-    if (p === "/api/account/qol") return reply(200, QOL);
+    if (p === "/api/account/qol") return reply(200, QOL.answer());
     if (p === "/api/account/patch-channel") return reply(200, PATCH);
     if (p.endsWith("/distributions")) return reply(200, { global: [], targeted: [] });
     if (p.startsWith("/api/public/")) return reply(200, []);
@@ -148,24 +140,24 @@ async function run(browser) {
 
   const before = await page.evaluate(() => history.length);
   await page.click("#tab-game-setup");
-  await page.waitForSelector("#qol-list input", { timeout: 5000 }).catch(() => {});
+  await page.waitForSelector("#qol-groups input", { timeout: 5000 }).catch(() => {});
   await page.waitForSelector("#patch-channel-panel:not([hidden])", { timeout: 5000 }).catch(() => {});
   check("click: Game setup and #game-setup", (await state(page)) === on("game-setup") && (await hash(page)) === "#game-setup", await state(page));
   check("lazy: qol and patch channel loaded once Game setup opened", a.gets.includes("/api/account/qol") && a.gets.includes("/api/account/patch-channel"), J(a.gets));
   check("click adds a history entry", (await page.evaluate(() => history.length)) === before + 1);
   check("remembered", (await page.evaluate(() => localStorage.getItem("hv.subtabs.account"))) === "game-setup");
-  check("Game setup opens on its first inner tab, Roads you play", await inner(page, "road-pref-panel") && await page.isVisible("#road-pref-panel") &&
-    !(await page.isVisible("#qol-panel")) && !(await page.isVisible("#patch-channel-panel")));
-  await page.click('[data-inner-tabs] [aria-controls="qol-panel"]');
-  check("Game options inner tab", await page.isVisible("#qol-panel") && !(await page.isVisible("#road-pref-panel")));
+  check("Game setup opens on its first inner tab, Game options", await inner(page, "qol-panel") && await page.isVisible("#qol-panel") &&
+    !(await page.isVisible("#road-pref-panel")) && !(await page.isVisible("#patch-channel-panel")));
+  await page.click('[data-inner-tabs] [aria-controls="road-pref-panel"]');
+  check("Roads you play inner tab", await page.isVisible("#road-pref-panel") && !(await page.isVisible("#qol-panel")));
   await page.click('[data-inner-tabs] [aria-controls="client-patch"]');
-  check("Client patch inner tab", await page.isVisible("#patch-channel-panel") && !(await page.isVisible("#qol-panel")));
+  check("Client patch inner tab", await page.isVisible("#patch-channel-panel") && !(await page.isVisible("#road-pref-panel")));
   check("Diagnostics and Live reports are not on Game setup", !(await page.isVisible("#diag-panel")) && !(await page.isVisible("#live-reports")));
   await page.click('[data-inner-tabs] [aria-controls="qol-panel"]');
   await page.goBack(); await page.goBack(); await page.goBack(); // over the three inner tab clicks, back to #game-setup
   await page.waitForTimeout(100);
   check("Back over the inner tabs to #game-setup", (await hash(page)) === "#game-setup" && (await state(page)) === on("game-setup"), await hash(page));
-  check("Keys and Viewer options are closed folds", await page.$$eval("#qol-keys, #qol-viewer", (n) => n.length === 2 && n.every((d) => d.tagName === "DETAILS" && !d.open && !d.hidden)));
+  check("Game options: its first group, the keys a tap away", await inner(page, "game-options-combat") && await page.$$eval("#qol-keys", (n) => n.length === 1) && !(await page.isVisible("#qol-keys")));
   await page.click("#tab-diagnostics");
   check("Diagnostics: Send a report first, Live reports a tap away", (await state(page)) === on("diagnostics") && await page.isVisible("#diag-panel") &&
     !(await page.isVisible("#live-reports")), await state(page));
@@ -217,8 +209,9 @@ async function run(browser) {
   // ---- sticky bar (1280) ----
   await page.click("#tab-game-setup");
   await page.click('[data-inner-tabs] [aria-controls="qol-panel"]');
-  await page.waitForSelector("#qol-list input", { timeout: 5000 }).catch(() => {});
-  await page.evaluate(() => { document.querySelectorAll("#qol-panel details").forEach((d) => { d.open = true; }); document.documentElement.style.scrollBehavior = "auto"; });
+  await page.waitForSelector("#qol-groups input", { timeout: 5000 }).catch(() => {});
+  await page.click("#qol-tab-combat"); // every switch is on: a long group
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; });
   await page.evaluate(() => window.scrollTo(0, 900));
   await page.waitForTimeout(100);
   const navH = await page.evaluate(() => document.querySelector(".site-nav").getBoundingClientRect().height);
@@ -234,7 +227,16 @@ async function run(browser) {
   check("1280: no page errors", !a.errors.length, a.errors.join("; "));
   await a.ctx.close();
 
-  // ---- every old and short hash, in a fresh page each ----
+}
+
+// ---- every old and short hash, in a fresh page each, two at a time ----
+async function each(list, one) {
+  const todo = list.slice();
+  const lane = async () => { for (let x = todo.shift(); x; x = todo.shift()) await one(x); };
+  await Promise.all([lane(), lane()]);
+}
+
+async function runLinks(browser) {
   const hashes = { home: "home", overview: "home", discord: "home", characters: "characters", storage: "characters", details: "characters",
     hunts: "characters", guild: "characters", quests: "quests", "game-setup": "game-setup", "game-options": "game-setup", qol: "game-setup",
     options: "game-setup", settings: "game-setup", "client-patch": "game-setup", patch: "game-setup", "patch-channel": "game-setup",
@@ -242,24 +244,24 @@ async function run(browser) {
     backups: "account", transfer: "account", gifts: "home", "road-rewards": "home", activity: "home" };
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" });
   await ctx.addInitScript((t) => localStorage.setItem("hvmhfz.token", t), TOKEN);
-  for (const [h, tab] of Object.entries(hashes)) {
+  await each(Object.entries(hashes), async ([h, tab]) => {
     const r = await open(browser, 1280, "#" + h, { ctx });
     check("#" + h + " opens " + tab, (await state(r.page)) === on(tab), await state(r.page));
     if (r.errors.length) check("#" + h + ": no page errors", false, r.errors.join("; "));
     await r.page.close();
-  }
+  });
   // nested anchors
   // an inner tab's own panel lands on its row of inner tabs (the third field: the element that must be in view)
-  for (const [h, tab, el] of [["game-options-keys", "game-setup", "#qol-keys"], ["qol-keys", "game-setup", "#qol-keys"], ["diag-drop", "diagnostics", "#diag-drop"],
+  await each([["game-options-keys", "game-setup", "#game-options-keys"], ["qol-keys", "game-setup", "#qol-keys"], ["diag-drop", "diagnostics", "#diag-drop"],
     ["client-patch", "game-setup", "#panel-game-setup [data-inner-tabs]"], ["live-reports", "diagnostics", "#panel-diagnostics [data-inner-tabs]"],
     ["backups", "account", "#panel-account [data-inner-tabs]"], ["transfer", "account", "#panel-account [data-inner-tabs]"],
-    ["hunts", "characters", "#hunts"], ["guild", "characters", "#guild"]]) {
+    ["hunts", "characters", "#hunts"], ["guild", "characters", "#guild"]], async ([h, tab, el]) => {
     const r = await open(browser, 1280, "#" + h, { ctx });
     await r.page.waitForTimeout(1500);
     const pos = await r.page.evaluate((sel) => {
       const node = document.querySelector(sel);
       const bar = document.querySelector(".subtabs-bar").getBoundingClientRect();
-      return { open: node.tagName !== "DETAILS" || node.open, top: node.getBoundingClientRect().top, barBottom: bar.bottom, vh: innerHeight };
+      return { open: (node.tagName !== "DETAILS" || node.open) && node.getClientRects().length > 0, top: node.getBoundingClientRect().top, barBottom: bar.bottom, vh: innerHeight };
     }, el);
     check("#" + h + " opens " + tab, (await state(r.page)) === on(tab), await state(r.page));
     check("#" + h + " opens its fold and scrolls it into view below the bar", pos.open && pos.top >= pos.barBottom - 1 && pos.top < pos.barBottom + 160, J(pos));
@@ -268,10 +270,11 @@ async function run(browser) {
       check("#" + h + ": the character view opens on " + h, chip === h, chip);
     }
     await r.page.close();
-  }
+  });
   await ctx.close();
+}
 
-  // ---- phone ----
+async function runPhone(browser) {
   const m = await open(browser, 375, "#quests");
   const row = await m.page.evaluate(() => {
     const tabs = Array.from(document.querySelectorAll('.subtabs-bar [role="tab"]'));
@@ -319,7 +322,7 @@ async function run(browser) {
   server.base = "http://127.0.0.1:" + server.address().port;
   const browser = await chromium.launch();
   try {
-    await run(browser);
+    await Promise.all([run(browser).then(() => runPhone(browser)), runLinks(browser)]);
   } catch (e) {
     failures.push("crashed: " + (e && e.stack || e));
   } finally {

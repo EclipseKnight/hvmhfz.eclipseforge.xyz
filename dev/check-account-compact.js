@@ -15,9 +15,9 @@
      lists and goes back to page 1; the sort by name sorts across pages;
    - the visitor's open/closed choice is remembered (localStorage "hv.fold.gifts"), and a link (#gifts) to a section
      the visitor closed opens it and brings it into view without changing that choice;
-   - inner tabs: Game setup (Roads you play, Game options, Client patch), Diagnostics (Send a report, Live reports),
+   - inner tabs: Game setup (Game options, Roads you play, Client patch), Diagnostics (Send a report, Live reports),
      Account (Account, Backups, Transfer): one shown at a time; the last one is remembered; #patch-channel,
-     #game-options-keys (and its fold), #qol, #roads, #diag, #live-reports, #backups, #transfer open the right tab and
+     #game-options-keys (and its group), #qol, #roads, #diag, #live-reports, #backups, #transfer open the right tab and
      inner tab; the launcher's account.html#client-patch too;
    - 375 px: the six tabs in two rows of three, two stat cards a row, every fold head, inner tab and gift row at least
      44 px tall, the summary lines and gift rows at 14 px or more, no sideways scroll; Home much shorter than the
@@ -33,6 +33,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const root = path.join(__dirname, "..");
+const qol = require("./account-qol-fake.js").create();
 const Gifts = require(path.join(root, "js", "account-gifts.js"));
 
 const failures = [];
@@ -134,7 +135,7 @@ async function open(browser, width, hash, o) {
     }
     if (p === "/api/road/rewards") return reply(200, REWARDS);
     if (/\/hunts$/.test(p)) return reply(200, { totalKills: 0, monsters: [], recent: [] });
-    if (p === "/api/account/qol") return reply(200, { features: [], flags: 0, takesEffect: "next login" });
+    if (p === "/api/account/qol") return reply(200, qol.answer());
     if (p === "/api/account/patch-channel") return reply(200, { channel: "stable", slot: null, eligible: true, slotsAvailable: true, slots: [], characters: [], currentPatch: 41 });
     if (p === "/api/account/characters/imports") return reply(200, []);
     if (p === "/api/account/telemetry") return reply(200, { items: [], total: 0 });
@@ -234,30 +235,32 @@ async function run(browser) {
   await ctx.close();
 
   /* inner tabs and deep links (1280) */
-  const links = [["#game-setup", "#game-setup", "road-pref-panel"], ["#roads", "#game-setup", "road-pref-panel"], ["#qol", "#game-setup", "qol-panel"],
+  const links = [["#game-setup", "#game-setup", "qol-panel"], ["#roads", "#game-setup", "road-pref-panel"], ["#qol", "#game-setup", "qol-panel"],
     ["#game-options", "#game-setup", "qol-panel"], ["#options", "#game-setup", "qol-panel"], ["#settings", "#game-setup", "qol-panel"],
     ["#game-options-keys", "#game-setup", "qol-panel"], ["#patch", "#game-setup", "client-patch"], ["#patch-channel", "#game-setup", "client-patch"],
     ["#client-patch", "#game-setup", "client-patch"], ["#diagnostics", "#diagnostics", "diag-panel"], ["#diag", "#diagnostics", "diag-panel"],
     ["#diag-drop", "#diagnostics", "diag-panel"], ["#live-reports", "#diagnostics", "live-reports"], ["#account", "#account", "account-main"],
     ["#backups", "#account", "backups"], ["#transfer", "#account", "transfer"]];
-  for (const [h, top, part] of links) {
+  const link = async ([h, top, part]) => {
     const r = await open(browser, 1280, h, { wait: 700 });
     check(h + " opens " + top + " on " + part, (await tab(r.page)) === top && await innerOn(r.page, part), (await tab(r.page)) + " " + (await innerOn(r.page, part)));
-    if (h === "#game-options-keys") check(h + " opens the Keys fold", await r.page.$eval("#qol-keys", (d) => d.open));
+    if (h === "#game-options-keys") check(h + " opens the Keys group", await innerOn(r.page, "game-options-keys"));
     if (r.errors.length) check(h + ": no page errors", false, r.errors.join("; "));
     await r.ctx.close();
-  }
+  };
+  const lane = async () => { for (let l = links.shift(); l; l = links.shift()) await link(l); };
+  await Promise.all([lane(), lane(), lane()]);
   s = await open(browser, 1280, "#game-setup");
   const only = await s.page.evaluate(() => ["road-pref-panel", "qol-panel", "client-patch"].filter((id) => !document.getElementById(id).hidden));
-  check("Game setup: one inner tab shown at a time", J(only) === J(["road-pref-panel"]), J(only));
+  check("Game setup: one inner tab shown at a time", J(only) === J(["qol-panel"]), J(only));
   check("Game setup: no jump links any more", (await s.page.$$eval("#panel-game-setup .setup-contents", (n) => n.length)) === 0);
   await s.page.click('[data-inner-tabs] [aria-controls="client-patch"]');
   check("an inner tab click puts its section in the address", (await s.page.evaluate(() => location.hash)) === "#client-patch");
   await s.page.keyboard.press("ArrowLeft");
-  check("inner tabs: arrow keys", await innerOn(s.page, "qol-panel"));
+  check("inner tabs: arrow keys", await innerOn(s.page, "road-pref-panel"));
   await s.page.goto(server.base + "/account.html#game-setup");
   await s.page.waitForTimeout(400);
-  check("the last inner tab is remembered", await innerOn(s.page, "qol-panel"));
+  check("the last inner tab is remembered", await innerOn(s.page, "road-pref-panel"));
   check("1280: no page errors", !s.errors.length, s.errors.join("; "));
   await s.ctx.close();
 }
