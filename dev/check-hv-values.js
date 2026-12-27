@@ -6,7 +6,8 @@
      data/quests.json says, every armour piece's materials are the ones data/equipment says; no change whose two
      values are the same; a bundle that is not live is not shown;
    - in headless Chromium at 390 and 1280 px, one page per page type: the section comes right after the page's
-     heading, says Hunsterverse Z and Original game value with the expected values, the filter and Show all on a
+     heading (on a source page after the box with its place), says Hunsterverse Z and Original game value with the
+     expected values, the filter and Show all on a
      shop with many changes, no section on a page that does not differ, no sideways scroll, no page errors.
 
    NODE_PATH=/root/work/pw-tools/node_modules node dev/check-hv-values.js
@@ -154,6 +155,8 @@ async function browserChecks() {
             const box = document.querySelector(".hv-values");
             const slot = box.parentElement;
             let prev = slot.previousElementSibling;
+            // a source page shows who runs the source and where (js/source.js, placeBox) under its heading first
+            if (prev && prev.matches(".src-place")) prev = prev.previousElementSibling;
             const style = getComputedStyle(box);
             return {
               afterHead: !!prev && prev.matches(hero),
