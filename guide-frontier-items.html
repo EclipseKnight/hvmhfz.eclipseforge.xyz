@@ -23,7 +23,10 @@
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" />
 <link rel="stylesheet" href="/css/styles.css?v=46" />
 <link rel="stylesheet" href="/css/guide-frontier.css?v=3" />
-<link rel="stylesheet" href="/css/places.css?v=1" />
+<link rel="stylesheet" href="/css/places.css?v=2" />
+<link rel="stylesheet" href="/css/modal.css?v=1" />
+<script src="/js/modal.js?v=2" defer></script>
+<script src="/js/places.js?v=2" defer></script>
 <script src="/js/loading.js?v=1"></script>
 <script src="/js/nav.js?v=7" defer></script>
 <script src="/js/background.js" defer></script>
@@ -222,8 +225,8 @@
 <thead><tr><th>Source</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td>Gathering, Mining, Fishing</td><td>Gathering spots, mining spots and fishing spots (the guide also lists insect spots)</td></tr>
-<tr><td>Gu-ku Farm</td><td>Comes from your <a href="/guide-frontier-house.html#guku-farm">Gu-ku Farm</a> (our client says My Garden, Gu-ku Menu)</td></tr>
-<tr><td>Conquests</td><td>A reward from a Conquest quest (G Rank Quest Counter &gt; Conquest・Shiten Quests)</td></tr>
+<tr><td><a class="pl-chip" href="/guide-mezeporta-house.html#my-garden" data-place="my-garden"><img src="/assets/guide/places/chip/garden.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Gu-ku Farm</a></td><td>Comes from your <a href="/guide-frontier-house.html#guku-farm">Gu-ku Farm</a> (our client says My Garden, Gu-ku Menu)</td></tr>
+<tr><td>Conquests</td><td>A reward from a Conquest quest (<a class="pl-chip" href="/guide-mezeporta.html#g-rank-counter" data-place="g-rank-counter"><img src="/assets/guide/places/chip/200-f3.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />G Rank Quest Counter</a> &gt; Conquest・Shiten Quests)</td></tr>
 <tr><td>Guild Quests</td><td>A reward from a guild quest</td></tr>
 </tbody>
 </table></div>
@@ -271,7 +274,7 @@
 
 <section id="armour-spheres">
 <h2>Armor Spheres</h2>
-<p>Armour spheres come in eight grades, and a ninth, the Absolute Armor Sphere, above them. Our data shows where each one comes from here: the Hunting Road shop sells every grade, the first six can be gathered in quests, and daily quests at the General Quest Counter (Daily Quests) give them as rewards.</p>
+<p>Armour spheres come in eight grades, and a ninth, the Absolute Armor Sphere, above them. Our data shows where each one comes from here: the <a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Hunting Road shop</a> sells every grade, the first six can be gathered in quests, and daily quests at the <a class="pl-chip" href="/guide-mezeporta.html#general-counter" data-place="general-counter"><img src="/assets/guide/places/chip/200-28.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />General Quest Counter</a> (Daily Quests) give them as rewards.</p>
 <div class="hb-table"><table>
 <thead><tr><th>Armour sphere</th><th>Hunting Road shop, Gatherables tab (RdP)</th><th>Gathered in quests</th><th>Daily quest that rewards it</th></tr></thead>
 <tbody>
@@ -291,6 +294,9 @@
 
 <section id="combinations">
 <h2>Combinations</h2>
+<!-- place:side:combo-shop -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/combo-shop.webp?v=2"><img src="/assets/guide/places/combo-shop-800.webp?v=2" srcset="/assets/guide/places/combo-shop-800.webp?v=2 800w, /assets/guide/places/combo-shop.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="Combo Shop Master (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Combo Shop Master. <a href="/guide-mezeporta.html#combo-shop">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>Frontier has two combination modes: 2 item and 3 item combinations. For example, you can make an Ancient Potion by combining either <strong>Immunizer + Kelbi Horn</strong> or <strong>Catalyst + Dragon Toadstool + Kelbi Horn</strong>. Items are not limited to two recipes, so one result can have several.</p>
 <p>Each line below is one recipe, with its percentage: the chance it works once you have made it before (the first time it is 5 points lower, except for the 100% ones). Books of Combos and combining skills raise it. The Combo Shop never fails, but only makes recipes you already know. Each recipe makes 1 item unless the line says otherwise. <strong>[Alchemy]</strong>: you need the <a href="/item.html?id=6">Alchemy Guide</a> or the Alchemy skill. <strong>[Mission]</strong>: only during a quest, and only with the skill Throwing Knives+1 or +2. Numbers are the guide's own recipe numbers; a dash marks a recipe the guide does not have.</p>
 <div class="box note"><p>The guide's recipe table was flattened when it was saved, and the recipes below are rebuilt from it, then checked against our combining data (the client's own table, <a href="/sources.html">Sources</a>). Item names are the game's own English ones, which differ from the names the guide used (for example Dash Juice for the guide's Power Juice, Crystalized Scale for its Dragon Herb, Dragonfell Berry for its Dragon Seed, Jumbo Bone for its Giant Bone, Stinkhopper for its Bughopper, Lg Bomb Arowana and Lg Burst Arowana for its large arrowana and large rumblefish). All recipes, with two and with three ingredients, are in the client's table with the same percentages and amounts. The recipes with a dash, and a few others the guide's saved table had lost, come from the client.</p></div>
@@ -547,17 +553,17 @@
 <p>These items either change the rewards of a quest when you take them along, or exist only in Frontier and not in the main games.</p>
 
 <h3 id="halk-potion">Halk Potion</h3>
-<p>The <strong>Halk Potion</strong> massively reduces the damage you take in quests. You can use a maximum of 5 each day, and the Halk area pickup gives 5 at once (our client's code), limited to a daily pickup. See <a href="/guide-frontier-house.html#halks">Halks</a>. <span class="hv-pill">Hunsterverse</span> The event quests <a href="quest.html?id=40186">Mosswine at the Edge</a> and <a href="quest.html?id=53172">Miyashita P's Answers 1</a> (General Quest Counter &gt; Event Quests) also reward Halk Potions and Mega Guts Tkts.</p>
+<p>The <strong>Halk Potion</strong> massively reduces the damage you take in quests. You can use a maximum of 5 each day, and the Halk area pickup gives 5 at once (our client's code), limited to a daily pickup. See <a href="/guide-frontier-house.html#halks">Halks</a>. <span class="hv-pill">Hunsterverse</span> The event quests <a href="quest.html?id=40186">Mosswine at the Edge</a> and <a href="quest.html?id=53172">Miyashita P's Answers 1</a> (<a class="pl-chip" href="/guide-mezeporta.html#general-counter" data-place="general-counter"><img src="/assets/guide/places/chip/200-28.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />General Quest Counter</a> &gt; Event Quests) also reward Halk Potions and Mega Guts Tkts.</p>
 
 <h3 id="special-tickets">Special tickets</h3>
 <div class="hb-table"><table>
 <thead><tr><th>Ticket</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td>Legendary Rasta Tkt</td><td>Lets you take a Legendary Rasta on a quest. <span class="hv-pill">Hunsterverse</span> The Diva Defense coin exchange sells it for 1 Diva Coin (limit 99), and Diva Defense personal rewards give it.</td></tr>
+<tr><td>Legendary Rasta Tkt</td><td>Lets you take a <a class="pl-chip" href="/guide-mezeporta-rooms.html#frau" data-place="frau"><img src="/assets/guide/places/chip/211-da.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Legendary Rasta</a> on a quest. <span class="hv-pill">Hunsterverse</span> The Diva Defense coin exchange sells it for 1 Diva Coin (limit 99), and Diva Defense personal rewards give it.</td></tr>
 <tr><td>Guts Ticket and Mega Guts Tkt</td><td>Stops you dying at 0 HP once. A Mega Guts Tkt instantly refills your health to maximum. A Guts Ticket only stops you from dying. They work in situations where the Guts skill would not, including when you are on low HP.</td></tr>
 <tr><td>Poison DefenceTkt, Sleep Defence Tkt and Para Defence Tkt</td><td>Each cures that status once: the item text says it cures you of poison (wakes you from sleep, cures paralysis) and self-destructs after use. The guide says they only cover the normal statuses, not the Zenith versions. (Para Ticket Ⅰ to Ⅲ are a different thing: instructions for making a Para-chan Gun.)</td></tr>
 <tr><td>GRP Tkt (4k)</td><td>When taken on a quest, it gives you 4,000 GRP and GSRP after completion (gathering and simple quests are excluded), on top of the normal rewards. It does not stack with itself or other GRP tickets. <span class="hv-pill">Hunsterverse</span> The quests that reward it (How to Earn GRP Daily and two G★7 Super Hard Quests) are not offered here.</td></tr>
-<tr><td>GRP Tkt (20k)</td><td>The same, but 20,000 GRP and GSRP. It does not stack with itself or other GRP tickets. <span class="hv-pill">Hunsterverse</span> The Hunting Road shop's Special tab also sells it for 5,000 RdP (GR 1, limit 20).</td></tr>
+<tr><td>GRP Tkt (20k)</td><td>The same, but 20,000 GRP and GSRP. It does not stack with itself or other GRP tickets. <span class="hv-pill">Hunsterverse</span> The <a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Hunting Road shop</a>'s Special tab also sells it for 5,000 RdP (GR 1, limit 20).</td></tr>
 <tr><td>HRP Tkt (4k) (the guide's "4,000 PRP Ticket")</td><td>When taken on a quest, it gives your partner 4,000 PRP after completion (gathering and simple quests are excluded), on top of the normal rewards. It does not stack with other tickets of its kind or with itself. <span class="hv-pill">Hunsterverse</span> Our data has no item named PRP Ticket; the closest are the HRP tickets. The quest stamp card prizes give HRP Tkt (4k) and HRP Tkt (800). Where you claim them was not checked.</td></tr>
 <tr><td>HRP Tkt (20k) (the guide's "20,000 PRP Ticket")</td><td>The same, but 20,000 points. It does not stack with other tickets of its kind. <span class="hv-pill">Hunsterverse</span> The quests that reward it (the HRP Bonanza! and HRP Galore! quests) are not offered here.</td></tr>
 </tbody>
@@ -570,10 +576,10 @@
 <tbody>
 <tr><td>Sword Crystals (in game: items such as Power S.Crystal and Poison S.Crystal)</td><td>Ammo for Blademaster weapons. They need their own skills, with three levels in each. Having the skills at +3 guarantees maximum damage or status output from the crystals. See <a href="/guide-frontier-weapons.html#sword-crystals">Sword Crystals</a>.</td></tr>
 <tr><td>Poison and Quick Poison (the guide's Toxin)</td><td>A drink that takes away 10 health when you use it (never below 1). It is very useful for triggering Adrenaline, because that skill goes by your HP total and not your health percentage. So you can eat any meal that gives -50 health and be in Adrenaline range straight away. It does <strong>not</strong> reduce your maximum HP, so Vampirism and armour with HC regen will stop you keeping Adrenaline health levels. <span class="hv-pill">Hunsterverse</span> No shop sells them here. Quick Poison is a guild treasure hunt reward; Poison has no source.</td></tr>
-<tr><td>Starving Wolf Pot.</td><td>It instantly sets your maximum Stamina to 25, which can trigger Starving Wolf. <span class="hv-pill">Hunsterverse</span> The Hunting Road shop's Special tab sells the Starving Wolf Pot. for 20 RdP (GR 1).</td></tr>
+<tr><td>Starving Wolf Pot.</td><td>It instantly sets your maximum Stamina to 25, which can trigger Starving Wolf. <span class="hv-pill">Hunsterverse</span> The <a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Hunting Road shop</a>'s Special tab sells the Starving Wolf Pot. for 20 RdP (GR 1).</td></tr>
 <tr><td>Adrenaline Potion</td><td>It instantly sets your health to 40, which can trigger Adrenaline. It does <strong>not</strong> reduce your maximum HP, so Vampirism will stop you keeping Adrenaline health levels. <span class="hv-pill">Hunsterverse</span> No shop sells it here, and the item data shows no source we could count.</td></tr>
 <tr><td>Spirit Drink</td><td>It instantly fills the Long Sword Spirit Meter. It is fairly niche, since the meter fills easily, and not common enough for regular use. <span class="hv-pill">Hunsterverse</span> No shop sells it here, and the item data shows no source we could count.</td></tr>
-<tr><td>Gu-ku Pickaxe</td><td>A pickaxe that can double the items you mine with it. Made from items you sometimes get at the Gu-ku Farm once you own a Gu-ku.</td></tr>
+<tr><td>Gu-ku Pickaxe</td><td>A pickaxe that can double the items you mine with it. Made from items you sometimes get at the <a class="pl-chip" href="/guide-mezeporta-house.html#my-garden" data-place="my-garden"><img src="/assets/guide/places/chip/garden.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Gu-ku Farm</a> once you own a Gu-ku.</td></tr>
 <tr><td>Gu-ku Fishing Bait</td><td>Bait that can double the fish you gather with it. Made the same way.</td></tr>
 <tr><td>Gu-ku Bug Net</td><td>A bug net that can double the insects you gather with it. Made the same way.</td></tr>
 <tr><td>Gu-ku Gloves</td><td>Gloves that can double any items you gather with them. Made the same way.</td></tr>
@@ -587,7 +593,7 @@
 <tbody>
 <tr><td>Carving Charm</td><td>Allows an extra carve from everything that can be carved. Consumed when the quest starts. <span class="hv-pill">Hunsterverse</span> No shop or quest in our item data gives it.</td></tr>
 <tr><td>Large Lucky Charm</td><td>Gives chances for more reward rolls, and for double successful rolls, in the post-quest rewards. <span class="hv-pill">Hunsterverse</span> The Combiner's special combinations make it from an event ticket (a combo fee of 100, some with a Huskberry).</td></tr>
-<tr><td>Super Lucky Charm</td><td>The same as the Large Lucky Charm, but better. <span class="hv-pill">Hunsterverse</span> The Hunting Road shop's Special tab sells it for 20 RdP (GR 1).</td></tr>
+<tr><td>Super Lucky Charm</td><td>The same as the Large Lucky Charm, but better. <span class="hv-pill">Hunsterverse</span> The <a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Hunting Road shop</a>'s Special tab sells it for 20 RdP (GR 1).</td></tr>
 </tbody>
 </table></div>
 
@@ -600,12 +606,12 @@
 <tr><td>Red Festival Gem (80P)</td><td>Gives 80 extra souls when taken on successful hunts during a Hunter Festival.</td></tr>
 </tbody>
 </table></div>
-<p><span class="hv-pill">Hunsterverse</span> Our item data names these gems 20 Soul Gem, 40 Soul Gem and 80 Soul Gem (carrying one adds extra souls), with 20/40/80 Soul Gem G for G Rank; the festival's personal prizes give them (5 of the 20 at 1 Soul, 5 of the 40 at 100, 5 of the 80 at 250). The item named Festival Gem is a different one, a G Rank festival proof. The Hunting Road shop's Special tab sells a Festival Gem for 1,000 RdP (GR 1, limit 10), and Hunter Festival prizes include it.</p>
+<p><span class="hv-pill">Hunsterverse</span> Our item data names these gems 20 Soul Gem, 40 Soul Gem and 80 Soul Gem (carrying one adds extra souls), with 20/40/80 Soul Gem G for G Rank; the festival's personal prizes give them (5 of the 20 at 1 Soul, 5 of the 40 at 100, 5 of the 80 at 250). The item named Festival Gem is a different one, a G Rank festival proof. The <a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Hunting Road shop</a>'s Special tab sells a Festival Gem for 1,000 RdP (GR 1, limit 10), and Hunter Festival prizes include it.</p>
 <p>Each gem also comes in a G version. There is no difference in function. You simply get the ones branded with G while doing G Rank tasks. More on souls is in <a href="/guide-frontier-events.html#hunter-festival">Hunter Festival</a>.</p>
 
 <h3 id="mysterious-stones">Mysterious Stones</h3>
 <p>Mysterious Stones (the guide's name; we could not match it to an item in our data) are rare materials, fairly commonly used in older G Rank equipment. You can get them in two ways: feed Pariapuria and gather his vomit, or use Gu-ku Cooking. The guide strongly recommends Gu-ku Cooking over trying to make Pariapuria vomit. The steps are in <a href="/guide-frontier-house.html#guku-cooking">Gu-ku Cooking</a>.</p>
-<aside class="box hv-note hv-diff" id="hv-special-items"><p><strong class="hv-verdict">Different.</strong> The items work the same. The guide's course bonus (NetCafe) and Guild Cat gifts for the Starving Wolf Pot., Adrenaline Potion and Spirit Drink do not apply: course bonus items are not mailed out automatically here. Only the Starving Wolf Pot. has a source (the Hunting Road shop's Special tab); the item data shows none for the other two. Where we give a source, it is from our shop and exchange data.</p></aside>
+<aside class="box hv-note hv-diff" id="hv-special-items"><p><strong class="hv-verdict">Different.</strong> The items work the same. The guide's course bonus (NetCafe) and Guild Cat gifts for the Starving Wolf Pot., Adrenaline Potion and Spirit Drink do not apply: course bonus items are not mailed out automatically here. Only the Starving Wolf Pot. has a source (the <a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Hunting Road shop</a>'s Special tab); the item data shows none for the other two. Where we give a source, it is from our shop and exchange data.</p></aside>
 </section>
 
 <section id="medal-charms">
@@ -613,8 +619,8 @@
 <p>You get these charms in two steps. Kill certain numbers of monsters and the <strong>Guild Master</strong> gives you Hunting Medals: one each time you reach a monster's hunt count, claimed under her <em>Koryo Menu &gt; Claim Koryo Rewards</em> (our client's menu calls them Koryo Medals; the guide's <em>Hunt Medals</em>). Then trade the medals at the <strong>Combo Shop Master</strong> for the charms below (the client calls them amulets); you can return a charm there for its medals (the guide's <em>Exchange Medals for Charms</em> and <em>Refund Charms</em>).</p>
 <!-- place:guild-master combo-shop -->
 <div class="pl-steps">
-<figure class="hb-fig pl-one"><a href="/assets/guide/places/guild-master.webp"><img src="/assets/guide/places/guild-master-800.webp" srcset="/assets/guide/places/guild-master-800.webp 800w, /assets/guide/places/guild-master.webp 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Guild Master (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Guild Master. <a href="/guide-mezeporta.html#guild-master">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
-<figure class="hb-fig pl-one"><a href="/assets/guide/places/combo-shop.webp"><img src="/assets/guide/places/combo-shop-800.webp" srcset="/assets/guide/places/combo-shop-800.webp 800w, /assets/guide/places/combo-shop.webp 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Combo Shop Master (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Combo Shop Master. <a href="/guide-mezeporta.html#combo-shop">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<figure class="hb-fig pl-one"><a href="/assets/guide/places/guild-master.webp?v=2"><img src="/assets/guide/places/guild-master-800.webp?v=2" srcset="/assets/guide/places/guild-master-800.webp?v=2 800w, /assets/guide/places/guild-master.webp?v=2 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Guild Master (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Guild Master. <a href="/guide-mezeporta.html#guild-master">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<figure class="hb-fig pl-one"><a href="/assets/guide/places/combo-shop.webp?v=2"><img src="/assets/guide/places/combo-shop-800.webp?v=2" srcset="/assets/guide/places/combo-shop-800.webp?v=2 800w, /assets/guide/places/combo-shop.webp?v=2 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Combo Shop Master (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Combo Shop Master. <a href="/guide-mezeporta.html#combo-shop">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
 </div>
 <!-- /place -->
 <p>Our client's help text explains the rule: each monster has a target hunt count, and reaching it gives you 1 medal, once per target. You can return a charm to the combination store for its medals, which costs Guild Contribution Points.</p>
@@ -632,7 +638,7 @@
 </table></div>
 <h3 id="gathering-ranges">How the gathering charms work</h3>
 <p>Every gathering spot has a fixed minimum and maximum number of gathers, and the gathering charms change these values. For example, the guide gives the insect spot in White Lake Area 1 a range of <strong>4 to 8 gathers</strong>. With Gather.C. (Min+3) this becomes <strong>7 to 8</strong>. With Gather.C. (Max+2) it becomes <strong>4 to 10</strong>. So Min+3 is best for steady results and Max+2 is best for the highest possible return.</p>
-<aside class="box hv-note hv-unknown" id="hv-medal-charms"><p><strong class="hv-verdict">Unknown, not checked.</strong> The charms work as the guide says, but we could not find how a player gets them here. Our data lists a Hunting Medal and the Haste C. items, yet no shop, quest reward or exchange gives them, and the guide's Guild Master and combination store menus are not in our client name list. Medal costs, gathering ranges and the "at least 10 of a monster" rule are the guide's and were not tested in game.</p></aside>
+<aside class="box hv-note hv-unknown" id="hv-medal-charms"><p><strong class="hv-verdict">Unknown, not checked.</strong> The charms work as the guide says, but we could not find how a player gets them here. Our data lists a Hunting Medal and the Haste C. items, yet no shop, quest reward or exchange gives them, and the guide's <a class="pl-chip" href="/guide-mezeporta.html#guild-master" data-place="guild-master"><img src="/assets/guide/places/chip/200-40.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Guild Master</a> and combination store menus are not in our client name list. Medal costs, gathering ranges and the "at least 10 of a monster" rule are the guide's and were not tested in game.</p></aside>
 </section>
 <nav class="hb-pager" aria-label="Previous and next section">
 <a class="hb-prev" href="/guide-frontier-menus.html" rel="prev"><span>&larr; Previous</span><strong>Menus and Town NPCs</strong></a>

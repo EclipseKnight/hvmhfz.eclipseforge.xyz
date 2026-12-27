@@ -6,7 +6,8 @@ links to: hvmhfz_rest_api NextStepPlanner.GUIDE). The quest lists inside them si
 <!-- progression:hrN:begin --> and <!-- progression:hrN:end --> and are written by this script; the words
 around them are edited by hand. Each quest also says its monster form (Hardcore, Supremacy, Zenith, Musou) when its quest
 file has one: the "form" that dev/make-quest-ranks.py writes into data/quests.json. Run it again after
-dev/make-quest-gates.py changes data/quest-gates.json or make-quest-ranks.py changes the forms.
+dev/make-quest-gates.py changes data/quest-gates.json or make-quest-ranks.py changes the forms. The small pictures at the
+names of places and people are not compared: run dev/make-places.py after this script, it writes them.
 
     python3 dev/make-progression-guide.py           rewrite the lists
     python3 dev/make-progression-guide.py --check   exit 1 when the page differs from the data (dev/check-next-step.js runs it)
@@ -16,6 +17,8 @@ import json
 import pathlib
 import re
 import sys
+
+from places.mentions import bare
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = ROOT / "guide-frontier-progression.html"
@@ -86,14 +89,14 @@ def main():
     old = PAGE.read_text(encoding="utf-8")
     new = render(old, data, quest_forms())
     if "--check" in sys.argv[1:]:
-        if new != old:
+        if bare(new) != bare(old):
             print("guide-frontier-progression.html: the quest lists differ from data/quest-gates.json"
                   " or the forms in data/quests.json;"
                   " run python3 dev/make-progression-guide.py")
             sys.exit(1)
         print("progression guide lists OK")
         return
-    if new != old:
+    if bare(new) != bare(old):
         PAGE.write_text(new, encoding="utf-8")
         print("wrote " + PAGE.name)
     else:

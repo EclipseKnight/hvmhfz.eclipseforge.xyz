@@ -62,9 +62,9 @@
      (data/places.json, written by dev/make-places.py; css/places.css). A source without a place gets no box. */
   function placePicture(name, alt, sizes, wide, tall) {
     var img = el("img");
-    img.srcset = "/assets/guide/places/" + name + "-" + wide[0] + ".webp " + wide[0] + "w, /assets/guide/places/" + name + ".webp " + wide[1] + "w";
+    img.srcset = "/assets/guide/places/" + name + "-" + wide[0] + ".webp?v=2 " + wide[0] + "w, /assets/guide/places/" + name + ".webp?v=2 " + wide[1] + "w";
     img.sizes = sizes;
-    img.src = "/assets/guide/places/" + name + "-" + wide[0] + ".webp";
+    img.src = "/assets/guide/places/" + name + "-" + wide[0] + ".webp?v=2";
     img.alt = alt;
     img.width = wide[1];
     img.height = tall;
@@ -84,7 +84,7 @@
     var who = box.appendChild(el("div", "src-who"));
     if (place.who) {
       var face = el("img");
-      face.src = "/assets/guide/places/people/" + place.who + ".webp";
+      face.src = "/assets/guide/places/people/" + place.who + ".webp?v=2";
       face.alt = place.title + ", up close";
       face.width = 320;
       face.height = 400;

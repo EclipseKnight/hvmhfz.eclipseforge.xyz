@@ -23,7 +23,10 @@
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" />
 <link rel="stylesheet" href="/css/styles.css?v=46" />
 <link rel="stylesheet" href="/css/guide-frontier.css?v=3" />
-<link rel="stylesheet" href="/css/places.css?v=1" />
+<link rel="stylesheet" href="/css/places.css?v=2" />
+<link rel="stylesheet" href="/css/modal.css?v=1" />
+<script src="/js/modal.js?v=2" defer></script>
+<script src="/js/places.js?v=2" defer></script>
 <script src="/js/loading.js?v=1"></script>
 <script src="/js/nav.js?v=7" defer></script>
 <script src="/js/background.js" defer></script>
@@ -198,16 +201,16 @@
 <section id="using-the-box">
 <h2>Using the box</h2>
 <!-- place:item-box -->
-<figure class="hb-fig pl-one"><a href="/assets/guide/places/item-box.webp"><img src="/assets/guide/places/item-box-800.webp" srcset="/assets/guide/places/item-box-800.webp 800w, /assets/guide/places/item-box.webp 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Item box (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Item box. <a href="/guide-mezeporta.html#item-box">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<figure class="hb-fig pl-one"><a href="/assets/guide/places/item-box.webp?v=2"><img src="/assets/guide/places/item-box-800.webp?v=2" srcset="/assets/guide/places/item-box-800.webp?v=2 800w, /assets/guide/places/item-box.webp?v=2 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Item box (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Item box. <a href="/guide-mezeporta.html#item-box">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
 <!-- /place -->
 <figure class="hb-fig side"><img src="/assets/guide/item-box/box-main-menu.webp" alt="The box's main menu: Deposit, Take, Equip, Poogie Cuff, Manual Sort, Sell, Item Presets, Send to 2nd Box, Combine." width="182" height="207" loading="lazy" decoding="async" /><figcaption>The main box menu</figcaption></figure>
-<p>The Equipment and Item Box is the heart of gear and item management. It is where you change weapons, armour, Skill Cuffs and presets, and most other things, except which decorations are slotted into your gear (that is done at the Blacksmith).</p>
+<p>The Equipment and Item Box is the heart of gear and item management. It is where you change weapons, armour, Skill Cuffs and presets, and most other things, except which decorations are slotted into your gear (that is done at the <a class="pl-chip" href="/guide-mezeporta-rooms.html#blacksmith" data-place="blacksmith"><img src="/assets/guide/places/chip/257-55.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Blacksmith</a>).</p>
 <p>You can open the full box from:</p>
 <ul>
 <li>the Blacksmith,</li>
 <li>your House,</li>
 <li>the Caravan's equipment tent,</li>
-<li>the Guild Hall's changing room, if your guild has one.</li>
+<li>the <a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-large" data-place="hall-large"><img src="/assets/guide/places/chip/hall-3.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Guild Hall</a>'s changing room, if your guild has one.</li>
 </ul>
 <p>The smaller boxes you find elsewhere handle items only: they don't let you change armour.</p>
 <div class="hb-gallery">
@@ -232,7 +235,10 @@
 
 <section id="box-capacity">
 <h2>Getting more box space</h2>
-<p>The item box grows as you rank up and with box expansion books from the General Store. It reaches <strong>41 pages</strong> at most. <span class="hv-pill">Hunsterverse</span> Every character can also claim the <strong>More Storage!</strong> gift once: talk to a Gacha Felyne in Mezeporta and choose <strong>Claim Items</strong>. The gift holds 20 extra pages for the Item Box and 20 for the Equipment Box (the live gift list; the client keeps one extra-page count per box and stops it at 20). How many pages you have in total was not counted in game.</p>
+<!-- place:side:general-store -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/general-store.webp?v=2"><img src="/assets/guide/places/general-store-800.webp?v=2" srcset="/assets/guide/places/general-store-800.webp?v=2 800w, /assets/guide/places/general-store.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="General Store (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>General Store. <a href="/guide-mezeporta.html#general-store">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
+<p>The item box grows as you rank up and with box expansion books from the General Store. It reaches <strong>41 pages</strong> at most. <span class="hv-pill">Hunsterverse</span> Every character can also claim the <strong>More Storage!</strong> gift once: talk to a <a class="pl-chip" href="/guide-mezeporta-rooms.html#gacha-smithy" data-place="gacha-smithy"><img src="/assets/guide/places/chip/257-f4.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Gacha Felyne</a> in Mezeporta and choose <strong>Claim Items</strong>. The gift holds 20 extra pages for the Item Box and 20 for the Equipment Box (the live gift list; the client keeps one extra-page count per box and stops it at 20). How many pages you have in total was not counted in game.</p>
 <div class="hb-table"><table>
 <thead><tr><th>How</th><th>Each step</th><th>Total</th></tr></thead>
 <tbody>
@@ -287,7 +293,7 @@
 
 <section id="caravan-gem-skills">
 <h2>Caravan gem skills</h2>
-<p>Caravan gem skills open up once you reach HR2 and collect your Caravan Gem in the Caravan area. A coloured orb next to your name shows you have one. A gem gives up to three skills without using any armour skill slots, such as a flat 5% on your weapon's true raw, more KO damage, or not flinching when you see a large monster.</p>
+<p>Caravan gem skills open up once you reach HR2 and collect your Caravan Gem in the <a class="pl-chip" href="/guide-mezeporta-caravan.html#caravan-deck" data-place="caravan-deck"><img src="/assets/guide/places/chip/caravan.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Caravan area</a>. A coloured orb next to your name shows you have one. A gem gives up to three skills without using any armour skill slots, such as a flat 5% on your weapon's true raw, more KO damage, or not flinching when you see a large monster.</p>
 <p>How to unlock and level them is in <a href="/guide-frontier-events.html#caravan">Regular Events: Caravan</a>.</p>
 <aside class="box hv-note hv-same" id="hv-caravan-gem-skills"><p><strong class="hv-verdict">Works the same.</strong> The gem skills are game content. Caravan scores post at the end of a quest (fixed 2 Nov).</p></aside>
 </section>

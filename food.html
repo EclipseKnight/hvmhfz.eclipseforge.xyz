@@ -22,7 +22,11 @@
     <link rel="icon" href="/assets/favicon.png?v=3" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" />
     <link rel="stylesheet" href="/css/styles.css?v=46" />
-    <script src="/js/loading.js?v=1"></script>
+    <link rel="stylesheet" href="/css/places.css?v=2" />
+<link rel="stylesheet" href="/css/modal.css?v=1" />
+<script src="/js/modal.js?v=2" defer></script>
+<script src="/js/places.js?v=2" defer></script>
+<script src="/js/loading.js?v=1"></script>
     <script src="/js/nav.js?v=7" defer></script>
     <script src="/js/background.js" defer></script>
     <script src="/js/consent.js" defer></script>
@@ -217,7 +221,7 @@
           <div class="panel-head"><h2>How to get SR ingredients here</h2></div>
           <ul class="food-list">
             <li><strong>Food shop, at GR 999:</strong> the food shop sells all eight to hunters at GR 999 (the game says so itself: "SR ingredients ... only for GR999 hunters").</li>
-            <li><strong>Hunting Road shop:</strong> its <a href="/source.html?id=road-shop-5">Other tab</a> has Millennium Rice, Silver Liver, Tuna Blowfish and Thin Wyvern Cut (one of each), its <a href="/source.html?id=road-shop-8">Special tab</a> Tuna Blowfish, Rainbow Lettuce and Queen Parsley (from GR 1), paid in Road points.</li>
+            <li><strong><a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Hunting Road shop</a>:</strong> its <a href="/source.html?id=road-shop-5">Other tab</a> has Millennium Rice, Silver Liver, Tuna Blowfish and Thin Wyvern Cut (one of each), its <a href="/source.html?id=road-shop-8">Special tab</a> Tuna Blowfish, Rainbow Lettuce and Queen Parsley (from GR 1), paid in Road points.</li>
             <li><strong>Quests:</strong> the daily quest <a href="/quest.html?id=22163">Hunt Support: Secret Ingredients</a> rewards all eight; it is the only way to Bitter Cheese and Dancing Spice below GR 999.</li>
             <li><strong>Guild treasure hunts:</strong> Millennium Rice, Silver Liver, Tuna Blowfish and Thin Wyvern Cut (<a href="/source.html?id=guild-treasure-0">treasure hunt rewards</a>).</li>
             <li>The GCP shop and the Hunter Festival prizes sell no bento ingredient here. Each ingredient's own page lists every place to get it: <span id="food-sr-links">see the Ingredients tab</span>.</li>
@@ -233,8 +237,8 @@
           </div>
         </section>
         <dl class="food-shops">
-          <dt>Food shop</dt><dd><a href="/guide-mezeporta.html#grocer">Mama Grocer</a> in town (and the one in the <a href="/guide-mezeporta-caravan.html#caravan-grocer">Caravan area</a>): "Buy Ingredients" or "Pack Bento". Some ingredients are only there on its extra-stock days, and the SR ingredients only for GR 999 hunters.</dd>
-          <dt>Guild store cat</dt><dd>The store cat in your Guild Hall, under "Hunter Bento", once your guild is rank 4 or more.</dd>
+          <dt>Food shop</dt><dd><a href="/guide-mezeporta.html#grocer">Mama Grocer</a><a class="pl-chip pl-only" href="/guide-mezeporta.html#grocer" data-place="grocer" aria-label="Picture: Mama Grocer"><img src="/assets/guide/places/chip/200-79.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" /></a> in town (and the one in the <a href="/guide-mezeporta-caravan.html#caravan-grocer">Caravan area</a><a class="pl-chip pl-only" href="/guide-mezeporta-caravan.html#caravan-deck" data-place="caravan-deck" aria-label="Picture: The Pallone Caravan"><img src="/assets/guide/places/chip/caravan.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" /></a>): "Buy Ingredients" or "Pack Bento". Some ingredients are only there on its extra-stock days, and the SR ingredients only for GR 999 hunters.</dd>
+          <dt><a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-store" data-place="hall-store"><img src="/assets/guide/places/chip/202-99.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Guild store</a> cat</dt><dd>The store cat in your <a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-large" data-place="hall-large"><img src="/assets/guide/places/chip/hall-3.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Guild Hall</a>, under "Hunter Bento", once your guild is rank 4 or more.</dd>
           <dt>Course shop</dt><dd>A shop list for hunters with a paid course. Every account here is said to have the Premium course; which shopkeeper sells it has not been checked here.</dd>
         </dl>
       </section>
@@ -243,7 +247,7 @@
         <section class="panel food-how">
           <div class="panel-head"><h2>Buying and using a bento</h2></div>
           <ol class="food-list">
-            <li>Talk to <a href="/guide-mezeporta.html#grocer">Mama Grocer</a> in town (or the <a href="/guide-mezeporta-guild-hall.html#hall-store">store cat in your Guild Hall</a>) and choose <strong>Pack Bento</strong>.</li>
+            <li>Talk to <a href="/guide-mezeporta.html#grocer">Mama Grocer</a><a class="pl-chip pl-only" href="/guide-mezeporta.html#grocer" data-place="grocer" aria-label="Picture: Mama Grocer"><img src="/assets/guide/places/chip/200-79.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" /></a> in town (or the <a href="/guide-mezeporta-guild-hall.html#hall-store">store cat in your Guild Hall</a><a class="pl-chip pl-only" href="/guide-mezeporta-guild-hall.html#hall-large" data-place="hall-large" aria-label="Picture: The third hall"><img src="/assets/guide/places/chip/hall-3.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" /></a>) and choose <strong>Pack Bento</strong>.</li>
             <li>Pick the first ingredient, then a different second one. The list shows the ingredients you carry and the ones the shop sells that day.</li>
             <li>Post a quest: the bento is set for it (a rice ball icon on the posting screen), and everyone in the party gets the buff when the quest starts.</li>
             <li>The game remembers your bento between quests. Each bento you make goes on a quick list: while you post a quest, <kbd>X</kbd> on a controller or <kbd>Z</kbd> on a keyboard packs one from it again. Change it when the season changes.</li>

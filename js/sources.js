@@ -26,7 +26,7 @@
     link.href = place.page;
     if (place.who) {
       var face = link.appendChild(el("img"));
-      face.src = "/assets/guide/places/people/" + place.who + ".webp";
+      face.src = "/assets/guide/places/people/" + place.who + ".webp?v=2";
       face.alt = "";
       face.width = 32;
       face.height = 40;

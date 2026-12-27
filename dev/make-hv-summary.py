@@ -6,7 +6,8 @@ note: <aside class="box hv-note hv-VERDICT" id="hv-X"> (VERDICT is same, diff, m
 css/guide-frontier.css). This script collects those notes, page by page in reading order, and writes one
 table per page between the markers <!-- hv-summary:start --> and <!-- hv-summary:end --> of
 guide-frontier-hunsterverse.html, with the verdict counts. Edit the notes on the section pages, then run
-it again; nothing between the markers is edited by hand.
+it again; nothing between the markers is edited by hand. The small pictures at the names of places and people
+(dev/make-places.py) are left out of the comparison: run dev/make-places.py after this script.
 
 Usage:
   python3 dev/make-hv-summary.py          rewrite the tables
@@ -17,6 +18,8 @@ import html
 import pathlib
 import re
 import sys
+
+from places.mentions import bare
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SUMMARY = ROOT / "guide-frontier-hunsterverse.html"
@@ -43,7 +46,7 @@ def collect():
     out, problems = [], []
     for name in PAGES:
         file = f"guide-frontier-{name}.html"
-        text = (ROOT / file).read_text(encoding="utf-8")
+        text = bare((ROOT / file).read_text(encoding="utf-8"))
         sections = []
         for sid, h2, body in SECTION.findall(text):
             notes = [(v, nid, inner) for v, nid, inner in NOTE.findall(body)]
@@ -102,11 +105,11 @@ def main():
         before, rest = text.split(START, 1)
         after = rest.split(END, 1)[1]
         new = before + render(pages) + after
-        if check and new != text:
+        if check and bare(new) != bare(text):
             problems.append(f"{SUMMARY.name} is out of date: run python3 dev/make-hv-summary.py")
     for p in problems:
         print(p)
-    if not check and new != text:
+    if not check and bare(new) != bare(text):
         SUMMARY.write_text(new, encoding="utf-8")
         print(f"wrote {SUMMARY.name}")
     total = sum(len(n) for _, _, s in pages for _, _, n in s)

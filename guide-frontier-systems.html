@@ -23,7 +23,10 @@
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" />
 <link rel="stylesheet" href="/css/styles.css?v=46" />
 <link rel="stylesheet" href="/css/guide-frontier.css?v=3" />
-<link rel="stylesheet" href="/css/places.css?v=1" />
+<link rel="stylesheet" href="/css/places.css?v=2" />
+<link rel="stylesheet" href="/css/modal.css?v=1" />
+<script src="/js/modal.js?v=2" defer></script>
+<script src="/js/places.js?v=2" defer></script>
 <script src="/js/loading.js?v=1"></script>
 <script src="/js/nav.js?v=7" defer></script>
 <script src="/js/background.js" defer></script>
@@ -233,21 +236,21 @@
 <tbody>
 <tr><td><a href="#hunter-navi">Hunter Navi</a></td><td>First login</td><td>HR1 to early G Rank</td></tr>
 <tr><td><a href="#halk">Halk</a></td><td>First login</td><td>Always; more skills at G Rank and GR150</td></tr>
-<tr><td><a href="#my-house">My House</a>, <a href="#kitchen">House Cook</a></td><td>First login; bigger house with HR</td><td>Always</td></tr>
+<tr><td><a href="#my-house">My House</a><a class="pl-chip pl-only" href="/guide-mezeporta-house.html#my-house" data-place="my-house" aria-label="Picture: My House"><img src="/assets/guide/places/chip/my-house-2.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" /></a>, <a href="#kitchen">House Cook</a></td><td>First login; bigger house with HR</td><td>Always</td></tr>
 <tr><td><a href="#courses">Courses and Net Cafe</a>, <a href="#daily-rewards">Daily Rewards</a>, <a href="#gifts">Gifts</a>, <a href="#gacha">Gacha</a></td><td>First login</td><td>Every day</td></tr>
 <tr><td><a href="#guild">Guild (Clan)</a>, <a href="#treasure-hunt">treasure hunts</a></td><td>Any time (apply to a guild)</td><td>HR2 to end game</td></tr>
 <tr><td><a href="#partner">Partner</a>, <a href="#rasta">Rastas</a>, <a href="#partnya">Partnya</a></td><td>HR2</td><td>HR2 to end game</td></tr>
 <tr><td><a href="#gu-ku">Gu-ku</a></td><td>HR2</td><td>Side activity</td></tr>
 <tr><td><a href="#caravan">Caravan</a>, <a href="#raviente">Raviente</a></td><td>HR2 (Raviente: HR 17)</td><td>HR2 to end game</td></tr>
 <tr><td><a href="#transcend">Transcend</a></td><td>HR3 (HR 31)</td><td>High Rank to end game</td></tr>
-<tr><td><a href="#poogie">Poogie (My Tore)</a></td><td>HR4</td><td>HR5 to end game (cuffs)</td></tr>
+<tr><td><a href="#poogie">Poogie (My Tore)</a><a class="pl-chip pl-only" href="/guide-mezeporta-house.html#my-tore" data-place="my-tore" aria-label="Picture: My Tore"><img src="/assets/guide/places/chip/tore.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" /></a></td><td>HR4</td><td>HR5 to end game (cuffs)</td></tr>
 <tr><td><a href="#sky-corridor">Sky Corridor</a></td><td>About HR 31</td><td>G Rank to end game</td></tr>
 <tr><td><a href="#hiden">Style Rank and Hiden</a>, <a href="#exotic">HR Exotic</a></td><td>HR5 (HR 100)</td><td>HR5 to end game</td></tr>
-<tr><td><a href="#hunting-road">Hunting Road</a></td><td>The H.Road/Sky Corridor counter</td><td>G Rank to end game</td></tr>
+<tr><td><a href="#hunting-road">Hunting Road</a></td><td>The <a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />H.Road/Sky Corridor counter</a></td><td>G Rank to end game</td></tr>
 <tr><td><a href="#sigils">Sigils</a>, <a href="#gsr">GSR</a>, <a href="#diva">Diva Defense</a></td><td>G Rank</td><td>G Rank to end game</td></tr>
 <tr><td><a href="#exotic">G Exotic</a>, <a href="#musou">Musou</a></td><td>GR 1 to GR 100 (Musou), GR 100 (G Exotic)</td><td>Late G Rank to end game</td></tr>
 <tr><td><a href="#zenith">Zenith ★1 to ★4</a></td><td>GR 300, 500, 700, 900</td><td>End game</td></tr>
-<tr><td><a href="#hunter-festival">Hunter Festival</a>, <a href="#tournaments">Speedrun Cup and VS Bracket</a>, <a href="#mezfes">MezFes</a>, <a href="#campaigns">campaigns and event quests</a></td><td>Always running</td><td>Any rank</td></tr>
+<tr><td><a href="#hunter-festival">Hunter Festival</a>, <a href="#tournaments">Speedrun Cup and VS Bracket</a>, <a href="#mezfes">MezFes</a><a class="pl-chip pl-only" href="/guide-mezeporta-caravan.html#mezfes" data-place="mezfes" aria-label="Picture: MezFes grounds"><img src="/assets/guide/places/chip/mezfes.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" /></a>, <a href="#campaigns">campaigns and event quests</a></td><td>Always running</td><td>Any rank</td></tr>
 </tbody>
 </table></div>
 <aside class="box hv-note hv-diff" id="hv-at-a-glance"><p><strong class="hv-verdict">Different.</strong> The ranks above are the game's own. Our server changed a few: Zenith ★1 to ★4 need GR 300, 500, 700 and 900 (since 17 Nov), G Exotic quests open at GR 100, and the 30 GRP quests need GR 900 (since 24 Nov). Each section's note says what else differs here. Everything on this page is what every player has now (client patch v1.32, since 28 Nov); things that only exist on the Test land are marked so.</p></aside>
@@ -267,6 +270,9 @@
 
 <section id="halk">
 <h2>Halk</h2>
+<!-- place:side:halk-instructor -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/halk-instructor.webp?v=2"><img src="/assets/guide/places/halk-instructor-800.webp?v=2" srcset="/assets/guide/places/halk-instructor-800.webp?v=2 800w, /assets/guide/places/halk-instructor.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="Halk Instructor (My Support)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Halk Instructor. <a href="/guide-mezeporta-house.html#halk-instructor">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>The Halk is a small flying dragon that is yours from the first login. It follows you on quests, attacks, heals and supports on its own, and it grows with training and food.</p>
 <dl>
 <dt>How to open it</dt><dd>From the start. Manage it at My Support in your house: the Halk Instructor there handles your Halk's status, training, name, Skill Books and hiring Partnyas (our client's menu).</dd>
@@ -279,9 +285,9 @@
 
 <section id="partner">
 <h2>Partner</h2>
-<p>The Partner is your own AI hunter. It lives in your house, joins your quests when a party slot is free, and wears gear you give it. Late in the game a well-built Partner is about as strong as a Legendary Rasta.</p>
+<p>The Partner is your own AI hunter. It lives in your house, joins your quests when a party slot is free, and wears gear you give it. Late in the game a well-built Partner is about as strong as a <a class="pl-chip" href="/guide-mezeporta-rooms.html#frau" data-place="frau"><img src="/assets/guide/places/chip/211-da.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Legendary Rasta</a>.</p>
 <!-- place:partner-guide -->
-<figure class="hb-fig pl-one"><a href="/assets/guide/places/partner-guide.webp"><img src="/assets/guide/places/partner-guide-800.webp" srcset="/assets/guide/places/partner-guide-800.webp 800w, /assets/guide/places/partner-guide.webp 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Partner Guide Felyne (Rasta Bar)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Partner Guide Felyne. <a href="/guide-mezeporta-rooms.html#partner-guide">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<figure class="hb-fig pl-one"><a href="/assets/guide/places/partner-guide.webp?v=2"><img src="/assets/guide/places/partner-guide-800.webp?v=2" srcset="/assets/guide/places/partner-guide-800.webp?v=2 800w, /assets/guide/places/partner-guide.webp?v=2 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Partner Guide Felyne (Rasta Bar)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Partner Guide Felyne. <a href="/guide-mezeporta-rooms.html#partner-guide">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
 <!-- /place -->
 <dl>
 <dt>How to open it</dt><dd>At HR2. First upgrade your house (the House icon, 10,000z), then go to the Rasta bar up the stairs in town and talk to a Legend Rasta who uses the weapon you want: choose Take Partner. Its gender and personality cannot be changed later.</dd>
@@ -294,9 +300,9 @@
 
 <section id="partnya">
 <h2>Partnya (Felyne companion)</h2>
-<p>A Partnya is a Felyne you hire and train. It comes on quests, works in My Tore's cat facilities and goes on guild treasure hunts.</p>
+<p>A Partnya is a Felyne you hire and train. It comes on quests, works in <a class="pl-chip" href="/guide-mezeporta-house.html#my-tore" data-place="my-tore"><img src="/assets/guide/places/chip/tore.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />My Tore</a>'s cat facilities and goes on guild treasure hunts.</p>
 <dl>
-<dt>How to open it</dt><dd>At HR2. Hire one from the Halk Instructor at My Support in your house (menu entry Hire Partnya); where it works (Wait, Follow, Training, Clan Hall, Get Souls or My Tore) is set in the Partnya menu under Partnya Dispatch, once a day.</dd>
+<dt>How to open it</dt><dd>At HR2. Hire one from the <a class="pl-chip" href="/guide-mezeporta-house.html#halk-instructor" data-place="halk-instructor"><img src="/assets/guide/places/chip/283-ec.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Halk Instructor</a> at <a class="pl-chip" href="/guide-mezeporta-house.html#my-support" data-place="my-support"><img src="/assets/guide/places/chip/support.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />My Support</a> in your house (menu entry Hire Partnya); where it works (Wait, Follow, Training, Clan Hall, Get Souls or My Tore) is set in the Partnya menu under Partnya Dispatch, once a day.</dd>
 <dt>What you get</dt><dd>A small companion with its own skills, gear from the Cat Smith, and the cats you send on <a href="#treasure-hunt">treasure hunts</a>.</dd>
 <dt>When it matters</dt><dd>Early on as a quest helper; later mainly for treasure hunts and My Tore.</dd>
 </dl>
@@ -306,34 +312,43 @@
 
 <section id="rasta">
 <h2>Rastas, Fostas and Legendary Rastas</h2>
-<p>The Rasta bar is up the stairs in town. A <strong>Rasta</strong> is a copy of a hunter (yours or another player's) that joins quests as an AI. <strong>Fostas</strong> are free stand-ins. <strong>Legendary Rastas</strong> (Legend Rasta) are the game's own NPC hunters; they also give you your <a href="#partner">Partner</a>.</p>
+<!-- place:side:rasta-bar-room -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/rasta-bar.webp?v=2"><img src="/assets/guide/places/rasta-bar-800.webp?v=2" srcset="/assets/guide/places/rasta-bar-800.webp?v=2 800w, /assets/guide/places/rasta-bar.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="Rasta Bar" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Rasta Bar. <a href="/guide-mezeporta-rooms.html#rasta-bar-room">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
+<p>The Rasta bar is up the stairs in town. A <strong>Rasta</strong> is a copy of a hunter (yours or another player's) that joins quests as an AI. <strong>Fostas</strong> are free stand-ins. <strong><a class="pl-chip" href="/guide-mezeporta-rooms.html#frau" data-place="frau"><img src="/assets/guide/places/chip/211-da.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Legendary Rastas</a></strong> (Legend Rasta) are the game's own NPC hunters; they also give you your <a href="#partner">Partner</a>.</p>
 <dl>
 <dt>How to open it</dt><dd>At HR2: you need HR2 to make your own Rasta or contract someone else's. Talk to the waiter at the bar counter.</dd>
 <dt>What you get</dt><dd>An extra hunter in your party. Contracting a Rasta earns you GCP over time, and other players earn GCP when they use yours. A Rasta's strength depends on your guild loyalty and on its owner's gear.</dd>
 <dt>When it matters</dt><dd>HR2 onward, mostly for solo play. Set which companion comes first in Options &gt; NPC Settings.</dd>
 </dl>
 <p>More: <a href="/guide-frontier-house.html#rastas">Fostas and Rastas</a>, <a href="/guide-frontier-house.html#legendary-rastas">Legendary Rastas</a> and <a href="/guide-frontier-g-rank-start.html#g-rastas">Rastas at G Rank</a>.</p>
-<aside class="box hv-note hv-diff" id="hv-rasta"><p><strong class="hv-verdict">Different.</strong> Ordinary Rastas are stored on our server; contracts and borrowing were fixed on 2 Nov. Since client patch v1.29 (15 Nov) the bar also shows three collaboration NPCs (Kaiji Ito, the Man in Coat and the YoRHa Member), who speak English. No account has the Assist (Legend Rasta) course, and our server answers the guild's daily Legendary Rasta request with placeholder data, so contracting a Legendary Rasta probably does not work here (not tested in game). Rastas cannot be made on the Test land.</p></aside>
+<aside class="box hv-note hv-diff" id="hv-rasta"><p><strong class="hv-verdict">Different.</strong> Ordinary Rastas are stored on our server; contracts and borrowing were fixed on 2 Nov. Since client patch v1.29 (15 Nov) the bar also shows three collaboration NPCs (<a class="pl-chip" href="/guide-mezeporta-rooms.html#kaiji" data-place="kaiji"><img src="/assets/guide/places/chip/211-29.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Kaiji Ito</a>, the <a class="pl-chip" href="/guide-mezeporta-rooms.html#man-in-coat" data-place="man-in-coat"><img src="/assets/guide/places/chip/211-2a.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Man in Coat</a> and the YoRHa Member), who speak English. No account has the Assist (Legend Rasta) course, and our server answers the guild's daily Legendary Rasta request with placeholder data, so contracting a Legendary Rasta probably does not work here (not tested in game). Rastas cannot be made on the Test land.</p></aside>
 </section>
 
 <section id="poogie">
 <h2>Poogie (My Tore)</h2>
+<!-- place:side:my-tore -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/tore.webp?v=2"><img src="/assets/guide/places/tore-800.webp?v=2" srcset="/assets/guide/places/tore-800.webp?v=2 800w, /assets/guide/places/tore.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="My Tore" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>My Tore. <a href="/guide-mezeporta-house.html#my-tore">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>Your Poogies (the pigs) live in <strong>My Tore</strong>, a part of your house with a manager, daily points and cat shops in Felyne Square. A Poogie in an outfit with a <strong>cuff</strong> adds skill points to your armour, like a charm.</p>
 <dl>
 <dt>How to open it</dt><dd>At HR4 (the game: "You can go to My Tore if HR4 or higher"). Enter from the house door with the pig icon; the first NPC asks three questions that pick your manager (one of three sisters).</dd>
 <dt>What you get</dt><dd>My Tore Points every day (1 or 2, up to 99), spent on facilities, the cat shop, combiner and adventurer; carving and gathering help from the Poogie; skill points from cuffs. G Rank cuffs need the <strong>G Rank License</strong> at GR 50; at GR 100 and GR 600 the My Tore Adventurer gets new routes and the General Store (LV3) and Combiner (LV3) get new wares and recipes (client texts).</dd>
 <dt>When it matters</dt><dd>From HR5, when sets start to need extra skill points, to the end game (Zenith and PZ cuffs).</dd>
 </dl>
-<p>The <strong>Clan Poogie</strong> is a different pig: the guild's own, fed in the Guild Hall for a buff (see <a href="#guild">Guild</a>).</p>
+<p>The <strong>Clan Poogie</strong> is a different pig: the guild's own, fed in the <a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-large" data-place="hall-large"><img src="/assets/guide/places/chip/hall-3.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Guild Hall</a> for a buff (see <a href="#guild">Guild</a>).</p>
 <p>More: <a href="/guide-frontier-house.html#pugi-farm">My Tore</a>, <a href="/guide-frontier-house.html#pugi-cuffs">Poogie cuffs</a>, <a href="/guide-frontier-g-rank.html#g-pugi-cuffs">G Rank Poogie cuffs</a> and <a href="/guide-frontier-zenith.html#zenith-cuffs">Zenith cuffs</a>.</p>
 <aside class="box hv-note hv-diff" id="hv-poogie"><p><strong class="hv-verdict">Different.</strong> My Tore works from your save, which our server stores. Outfits bought with real money do not exist here; the "Poogie Dressup!" gift gives outfits 1 to 30 (fixed 23 Oct). Since patch v1.21 the Tore Poogie's item lasts through a crash or relog for 12 hours. Every account has the Premium course, so its My Tore perks should apply (not tested in game). The daily points turn over at midnight Japan time (15:00 UTC); not checked in game.</p></aside>
 </section>
 
 <section id="gu-ku">
 <h2>Gu-ku (My Garden)</h2>
+<!-- place:side:garden-caretaker -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/garden-caretaker.webp?v=2"><img src="/assets/guide/places/garden-caretaker-800.webp?v=2" srcset="/assets/guide/places/garden-caretaker-800.webp?v=2 800w, /assets/guide/places/garden-caretaker.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="Felyne Caretaker (My Garden)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Felyne Caretaker. <a href="/guide-mezeporta-house.html#garden-caretaker">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>Gu-ku are small pets that live in My Garden, the Gu-ku Farm of your house. You hatch them, dress them, cook with them and send them to dig for items.</p>
 <dl>
-<dt>How to open it</dt><dd>From HR2. Your first Gu-ku comes from an egg quest: at HR 2 or higher, enter your own My Garden and say yes to the Felyne Caretaker, then talk to the Guild Master (Mezeporta) and open <strong>Goocoo Quests</strong>. It lists <a href="/quest.html?id=26590">Seeking Eggs [Jungle Yian Kut-Ku]</a>, <a href="/quest.html?id=26591">Seeking Eggs [Swamp Congalala]</a>, <a href="/quest.html?id=26592">Seeking Eggs [Desert Daimyo Hermitaur]</a> (HR 5), <a href="/quest.html?id=26597">Seeking Eggs [Volcano Basarios]</a> (HR 11) and <a href="/quest.html?id=26598">Seeking Eggs [Snowy Tigrex]</a> (HR 51); see <a href="/guide-frontier-house.html#getting-gukus">Getting your first Gu-ku</a>. Three more Gu-ku quests are Daily Quests (General Quest Counter &gt; Daily Quests): <a href="/quest.html?id=22159">Gu-ku's Room Collection</a>, <a href="/quest.html?id=22160">Gu-ku's Outfit Collection</a> and <a href="/quest.html?id=22161">Gu-ku Ecology Survey Team</a>. Talk to the Manager Felyne in the garden. You can keep up to five.</dd>
+<dt>How to open it</dt><dd>From HR2. Your first Gu-ku comes from an egg quest: at HR 2 or higher, enter your own My Garden and say yes to the Felyne Caretaker, then talk to the <a class="pl-chip" href="/guide-mezeporta.html#guild-master" data-place="guild-master"><img src="/assets/guide/places/chip/200-40.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Guild Master</a> (Mezeporta) and open <strong>Goocoo Quests</strong>. It lists <a href="/quest.html?id=26590">Seeking Eggs [Jungle Yian Kut-Ku]</a>, <a href="/quest.html?id=26591">Seeking Eggs [Swamp Congalala]</a>, <a href="/quest.html?id=26592">Seeking Eggs [Desert Daimyo Hermitaur]</a> (HR 5), <a href="/quest.html?id=26597">Seeking Eggs [Volcano Basarios]</a> (HR 11) and <a href="/quest.html?id=26598">Seeking Eggs [Snowy Tigrex]</a> (HR 51); see <a href="/guide-frontier-house.html#getting-gukus">Getting your first Gu-ku</a>. Three more Gu-ku quests are Daily Quests (<a class="pl-chip" href="/guide-mezeporta.html#general-counter" data-place="general-counter"><img src="/assets/guide/places/chip/200-28.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />General Quest Counter</a> &gt; Daily Quests): <a href="/quest.html?id=22159">Gu-ku's Room Collection</a>, <a href="/quest.html?id=22160">Gu-ku's Outfit Collection</a> and <a href="/quest.html?id=22161">Gu-ku Ecology Survey Team</a>. Talk to the Manager Felyne in the garden. You can keep up to five.</dd>
 <dt>What you get</dt><dd>Gu-ku Cooking, house-sitting finds (the Straw Felyne hands you the results after each quest), outfits and a few exclusive items.</dd>
 <dt>When it matters</dt><dd>A side activity at any rank.</dd>
 </dl>
@@ -343,7 +358,10 @@
 
 <section id="my-house">
 <h2>My House</h2>
-<p>My House is your home. It holds your item box, a dining table for the Waiter Felyne (the guide's House Cook), a bookshelf, a display gallery and the doors to My Garden (<a href="#gu-ku">Gu-ku</a>), My Support (<a href="#halk">Halk</a> and <a href="#partnya">Partnyas</a>), <a href="#poogie">My Tore</a>, Felyne Square and the SR Challenge Room (the guide's list; our client's My Series list reads My House, My Garden, My Gallery, My Tore, My Support and My Missions, and Felyne Square is part of My Tore). Your <a href="#partner">Partner</a> lives here too. Friends and guild mates can visit.</p>
+<!-- place:side:my-house -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/my-house-2.webp?v=2"><img src="/assets/guide/places/my-house-2-800.webp?v=2" srcset="/assets/guide/places/my-house-2-800.webp?v=2 800w, /assets/guide/places/my-house-2.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="My House, the second size" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>My House. <a href="/guide-mezeporta-house.html#my-house">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
+<p>My House is your home. It holds your item box, a dining table for the Waiter Felyne (the guide's House Cook), a bookshelf, a display gallery and the doors to <a class="pl-chip" href="/guide-mezeporta-house.html#my-garden" data-place="my-garden"><img src="/assets/guide/places/chip/garden.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />My Garden</a> (<a href="#gu-ku">Gu-ku</a>), <a class="pl-chip" href="/guide-mezeporta-house.html#my-support" data-place="my-support"><img src="/assets/guide/places/chip/support.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />My Support</a> (<a href="#halk">Halk</a> and <a href="#partnya">Partnyas</a>), <a href="#poogie">My Tore</a>, Felyne Square and the SR Challenge Room (the guide's list; our client's My Series list reads My House, My Garden, <a class="pl-chip" href="/guide-mezeporta-house.html#my-gallery" data-place="my-gallery"><img src="/assets/guide/places/chip/gallery.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />My Gallery</a>, <a class="pl-chip" href="/guide-mezeporta-house.html#my-tore" data-place="my-tore"><img src="/assets/guide/places/chip/tore.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />My Tore</a>, My Support and My Missions, and Felyne Square is part of My Tore). Your <a href="#partner">Partner</a> lives here too. Friends and guild mates can visit.</p>
 <dl>
 <dt>How to open it</dt><dd>From the first login; the house grows with your HR and with the House icon upgrades (HR2 for the Partner).</dd>
 <dt>What you get</dt><dd>Storage (item box, equipment box, presets), meals from the House Cook, and the <strong>Mail Cat</strong>, who moves items between characters on your account.</dd>
@@ -355,11 +373,14 @@
 
 <section id="kitchen">
 <h2>Kitchen and food</h2>
+<!-- place:side:grocer -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/grocer.webp?v=2"><img src="/assets/guide/places/grocer-800.webp?v=2" srcset="/assets/guide/places/grocer-800.webp?v=2 800w, /assets/guide/places/grocer.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="Mama Grocer (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Mama Grocer. <a href="/guide-mezeporta.html#grocer">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>Food gives buffs before a quest. There are three kinds.</p>
 <dl>
 <dt>Bentos</dt><dd>Two ingredients packed at Mama Grocer (the food store) and posted with a quest, so the whole party eats. See <a href="/food.html">Food and Bentos</a> for every pair and <a href="/guide-frontier-quests-food.html#bentos">Bentos</a>.</dd>
 <dt>House Cook</dt><dd>Sit at a dining table in your house for a meal that skips the bento posted with the quest; handy for food that lowers HP.</dd>
-<dt>Guild cooking</dt><dd>The guild's Special Cooking in the Guild Hall, with stronger skills such as resistances (see <a href="#guild">Guild</a>).</dd>
+<dt>Guild cooking</dt><dd>The guild's Special Cooking in the <a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-large" data-place="hall-large"><img src="/assets/guide/places/chip/hall-3.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Guild Hall</a>, with stronger skills such as resistances (see <a href="#guild">Guild</a>).</dd>
 </dl>
 <aside class="box hv-note hv-same" id="hv-kitchen"><p><strong class="hv-verdict">Works the same.</strong> Bentos and the House Cook are game content. The bento ingredients and where to buy them here are on <a href="/food.html#ingredients">Food and Bentos</a>. Guild meals differ: see <a href="#hv-guild">Guild</a>.</p></aside>
 </section>
@@ -380,9 +401,9 @@
 <p>A short routine pays well. Things that refill every day or week:</p>
 <ul>
 <li><strong>Log In Bonus</strong> (start menu) and the <strong>Log In Boost</strong>; quest stamp and daily bonus items wait at the Warehouse NPC. See <a href="/guide-frontier-basics.html#daily-routine">Daily routine</a>.</li>
-<li><strong>Daily Free Draw</strong> at the Gacha Felyne: 3 draws a day (resets 03:00 UTC). See <a href="#gacha">Gacha</a>.</li>
+<li><strong>Daily Free Draw</strong> at the <a class="pl-chip" href="/guide-mezeporta-rooms.html#gacha-smithy" data-place="gacha-smithy"><img src="/assets/guide/places/chip/257-f4.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Gacha Felyne</a>: 3 draws a day (resets 03:00 UTC). See <a href="#gacha">Gacha</a>.</li>
 <li><strong>Net Cafe</strong> check-in: 5 N Points and your daily quests (see <a href="#courses">Courses</a>).</li>
-<li><strong>Sky Corridor Daily Rewards</strong>: 5 Sky Corridor Medals a day, plus six daily tasks (2 or 3 medals each, 5 for the day's Guardian), at the H.Road/Sky Corridor counter, Sky Corridor &gt; Daily Rewards. See <a href="#sky-corridor">Sky Corridor</a>.</li>
+<li><strong>Sky Corridor Daily Rewards</strong>: 5 Sky Corridor Medals a day, plus six daily tasks (2 or 3 medals each, 5 for the day's Guardian), at the <a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />H.Road/Sky Corridor counter</a>, Sky Corridor &gt; Daily Rewards. See <a href="#sky-corridor">Sky Corridor</a>.</li>
 <li><strong>My Tore</strong> points from your manager (see <a href="#poogie">Poogie</a>).</li>
 <li>Weekly: 10 <strong>Trial Coin G</strong> (gift, Mondays), the <strong>Weekly Supply Drop</strong> campaign, 1 HL and 1 EX <strong>stamp</strong> (traded at the <a href="/source.html?id=stamp-exchange">weekly stamp exchange</a>), and your <strong>MezFes</strong> tickets.</li>
 </ul>
@@ -391,11 +412,11 @@
 
 <section id="gifts">
 <h2>Gifts (Claim Items)</h2>
-<p>Gifts from the server wait in a list until you claim them. Use <strong>Claim Items</strong> at the Gacha Felyne or at the Guide at the plaza entrance; the guild receptionist at the town entrance holds event and compensation items.</p>
+<p>Gifts from the server wait in a list until you claim them. Use <strong>Claim Items</strong> at the <a class="pl-chip" href="/guide-mezeporta-rooms.html#gacha-smithy" data-place="gacha-smithy"><img src="/assets/guide/places/chip/257-f4.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Gacha Felyne</a> or at the Guide at the plaza entrance; the guild receptionist at the town entrance holds event and compensation items.</p>
 <!-- place:smithy-assistant guide-lady -->
 <div class="pl-steps">
-<figure class="hb-fig pl-one"><a href="/assets/guide/places/smithy-assistant.webp"><img src="/assets/guide/places/smithy-assistant-800.webp" srcset="/assets/guide/places/smithy-assistant-800.webp 800w, /assets/guide/places/smithy-assistant.webp 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Smithy&#x27;s Assistant (Blacksmith)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Smithy's Assistant. <a href="/guide-mezeporta-rooms.html#smithy-assistant">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
-<figure class="hb-fig pl-one"><a href="/assets/guide/places/guide-lady.webp"><img src="/assets/guide/places/guide-lady-800.webp" srcset="/assets/guide/places/guide-lady-800.webp 800w, /assets/guide/places/guide-lady.webp 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Guide (The green and the way to the Guild Hall)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Guide. <a href="/guide-mezeporta.html#guide-lady">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<figure class="hb-fig pl-one"><a href="/assets/guide/places/smithy-assistant.webp?v=2"><img src="/assets/guide/places/smithy-assistant-800.webp?v=2" srcset="/assets/guide/places/smithy-assistant-800.webp?v=2 800w, /assets/guide/places/smithy-assistant.webp?v=2 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Smithy&#x27;s Assistant (Blacksmith)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Smithy's Assistant. <a href="/guide-mezeporta-rooms.html#smithy-assistant">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<figure class="hb-fig pl-one"><a href="/assets/guide/places/guide-lady.webp?v=2"><img src="/assets/guide/places/guide-lady-800.webp?v=2" srcset="/assets/guide/places/guide-lady-800.webp?v=2 800w, /assets/guide/places/guide-lady.webp?v=2 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Guide (The green and the way to the Guild Hall)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Guide. <a href="/guide-mezeporta.html#guide-lady">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
 </div>
 <!-- /place -->
 <p>Gifts on our server come from: the weekly Trial Coin G, the gift after every Hunter Festival, Diva Defense, Speedrun Cup week and VS Bracket (5 GW Lottery Tickets and 5 Trial Coin G, claim within 28 days), Speedrun Cup and VS Bracket prizes, Hunting Road board prizes (claimed on the <a href="/account.html">Account page</a>, then delivered here) and the campaigns. The Mezeporta launcher also shows your unclaimed gifts.</p>
@@ -406,7 +427,7 @@
 <h2>Gacha</h2>
 <p>The Gacha Felyne (our changelog says Gacha Cat) runs the lotteries. Five kinds are live since 5 Nov:</p>
 <!-- place:gacha-smithy -->
-<figure class="hb-fig pl-one"><a href="/assets/guide/places/gacha-smithy.webp"><img src="/assets/guide/places/gacha-smithy-800.webp" srcset="/assets/guide/places/gacha-smithy-800.webp 800w, /assets/guide/places/gacha-smithy.webp 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Gacha Felyne (Blacksmith)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Gacha Felyne. <a href="/guide-mezeporta-rooms.html#gacha-smithy">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<figure class="hb-fig pl-one"><a href="/assets/guide/places/gacha-smithy.webp?v=2"><img src="/assets/guide/places/gacha-smithy-800.webp?v=2" srcset="/assets/guide/places/gacha-smithy-800.webp?v=2 800w, /assets/guide/places/gacha-smithy.webp?v=2 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Gacha Felyne (Blacksmith)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Gacha Felyne. <a href="/guide-mezeporta-rooms.html#gacha-smithy">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
 <!-- /place -->
 <dl>
 <dt>Daily Free Draw</dt><dd>3 draws once a day.</dd>
@@ -420,17 +441,23 @@
 
 <section id="restyle">
 <h2>Transmog and Restyle</h2>
-<p><strong>Transmog</strong> at the Blacksmith changes how your armour looks without changing its stats. <strong>Restyle</strong> changes your character's gender, face, hair, inner clothing and voice, which on the old servers cost paid Restyle Points. Here it is free.</p>
+<!-- place:side:beauty-salon -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/salon.webp?v=2"><img src="/assets/guide/places/salon-800.webp?v=2" srcset="/assets/guide/places/salon-800.webp?v=2 800w, /assets/guide/places/salon.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="Beauty Salon" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Beauty Salon. <a href="/guide-mezeporta-rooms.html#beauty-salon">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
+<p><strong>Transmog</strong> at the <a class="pl-chip" href="/guide-mezeporta-rooms.html#blacksmith" data-place="blacksmith"><img src="/assets/guide/places/chip/257-55.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Blacksmith</a> changes how your armour looks without changing its stats. <strong>Restyle</strong> changes your character's gender, face, hair, inner clothing and voice, which on the old servers cost paid Restyle Points. Here it is free.</p>
 <p>More: <a href="/guide-frontier-armour.html#transmog">Transmog</a>.</p>
-<aside class="box hv-note hv-diff" id="hv-restyle"><p><strong class="hv-verdict">Different.</strong> <b>Transmog:</b> every look is unlocked for everyone and applying one costs no materials (the game still asks that your wallet holds the look's zenny price; it is not spent). <b>Restyle:</b> your Restyle Points are topped up to 99 every time a character loads in, so a gender change (3 points) and Change Image for face, hair, inner clothing and voice (1 point per part) are free in effect. Go through the salon's door in Mezeporta, talk to the Felyne Beautician and pick Restyle. A gender change still removes the transmog looks the new gender cannot wear; the game lists them first. Nothing is sold, and the two 30-point gifts ("ReStyle your Chara!" and "Restyle Points For Contributions") are gone from the gift list.</p></aside>
+<aside class="box hv-note hv-diff" id="hv-restyle"><p><strong class="hv-verdict">Different.</strong> <b>Transmog:</b> every look is unlocked for everyone and applying one costs no materials (the game still asks that your wallet holds the look's zenny price; it is not spent). <b>Restyle:</b> your Restyle Points are topped up to 99 every time a character loads in, so a gender change (3 points) and Change Image for face, hair, inner clothing and voice (1 point per part) are free in effect. Go through the salon's door in Mezeporta, talk to the <a class="pl-chip" href="/guide-mezeporta-rooms.html#beautician" data-place="beautician"><img src="/assets/guide/places/chip/201-93.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Felyne Beautician</a> and pick Restyle. A gender change still removes the transmog looks the new gender cannot wear; the game lists them first. Nothing is sold, and the two 30-point gifts ("ReStyle your Chara!" and "Restyle Points For Contributions") are gone from the gift list.</p></aside>
 </section>
 
 <section id="guild">
 <h2>Guild (Clan)</h2>
+<!-- place:side:hall-large -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/hall-3.webp?v=2"><img src="/assets/guide/places/hall-3-800.webp?v=2" srcset="/assets/guide/places/hall-3-800.webp?v=2 800w, /assets/guide/places/hall-3.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="The third hall" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>The third hall. <a href="/guide-mezeporta-guild-hall.html#hall-large">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>A guild (the game's English says Clan) is a group of up to 60 hunters with its own chat and Guild Hall. Join one early: guild food, the Clan Poogies and treasure hunts help at every rank.</p>
 <dl>
 <dt>How to open it</dt><dd>At the guild counter in town: search for a guild by name and apply; the guild's leader or a member with the manage right accepts you. No one starts in a rookie guild here. Find one on our <a href="/guilds.html">Guilds</a> page or in Discord.</dd>
-<dt>Guild Hall</dt><dd>Quest givers and guild ticket quests, the guild store and item box, <strong>Special Cooking</strong> (four ingredients, up to four cooks, a buff meal), the <strong>Clan Poogies</strong> (feed one for a buff such as more rewards), <a href="#treasure-hunt">Felyne Treasure Hunters</a> and the <strong>Felyne Adventure Boat</strong> (the boat goes out for ingredients and treasure).</dd>
+<dt>Guild Hall</dt><dd>Quest givers and guild ticket quests, the <a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-store" data-place="hall-store"><img src="/assets/guide/places/chip/202-99.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />guild store</a> and item box, <strong>Special Cooking</strong> (four ingredients, up to four cooks, a buff meal), the <strong>Clan Poogies</strong> (feed one for a buff such as more rewards), <a href="#treasure-hunt">Felyne Treasure Hunters</a> and the <strong>Felyne <a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-boat" data-place="hall-boat"><img src="/assets/guide/places/chip/204-fb.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Adventure Boat</a></strong> (the boat goes out for ingredients and treasure).</dd>
 <dt>Guild rank and RP</dt><dd>Members earn RP (Clan Points) while logged in and donate it: it raises guild rank (more members and Hall features) and pays for the boat and the Sky Corridor guild missions.</dd>
 <dt>Sky Corridor guild missions</dt><dd>Pages of three missions that members complete together by clearing Sky Corridor quests. See <a href="/sky-corridor.html#missions">Sky Corridor</a>.</dd>
 </dl>
@@ -440,13 +467,19 @@
 
 <section id="treasure-hunt">
 <h2>Treasure hunts</h2>
-<p>Felyne Treasure Hunters: at the Guild Hall's hunt counter you send up to five Partnyas to a destination. They come back with items, and sometimes a treasure that becomes a short quest for guild members. This is where the C.Base G cuff materials come from.</p>
+<!-- place:side:hall-treasure -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/hall-treasure.webp?v=2"><img src="/assets/guide/places/hall-treasure-800.webp?v=2" srcset="/assets/guide/places/hall-treasure-800.webp?v=2 800w, /assets/guide/places/hall-treasure.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="Treasure Felyne (The special hall)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Treasure Felyne. <a href="/guide-mezeporta-guild-hall.html#hall-treasure">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
+<p>Felyne Treasure Hunters: at the <a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-large" data-place="hall-large"><img src="/assets/guide/places/chip/hall-3.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Guild Hall</a>'s hunt counter you send up to five Partnyas to a destination. They come back with items, and sometimes a treasure that becomes a short quest for guild members. This is where the C.Base G cuff materials come from.</p>
 <p>More: <a href="/guide-frontier-guild.html#treasure-hunters">Felyne Treasure Hunters</a>.</p>
 <aside class="box hv-note hv-diff" id="hv-treasure-hunt"><p><strong class="hv-verdict">Different.</strong> Sending cats is free here, with no cooldown, and a hunt is kept for 7 days. The daily souvenirs are off. Leaving a hunt and the cats' names were fixed on 2 Nov.</p></aside>
 </section>
 
 <section id="caravan">
 <h2>Caravan</h2>
+<!-- place:side:caravan-deck -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/caravan.webp?v=2"><img src="/assets/guide/places/caravan-800.webp?v=2" srcset="/assets/guide/places/caravan-800.webp?v=2 800w, /assets/guide/places/caravan.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="The Pallone Caravan" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>The Pallone Caravan. <a href="/guide-mezeporta-caravan.html#caravan-deck">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>The Caravan Area (Pallone) is next to the town entrance. It holds Caravan Quests, the Caravan Gem and Raviente.</p>
 <dl>
 <dt>How to open it</dt><dd>From HR2 (the guide says to get the gem as soon as you reach HR2). In the Pallone Caravan (reached from the square), talk to the Boss (the guide's Kashira, by the bonfire) to get your <strong>Caravan Gem</strong> (a coloured icon by your name).</dd>
@@ -459,9 +492,12 @@
 
 <section id="diva">
 <h2>The Diva and Diva Defense</h2>
+<!-- place:side:diva-hall -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/diva-hall.webp?v=2"><img src="/assets/guide/places/diva-hall-800.webp?v=2" srcset="/assets/guide/places/diva-hall-800.webp?v=2 800w, /assets/guide/places/diva-hall.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="The Diva (The special hall)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>The Diva. <a href="/guide-mezeporta-guild-hall.html#diva-hall">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>The Diva has a story questline, the Diva Song buff and Prayer weapons. <strong>Diva Defense</strong> is a three-week event: in week 1 you pick a Prayer Gem each day and hunt Diva quests for points; week 2 is the guild week (Song of War, Guild Interception); week 3 pays the reward lists and opens the Diva coin shop.</p>
 <dl>
-<dt>How to open it</dt><dd>G Rank for most of it; the Diva menu in town and the Prayer Fountain. The guild week needs a guild.</dd>
+<dt>How to open it</dt><dd>G Rank for most of it; the Diva menu in town and the <a class="pl-chip" href="/guide-mezeporta-rooms.html#prayer-fountain" data-place="prayer-fountain"><img src="/assets/guide/places/chip/fountain.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Prayer Fountain</a>. The guild week needs a guild.</dd>
 <dt>What you get</dt><dd>GCP (up to 102,000 a run from the personal list), Diva coins, tickets, Prayer materials and Stones for Prayer weapons, and GX and D tickets from the GCP shop.</dd>
 <dt>When it matters</dt><dd>G Rank and Zenith; GCP also pays for <a href="#partner">Partner</a> skills.</dd>
 </dl>
@@ -471,9 +507,12 @@
 
 <section id="raviente">
 <h2>Raviente</h2>
+<!-- place:side:kiel -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/kiel.webp?v=2"><img src="/assets/guide/places/kiel-800.webp?v=2" srcset="/assets/guide/places/kiel-800.webp?v=2 800w, /assets/guide/places/kiel.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="Kiel, the Boss (The Pallone Caravan)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Kiel, the Boss. <a href="/guide-mezeporta-caravan.html#kiel">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>Raviente is a giant serpent fought by the whole server at once, in parties of four, over several phases. It drops materials for Raviente weapons and armour and for top decorations.</p>
 <dl>
-<dt>How to open it</dt><dd>Talk to Kieru in the Caravan Area (Join / Start / Quit Raviente, Claim Rewards). The siege quests are at the Caravan Quest Counter (or General Quest Counter &gt; Caravan Quests) &gt; Great Slaying Quests: Regular (<a href="/quest.html?id=62105">Shaking!Solitude</a>) needs HR 17, Violent (<a href="/quest.html?id=62101">White Solitude</a>) HR 100, and Berserk (<a href="/quest.html?id=54753">Berserk!Solitude</a>), Extreme Berserk (<a href="/quest.html?id=55596">Extreme!Solitude</a>) and Small Berserk (<a href="/quest.html?id=55796">Berserk!Solitude Depths</a>) are G Rank. Then type <code>!ravi start</code> in chat to start the siege (see the note below).</dd>
+<dt>How to open it</dt><dd>Talk to Kieru in the Caravan Area (Join / Start / Quit Raviente, Claim Rewards). The siege quests are at the <a class="pl-chip" href="/guide-mezeporta-caravan.html#caravan-counter" data-place="caravan-counter"><img src="/assets/guide/places/chip/260-b6.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Caravan Quest Counter</a> (or <a class="pl-chip" href="/guide-mezeporta.html#general-counter" data-place="general-counter"><img src="/assets/guide/places/chip/200-28.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />General Quest Counter</a> &gt; Caravan Quests) &gt; Great Slaying Quests: Regular (<a href="/quest.html?id=62105">Shaking!Solitude</a>) needs HR 17, Violent (<a href="/quest.html?id=62101">White Solitude</a>) HR 100, and Berserk (<a href="/quest.html?id=54753">Berserk!Solitude</a>), Extreme Berserk (<a href="/quest.html?id=55596">Extreme!Solitude</a>) and Small Berserk (<a href="/quest.html?id=55796">Berserk!Solitude Depths</a>) are G Rank. Then type <code>!ravi start</code> in chat to start the siege (see the note below).</dd>
 <dt>What you get</dt><dd>Points for damage, support and phases, then a reward claim; Raviente weapons, armour and gems.</dd>
 <dt>When it matters</dt><dd>From HR 17, but it pays off in G Rank: <span class="hv-pill">Hunsterverse</span> since client patch v1.32 a few Berserk sieges level a Shesha weapon, and from GR 900 2 or 3 Extreme Berserk sieges level an Apophis weapon, the strongest here (<a href="/guide-frontier-progression.html#weapons">Weapons by rank</a>).</dd>
 </dl>
@@ -483,7 +522,10 @@
 
 <section id="mezfes">
 <h2>MezFes</h2>
-<p>MezFes (Mezeporta Festival) is a set of minigames in Mezeporta Square. Each week you get 5 solo tickets and 1 group ticket to play them for prizes.</p>
+<!-- place:side:mezfes -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/mezfes.webp?v=2"><img src="/assets/guide/places/mezfes-800.webp?v=2" srcset="/assets/guide/places/mezfes-800.webp?v=2 800w, /assets/guide/places/mezfes.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="MezFes grounds" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>MezFes grounds. <a href="/guide-mezeporta-caravan.html#mezfes">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
+<p>MezFes (Mezeporta Festival) is a set of minigames in <a class="pl-chip" href="/guide-mezeporta.html#square" data-place="square"><img src="/assets/guide/places/chip/square-counters.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Mezeporta Square</a>. Each week you get 5 solo tickets and 1 group ticket to play them for prizes.</p>
 <aside class="box hv-note hv-diff" id="hv-mezfes"><p><strong class="hv-verdict">Different.</strong> MezFes is open every day here (it was weekends only). Tickets refill on Monday 00:00 Japan time (Sunday 15:00 UTC); if you are online then, log in again. The minigames' prizes were not checked. See <a href="/currencies.html#mezfes-tickets">MezFes tickets</a>.</p></aside>
 </section>
 
@@ -507,7 +549,7 @@
 <section id="campaigns">
 <h2>Event quests and campaigns</h2>
 <p>The <strong>Event quest list</strong> holds every working event quest all year, not on a schedule. The <strong>Event Campaigns</strong> screen in town gives the New &amp; Returning Hunter Pack (once per character: potions, tickets, Sky Corridor Medals), the Weekly Supply Drop (every Monday) and Ticket Gifts (once per character: production and event tickets).</p>
-<p>The <strong>event calendar</strong> runs two lanes at once: the Hunter Festival and Diva Defense take turns, and so do the Speedrun Cup and VS Bracket. MezFes, Raviente, the Sky Corridor, the Hunting Road vote and the caravan rankings are always on. See <a href="/events.html">Events</a>.</p>
+<p>The <strong>event calendar</strong> runs two lanes at once: the Hunter Festival and Diva Defense take turns, and so do the Speedrun Cup and VS Bracket. <a class="pl-chip" href="/guide-mezeporta-caravan.html#mezfes" data-place="mezfes"><img src="/assets/guide/places/chip/mezfes.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />MezFes</a>, Raviente, the Sky Corridor, the Hunting Road vote and the caravan rankings are always on. See <a href="/events.html">Events</a>.</p>
 <aside class="box hv-note hv-diff" id="hv-campaigns"><p><strong class="hv-verdict">Different.</strong> The campaigns and the always-open quest list are ours. The game can list up to 2,048 event quests with our patch. See <a href="/guide-frontier-events.html#event-roster">Event roster</a> and <a href="/quests.html">Quests</a>.</p></aside>
 </section>
 
@@ -520,6 +562,9 @@
 
 <section id="hunting-road">
 <h2>Hunting Road</h2>
+<!-- place:side:road-counter -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/road-counter.webp?v=2"><img src="/assets/guide/places/road-counter-800.webp?v=2" srcset="/assets/guide/places/road-counter-800.webp?v=2 800w, /assets/guide/places/road-counter.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="H.Road/Sky Corridor counter (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>H.Road/Sky Corridor counter. <a href="/guide-mezeporta.html#road-counter">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>The Hunting Road is a floor-by-floor run of hunts where you choose a branch after each floor. You cannot bring items. It pays Road Points (RdP) for the Road shop: gems, books, Sky Corridor and Zenith materials and much more.</p>
 <dl>
 <dt>How to open it</dt><dd>At the H.Road/Sky Corridor counter (Hunting Road). There is an open Road for parties and a solo Road.</dd>
@@ -534,7 +579,7 @@
 <h2>Sky Corridor</h2>
 <p>The Sky Corridor is a tower of floors with chests, monsters and the boss Duremudira, in four Districts. It is the main source of <strong>Sky Corridor weapons</strong> and their upgrade gems (Courage, Glittering and Divine Gems), Sky Corridor sigils and Sky Corridor Medals.</p>
 <!-- place:road-counter -->
-<figure class="hb-fig pl-one"><a href="/assets/guide/places/road-counter.webp"><img src="/assets/guide/places/road-counter-800.webp" srcset="/assets/guide/places/road-counter-800.webp 800w, /assets/guide/places/road-counter.webp 1600w" sizes="(max-width:640px) 92vw, 560px" alt="H.Road/Sky Corridor counter (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>H.Road/Sky Corridor counter. <a href="/guide-mezeporta.html#road-counter">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<figure class="hb-fig pl-one"><a href="/assets/guide/places/road-counter.webp?v=2"><img src="/assets/guide/places/road-counter-800.webp?v=2" srcset="/assets/guide/places/road-counter-800.webp?v=2 800w, /assets/guide/places/road-counter.webp?v=2 1600w" sizes="(max-width:640px) 92vw, 560px" alt="H.Road/Sky Corridor counter (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>H.Road/Sky Corridor counter. <a href="/guide-mezeporta.html#road-counter">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
 <!-- /place -->
 <dl>
 <dt>How to open it</dt><dd>From about HR 31 a town event introduces it. Use the H.Road/Sky Corridor counter: the Sky Corridor menu has Sky Corridor Info, Contribution Rewards, Daily Rewards and the medal exchange.</dd>
@@ -547,6 +592,9 @@
 
 <section id="sigils">
 <h2>Sigils</h2>
+<!-- place:side:master-felyne -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/master-felyne.webp?v=2"><img src="/assets/guide/places/master-felyne-800.webp?v=2" srcset="/assets/guide/places/master-felyne-800.webp?v=2 800w, /assets/guide/places/master-felyne.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="Master Felyne (Blacksmith)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Master Felyne. <a href="/guide-mezeporta-rooms.html#master-felyne">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>Sigils are G Rank add-ons for weapons: each gives skills such as attack, element or length. You make them from sigil materials and set up to three in a weapon.</p>
 <dl>
 <dt>How to open it</dt><dd>G Rank, at the Blacksmith Cat (Sigil Production); Zenith sigils later. Sky Corridor weapons take their own Sky Corridor sigils.</dd>
@@ -564,18 +612,21 @@
 <dt>When it matters</dt><dd>HR5 for SR skills; Hiden from late G Rank to the end game.</dd>
 </dl>
 <p>More: <a href="/guide-frontier-hunter-rank.html#style-rank">Style Rank</a>, <a href="/guide-frontier-hunter-rank.html#hiden">Hiden</a>, <a href="/guide-frontier-g-rank.html#hiden-decorations">Hiden decorations</a> and <a href="/guide-frontier-armour.html#skills-hiden">Hiden skills</a>.</p>
-<aside class="box hv-note hv-diff" id="hv-hiden"><p><strong class="hv-verdict">Different.</strong> The Hunting Road shop sells every weapon type's Hiden decorations (25,000 RdP each) and True Hiden decorations (50,000 RdP each), both from GR 500, and the Hiden cuffs (Basic 10,000 RdP from GR 50, G 20,000 from GR 150, top 35,000 from GR 350), so you can get the Hiden skill without the grind. The Souls, Ribbons and Merits grind works as in the game. The five "HL Hiden" tickets the Hunter Life course once sent are not given, and Hiden Stones are not gacha prizes here. A few event quests reward Hiden items; see <a href="/items.html">Items</a> for where each comes from.</p></aside>
+<aside class="box hv-note hv-diff" id="hv-hiden"><p><strong class="hv-verdict">Different.</strong> The <a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Hunting Road shop</a> sells every weapon type's Hiden decorations (25,000 RdP each) and True Hiden decorations (50,000 RdP each), both from GR 500, and the Hiden cuffs (Basic 10,000 RdP from GR 50, G 20,000 from GR 150, top 35,000 from GR 350), so you can get the Hiden skill without the grind. The Souls, Ribbons and Merits grind works as in the game. The five "HL Hiden" tickets the Hunter Life course once sent are not given, and Hiden Stones are not gacha prizes here. A few event quests reward Hiden items; see <a href="/items.html">Items</a> for where each comes from.</p></aside>
 </section>
 
 <section id="gsr">
 <h2>GSR (G Rank Style Rank)</h2>
+<!-- place:side:guild-master -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/guild-master.webp?v=2"><img src="/assets/guide/places/guild-master-800.webp?v=2" srcset="/assets/guide/places/guild-master-800.webp?v=2 800w, /assets/guide/places/guild-master.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="Guild Master (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Guild Master. <a href="/guide-mezeporta.html#guild-master">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>GSR is the Style Rank of G Rank: each weapon type gains GSR points in G Rank quests and levels up to GSR 999. GSR opens Extreme Style, raises the weapon's attack and strengthens G Hiden skills; it also earns the Ribbons for Hiden gear.</p>
 <dl>
 <dt>How to open it</dt><dd>When you reach G Rank: the Guild Master moves your weapon types to GSR.</dd>
 <dt>When it matters</dt><dd>From G Rank to the very end. Play the weapon you want to level.</dd>
 </dl>
 <p>More: <a href="/guide-frontier-g-rank-start.html#first-steps">First steps in G Rank</a>.</p>
-<aside class="box hv-note hv-diff" id="hv-gsr"><p><strong class="hv-verdict">Different.</strong> Since 24 Nov the 30 GRP quests (such as <a href="/quest.html?id=54593">Massive GRP! [Silver Rathalos]</a> and <a href="/quest.html?id=40241">Gz &amp; GRP Bonanza! [Shogun Ceanataur]</a>, both at G Rank Quest Counter &gt; Event Quests) need GR 900, so they no longer skip G Rank; from GR 900 you can still use them to level GSR. Since client patch v1.32 (28 Nov) the four built into the game need GR 900 too: <a href="/quest.html?id=23328">Lots of GRP</a> (G Rank Quest Counter &gt; Special Quests &gt; Superior Quests) and <a href="/quest.html?id=23352">GRP Bonanza ★1 [Daimyo Hermitaur]</a>, <a href="/quest.html?id=23374">GRP Bonanza ★3 [Basarios]</a> and <a href="/quest.html?id=23375">GRP Bonanza ★7 [Silver Rathalos]</a>, which may not be offered. Weapon progression tied to GSR is live since client patch v1.32 (28 Nov).</p></aside>
+<aside class="box hv-note hv-diff" id="hv-gsr"><p><strong class="hv-verdict">Different.</strong> Since 24 Nov the 30 GRP quests (such as <a href="/quest.html?id=54593">Massive GRP! [Silver Rathalos]</a> and <a href="/quest.html?id=40241">Gz &amp; GRP Bonanza! [Shogun Ceanataur]</a>, both at <a class="pl-chip" href="/guide-mezeporta.html#g-rank-counter" data-place="g-rank-counter"><img src="/assets/guide/places/chip/200-f3.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />G Rank Quest Counter</a> &gt; Event Quests) need GR 900, so they no longer skip G Rank; from GR 900 you can still use them to level GSR. Since client patch v1.32 (28 Nov) the four built into the game need GR 900 too: <a href="/quest.html?id=23328">Lots of GRP</a> (G Rank Quest Counter &gt; Special Quests &gt; Superior Quests) and <a href="/quest.html?id=23352">GRP Bonanza ★1 [Daimyo Hermitaur]</a>, <a href="/quest.html?id=23374">GRP Bonanza ★3 [Basarios]</a> and <a href="/quest.html?id=23375">GRP Bonanza ★7 [Silver Rathalos]</a>, which may not be offered. Weapon progression tied to GSR is live since client patch v1.32 (28 Nov).</p></aside>
 </section>
 
 <section id="zenith">
@@ -586,7 +637,7 @@
 <dt>When it matters</dt><dd>The end game.</dd>
 </dl>
 <p>More: <a href="/guide-frontier-zenith.html">Zenith</a>, <a href="/guide-frontier-armour.html#zenith-skills">Zenith skills</a> and <a href="/guide-frontier-progression.html#g-rank">G Rank milestones</a>.</p>
-<aside class="box hv-note hv-diff" id="hv-zenith"><p><strong class="hv-verdict">Different.</strong> Zenith quests need GR 300, 500, 700 and 900 here (were 200, 400, 600 and 800 until 17 Nov); the Zenith materials in the Road shop need GR 300. Since client patch v1.32 (28 Nov) the older Zenith quests at the quest counter show the new GR too.</p></aside>
+<aside class="box hv-note hv-diff" id="hv-zenith"><p><strong class="hv-verdict">Different.</strong> Zenith quests need GR 300, 500, 700 and 900 here (were 200, 400, 600 and 800 until 17 Nov); the Zenith materials in the <a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Road shop</a> need GR 300. Since client patch v1.32 (28 Nov) the older Zenith quests at the quest counter show the new GR too.</p></aside>
 </section>
 
 <section id="transcend">
@@ -598,7 +649,7 @@
 
 <section id="musou">
 <h2>Musou</h2>
-<p>Musou quests are hard G Rank fights (G★7 and G★8) against strengthened monsters, such as Musou Zinogre (<a href="/quest.html?id=56131">Deafening Thunderstorm</a>). They give Musou materials and the Musou Armor Boost series. 27 are offered here, nearly all at G Rank Quest Counter &gt; Event Quests; they ask for GR 1 or GR 100, and GR 800 for the hardest (Bogabadorumu).</p>
+<p>Musou quests are hard G Rank fights (G★7 and G★8) against strengthened monsters, such as Musou Zinogre (<a href="/quest.html?id=56131">Deafening Thunderstorm</a>). They give Musou materials and the Musou Armor Boost series. 27 are offered here, nearly all at <a class="pl-chip" href="/guide-mezeporta.html#g-rank-counter" data-place="g-rank-counter"><img src="/assets/guide/places/chip/200-f3.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />G Rank Quest Counter</a> &gt; Event Quests; they ask for GR 1 or GR 100, and GR 800 for the hardest (Bogabadorumu).</p>
 <p>Find them on <a href="/quests.html?form=Musou">Quests</a> (Form: Musou).</p>
 <aside class="box hv-note hv-diff" id="hv-musou"><p><strong class="hv-verdict">Different.</strong> Musou and Upper Shiten clears here have a small (2 %) chance of a Prayer Stone, and Musou fights often appear as the weekly <a href="#tournaments">Speedrun Cup</a> quest.</p></aside>
 </section>

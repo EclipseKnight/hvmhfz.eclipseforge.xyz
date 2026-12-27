@@ -38,14 +38,48 @@ main.sheet .pl-steps figure.hb-fig{margin:0;width:auto}
 main.sheet .pl-people a{display:block;color:inherit;text-decoration:none;border:0}
 main.sheet .pl-people a:hover strong,main.sheet .pl-people a:focus-visible strong{color:var(--wax);text-decoration:underline}
 main.sheet .pl-people li>a>strong{padding-bottom:10px}
+main.sheet .pl-people.pl-grounds{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 /* one place in another guide: picture and a line under it */
 main.sheet figure.pl-one{max-width:min(100%,560px)}
 main.sheet figure.pl-one img{width:100%;max-width:100%;box-sizing:border-box}
 main.sheet .pl-steps figure.pl-one{max-width:none}
+/* beside the text: a place (side:ID) or a monster (monster:NAME). On a phone the place is a low row, picture left, words right */
+main figure.pl-side,main.sheet figure.hb-fig.pl-side{float:right;clear:right;width:300px;max-width:42%;margin:.3em 0 1em 1.4em}
+main figure.pl-side img,main.sheet figure.hb-fig.pl-side img{display:block;width:100%;max-width:100%;height:auto;box-sizing:border-box}
+main.sheet figure.pl-side figcaption a{color:#e8c877}
+main figure.pl-monster,main.sheet figure.hb-fig.pl-monster{float:right;clear:right;width:auto;max-width:42%;margin:.3em 0 .8em 1.2em;text-align:center}
+main.sheet figure.hb-fig.pl-monster img{display:inline-block;width:112px;height:96px;max-width:100%;margin:0 4px;object-fit:contain;border:0}
+main.sheet figure.pl-monster a{border:0}
+main section:has(>figure.pl-side,>figure.pl-monster){display:flow-root}
+main figure.pl-side~h3,main figure.pl-monster~h3,main figure.pl-side~aside,main figure.pl-side~.table-wrap,main figure.pl-side~table{clear:right}
+@media (max-width:720px){
+  main figure.pl-side,main.sheet figure.hb-fig.pl-side{float:none;display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);align-items:center;
+    gap:12px;width:auto;max-width:none;margin:.8em 0}
+  main.sheet figure.pl-side figcaption{margin:0;text-align:left}
+}
 /* the same on a page that is not a parchment sheet */
 main:not(.sheet) figure.pl-one{margin:14px 0;max-width:min(100%,460px)}
-main:not(.sheet) figure.pl-one img{display:block;width:100%;height:auto;border:1px solid var(--frame);border-radius:3px;background:#2b1d12}
-main:not(.sheet) figure.pl-one figcaption{margin-top:6px;font-size:.85rem;opacity:.85}
+main:not(.sheet) figure:is(.pl-one,.pl-side) img{display:block;width:100%;height:auto;border:1px solid var(--frame);border-radius:3px;background:#2b1d12}
+main:not(.sheet) figure:is(.pl-one,.pl-side) figcaption{margin-top:6px;font-size:.85rem;opacity:.85}
+/* the chip: a small face or place at a name in a guide (dev/places/mentions.py). The picture lies in the link's own padding, so it
+   never parts from the first word, never makes the line taller and never moves the text when it loads */
+main a.pl-chip{position:relative;padding-left:1.8em;border-bottom:0;text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:.2em}
+a.pl-chip:hover,a.pl-chip:focus-visible{text-decoration-style:solid}
+main a.pl-chip img{position:absolute;left:0;top:-.2em;width:1.56em;height:1.56em;max-width:none;margin:0;padding:0;box-sizing:border-box;
+  border:1px solid #7d5d33;border-radius:50%;background:#2b1d12;object-fit:cover}
+main a.pl-chip:hover img,main a.pl-chip:focus-visible img{border-color:var(--gold);box-shadow:0 0 0 2px rgba(200,150,60,.45)}
+main a.pl-chip.pl-only{margin-left:.3em;padding-left:1.56em;text-decoration:none}
+/* a bigger spot for a finger than the picture, inside the line */
+a.pl-chip::after{content:"";position:absolute;left:-.3em;top:-.45em;width:2.2em;height:2em}
+/* its card (js/places.js, in the shared window js/modal.js): never the whole screen, on a phone neither */
+.hv-modal.pl-card{width:min(560px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 32px);margin:auto;border:1px solid #7d5d33;border-radius:6px}
+.pl-card .hv-modal-body{padding:0}
+.pl-card-pic{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#2b1d12}
+.pl-card-text{display:flex;gap:14px;align-items:flex-start;padding:14px 16px 18px}
+.pl-card-text img{flex:none;width:80px;height:100px;object-fit:cover;border:1px solid var(--line);border-radius:3px;background:#2b1d12}
+.pl-card-text p{margin:0 0 .6em}
+.pl-card-text a{display:inline-block;padding:6px 0;font-weight:600}
+.pl-card-note{font-size:.82rem;color:var(--ink-soft)}
 /* the box on source.html (js/source.js): the place, who stands there and the way, a small map with a pin */
 .src-place{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr) auto;gap:20px;align-items:start}
 .src-place>*{min-width:0}
@@ -67,4 +101,6 @@ main:not(.sheet) figure.pl-one figcaption{margin-top:6px;font-size:.85rem;opacit
 @media (max-width:560px){
   .pl-pin{width:21px;height:21px;margin:-10.5px 0 0 -10.5px;font-size:.68rem;border-width:1.5px}
   .pl-people{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  main.sheet .pl-people.pl-grounds{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .pl-grounds strong{padding:6px 6px 0;font-size:.8rem}
 }

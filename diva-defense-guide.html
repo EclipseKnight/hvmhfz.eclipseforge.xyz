@@ -22,7 +22,10 @@
 <link rel="icon" href="/assets/favicon.png?v=3" />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" />
 <link rel="stylesheet" href="/css/styles.css?v=46" />
-<link rel="stylesheet" href="/css/places.css?v=1" />
+<link rel="stylesheet" href="/css/places.css?v=2" />
+<link rel="stylesheet" href="/css/modal.css?v=1" />
+<script src="/js/modal.js?v=2" defer></script>
+<script src="/js/places.js?v=2" defer></script>
 <script src="/js/loading.js?v=1"></script>
 <script src="/js/nav.js?v=7" defer></script>
 <script src="/js/background.js" defer></script>
@@ -156,7 +159,7 @@
 <li><strong>What lasts one hour?</strong> A reward song, in week 2. <a href="#week-2">How it works</a>.</li>
 <li><strong>Do bought skills last?</strong> They count quests, not hours, and what you don't use waits for the next week 2. <a href="#gcp-skills">Song Skills</a>.</li>
 <li><strong>Why do Diva weapons get so strong?</strong> A song wakes them up, only in week 2. <a href="#prayer-weapons">Prayer Weapons</a>.</li>
-<li><strong>What is the place with the Diva in week 3?</strong> A better guild hall, lent for that week. <a href="#week-3">Week 3</a>.</li>
+<li><strong>What is the place with the <a class="pl-chip" href="/guide-mezeporta-rooms.html#diva" data-place="diva"><img src="/assets/guide/places/chip/diva-hall.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Diva</a> in week 3?</strong> A better <a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-special" data-place="hall-special"><img src="/assets/guide/places/chip/hall-diva.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />guild hall</a>, lent for that week. <a href="#week-3">Week 3</a>.</li>
 </ul>
 
 <h2 id="when">When it runs</h2>
@@ -165,12 +168,12 @@
 <tbody>
 <tr><td><strong>1</strong> Prayer Phase</td><td>Pick a gem a day, hunt for points</td><td data-diva="personal">See the <a href="/events.html">Events</a> page</td></tr>
 <tr><td><strong>2</strong> Warsong Phase</td><td>Songs, Song Skills, points for your guild</td><td data-diva="tactics">See the <a href="/events.html">Events</a> page</td></tr>
-<tr><td><strong>3</strong> Rhapsody Phase</td><td>Rewards, coin shop, the special guild hall</td><td data-diva="rewards">See the <a href="/events.html">Events</a> page</td></tr>
+<tr><td><strong>3</strong> Rhapsody Phase</td><td>Rewards, coin shop, the <a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-special" data-place="hall-special"><img src="/assets/guide/places/chip/hall-diva.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />special guild hall</a></td><td data-diva="rewards">See the <a href="/events.html">Events</a> page</td></tr>
 </tbody></table>
 
 <h2 id="week-1">Week 1: pick a gem, hunt for points</h2>
 <!-- place:diva-counter -->
-<figure class="hb-fig pl-one"><a href="/assets/guide/places/diva-counter.webp"><img src="/assets/guide/places/diva-counter-800.webp" srcset="/assets/guide/places/diva-counter-800.webp 800w, /assets/guide/places/diva-counter.webp 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Felyne Attendant (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Felyne Attendant. <a href="/guide-mezeporta.html#diva-counter">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<figure class="hb-fig pl-one"><a href="/assets/guide/places/diva-counter.webp?v=2"><img src="/assets/guide/places/diva-counter-800.webp?v=2" srcset="/assets/guide/places/diva-counter-800.webp?v=2 800w, /assets/guide/places/diva-counter.webp?v=2 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Felyne Attendant (The counters and shops)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Felyne Attendant. <a href="/guide-mezeporta.html#diva-counter">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
 <!-- /place -->
 <ol id="take-part">
 <li>Open the Diva Defense menu in town and pick one Prayer Gem. You get one pick a day; the day changes at 12:00 Japan time (03:00 UTC). If you miss a day, your last gem stays in, so starting late is fine.</li>
@@ -183,7 +186,7 @@
 <tr><td>Storm</td><td>Your weapon does not lose sharpness, for 5, 10 or 20 quests by the gem's level</td></tr>
 <tr><td>Power</td><td>More affinity</td></tr>
 <tr><td>Unity</td><td>More attack for each hunter in the quest</td></tr>
-<tr><td>Song Guard</td><td>The Diva's Blessing: it protects you</td></tr>
+<tr><td>Song Guard</td><td>The <a class="pl-chip" href="/guide-mezeporta-rooms.html#diva" data-place="diva"><img src="/assets/guide/places/chip/diva-hall.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Diva</a>'s Blessing: it protects you</td></tr>
 </tbody></table>
 <p>A gem's level is the number of days you picked it. You can stay with one gem or mix them: in week 2 a song turns on every gem you picked. The gems do nothing in week 1.</p>
 <p>These help you score more: carry a <a href="/item.html?id=13405">Prayer Jwl (Ring)</a>, <a href="/item.html?id=13406">Prayer Jwl (Music)</a> or <a href="/item.html?id=13407">Prayer Jwl (Sound)</a> in your pouch for extra points on every quest.</p>
@@ -195,7 +198,7 @@
 <tr><td>Storm, Power, Unity and Song Guard Prayer Gem</td><td>Free</td><td>The daily pick in week 1</td></tr>
 <tr><td>Prayer Gem items, such as <a href="/item.html?id=16473">High Prayer Gem</a></td><td>10 <a href="/item.html?id=13972">Prayer Pebbles</a>, so 10,000 GCP</td><td>Starts an Enrapture weapon. Trade the Pebbles in Series Quests, Diva tab</td></tr>
 <tr><td>Prayer Stones, such as <a href="/item.html?id=13509">Play Prayer Stone</a></td><td>200,000 GCP each</td><td>Makes <a href="#prayer-weapons">Prayer Weapons</a>. <a href="/source.html?id=gcp-item-shop">All of them</a></td></tr>
-<tr><td><a href="/item.html?id=8069">Diva Song Gem</a></td><td>100 RdP in the Hunting Road shop</td><td>One normal Diva song, on any day of the year. It has nothing to do with the event's points</td></tr>
+<tr><td><a href="/item.html?id=8069">Diva Song Gem</a></td><td>100 RdP in the <a class="pl-chip" href="/guide-mezeporta.html#road-counter" data-place="road-counter"><img src="/assets/guide/places/chip/200-26.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Hunting Road shop</a></td><td>One normal Diva song, on any day of the year. It has nothing to do with the event's points</td></tr>
 </tbody></table>
 
 <h2 id="week-2">Week 2: songs, skills and the guild board</h2>
@@ -219,7 +222,7 @@
 <p>When the hour is over they are normal again. You make them with Prayer Stones.</p>
 
 <h3 id="gcp-skills">Song Skills: they count quests</h3>
-<p>In week 2 the Diva shop also sells skills for GCP. They need no skill slot.</p>
+<p>In week 2 the <a class="pl-chip" href="/guide-mezeporta.html#diva-counter" data-place="diva-counter"><img src="/assets/guide/places/chip/200-f6.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Diva shop</a> also sells skills for GCP. They need no skill slot.</p>
 <ul>
 <li>You buy uses. One use is one quest, starting with your next one.</li>
 <li>They work only in week 2. Uses you have left are kept for a later week 2.</li>
@@ -247,8 +250,8 @@
 <h2 id="week-3">Week 3: rewards and the special guild hall</h2>
 <!-- place:room:hall-special hall-coin-shop -->
 <div class="pl-steps">
-<figure class="hb-fig pl-one"><a href="/assets/guide/places/hall-diva.webp"><img src="/assets/guide/places/hall-diva-800.webp" srcset="/assets/guide/places/hall-diva-800.webp 800w, /assets/guide/places/hall-diva.webp 1600w" sizes="(max-width:640px) 92vw, 560px" alt="The special hall" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>The special hall. <a href="/guide-mezeporta-guild-hall.html#hall-special">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
-<figure class="hb-fig pl-one"><a href="/assets/guide/places/hall-coin-shop.webp"><img src="/assets/guide/places/hall-coin-shop-800.webp" srcset="/assets/guide/places/hall-coin-shop-800.webp 800w, /assets/guide/places/hall-coin-shop.webp 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Felyne Attendant (The special hall)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Felyne Attendant. <a href="/guide-mezeporta-guild-hall.html#hall-coin-shop">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<figure class="hb-fig pl-one"><a href="/assets/guide/places/hall-diva.webp?v=2"><img src="/assets/guide/places/hall-diva-800.webp?v=2" srcset="/assets/guide/places/hall-diva-800.webp?v=2 800w, /assets/guide/places/hall-diva.webp?v=2 1600w" sizes="(max-width:640px) 92vw, 560px" alt="The special hall" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>The special hall. <a href="/guide-mezeporta-guild-hall.html#hall-special">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<figure class="hb-fig pl-one"><a href="/assets/guide/places/hall-coin-shop.webp?v=2"><img src="/assets/guide/places/hall-coin-shop-800.webp?v=2" srcset="/assets/guide/places/hall-coin-shop-800.webp?v=2 800w, /assets/guide/places/hall-coin-shop.webp?v=2 1600w" sizes="(max-width:640px) 92vw, 560px" alt="Felyne Attendant (The special hall)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Felyne Attendant. <a href="/guide-mezeporta-guild-hall.html#hall-coin-shop">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
 </div>
 <!-- /place -->
 <ul>
@@ -256,16 +259,19 @@
 <li><strong>Spend your Diva coins:</strong> <a href="/source.html?id=diva-coin-shop">12 items</a> at 1 or 2 coins each. Coins you keep stay with you for the next event.</li>
 </ul>
 <h3 id="special-hall">The place with the Diva</h3>
-<p>That is the Special Guild Hall. The game lends it, for week 3 only, to guilds that did well in the guild week. There you have:</p>
+<p>That is the <a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-special" data-place="hall-special"><img src="/assets/guide/places/chip/hall-diva.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Special Guild Hall</a>. The game lends it, for week 3 only, to guilds that did well in the guild week. There you have:</p>
 <ul>
-<li>nearly everything a level 3 guild hall has, whatever your guild's rank</li>
-<li>the Diva's song for free: talk to her Felyne. You don't need a Diva Song Gem, and every guild member in the hall gets the effect</li>
+<li>nearly everything a level 3 <a class="pl-chip" href="/guide-mezeporta-guild-hall.html#hall-large" data-place="hall-large"><img src="/assets/guide/places/chip/hall-3.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />guild hall</a> has, whatever your guild's rank</li>
+<li>the <a class="pl-chip" href="/guide-mezeporta-rooms.html#diva" data-place="diva"><img src="/assets/guide/places/chip/diva-hall.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Diva</a>'s song for free: talk to her Felyne. You don't need a Diva Song Gem, and every guild member in the hall gets the effect</li>
 <li>the coin shop</li>
 <li>a better chance of a great success when you cook clan dishes</li>
 </ul>
 <p>We have not checked yet how many points a guild needs to get in on our server. If yours was in, tell us in the <a href="https://discord.gg/NQrvRdRwU8" rel="noopener">Discord</a>.</p>
 
 <h2 id="rewards">What you get</h2>
+<!-- place:side:gacha-smithy -->
+<figure class="hb-fig pl-side"><a href="/assets/guide/places/gacha-smithy.webp?v=2"><img src="/assets/guide/places/gacha-smithy-800.webp?v=2" srcset="/assets/guide/places/gacha-smithy-800.webp?v=2 800w, /assets/guide/places/gacha-smithy.webp?v=2 1600w" sizes="(max-width:720px) 44vw, 300px" alt="Gacha Felyne (Blacksmith)" width="800" height="450" loading="lazy" decoding="async" /></a><figcaption>Gacha Felyne. <a href="/guide-mezeporta-rooms.html#gacha-smithy">See it on the map</a>. Drawn from the game's files.</figcaption></figure>
+<!-- /place -->
 <p>The Diva Defense card on the <a href="/events.html">Events</a> page lists every reward with its link and what it is for. The ones most people want:</p>
 <table>
 <thead><tr><th>Points</th><th>GCP so far</th><th>Also</th></tr></thead>
@@ -277,7 +283,7 @@
 <tr><td>5,000</td><td>50,200</td><td>Five songs and 6 of the 10 Diva coins</td></tr>
 <tr><td>14,000</td><td>102,000</td><td>Everything, with all 8 songs</td></tr>
 </tbody></table>
-<p>Everyone who earned points also gets a gift an hour after week 3 starts: 5 <a href="/item.html?id=6833">GW Lottery Ticket</a> and 5 <a href="/currencies.html#trial-coin">Trial Coin G</a>. Claim it within 28 days from Claim Items at the Gacha Cat or the Guide.</p>
+<p>Everyone who earned points also gets a gift an hour after week 3 starts: 5 <a href="/item.html?id=6833">GW Lottery Ticket</a> and 5 <a href="/currencies.html#trial-coin">Trial Coin G</a>. Claim it within 28 days from Claim Items at the Gacha Cat or the <a class="pl-chip" href="/guide-mezeporta.html#guide-lady" data-place="guide-lady"><img src="/assets/guide/places/chip/200-7e.webp?v=2" alt="" width="72" height="72" loading="lazy" decoding="async" />Guide</a>.</p>
 
 <h2 id="more">More</h2>
 <ul>
