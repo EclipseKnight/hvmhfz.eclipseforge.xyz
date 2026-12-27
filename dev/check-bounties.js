@@ -16,7 +16,7 @@
      earners linked, a secret badge unrevealed; category and tier filters; #<code> opens on that badge; Recent
      earners; ?hunter= marks that hunter's badges with Earned / Not yet; a 404 says the board opens soon;
    - hunters.html?id=: the 3 shown badges under the name linking the board, "Badges: n / total"; the hunter card
-     draws the badge row (pixels change where it sits); a 404 shows nothing;
+     draws the badges (bright pixels where it says they sit); a 404 shows nothing;
    - admin.html#bounties (js/admin-bounties.js): status and last run, Run now, templates enable and weight (PUT
      bodies), a reward edit refused with the API's message, then saved; view-only staff get no controls; an API
      without the routes hides the tab;
@@ -790,20 +790,20 @@ async function hunterPage(browser, width) {
     .map((c) => c + (width < 600 ? "@2x" : "") + ".png")), JSON.stringify(loaded));
   await shotOf(s.page, "#detail-view .page-head", "hunter-badges-" + width + ".png");
 
-  // the card: the badge row is drawn where it sits (between the band and the footer line)
+  // the card: the badges are drawn where the canvas says they sit (data-badges: x,y,w,h in the 1200 wide layout, at 1.5x)
   await s.page.evaluate(() => { window.location.hash = "#card"; });
-  await s.page.waitForSelector("canvas.card-preview", { timeout: 5000 }).catch(() => {});
-  await s.page.waitForTimeout(1200);
+  await s.page.waitForSelector("canvas.card-preview:not([hidden])", { timeout: 15000 }).catch(() => {});
   const ink = await s.page.evaluate(() => {
     const c = document.querySelector("canvas.card-preview");
-    const ctx = c.getContext("2d");
-    // the first badge's circle: x 60 + "BADGES" + 22 .. +48, y 872..920 in the 1200 x 1000 layout, at 1.5x
-    const d = ctx.getImageData(Math.round(150 * 1.5), Math.round(880 * 1.5), Math.round(300 * 1.5), Math.round(36 * 1.5)).data;
+    const at = (c.getAttribute("data-badges") || "").split(",").map(Number);
+    if (at.length !== 4) return -1;
+    const d = c.getContext("2d").getImageData(...at.map((n) => Math.round(n * 1.5))).data;
     let bright = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 360) bright++;
     return bright;
   });
-  check(L + "card draws the badge row", ink > 200, String(ink));
+  check(L + "card draws the badges", ink > 1500, String(ink));
+  check(L + "card names the badges", (await s.page.getAttribute("canvas.card-preview", "aria-label")).includes("G Rank 500 badge"));
   if (process.env.SHOTS) await s.page.locator("canvas.card-preview").screenshot({ path: path.join(process.env.SHOTS, "hunter-card-" + width + ".png") });
   check(L + "no page errors", s.errors.length === 0, s.errors.join("; "));
   await s.ctx.close();
@@ -816,15 +816,8 @@ async function hunterPage(browser, width) {
   await o.page.waitForTimeout(500);
   check(L + "404: no badge row", await o.page.evaluate(() => { const r = document.querySelector(".hunter-badges"); return !!r && r.hidden && !r.children.length; }));
   await o.page.evaluate(() => { window.location.hash = "#card"; });
-  await o.page.waitForTimeout(1000);
-  const ink0 = await o.page.evaluate(() => {
-    const c = document.querySelector("canvas.card-preview");
-    const d = c.getContext("2d").getImageData(Math.round(150 * 1.5), Math.round(880 * 1.5), Math.round(300 * 1.5), Math.round(36 * 1.5)).data;
-    let bright = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 360) bright++;
-    return bright;
-  });
-  check(L + "404: card has no badge row", ink0 === 0, String(ink0));
+  await o.page.waitForSelector("canvas.card-preview:not([hidden])", { timeout: 15000 }).catch(() => {});
+  check(L + "404: card has no badges", (await o.page.getAttribute("canvas.card-preview", "data-badges")) === "");
   check(L + "404: no page errors", o.errors.length === 0, o.errors.join("; "));
   await o.ctx.close();
 }

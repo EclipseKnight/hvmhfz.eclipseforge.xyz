@@ -202,95 +202,19 @@
     row.hidden = false;
   }
 
-  /* ---------- hunter card: a 1200 x 820 PNG drawn on a canvas ---------- */
+  /* ---------- hunter card (the picture itself: js/hunter-card.js) ---------- */
 
-  // Card frames. Each one is a palette plus a border painter; the rest of the card reads only the
-  // palette, so a new frame is one entry here (owner, 2026-10-29: custom borders later). The key is
-  // kept in the address (#card-frost) and in localStorage, so a chosen frame sticks.
-  var FRAMES = {
-    brass: {
-      name: "Brass",
-      bg: ["#1f150e", "#0b0705"], glow: "rgba(183,138,51,0.35)",
-      accent: "#b78a33", second: "#5f8f7c", heading: "#e8c877", label: "#9a8a6d", value: "#ffe6a8",
-      text: "#f4e7c9", soft: "#c9b993", tile: "rgba(241,229,200,0.07)", line: "rgba(232,200,119,0.28)",
-      border: function (ctx, W, H) {
-        ctx.strokeStyle = "#6d4f2b";
-        ctx.lineWidth = 6;
-        ctx.strokeRect(18, 18, W - 36, H - 36);
-        ctx.strokeStyle = "rgba(232,200,119,0.35)";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(30, 30, W - 60, H - 60);
-      }
-    },
-    frost: {
-      name: "Frost",
-      bg: ["#101824", "#05080d"], glow: "rgba(120,170,220,0.30)",
-      accent: "#7fb0d8", second: "#b9c7d6", heading: "#cfe3f5", label: "#8496a8", value: "#eaf4ff",
-      text: "#eef5fb", soft: "#a9bccd", tile: "rgba(200,225,250,0.06)", line: "rgba(160,200,235,0.30)",
-      border: function (ctx, W, H) {
-        ctx.strokeStyle = "#4b6a86";
-        ctx.lineWidth = 4;
-        ctx.strokeRect(18, 18, W - 36, H - 36);
-        // corner brackets
-        ctx.strokeStyle = "#cfe3f5";
-        ctx.lineWidth = 3;
-        [[30, 30, 1, 1], [W - 30, 30, -1, 1], [30, H - 30, 1, -1], [W - 30, H - 30, -1, -1]].forEach(function (c) {
-          ctx.beginPath();
-          ctx.moveTo(c[0], c[1] + 46 * c[3]);
-          ctx.lineTo(c[0], c[1]);
-          ctx.lineTo(c[0] + 46 * c[2], c[1]);
-          ctx.stroke();
-        });
-      }
-    },
-    ember: {
-      name: "Ember",
-      bg: ["#22090a", "#0a0303"], glow: "rgba(220,80,40,0.32)",
-      accent: "#d0552d", second: "#e0a040", heading: "#ffb36b", label: "#a8806c", value: "#ffd9b0",
-      text: "#fbe7d6", soft: "#d6ab8f", tile: "rgba(255,200,170,0.06)", line: "rgba(255,150,100,0.30)",
-      border: function (ctx, W, H) {
-        var g = ctx.createLinearGradient(0, 0, W, H);
-        g.addColorStop(0, "#8a2a17");
-        g.addColorStop(0.5, "#e0703a");
-        g.addColorStop(1, "#8a2a17");
-        ctx.strokeStyle = g;
-        ctx.lineWidth = 8;
-        ctx.strokeRect(16, 16, W - 32, H - 32);
-        ctx.strokeStyle = "rgba(255,170,110,0.35)";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(32, 32, W - 64, H - 64);
-      }
-    }
-  };
-  var FRAME_KEY = "hvmhfz.cardFrame";
+  // The chosen frame and background: the address first (#card-frost, #card-frost-hall), else what this device kept.
+  var FRAME_KEY = "hvmhfz.cardFrame", PLACE_KEY = "hvmhfz.cardPlace";
 
-  function chosenFrame() {
-    var fromHash = /^#card-(\w+)$/.exec(location.hash);
-    if (fromHash && FRAMES[fromHash[1]]) return fromHash[1];
+  function chosen(part, key, known) {
+    var fromHash = /^#card-([a-z]+)(?:-([a-z]+))?$/.exec(location.hash);
+    if (fromHash && known.indexOf(fromHash[part]) !== -1) return fromHash[part];
     try {
-      var saved = localStorage.getItem(FRAME_KEY);
-      if (saved && FRAMES[saved]) return saved;
-    } catch (error) { /* storage off: the default frame */ }
-    return "brass";
-  }
-
-  function loadImage(src) {
-    return new Promise(function (resolve) {
-      var img = new Image();
-      img.onload = function () { resolve(img); };
-      img.onerror = function () { resolve(null); };
-      img.src = src;
-    });
-  }
-
-  function fitText(ctx, text, maxWidth, size, family, weight) {
-    var s = size;
-    do {
-      ctx.font = (weight || "") + " " + s + "px " + family;
-      if (ctx.measureText(text).width <= maxWidth) break;
-      s -= 2;
-    } while (s > 12);
-    return s;
+      var saved = localStorage.getItem(key);
+      if (known.indexOf(saved) !== -1) return saved;
+    } catch (error) { /* storage off: the first one */ }
+    return known[0];
   }
 
   // Time on a weapon in hours and minutes: the tracker credits once a minute, so seconds would be
@@ -304,246 +228,9 @@
   }
 
   // The most played weapon from the tracked hours, or null before any were tracked.
-  // The server counts Duremudira once per Sky Corridor district ("Block1 Duremudira", "Block2 Duremudira"):
-  // one monster to a player, so add them up under one name. Other names pass through, most kills first.
-  function mergedMonsters(list) {
-    var byName = {}, out = [];
-    (list || []).forEach(function (m) {
-      var name = String(m.name || "").replace(/^Block\d+\s+/, "");
-      if (!byName[name]) {
-        byName[name] = { id: m.id, name: name, kills: 0 };
-        out.push(byName[name]);
-      }
-      byName[name].kills += m.kills || 0;
-    });
-    return out.sort(function (a, b) { return b.kills - a.kills; });
-  }
-
   function mainWeapon(hunter) {
     var list = hunter.weaponTime || [];
     return list.length ? list[0] : null;
-  }
-
-  // The card is drawn in a 1200 x 1000 layout and rendered at 1.5x (1800 x 1500), so the PNG stays sharp
-  // and the band under the Road tiles has room for the sections that come later.
-  var CARD_SCALE = 1.5;
-  var CARD_W = 1200 * CARD_SCALE, CARD_H = 1000 * CARD_SCALE;
-  var CARD_VW = 1200, CARD_VH = 1000;
-
-  // Draws the card on `canvas` (sized 1200 x 820). `road` is roadStandings(), or null while loading.
-  function drawCard(canvas, hunter, logo, road, frameKey, extras) {
-    extras = extras || {};
-    var f = FRAMES[frameKey] || FRAMES.brass;
-    canvas.width = CARD_W;
-    canvas.height = CARD_H;
-    var ctx = canvas.getContext("2d");
-    ctx.setTransform(CARD_SCALE, 0, 0, CARD_SCALE, 0, 0);
-    var W = CARD_VW, H = CARD_VH;
-    var serif = "Georgia, 'Palatino Linotype', 'Book Antiqua', serif";
-    var sans = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
-
-    var bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, f.bg[0]);
-    bg.addColorStop(1, f.bg[1]);
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-    var glow = ctx.createRadialGradient(W * 0.3, -60, 40, W * 0.3, -60, 700);
-    glow.addColorStop(0, f.glow);
-    glow.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-    f.border(ctx, W, H);
-
-    if (logo) {
-      // the logo's own dark strokes need normal blending (the old banner was drawn with "screen")
-      var lh = 96, lw = logo.width * (lh / logo.height);
-      ctx.drawImage(logo, 60, 38, lw, lh);
-    } else {
-      ctx.fillStyle = f.heading;
-      ctx.font = "700 30px " + serif;
-      ctx.fillText("HUNSTERVERSE", 60, 92);
-    }
-    ctx.fillStyle = f.soft;
-    ctx.font = "600 15px " + sans;
-    ctx.textAlign = "right";
-    ctx.fillText("HUNTER CARD", W - 60, 84);
-    ctx.textAlign = "left";
-
-    // name, weapon and guild (no online status: a card is kept and shared long after it is drawn)
-    var nameSize = fitText(ctx, hunter.name, 620, 74, serif, "700");
-    ctx.fillStyle = f.text;
-    ctx.font = "700 " + nameSize + "px " + serif;
-    ctx.fillText(hunter.name, 60, 190);
-    ctx.fillStyle = f.soft;
-    ctx.font = "500 22px " + sans;
-    // The weapon has its own tile below, so the line under the name is the guild alone (name, rank, since when).
-    var sub = hunter.guildName
-      ? [hunter.guildName, hunter.guildRank, hunter.guildJoined ? "since " + date(hunter.guildJoined) : null].filter(Boolean).join("   ·   ")
-      : "No guild";
-    ctx.fillText(sub, 60, 232);
-
-    function tile(x, y, w, h, label, value, note, bar) {
-      ctx.fillStyle = f.tile;
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = f.line;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-      ctx.fillStyle = bar || f.accent;
-      ctx.fillRect(x, y, 4, h);
-      ctx.fillStyle = f.label;
-      var ls = fitText(ctx, label, w - 30, 13, sans, "700");
-      ctx.font = "700 " + ls + "px " + sans;
-      ctx.fillText(label, x + 16, y + 30);
-      ctx.fillStyle = f.value;
-      var vs = fitText(ctx, value, w - 30, note ? 34 : 30, sans, "700");
-      ctx.font = "700 " + vs + "px " + sans;
-      ctx.fillText(value, x + 16, y + (note ? 76 : 70));
-      if (note) {
-        ctx.fillStyle = f.soft;
-        var ns = fitText(ctx, note, w - 30, 16, sans, "500");
-        ctx.font = "500 " + ns + "px " + sans;
-        ctx.fillText(note, x + 16, y + 108);
-      }
-    }
-
-    var main = mainWeapon(hunter);
-    var stats = [
-      ["HUNTER RANK", hrText(hunter.hr)],
-      ["G RANK", num(hunter.gr)],
-      ["PLAY TIME", playtime(hunter.playtimeSeconds)],
-      ["HUNTS LOGGED", num(hunter.totalKills)],
-      main ? ["MAIN WEAPON", main.weapon + " · " + hours(main.seconds)] : ["WEAPON", hunter.weapon || "Unknown"],
-      ["LAST SEEN", date(hunter.lastLogin)]
-    ];
-    var tw = 200, th = 92, gap = 14;
-    stats.forEach(function (s, i) {
-      tile(60 + (i % 3) * (tw + gap), 276 + Math.floor(i / 3) * (th + gap), tw, th, s[0], s[1]);
-    });
-
-    // most hunted
-    var mx = 740, my = 150, mw = W - 60 - mx;
-    ctx.fillStyle = f.tile;
-    ctx.fillRect(mx, my, mw, 362);
-    ctx.strokeStyle = f.line;
-    ctx.strokeRect(mx + 0.5, my + 0.5, mw - 1, 361);
-    ctx.fillStyle = f.heading;
-    ctx.font = "700 16px " + sans;
-    ctx.fillText("MOST HUNTED", mx + 22, my + 36);
-    var monsters = mergedMonsters(hunter.topMonsters).slice(0, 6);
-    if (!monsters.length) {
-      ctx.fillStyle = f.label;
-      ctx.font = "italic 18px " + serif;
-      ctx.fillText("No hunts logged yet", mx + 22, my + 80);
-    }
-    var top = monsters.length ? monsters[0].kills : 1;
-    monsters.forEach(function (m, i) {
-      var y = my + 74 + i * 47;
-      ctx.fillStyle = f.text;
-      var mname = window.HvNames ? HvNames.show(m.name) : m.name; // Monster names: Current / Official (js/names.js)
-      var ms = fitText(ctx, mname, mw - 120, 19, sans, "600");
-      ctx.font = "600 " + ms + "px " + sans;
-      ctx.fillText(mname, mx + 22, y);
-      ctx.textAlign = "right";
-      ctx.fillStyle = f.value;
-      ctx.font = "700 18px " + sans;
-      ctx.fillText(num(m.kills), mx + mw - 22, y);
-      ctx.textAlign = "left";
-      ctx.fillStyle = f.line;
-      ctx.fillRect(mx + 22, y + 10, mw - 44, 6);
-      ctx.fillStyle = f.accent;
-      ctx.fillRect(mx + 22, y + 10, (mw - 44) * (m.kills / top), 6);
-    });
-
-    // Hunting Road (Rengoku): lifetime bests from the save, then the board standings
-    var ry = 548;
-    ctx.fillStyle = f.heading;
-    ctx.font = "700 16px " + sans;
-    ctx.fillText("HUNTING ROAD (RENGOKU)", 60, ry);
-    ctx.strokeStyle = f.line;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(60 + ctx.measureText("HUNTING ROAD (RENGOKU)").width + 16, ry - 6);
-    ctx.lineTo(W - 60, ry - 6);
-    ctx.stroke();
-
-    function standing(s, fallbackName) {
-      if (road === null) return [fallbackName, "...", "loading the boards"];
-      if (!s) return [fallbackName, "-", "board not available"];
-      var best = s.open && s.solo ? (s.open.rank <= s.solo.rank ? s.open : s.solo) : (s.open || s.solo);
-      // compact for the tile: "Open #98/522 (F77) · Solo #120/306 (F9)"
-      var bits = [];
-      if (s.open) bits.push("Open #" + num(s.open.rank) + "/" + num(s.open.of) + " (F" + num(s.open.floor) + ")");
-      if (s.solo) bits.push("Solo #" + num(s.solo.rank) + "/" + num(s.solo.of) + " (F" + num(s.solo.floor) + ")");
-      return [s.name || fallbackName, best ? "#" + num(best.rank) : "-", best ? bits.join(" · ") : "no clears on this Road"];
-    }
-    var cur = standing(road && road.current, "Live Road");
-    var orig = standing(road && road.original, "Original Road");
-    var roadTiles = [
-      ["OPEN ROAD BEST", hunter.rengokuMpStages ? "Floor " + num(hunter.rengokuMpStages) : "-",
-       hunter.rengokuMpPoints ? num(hunter.rengokuMpPoints) + " points" : "no clear saved", f.accent],
-      ["SOLO ROAD BEST", hunter.rengokuSpStages ? "Floor " + num(hunter.rengokuSpStages) : "-",
-       hunter.rengokuSpPoints ? num(hunter.rengokuSpPoints) + " points" : "no clear saved", f.accent],
-      [cur[0].toUpperCase() + " (LIVE)", cur[1], cur[2], f.second],
-      [orig[0].toUpperCase(), orig[1], orig[2], f.second]
-    ];
-    var rgap = 14, rw = (W - 120 - rgap * 3) / 4;
-    roadTiles.forEach(function (s, i) {
-      tile(60 + i * (rw + rgap), ry + 22, rw, 128, s[0], s[1], s[2], s[3]);
-    });
-
-    // The band: what the stats above do not already say (Sky Corridor, the Speedrun Cup, tracked quest runs,
-    // weapons). Each value loads after the first draw; "..." until it arrives, "-" when there is nothing.
-    var sky = extras.sky, cup = extras.cup, runs = extras.runs;
-    var used = (hunter.weaponTime || []).filter(function (w) { return w.seconds > 0; });
-    var band = [
-      // the Tower Rank in the label: the note line is already full
-      [hunter.towerRank ? "SKY CORRIDOR · RANK " + num(hunter.towerRank) : "SKY CORRIDOR",
-        sky === undefined ? "..." : sky && (sky.floors || sky.clears || sky.kills) ? num(sky.floors) + (sky.floors === 1 ? " floor" : " floors") : "-",
-        sky === undefined ? "loading" : sky && (sky.floors || sky.clears || sky.kills)
-          ? (sky.floorsRank ? "#" + num(sky.floorsRank) + " · " : "") + num(sky.clears) + " clears · " + num(sky.kills) + " Duremudira kills"
-          : "no Sky Corridor runs yet"],
-      ["SPEEDRUN CUP",
-        cup === undefined ? "..." : cup ? "#" + num(cup.rank) : "-",
-        cup === undefined ? "loading" : cup ? cup.board + " · " + cup.time + " · " + cup.when : "no cup clear this week or last"],
-      ["QUEST RUNS",
-        runs === undefined ? "..." : runs === null ? "-" : num(runs),
-        runs === undefined ? "loading" : runs ? "tracked by the server" : "none tracked yet"],
-      ["WEAPONS USED", String(used.length),
-        used.length ? used.slice(0, 2).map(function (w) { return w.weapon; }).join(", ") + (used.length > 2 ? " and more" : "") : "not tracked yet"]
-    ];
-    var bgap = 14, bwid = (W - 120 - bgap * 3) / 4;
-    band.forEach(function (b, i) {
-      tile(60 + i * (bwid + bgap), 730, bwid, 128, b[0], b[1], b[2], f.second);
-    });
-
-    // Badges: up to 3 (the picked ones, else the rarest), each its tier frame and name; nothing without any.
-    var shownBadges = extras.badges && extras.badges.shown ? extras.badges.shown.slice(0, 3) : [];
-    if (shownBadges.length && window.HvBadges) {
-      ctx.fillStyle = f.heading;
-      ctx.font = "700 16px " + sans;
-      ctx.fillText("BADGES", 60, 902);
-      var bx = 60 + ctx.measureText("BADGES").width + 22;
-      shownBadges.forEach(function (b, i) {
-        HvBadges.draw(ctx, b, bx, 872, 48, extras.badges.images[i], sans);
-        ctx.fillStyle = f.text;
-        var bs = fitText(ctx, b.name || "", 230, 18, sans, "700");
-        ctx.font = "700 " + bs + "px " + sans;
-        var nameWidth = ctx.measureText(b.name || "").width;
-        ctx.fillText(b.name || "", bx + 58, 894);
-        ctx.fillStyle = f.soft;
-        ctx.font = "500 14px " + sans;
-        ctx.fillText(HvBadges.tierName(b), bx + 58, 914);
-        bx += 58 + Math.max(nameWidth, 70) + 34;
-      });
-    }
-
-    ctx.fillStyle = f.label;
-    ctx.font = "500 17px " + sans;
-    ctx.fillText("frontier.hunsterverse.net/hunters.html?id=" + hunter.id, 60, H - 62);
-    ctx.textAlign = "right";
-    ctx.fillText("Monster Hunter Frontier ZZ · Hunsterverse", W - 60, H - 62);
-    ctx.textAlign = "left";
-    return canvas;
   }
 
   function downloadCanvas(canvas, hunter, frameKey) {
@@ -568,51 +255,80 @@
     });
   }
 
-  // The Hunter card tab: a frame picker, the live preview (the very canvas that is downloaded) and
-  // the download button. The boards load after the first draw; the card redraws when they arrive.
+  // A row of chips of which one is pressed; pick(key) is called on a click.
+  function chipRow(label, options, chosenKey, data, pick) {
+    var row = el("div", "chips card-chips");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", label);
+    row.appendChild(el("span", "card-chips-label", label));
+    options.forEach(function (o) {
+      var chip = el("button", "chip", o.name);
+      chip.type = "button";
+      chip.setAttribute(data, o.key);
+      chip.setAttribute("aria-pressed", o.key === chosenKey ? "true" : "false");
+      chip.addEventListener("click", function () {
+        Array.prototype.forEach.call(row.querySelectorAll(".chip"), function (c) {
+          c.setAttribute("aria-pressed", c === chip ? "true" : "false");
+        });
+        pick(o.key);
+      });
+      row.appendChild(chip);
+    });
+    return row;
+  }
+
+  // The Hunter card tab: frames, backgrounds, the live preview (the very canvas that is downloaded) and the download
+  // button. The card's size depends on what the hunter has, so it is drawn once, when everything has answered.
   function cardTab(panel, hunter) {
+    var Card = window.HvHunterCard;
     var head = el("div", "panel-head");
     head.appendChild(el("h2", null, "Hunter card"));
-    head.appendChild(el("span", "panel-note", "1800 x 1500 PNG"));
+    var size = el("span", "panel-note", "PNG");
+    head.appendChild(size);
     panel.appendChild(head);
 
-    var frame = chosenFrame();
-    var picker = el("div", "chips");
-    picker.setAttribute("role", "group");
-    picker.setAttribute("aria-label", "Card frame");
+    var frameKeys = Object.keys(Card.FRAMES);
+    var frame = chosen(1, FRAME_KEY, frameKeys), place = null, placeList = [];
+    var said = null, art = null; // what the card says and its pictures, once loaded
+
+    var pickers = el("div", "card-pickers");
+    panel.appendChild(pickers);
+    var stage = el("div", "card-stage");
+    var wait = el("p", "note-text card-wait", "Drawing the card…");
+    stage.appendChild(wait);
     var canvas = document.createElement("canvas");
     canvas.className = "card-preview";
+    canvas.hidden = true;
     canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", "Hunter card preview for " + hunter.name);
-    var logo = null, road = null, extras = {};
-
-    function redraw() { drawCard(canvas, hunter, logo, road, frame, extras); }
-
-    Object.keys(FRAMES).forEach(function (key) {
-      var chip = el("button", "chip", FRAMES[key].name);
-      chip.type = "button";
-      chip.setAttribute("data-frame", key);
-      chip.setAttribute("aria-pressed", key === frame ? "true" : "false");
-      chip.addEventListener("click", function () {
-        frame = key;
-        try { localStorage.setItem(FRAME_KEY, key); } catch (error) { /* not kept */ }
-        if (history.replaceState) history.replaceState(null, "", "#card-" + key);
-        Array.prototype.forEach.call(picker.children, function (c) {
-          c.setAttribute("aria-pressed", c.getAttribute("data-frame") === key ? "true" : "false");
-        });
-        redraw();
-      });
-      picker.appendChild(chip);
-    });
-    panel.appendChild(picker);
-
-    var stage = el("div", "card-stage");
+    canvas.addEventListener("click", function () { stage.classList.toggle("is-large"); }); // on a phone: readable size, scrolls sideways
     stage.appendChild(canvas);
     panel.appendChild(stage);
+
+    function redraw() {
+      if (!said) return Promise.resolve();
+      var at = placeList.filter(function (p) { return p.key === place; })[0];
+      return Card.image(at && at.src).then(function (picture) {
+        if (at && at.key !== place) return; // another one was picked meanwhile
+        Card.draw(canvas, said, art, { frame: frame, place: picture });
+        size.textContent = canvas.width + " x " + canvas.height + " PNG";
+        wait.hidden = true;
+        canvas.hidden = false;
+        download.disabled = false;
+      });
+    }
+    function picked(key, value) {
+      try { localStorage.setItem(key, value); } catch (error) { /* not kept */ }
+      if (history.replaceState) history.replaceState(null, "", "#card-" + frame + (placeList.length && place !== placeList[0].key ? "-" + place : ""));
+      redraw();
+    }
+
+    pickers.appendChild(chipRow("Frame", frameKeys.map(function (k) { return { key: k, name: Card.FRAMES[k].name }; }), frame, "data-frame",
+      function (key) { frame = key; picked(FRAME_KEY, key); }));
 
     var bar = el("div", "badge-row card-actions");
     var download = el("button", "btn", "Download card");
     download.type = "button";
+    download.disabled = true;
     download.addEventListener("click", function () {
       download.disabled = true;
       downloadCanvas(canvas, hunter, frame)
@@ -623,49 +339,53 @@
         });
     });
     bar.appendChild(download);
-    bar.appendChild(el("span", "note-text", "More frames are on the way. Your choice is remembered on this device."));
+    bar.appendChild(el("span", "note-text", "Your choice is remembered on this device. “Copy profile link” above gives a link that shows a card like this in Discord."));
     panel.appendChild(bar);
 
-    redraw();
-    var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-    ready.then(function () { return loadImage("/assets/brand/hunsterverse-static.png"); })
-      .then(function (img) { logo = img; redraw(); return roadStandings(hunter.id); })
-      .then(function (standings) { road = standings; redraw(); });
-    cardExtras(hunter, function (key, value) { extras[key] = value; redraw(); });
+    Card.places().then(function (list) {
+      placeList = list;
+      if (!list.length) return;
+      place = chosen(2, PLACE_KEY, list.map(function (p) { return p.key; }));
+      pickers.appendChild(chipRow("Background", list, place, "data-place", function (key) { place = key; picked(PLACE_KEY, key); }));
+    }).then(function () { return cardExtras(hunter); }).then(function (extras) {
+      var m = Card.model(hunter, extras, { date: date, show: window.HvNames ? HvNames.show : null });
+      return Card.loadArt(m).then(function (pictures) { said = m; art = pictures; return redraw(); });
+    }).catch(function () { wait.textContent = "The card could not be drawn right now. Try again in a moment."; });
   }
 
-  // The card's band: Sky Corridor totals and rank, the best Speedrun Cup place this week or last (the boards
-  // list hunters by name), and how many quest runs the server has tracked. Each calls back once, null when
-  // there is nothing or the request failed.
-  function cardExtras(hunter, done) {
-    hunterBadges(hunter.id).then(function (data) {
-      var shown = data ? data.shown.slice(0, 3) : [];
-      return Promise.all(shown.map(function (b) {
-        var src = HvBadges.pictureFor(b);
-        return src ? loadImage(src) : null;
-      })).then(function (images) { done("badges", shown.length ? { shown: shown, images: images } : null); });
-    });
-    request("/api/public/sky/hunter/" + encodeURIComponent(hunter.id))
-      .then(function (sky) { done("sky", sky && sky.tracking ? sky : null); }, function () { done("sky", null); });
-    request("/api/public/quests/hunter/" + encodeURIComponent(hunter.id) + "?page=0&size=1")
-      .then(function (q) { done("runs", q && typeof q.total === "number" ? q.total : null); }, function () { done("runs", null); });
-    request("/api/public/tournament/standings").then(function (data) {
-      var best = null;
-      [["this week", data && data.current], ["last week", data && data.last]].forEach(function (pair) {
-        var cycle = pair[1];
-        if (!cycle) return;
-        var boards = (cycle.classes || []).slice();
-        if (cycle.guild) boards.push(cycle.guild);
-        boards.forEach(function (b) {
-          (b.entries || []).forEach(function (e) {
-            if (e.name === hunter.name && (!best || e.rank < best.rank)) {
-              best = { rank: e.rank, time: e.time, board: b.name === "Guild" ? "Guild cup" : b.name, when: pair[0] };
-            }
-          });
+  // What the profile does not hold: the Road boards, Sky Corridor totals, the best Speedrun Cup place this week or last
+  // (the boards list hunters by name), the quest runs the server has tracked and the shown badges. Each is null when there
+  // is nothing, the request failed or took over 10 seconds.
+  function cardExtras(hunter) {
+    var id = encodeURIComponent(hunter.id);
+    function orNull(asked) {
+      return Promise.race([asked.catch(function () { return null; }),
+        new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 10000); })]);
+    }
+    return Promise.all([
+      roadStandings(hunter.id),
+      request("/api/public/sky/hunter/" + id).then(function (sky) { return sky && sky.tracking ? sky : null; }),
+      request("/api/public/tournament/standings").then(function (data) { return bestCup(data, hunter.name); }),
+      request("/api/public/quests/hunter/" + id + "?page=0&size=1").then(function (q) { return q && typeof q.total === "number" ? q.total : null; }),
+      hunterBadges(hunter.id).then(function (data) { return data ? data.shown : null; })
+    ].map(orNull)).then(function (r) { return { road: r[0], sky: r[1], cup: r[2], runs: r[3], badges: r[4] }; });
+  }
+
+  function bestCup(data, name) {
+    var best = null;
+    [data && data.current, data && data.last].forEach(function (cycle) {
+      if (!cycle) return;
+      var boards = (cycle.classes || []).slice();
+      if (cycle.guild) boards.push(cycle.guild);
+      boards.forEach(function (b) {
+        (b.entries || []).forEach(function (e) {
+          if (e.name === name && (!best || e.rank < best.rank)) {
+            best = { rank: e.rank, time: e.time, board: b.name === "Guild" ? "Guild cup" : b.name };
+          }
         });
       });
-      done("cup", best);
-    }, function () { done("cup", null); });
+    });
+    return best;
   }
 
   // Weapons: the most played weapon and hours on every weapon, from the play tracker (it credits
@@ -782,7 +502,7 @@
     view.appendChild(actions);
 
     // Tabs: the profile, the Sky Corridor (#sky; only once /api/public/sky/hunter/{id} has something
-    // to show: hidden on a 404, an older API or no progress) and the hunter card (#card, or #card-<frame>).
+    // to show: hidden on a 404, an older API or no progress) and the hunter card (#card, #card-<frame> or #card-<frame>-<background>).
     var tabs = el("div", "tabs");
     tabs.setAttribute("role", "tablist");
     var profilePanel = el("div", "tab-panel");
@@ -913,7 +633,7 @@
       thead.appendChild(row);
       table.appendChild(thead);
       var tbody = el("tbody");
-      mergedMonsters(hunter.topMonsters).forEach(function (monster) {
+      HvHunterCard.mergedMonsters(hunter.topMonsters).forEach(function (monster) {
         var tr = el("tr");
         var nameCell = el("td");
         nameCell.appendChild(MonsterLinks.anchor(monster));

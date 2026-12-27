@@ -1,0 +1,15 @@
+/* The hunter page's card tab (js/hunters.js cardTab); .card-stage and .card-preview themselves are in styles.css. */
+/* a long name wraps instead of widening a phone's page */
+#detail-view .page-head h1{overflow-wrap:anywhere}
+#detail-view .page-head .badge{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.card-preview[hidden]{display:none}
+.card-pickers{display:grid;gap:8px;margin-top:12px}
+.card-pickers .card-chips{margin:0;align-items:center}
+.card-chips-label{flex:0 0 100px;font:600 .84rem var(--font-ui);color:var(--ink-soft)}
+.card-stage .card-wait{margin:0;padding:22% 12px;text-align:center;color:#d8c8a4}
+@media (max-width:720px){
+  .card-chips-label{flex:0 0 auto} /* one line each, scrolling sideways: the card stays near the top */
+  /* a tap shows the card at a readable size, scrolling sideways; another tap fits it again */
+  .card-stage.is-large{overflow-x:auto}
+  .card-stage.is-large .card-preview{width:900px;max-width:none}
+}
