@@ -123,3 +123,13 @@
   .aq-move .btn,.aq-downloads .ghost-btn{min-height:44px}
 }
 #quests-body td.num .cell-sub{display:block}
+
+/* Users: "Who can use this" of a private pre-release slot (js/admin.js, privateList) */
+.patch-private-list{list-style:none;margin:8px 0;padding:0}
+.patch-private-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(0,0,0,.12)}
+.patch-private-who{min-width:0;overflow-wrap:anywhere}
+.patch-private-who .admin-desc{display:block;margin:0}
+.patch-private-list .ghost-btn,.patch-private-add .btn{flex:none;min-height:44px}
+.patch-private-add{display:flex;align-items:flex-end;gap:8px;margin:10px 0 6px;max-width:30em}
+.patch-private-add label{flex:1;min-width:0}
+.patch-private-add input{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;font-size:16px}

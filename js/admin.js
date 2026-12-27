@@ -1445,6 +1445,86 @@
     return (list || []).map(function (u) { return u.username; }).join(", ") || "nobody";
   }
 
+  // "Who can use this" of a private slot. The API sends privateLists to the owner only: [{slot, published, members:
+  // [{id, username, addedBy, addedAt}]}]. Being on the list is the only way in, also for admins.
+  var privateSaid = null; // {slot, text, bad}: the last answer, shown again after the panel is redrawn
+
+  function changePrivate(slot, username, remove, button) {
+    button.disabled = true;
+    return request("/api/admin/prerelease-access" + (remove ? "/remove" : ""), {
+      method: "POST", body: JSON.stringify({ slot: slot, username: username })
+    }).then(function (data) {
+      privateSaid = { slot: slot, text: (data && data.message) || "Saved." };
+      return loadUsers();
+    }).catch(function (error) {
+      button.disabled = false;
+      privateSaid = { slot: slot, text: (error && error.message) || "Could not save. Try again in a moment.", bad: true };
+      showPrivateSaid();
+    });
+  }
+
+  function showPrivateSaid() {
+    document.querySelectorAll("#patch-slots-body .patch-private").forEach(function (box) {
+      var line = box.querySelector(".patch-private-note");
+      var mine = privateSaid && privateSaid.slot === box.getAttribute("data-slot");
+      line.textContent = mine ? privateSaid.text : "";
+      line.className = "patch-private-note " + (mine && privateSaid.bad ? "form-alert" : "note-text");
+      line.hidden = !mine;
+    });
+  }
+
+  function privateList(entry) {
+    var box = el("div", "patch-private");
+    box.setAttribute("data-slot", entry.slot);
+    box.appendChild(el("h3", "patch-slot-sub", "Who can use this"));
+    var members = entry.members || [];
+    box.appendChild(el("p", "note-text", members.length
+      ? "Only these accounts can download and play this patch. Testers and other staff, admins too, do not see it at all."
+      : "Nobody yet. Add your own account too: being an admin is not enough."));
+    var list = el("ul", "patch-private-list");
+    members.forEach(function (m) {
+      var row = el("li");
+      var who = el("span", "patch-private-who");
+      who.appendChild(el("b", "", m.username));
+      who.appendChild(el("span", "admin-desc", "added " + since(m.addedAt) + (m.addedBy ? " by " + m.addedBy : "")));
+      row.appendChild(who);
+      var remove = el("button", "ghost-btn small live-action", "Remove");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "Remove " + m.username);
+      remove.setAttribute("data-confirm", "Click again to remove");
+      remove.addEventListener("click", function () { changePrivate(entry.slot, m.username, true, remove); });
+      row.appendChild(remove);
+      list.appendChild(row);
+    });
+    if (members.length) box.appendChild(list);
+    var form = el("form", "patch-private-add");
+    var label = el("label", "", "Account name");
+    var input = el("input");
+    input.type = "text";
+    input.name = "username";
+    input.required = true;
+    input.autocomplete = "off";
+    input.setAttribute("autocapitalize", "none");
+    input.spellcheck = false;
+    label.appendChild(input);
+    form.appendChild(label);
+    var add = el("button", "btn btn-primary btn-small", "Add");
+    add.type = "submit";
+    form.appendChild(add);
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var name = input.value.trim();
+      if (name) changePrivate(entry.slot, name, false, add);
+    });
+    box.appendChild(form);
+    box.appendChild(el("p", "admin-desc", "Exactly as they log in, capitals included. Someone you remove gets the stable patch at their next launcher login."));
+    var line = el("p", "patch-private-note note-text");
+    line.setAttribute("role", "status");
+    line.hidden = true;
+    box.appendChild(line);
+    return box;
+  }
+
   function renderPatchSlots(data) {
     var panel = $("patch-slots-panel");
     var body = $("patch-slots-body");
@@ -1457,12 +1537,14 @@
       return;
     }
     var slots = data.slots || [];
+    var lists = data.privateLists || [];
     if (!slots.length) body.appendChild(el("p", "note-text", "No pre-release is out right now."));
     slots.forEach(function (s) {
       var box = el("div", "patch-slot");
       var head = el("p", "patch-slot-head");
       head.appendChild(el("b", "", s.slot));
-      head.appendChild(document.createTextNode(" " + (s.version || "version unknown")));
+      head.appendChild(document.createTextNode(" " + (s.version || "version unknown") + " "));
+      if (s.private === true) head.appendChild(el("span", "role-badge role-pre", "Private test"));
       box.appendChild(head);
       var meta = [];
       if (s.published) meta.push("published " + since(s.published));
@@ -1474,8 +1556,21 @@
         box.appendChild(list);
       }
       box.appendChild(el("p", "admin-desc", "On it: " + userNames(s.users)));
+      lists.filter(function (l) { return l.slot === s.slot; }).forEach(function (l) { box.appendChild(privateList(l)); });
       body.appendChild(box);
     });
+    // A private slot with nothing in it: its list can be made ready before the patch is out.
+    lists.filter(function (l) { return !l.published; }).forEach(function (l) {
+      var box = el("div", "patch-slot");
+      var head = el("p", "patch-slot-head");
+      head.appendChild(el("b", "", l.slot));
+      head.appendChild(document.createTextNode(" not out right now "));
+      head.appendChild(el("span", "role-badge role-pre", "Private test"));
+      box.appendChild(head);
+      box.appendChild(privateList(l));
+      body.appendChild(box);
+    });
+    showPrivateSaid();
     var lost = data.unpublished || [];
     if (lost.length) {
       body.appendChild(el("h3", "patch-slot-sub", "On a slot that is not out (they get stable)"));

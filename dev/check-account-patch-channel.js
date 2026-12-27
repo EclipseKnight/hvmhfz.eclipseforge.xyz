@@ -21,11 +21,13 @@
      to Stable (you joined a normal land on a pre-release patch)", and the Game options card is asked again; a choice
      made by the player shows no notice; nothing is fetched while the page is hidden, and the box refreshes at once when
      it is visible again or gets focus; a failing refresh keeps the box; a refresh leaves an open confirmation alone;
+   - a slot with "private": true is marked "Private test", needs no confirmation and gives no role, while an ordinary slot
+     still asks; when it is taken away the box shows Stable, nothing of the slot, and a notice that is true;
    - no horizontal overflow at 375px, no page errors.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-account-patch-channel.js [part...]
 
-   Parts (three at a time): unavailable, user, confirm, no-slots, tester, not-out, refresh, phone.
+   Parts (three at a time): unavailable, user, confirm, no-slots, tester, not-out, private, refresh, phone. SHOTS=<folder>: pictures of the private part.
 
    Exit code 0 = every case as expected, 1 = a difference. */
 "use strict";
@@ -96,7 +98,8 @@ async function open(browser, base, mode, state, width, clock) {
         const body = JSON.parse(req.postData());
         state.puts.push(body);
         if (state.refuse) return reply(403, { message: "Your account cannot use the pre-release patch." });
-        if (body.channel !== "stable" && mode !== "tester" && state.role !== true) {
+        const closed = state.slots.some((s) => s.private === true && "pre:" + s.slot === body.channel);
+        if (body.channel !== "stable" && mode !== "tester" && state.role !== true && !closed) {
           if (body.confirm !== true) return reply(409, { message: "Pre-release patches play only on the Test land.", confirmationRequired: true });
           state.role = true;
         }
@@ -284,6 +287,37 @@ PARTS["not-out"] = async (browser, base) => {
     check("unpublished slot marked", J(await marked(o.page)) === J(["pre:ghost"]));
     await o.page.close();
   }
+};
+
+PARTS["private"] = async (browser, base) => {
+  // The API sends a private slot only to the accounts on its list; 375px, as most people see it.
+  const secret = { slot: "secret", version: "v1.30-pre1", notes: ["The new area"], published: "2026-11-09T21:15:37Z", private: true };
+  const st = { channel: "stable", puts: [], slots: SLOTS.concat([secret]) };
+  const { page, errors } = await open(browser, base, "user", st, 375);
+  const marks = await page.$$eval("#patch-slots .patch-slot-out", (n) => n.map((b) => [b.textContent.includes("(secret)"), b.querySelectorAll(".role-badge").length, b.textContent.includes("Private test")]));
+  check("only the private slot has the mark", J(marks) === J([[false, 0, false], [false, 0, false], [true, 1, true]]), J(marks));
+  check("its button says so", (await page.textContent('#patch-channel-choices [data-channel="pre:secret"]')) === "secret (v1.30-pre1), private test");
+  await page.click('#patch-channel-choices [data-channel="pre:secret"]');
+  await page.waitForFunction(() => /Pre-release secret on/.test(document.getElementById("patch-channel-note").textContent), null, { timeout: 5000 }).catch(() => {});
+  check("private: saved at once, no confirmation", J(st.puts) === J([{ channel: "pre:secret" }]) && !(await page.isVisible("#patch-confirm")), J(st.puts));
+  check("private: marked", J(await marked(page)) === J(["pre:secret"]));
+  const w = await page.evaluate(() => Math.max.apply(null, Array.from(document.querySelectorAll("#patch-channel-panel *")).map((e) => e.getBoundingClientRect().right)));
+  check("private: inside 375px", w <= 375, String(w));
+  if (process.env.SHOTS) await page.addStyleTag({ content: "header, nav, [class*=cookie], [class*=consent], [id*=consent] { display: none !important }" });
+  if (process.env.SHOTS) await page.locator("#patch-channel-panel").screenshot({ path: path.join(process.env.SHOTS, "account-private-test-375.png") });
+  await page.reload();
+  await page.waitForSelector("#patch-channel-choices [data-channel]", { timeout: 5000 });
+  await page.click('#patch-channel-choices [data-channel="pre:mods"]');
+  check("an ordinary slot still asks", (await page.isVisible("#patch-confirm")) && st.puts.length === 1, J(st.puts));
+  await page.click("#patch-confirm-cancel");
+  // Taken off the list: the next refresh has Stable and no trace of the slot.
+  st.channel = "stable"; st.slots = SLOTS;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.waitForFunction(() => !document.getElementById("patch-switched-notice").hidden, null, { timeout: 5000 }).catch(() => {});
+  check("taken off: the notice", (await page.textContent("#patch-switched-notice")) === "You are back on Stable: the pre-release you were on is no longer available to you.", await page.textContent("#patch-switched-notice"));
+  check("taken off: nothing left of it", !/secret|private/i.test(await page.textContent("#patch-channel-panel")) && J(await marked(page)) === J(["stable"]));
+  check("no page errors (private)", !errors.length, errors.join("; "));
+  await page.close();
 };
 
 PARTS["refresh"] = async (browser, base) => {

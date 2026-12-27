@@ -1,5 +1,5 @@
 /* "Client patch" box on the Client patch tab (loads when the tab first opens, js/subtabs.js). GET /api/account/patch-channel gives
-   {channel, slot, eligible, confirmationRequired, slotsAvailable, slots: [{slot, version, notes, published}],
+   {channel, slot, eligible, confirmationRequired, slotsAvailable, slots: [{slot, version, notes, published, private}],
    characters: [{name, clientPatch, clientPatchName, clientPatchSeenAt}], currentPatch}. The box shows to every
    signed-in account once the GET answers (it stays hidden when the call fails or the answer has no slots: an older API):
    - each character's last client patch version, "pre-release" for a build newer than the current patch;
@@ -11,6 +11,8 @@
      the explanation with "I understand" and then sends the same PUT with confirm: true, which gives the Playtester role
      and sets the channel in one call (the role drops at once when the account is on Stable again).
      A 409 {confirmationRequired} answer shows the same explanation.
+   - a slot with private: true (the API sends it only to the accounts the owner chose) is marked "Private test" and needs
+     no confirmation: it gives no role.
    - the box refreshes by itself, without reloading the page: the GET is repeated every 20 seconds while the page is
      visible (and when the tab becomes visible or gets focus again; nothing runs while it is hidden). When the channel
      changed without a click here (the game server put the account back on Stable because the test client tried a
@@ -43,6 +45,8 @@
   // True while the account has not confirmed the pre-release explanation yet; pending: the slot waiting for "I understand".
   var needsConfirm = false;
   var pending = null;
+  // "pre:<slot>" of every private slot of the last answer.
+  var privateChannels = {};
 
   function token() {
     try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; }
@@ -136,7 +140,15 @@
     }
     slots.forEach(function (s) {
       var box = el("div", "patch-slot-out");
-      box.appendChild(el("p", "note-text", "Pre-release available: " + (s.version ? s.version + " (" + s.slot + ")" : s.slot)));
+      var head = el("p", "note-text", "Pre-release available: " + (s.version ? s.version + " (" + s.slot + ")" : s.slot));
+      if (s.private === true) {
+        head.appendChild(document.createTextNode(" "));
+        head.appendChild(el("span", "role-badge role-pre", "Private test"));
+      }
+      box.appendChild(head);
+      if (s.private === true) {
+        box.appendChild(el("p", "note-text", "Only a few chosen accounts can see and play this patch. Please keep it to yourself."));
+      }
       if (s.notes && s.notes.length) {
         box.appendChild(el("p", "note-text", "What you are testing:"));
         var list = el("ul", "patch-notes");
@@ -161,9 +173,11 @@
     clear(choicesNode);
     choice("stable", "Stable");
     var published = {};
+    privateChannels = {};
     (data.slots || []).forEach(function (s) {
       published[s.slot] = true;
-      choice("pre:" + s.slot, s.version ? s.slot + " (" + s.version + ")" : s.slot);
+      if (s.private === true) privateChannels["pre:" + s.slot] = true;
+      choice("pre:" + s.slot, (s.version ? s.slot + " (" + s.version + ")" : s.slot) + (s.private === true ? ", private test" : ""));
     });
     // On a slot that is not out: the launcher gives stable, and the box says so.
     if (data.slot && !published[data.slot]) choice("pre:" + data.slot, data.slot + " (not out: you get stable)", true);
@@ -186,7 +200,7 @@
 
   // A click on a choice: the first pre-release of a player who has not confirmed asks first.
   function request(channel) {
-    if (channel !== "stable" && needsConfirm) showConfirm(channel);
+    if (channel !== "stable" && needsConfirm && !privateChannels[channel]) showConfirm(channel);
     else { hideConfirm(); save(channel, false); }
   }
 
@@ -247,6 +261,7 @@
       });
   }
 
+  var GONE = "You are back on Stable: the pre-release you were on is no longer available to you.";
   var SWITCHED = "Your account was switched back to Stable (you joined a normal land on a pre-release patch).";
 
   function show(data) {
@@ -272,7 +287,8 @@
       show(data);
       if (before !== null && before !== channel) {
         if (before !== "stable" && channel === "stable") {
-          switchedNode.textContent = SWITCHED;
+          var out = data.slotsAvailable === false || data.slots.some(function (s) { return "pre:" + s.slot === before; });
+          switchedNode.textContent = out ? SWITCHED : GONE;
           switchedNode.hidden = false;
         } else {
           switchedNode.hidden = true;

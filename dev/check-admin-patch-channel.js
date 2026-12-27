@@ -11,7 +11,10 @@
      slotsAvailable is false; hidden when the API has no such endpoint;
    - a refusal (400 + message) shows the API's message in the drawer and leaves the row alone;
    - an API without the field has no Patch channel section;
-   - no page errors.
+   - "Who can use this" of a private slot ("privateLists", which the API sends to the owner only), at 375px: names, dates and
+     who added them; Add posts {"slot", "username"}; Remove takes two clicks; the API's answer and refusal are shown; a
+     private slot that is not out has its list too; without the field there is no such list;
+   - no page errors. SHOTS=<folder>: a picture of the private part.
 
      NODE_PATH=/root/work/pw-tools/node_modules node dev/check-admin-patch-channel.js
 
@@ -53,6 +56,15 @@ const slotsReply = (channels) => {
     unpublished: on("ghost").length ? [{ slot: "ghost", users: on("ghost") }] : [] };
 };
 
+// state.lists {slot: members}: "secret" is out, any other one is not.
+function withPrivate(reply, lists) {
+  if (!lists) return reply;
+  reply.slots.push({ slot: "secret", version: "v1.30-pre1", notes: ["The new area"], published: "2026-11-19T21:15:37Z",
+    release: "20261119T211537Z-bbbbbbbbbbbb", users: [], private: true });
+  reply.privateLists = Object.keys(lists).map((slot) => ({ slot, published: slot === "secret", members: lists[slot] }));
+  return reply;
+}
+
 function usersReply(channels) {
   const row = (id, username, roles, ch) => {
     const u = { id, username, roles, characters: 0, lastLogin: NOW, discordLinked: false, discordId: null, op: false,
@@ -66,8 +78,8 @@ function usersReply(channels) {
     patchTracking: false, patches: [] };
 }
 
-async function open(browser, base, state) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+async function open(browser, base, state, width) {
+  const page = await browser.newPage({ viewport: { width: width || 1280, height: 900 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript((t) => localStorage.setItem("hvmhfz.token", t), TOKEN);
@@ -83,7 +95,19 @@ async function open(browser, base, state) {
     if (p === "/api/admin/users") { state.reads++; return reply(200, usersReply(state.channels)); }
     if (p === "/api/admin/patch-slots") {
       if (state.noSlots) return reply(404, { message: "Not found" });
-      return reply(200, state.slotsDown ? { slotsAvailable: false, slots: [], unpublished: [] } : slotsReply(state.channels));
+      return reply(200, state.slotsDown ? { slotsAvailable: false, slots: [], unpublished: [] } : withPrivate(slotsReply(state.channels), state.lists));
+    }
+    if (p.startsWith("/api/admin/prerelease-access") && req.method() === "POST") {
+      const body = JSON.parse(req.postData());
+      state.posts.push([p, body]);
+      const list = state.lists[body.slot];
+      if (p.endsWith("/remove")) {
+        state.lists[body.slot] = list.filter((m) => m.username !== body.username);
+        return reply(200, { message: body.username + " can no longer use this patch." });
+      }
+      if (body.username !== "tester") return reply(400, { message: "No account named " + body.username + " (names are case-sensitive)." });
+      list.push({ id: 2, username: "tester", addedBy: "boss", addedAt: NOW });
+      return reply(200, { message: "tester can now choose this patch on their account page." });
     }
     if (p === "/api/admin/patch-channel" && req.method() === "POST") {
       const body = JSON.parse(req.postData());
@@ -190,7 +214,41 @@ const note = (page) => page.$eval("#user-rows .user-note", (n) => n.hidden ? "" 
     check("refusal message shown", (await note(page)) === "That account cannot use the pre-release patch.", await note(page));
     check("refused row unchanged, button usable", (await statusOf(page, "player")) === "pre: ghost" && !(await page.isDisabled("#user-rows .user-drawer .user-patch button")));
     check("no page errors", !errors.length, errors.join("; "));
+    check("no private list without the field", (await page.$$(".patch-private")).length === 0 && !/private/i.test(await page.textContent("#patch-slots-body")));
     await page.close();
+
+    // A private slot, on a phone.
+    const ps = { channels: { boss: "stable", tester: "stable", player: "stable" }, posts: [], reads: 0,
+      lists: { secret: [{ id: 1, username: "boss", addedBy: "setup", addedAt: "2026-11-18T10:00:00Z" }], next: [] } };
+    const phone = await open(browser, base, ps, 375);
+    const S = '.patch-private[data-slot="secret"] ';
+    const said = () => phone.page.textContent(S + ".patch-private-note");
+    const names = () => phone.page.$$eval(S + ".patch-private-list b", (n) => n.map((b) => b.textContent));
+    check("private: one list per private slot, none at the others", J(await phone.page.$$eval("#patch-slots-body .patch-slot", (n) => n.map((b) => [b.querySelector("b").textContent, b.querySelectorAll(".patch-private").length]))) === J([["mods", 0], ["balance", 0], ["secret", 1], ["next", 1]]));
+    check("private: name, date and who added", /boss\s*added (18 Nov|Nov 18), 10:00 UTC by setup/.test(await phone.page.textContent(S + ".patch-private-list")), await phone.page.textContent(S + ".patch-private-list"));
+    check("private: an empty list says that admins need it too", (await phone.page.textContent('.patch-private[data-slot="next"]')).includes("being an admin is not enough"));
+    await phone.page.fill(S + "input", "Tester");
+    await phone.page.click(S + "form button");
+    await phone.page.waitForSelector(S + ".patch-private-note.form-alert", { timeout: 5000 }).catch(() => {});
+    check("private: refusal shown, name kept", (await said()) === "No account named Tester (names are case-sensitive)." && (await phone.page.inputValue(S + "input")) === "Tester", await said());
+    await phone.page.fill(S + "input", " tester ");
+    await phone.page.click(S + "form button");
+    await phone.page.waitForFunction((s) => document.querySelectorAll(s).length === 2, S + ".patch-private-list li", { timeout: 5000 }).catch(() => {});
+    check("private: added", J(await names()) === J(["boss", "tester"]) && /^tester can now choose/.test(await said()), J(await names()) + await said());
+    check("private: POST bodies", J(ps.posts) === J([["/api/admin/prerelease-access", { slot: "secret", username: "Tester" }], ["/api/admin/prerelease-access", { slot: "secret", username: "tester" }]]), J(ps.posts));
+    const wide = await phone.page.evaluate(() => Math.max.apply(null, Array.from(document.querySelectorAll("#patch-slots-panel, #patch-slots-panel *")).map((e) => e.getBoundingClientRect().right)));
+    const low = await phone.page.$$eval(".patch-private button, .patch-private input", (n) => Math.min.apply(null, n.map((b) => b.getBoundingClientRect().height)));
+    check("private: inside 375px, buttons at least 44px high", wide <= 375 && low >= 44, wide + " " + low);
+    if (process.env.SHOTS) await phone.page.addStyleTag({ content: "header, nav, [class*=cookie], [class*=consent], [id*=consent] { display: none !important }" });
+    if (process.env.SHOTS) await phone.page.locator("#patch-slots-panel").screenshot({ path: path.join(process.env.SHOTS, "admin-who-can-use-this-375.png") });
+    const remove = S + 'button[aria-label="Remove tester"]';
+    await phone.page.click(remove);
+    check("private: the first click on Remove only asks", ps.posts.length === 2 && /Click again/.test(await phone.page.textContent(remove)), await phone.page.textContent(remove));
+    await phone.page.click(remove);
+    await phone.page.waitForFunction((s) => document.querySelectorAll(s).length === 1, S + ".patch-private-list li", { timeout: 5000 }).catch(() => {});
+    check("private: removed", J(ps.posts[2]) === J(["/api/admin/prerelease-access/remove", { slot: "secret", username: "tester" }]) && J(await names()) === J(["boss"]), J(ps.posts));
+    check("private: no page errors", !phone.errors.length, phone.errors.join("; "));
+    await phone.page.close();
 
     // An API without the field.
     const old = await open(browser, base, { channels: {}, posts: [], reads: 0, noSlots: true });
