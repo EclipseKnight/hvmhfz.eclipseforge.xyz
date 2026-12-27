@@ -51,6 +51,7 @@ const SHOTS = process.env.SHOTS || "/root/work/site-models-shots";
 const MOTIONS = process.env.MOTIONS || "/root/work/hv-models-motions";   // the motions site's checkout (hv-models-motions)
 const HD = process.env.HD || "/root/work/hv-models-hd";
 const WAIT_MS = Number(process.env.WAIT_MS) || 30000;   // longer on a busy machine: a drawn 3D page can take a minute to photograph
+const CLOSE_MS = Math.max(5000, WAIT_MS / 6);   // a window closes at once, but the key waits behind the frames being drawn
 let failed = 0;
 function check(ok, msg) { if (!ok) { failed++; console.log("FAIL " + msg); } }
 
@@ -249,7 +250,7 @@ async function run() {
       check(/^Saved Iron Sword \(melee 1\)\.glb/.test(await pg.textContent("#hvm-modal .hvm-msg")) && !(await pg.isDisabled("#hvm-modal .hvm-export")), V2 + " weapons: the window says the file was saved");
       await pg.screenshot({ path: path.join(SHOTS, "modal-weapon-" + view.width + ".png") });
       await pg.keyboard.press("Escape");
-      await pg.waitForFunction(function () { return !document.getElementById("hvm-modal").open; }, null, { timeout: 5000 })
+      await pg.waitForFunction(function () { return !document.getElementById("hvm-modal").open; }, null, { timeout: CLOSE_MS })
         .catch(function () { check(false, V2 + " weapons: Escape closes the 3D window"); });
       await pg.waitForTimeout(300);
       const after = await pg.evaluate(function () {
@@ -296,7 +297,7 @@ async function run() {
       check(before > 0 && (await drawn(pg)) > 50, V2 + " armour: the female model drawn");
       if (phone) await pg.screenshot({ path: path.join(SHOTS, "modal-armour-" + view.width + ".png") });
       await pg.click("#hvm-modal .hv-modal-x");
-      await pg.waitForFunction(function () { return !document.getElementById("hvm-modal").open; }, null, { timeout: 5000 })
+      await pg.waitForFunction(function () { return !document.getElementById("hvm-modal").open; }, null, { timeout: CLOSE_MS })
         .catch(function () { check(false, V2 + " armour: × closes"); });
       const focusBack = await pg.evaluate(function () { var a = document.activeElement; return a && a.classList.contains("hvm-pic") ? a.dataset.id : ""; });
       check(focusBack === "29", V2 + " armour: focus back on the list picture: " + focusBack);
@@ -335,7 +336,7 @@ async function run() {
       await pg.click(".item-hero .hvm-view-btn");
       check((await waitReady(pg, V2 + " page")) === "ok", V2 + " page: View in 3D");
       await pg.keyboard.press("Escape");
-      await pg.waitForFunction(function () { return !document.getElementById("hvm-modal").open; }, null, { timeout: 5000 })
+      await pg.waitForFunction(function () { return !document.getElementById("hvm-modal").open; }, null, { timeout: CLOSE_MS })
         .catch(function () { check(false, V2 + " page: Escape closes"); });
       check(new URL(pg.url()).search === "?slot=head&id=29", V2 + " page: the address back to the piece after closing: " + pg.url());
 
@@ -364,7 +365,7 @@ async function run() {
       await pg.screenshot({ path: path.join(SHOTS, "modal-set-" + view.width + ".png") });
       // the backdrop (outside the window; the phone sheet has none: × there)
       if (!phone) await pg.mouse.click(5, view.height - 5); else await pg.click("#hvm-modal .hv-modal-x");
-      await pg.waitForFunction(function () { return !document.getElementById("hvm-modal").open; }, null, { timeout: 5000 })
+      await pg.waitForFunction(function () { return !document.getElementById("hvm-modal").open; }, null, { timeout: CLOSE_MS })
         .catch(function () { check(false, V2 + " set builder: the backdrop (×) closes"); });
       await pg.waitForTimeout(300);
       check(/^#s=/.test(new URL(pg.url()).hash), V2 + " set builder: the set's address kept after closing");
@@ -522,9 +523,11 @@ async function run() {
         .catch(function () { check(false, V2 + " monster page: the form picker swaps the model"); });
       check(hdFetched.indexOf("/hv-models-hd/monster/em011.glb") >= 0, V2 + " monster page: the normal form's glb loaded");
       await pg.screenshot({ path: path.join(SHOTS, "monster-modal-normal-" + view.width + ".png") });
+      const pressed = Date.now();
       await pg.keyboard.press("Escape");
-      await pg.waitForFunction(function () { return !document.getElementById("hvm-monster-modal").open; }, null, { timeout: 5000 })
+      await pg.waitForFunction(function () { return !document.getElementById("hvm-monster-modal").open; }, null, { timeout: CLOSE_MS })
         .catch(function () { check(false, V2 + " monster page: Escape closes the 3D window"); });
+      if (Date.now() - pressed > 5000) console.log("note: " + V2 + " monster page: the 3D window took " + (Date.now() - pressed) + " ms to close");
       check(!(await pg.evaluate(function () { return !!document.querySelector("#hvm-monster-modal canvas") || !!window.HvModels.monsterViewer(); })), V2 + " monster page: the viewer disposed on close");
       // opened again: a fresh viewer on the Zenith model, still pose
       await pg.click(".hvm-figure-monster .hvm-view-btn");
