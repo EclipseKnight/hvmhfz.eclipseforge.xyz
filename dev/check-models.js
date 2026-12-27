@@ -50,6 +50,7 @@ const MODELS = process.env.MODELS || "/root/work/hv-models";
 const SHOTS = process.env.SHOTS || "/root/work/site-models-shots";
 const MOTIONS = process.env.MOTIONS || "/root/work/hv-models-motions";   // the motions site's checkout (hv-models-motions)
 const HD = process.env.HD || "/root/work/hv-models-hd";
+const WAIT_MS = Number(process.env.WAIT_MS) || 30000;   // longer on a busy machine: a drawn 3D page can take a minute to photograph
 let failed = 0;
 function check(ok, msg) { if (!ok) { failed++; console.log("FAIL " + msg); } }
 
@@ -58,8 +59,8 @@ const src = fs.readFileSync(path.join(ROOT, "js/models.js"), "utf8");
 const bases = src.match(/https:\/\/[a-z0-9.-]+\/hv-models\/|https:\/\/models\.hunsterverse\.net\//g) || [];
 check(bases.length === 1, "js/models.js names the models site once (BASE), found " + bases.length);
 const others = [];
-fs.readdirSync(path.join(ROOT, "js")).forEach(function (f) {
-  if (f !== "models.js" && /\.js$/.test(f) && /eclipseknight\.github\.io|models\.hunsterverse\.net/.test(fs.readFileSync(path.join(ROOT, "js", f), "utf8"))) others.push(f);
+fs.readdirSync(path.join(ROOT, "js")).forEach(function (f) {   // hunter-card.js draws on pages without models.js, from the same HV_MODELS_BASE
+  if (f !== "models.js" && f !== "hunter-card.js" && /\.js$/.test(f) && /eclipseknight\.github\.io|models\.hunsterverse\.net/.test(fs.readFileSync(path.join(ROOT, "js", f), "utf8"))) others.push(f);
 });
 fs.readdirSync(ROOT).forEach(function (f) {   // the changelog's dated entries may link the models site's pages
   if (/\.html$/.test(f) && f !== "changelog.html" && /eclipseknight\.github\.io\/hv-models|models\.hunsterverse\.net/.test(fs.readFileSync(path.join(ROOT, f), "utf8"))) others.push(f);
@@ -174,7 +175,7 @@ async function run() {
         if (!file.startsWith(HD) || !fs.existsSync(file)) { r.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, body: "" }); return; }
         r.fulfill({ path: file, headers: { "access-control-allow-origin": "*", "content-type": TYPES[path.extname(file)] || "application/octet-stream" } });
       });
-      const pg = await ctx.newPage();
+      ctx.setDefaultTimeout(WAIT_MS); const pg = await ctx.newPage();
       const errors = [];
       pg.on("pageerror", function (e) { errors.push(e.message); });
       pg.on("console", function (m) { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
@@ -562,7 +563,7 @@ async function run() {
       await ctx.route("https://frontier.hunsterverse.net/data/**", function (r) {
         r.fulfill({ path: path.join(ROOT, new URL(r.request().url()).pathname), headers: { "access-control-allow-origin": "*", "content-type": "application/json" } });
       });
-      const pg = await ctx.newPage();
+      ctx.setDefaultTimeout(WAIT_MS); const pg = await ctx.newPage();
       const errors = [];
       pg.on("pageerror", function (e) { errors.push(e.message); });
       await pg.goto(BASE + "?slot=head&id=29&g=f", { waitUntil: "load" });

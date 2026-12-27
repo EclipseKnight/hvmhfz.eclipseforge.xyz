@@ -149,7 +149,8 @@
       guildNote: hunter.guildName ? [hunter.guildRank, hunter.guildJoined && opts.date ? "since " + opts.date(hunter.guildJoined) : ""].filter(Boolean).join(" · ") : "",
       // G rank: the big GR with the HR over it. Before that the game's rank, and how far the stored number is to 999.
       rank: gr ? { unit: "GR", value: num(gr), small: hr ? "HR" + hr : "" } : hr ? { unit: "HR", value: String(hr), small: "", of: Math.min(1, hunter.hr / 999), ofText: num(hunter.hr) + " of 999" } : null,
-      weapon: weapon ? { name: weapon, slug: slug(weapon), time: used.length ? played(used[0].seconds) : "" } : null,
+      weapon: weapon ? { name: weapon, slug: slug(weapon), // only the hours since the server began to track weapons: say so, or an old hunter reads it as all of them
+        time: used.length && played(used[0].seconds) ? played(used[0].seconds) + (hunter.weaponTimeSince && opts.date ? " since " + opts.date(hunter.weaponTimeSince) : "") : "" } : null,
       monsters: mergedMonsters(hunter.topMonsters).filter(function (m) { return m.kills > 0; }).slice(0, 6)
         .map(function (m) { return { id: m.id, name: show(m.name), kills: num(m.kills) + (m.kills === 1 ? " hunt" : " hunts") }; }),
       facts: facts.slice(0, 8), // two rows of four, the ones that say most first

@@ -74,7 +74,10 @@ button.hvm-pic:disabled{cursor:default;box-shadow:none;border-color:var(--frame-
 .hvm-figure-monster .hvm-figure-actions{flex-direction:column;gap:2px;--link:var(--gold-bright);--link-hover:var(--gold-pale)}
 .hvm-figure-monster .hvm-figure-actions .ghost-btn{width:100%}
 .hvm-figure-monster .hvm-site-link{font-size:.72rem}
-.monster-link > .hvm-pic{align-self:flex-start;margin-left:auto}
+/* in the tile's lower right corner, beside the counts: next to the name it covered long names */
+.monster-tile{position:relative}
+.monster-link > .hvm-pic{position:absolute;right:14px;bottom:14px}
+.monster-tile .tile-stat{padding-right:58px;min-height:56px}
 .monster-link .monster-body{min-width:0}
 @media (max-width:640px){
   .monster-hero{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:14px}
@@ -89,3 +92,5 @@ button.hvm-pic:disabled{cursor:default;box-shadow:none;border-color:var(--frame-
 .hvm-monster-modal .hvm-msg{position:static;color:var(--ink-soft);text-shadow:none}
 .hvm-monster-modal .hvm-msg[hidden]{display:none}
 .hvm-pic[hidden],.hvm-figure[hidden]{display:none}
+/* a line of words under or instead of a monster's counts */
+.tile-stat-note{font:.78rem/1.4 var(--font-body);color:var(--ink-soft)}

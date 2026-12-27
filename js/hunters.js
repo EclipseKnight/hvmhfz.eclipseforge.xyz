@@ -622,7 +622,7 @@
       var monsters = el("section", "panel");
       var mh = el("div", "panel-head");
       mh.appendChild(el("h2", null, "Most hunted"));
-      mh.appendChild(el("span", "panel-note", "lifetime, from the in-game Monster List"));
+      mh.appendChild(el("span", "panel-note", "lifetime, from your save. The game keeps no count of Raviente"));
       monsters.appendChild(mh);
 
       var wrap = el("div", "table-wrap");

@@ -21,6 +21,25 @@
     return (monster.ids || []).reduce(function (sum, id) { return sum + ((counts || {})[id] || 0); }, 0);
   }
 
+  /* The game's own Monster List shows one number for a whole family: "Rathian" there is Rathian + Pink + Gold
+     (client table 0x11a4e9c0, hvmhfz_re docs/save-hunt-counts.md). We count each one on its own from the same save,
+     so a card of a family also shows the family's sum, the number a player sees in the game. */
+  var FAMILIES = [[1, 42, 37], [2, 36, 71], [6, 38], [7, 50], [11, 41, 49], [14, 43], [15, 45], [17, 47], [20, 39], [21, 46], [26, 44], [54, 60], [74, 78, 82], [75, 79, 119, 120], [80, 81, 90], [83, 84], [85, 95], [104, 112], [122, 174], [146, 153], [147, 155], [159, 163], [170, 172]];
+  function familyOf(monster) {
+    var ids = monster.ids || [];
+    return FAMILIES.filter(function (family) { return ids.some(function (id) { return family.indexOf(id) !== -1; }); })[0] || null;
+  }
+
+  /* Why a large monster has no count of its own, or "". Never show those as 0: players read it as a lost hunt.
+     Five Musou are the normal monster in another form and share its number in the save; Raviente has a number that
+     the game never raises; King Shakalaka is not one of the monsters the server keeps. */
+  function noCount(monster) {
+    if (!(monster.ids || []).length) return "Counted with " + shown({ name: monster.name.replace(/^Musou /, "") }) + ": the game keeps one number for both.";
+    if (monster.slug === "raviente") return "The game keeps no count of Raviente hunts.";
+    if (monster.slug === "king-shakalaka") return "Not in the hunt counts.";
+    return "";
+  }
+
   function signedIn() {
     try {
       var value = localStorage.getItem(TOKEN_KEY) || "";
@@ -95,8 +114,15 @@
       row.appendChild(el("span", "tile-stat-label", label));
       stat.appendChild(row);
     }
-    line(kills ? count(kills, monster) : null, "on the server");
-    if (mine) line(count(mine, monster), "by you", "tile-stat-mine");
+    var why = noCount(monster);
+    if (why) {
+      stat.appendChild(el("span", "tile-stat-note", why));
+    } else {
+      line(kills ? count(kills, monster) : null, "on the server");
+      if (mine) line(count(mine, monster), "by you", "tile-stat-mine");
+      var family = mine && familyOf(monster);
+      if (family) stat.appendChild(el("span", "tile-stat-note", num(count(mine, { ids: family })) + " in the game's list, with its relatives"));
+    }
     tile.appendChild(stat);
     return tile;
   }
@@ -115,8 +141,8 @@
     rows.sort(function (a, b) {
       if (state.sort === "kills" || (state.sort === "mine" && mine)) {
         var counts = state.sort === "mine" ? mine : kills;
-        var ka = isSmall(a) ? -1 : count(counts, a);
-        var kb = isSmall(b) ? -1 : count(counts, b);
+        var ka = isSmall(a) || noCount(a) ? -1 : count(counts, a);
+        var kb = isSmall(b) || noCount(b) ? -1 : count(counts, b);
         if (ka !== kb) return kb - ka;
       }
       return shown(a).localeCompare(shown(b));
