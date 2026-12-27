@@ -274,6 +274,40 @@
       "settings": []
     },
     {
+      "id": "cuff-token",
+      "name": "Cuff Token",
+      "also": [
+        "Rusty Coin (its old name)"
+      ],
+      "group": "main",
+      "what": "An item that pays for the Skill Cuff PZ Boxes at the Gacha Felyne: 1 token a draw. Hunters of GR 700 and up can draw.",
+      "spend": [
+        [
+          "Skill Cuff PZ Boxes",
+          "/sources.html?q=gacha"
+        ]
+      ],
+      "cap": null,
+      "items": [
+        12452
+      ],
+      "ways": [
+        {
+          "how": "Gacha bounties",
+          "amount": "1 token for each bounty, and 2 more for all three of a day's set: up to 5 a day. The tokens arrive as gifts in Claim Items.",
+          "limit": "3 bounties a day, for hunters of GR 700 and up. Each day's set stays open for 3 days.",
+          "link": [
+            "Your account",
+            "/account.html"
+          ],
+          "basis": "hvmhfz_rest_api README \"Gacha bounties\" (rewards gacha-token 1, gacha-all3 2; no other reward may hold item 12452)"
+        }
+      ],
+      "settings": [
+        "hvmhfz.bounties.gacha.enabled"
+      ]
+    },
+    {
       "id": "n-points",
       "name": "N Points",
       "also": [
