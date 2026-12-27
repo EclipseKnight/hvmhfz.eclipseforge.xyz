@@ -257,6 +257,8 @@
     var gems = t.decorations.filter(function (r) { return r[2] === "g"; });
     hero(t.category, t.name, "Skill tree " + t.id + " · from the game's data · " + num(t.armour.length) +
       " armour pieces, " + num(decos.length) + " decorations, " + num(gems.length) + " Road gems");
+    // the address bar shows the skill's share page, which previews as this skill (js/share.js)
+    if (window.HvShare) window.HvShare.write(new URL(location.href), "skill", String(t.id), ["id"]);
     view.appendChild(levelsPanel(t));
     if (decos.length) view.appendChild(decoPanel("Decorations", decos, "decorations"));
     if (gems.length) {

@@ -1,19 +1,126 @@
-/* "Copy link" on the pages people link to one thing of: a monster, quest, item, skill, weapon type, changelog day,
-   hunter, guild, leaderboard or community set. It copies the address of that thing's share page, not this
-   page's own address: Discord and X read a page without running its scripts, so /monster.html?m=akantor
-   previews as "Monster", while /s/monster/akantor.html previews as Akantor with its picture and opens this
-   page. With no share page (an item without sources, a page opened without an id) it copies this page's
-   own address. Share pages of the site's own data are files in /s/ (dev/make-share-pages.py); hunters,
-   guilds and leaderboards are API data, so their share links are served by the API (/share/hunter/<id>,
-   /share/guild/<id>, /share/set/<id>, /share/leaderboard/<board>[/<option>]; the API README's "Share links"), which also
-   answers unknown ids with a page that opens the list. The button sits at the end of the breadcrumbs; its
-   few styles are inline so the shared stylesheet (and every page's ?v=) does not change for it. */
+/* Share links. Discord and X read a page without running its scripts, so /item.html?id=3510 previews as "Item" for
+   every item, while /s/item/3510.html (a small file of dev/make-share-pages.py) previews as that item, with its own
+   card, and opens the real page. Two things here use those pages:
+
+   - The address bar. Once a page knows what it shows it calls HvShare.write(), which puts the share page's address
+     in the address bar (history.replaceState: nothing loads, no history entry), so the address people copy is the
+     one that previews. A reload, a bookmark or Back then goes through the share page to the real one
+     (js/share-open.js). Only when the share page exists (asked once with HEAD), and never for a search engine, which
+     must keep the real address (s/ is noindex). These pages must not use relative links: the base address changes
+     (dev/check-embeds.py checks). Code that needs the page's real address asks HvShare.real().
+   - The "Copy link" button at the end of the breadcrumbs copies the same address. Hunters, guilds, leaderboards and
+     community sets are API data, so their share links are the API's (/share/hunter/<id>, /share/guild/<id>,
+     /share/set/<id>, /share/leaderboard/<board>[/<option>]; the API README's "Share links"). They are on another
+     host, so the address bar cannot show them: there the button is the way. With no share page it copies the
+     page's own address.
+
+   Loaded before the page's own script. The button's few styles are inline so the shared stylesheet (and every page's
+   ?v=) does not change for it. */
 (function () {
   "use strict";
 
   var page = location.pathname.replace(/^.*\//, "");
-  var params = new URLSearchParams(location.search);
   var API = "https://api.hvmhfz.eclipseforge.xyz";
+
+  // ---------- the address bar ----------
+
+  var CRAWLER = /bot|crawl|spider|slurp|google|bingpreview|yandex|baidu|lighthouse|facebookexternalhit/i;
+  var exists = {};      // share page -> true, false, or a promise while asked
+  var now = null;       // what the page shows: { file, page, own } (own: the parameters the share page stands for)
+
+  function ask(file) {
+    if (exists[file] === undefined) {
+      exists[file] = fetch(file, { method: "HEAD" }).then(function (r) { return (exists[file] = r.ok); },
+        function () { delete exists[file]; return false; });
+    }
+    return Promise.resolve(exists[file]);
+  }
+
+  /* Puts the address of what the page shows in the address bar. url: the real address (a URL object); kind and key:
+     its share page /s/<kind>/<key>.html (no key: none, the real address is written); own: the url's parameters that
+     the share page stands for (the rest, such as filters, stay in the address). */
+  function write(url, kind, key, own) {
+    var real = url.pathname + url.search + url.hash;
+    var me = now = { file: key ? "/s/" + kind + "/" + key + ".html" : null, page: url.pathname, own: new URLSearchParams() };
+    var rest = new URLSearchParams(url.search);
+    (own || []).forEach(function (k) { if (rest.has(k)) { me.own.set(k, rest.get(k)); rest.delete(k); } });
+    var text = rest.toString();
+    var share = me.file + (text ? "?" + text : "");
+    function put(address) {
+      if (address !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", address);
+    }
+    if (!me.file || CRAWLER.test(navigator.userAgent)) { put(real); return; }
+    if (exists[me.file] === true) { put(share + url.hash); keepPlace(me.file); return; }
+    put(real);
+    ask(me.file).then(function (ok) {
+      // not when the page shows something else by now; the #anchor and filters may have changed meanwhile
+      if (!ok || now !== me) return;
+      var q = new URLSearchParams(location.search);
+      me.own.forEach(function (v, k) { q.delete(k); });
+      put(me.file + (q.toString() ? "?" + q.toString() : "") + location.hash);
+      keepPlace(me.file);
+    });
+  }
+
+  /* The page's real address (path, query and hash), whatever the address bar shows. */
+  function real() {
+    if (!now || !now.file || location.pathname !== now.file) return location.pathname + location.search + location.hash;
+    var q = new URLSearchParams(now.own.toString());
+    new URLSearchParams(location.search).forEach(function (v, k) { if (!q.has(k)) q.set(k, v); });
+    return now.page + (q.toString() ? "?" + q.toString() : "") + location.hash;
+  }
+
+  // How this page was reached when it came through its share page (js/share-open.js), read once: a reload or Back.
+  var came = null;
+  try { came = JSON.parse(sessionStorage.getItem("hv-came")); sessionStorage.removeItem("hv-came"); } catch (e) { came = null; }
+  var again = !!came && (came.how === "back_forward" || came.how === "reload");
+
+  // The browser cannot put a page back where it was after a reload or Back through the share page, so the position is
+  // kept per share page and held for a moment while the page fills, unless the reader scrolls.
+  var kept = false;
+  function keepPlace(file) {
+    if (kept) return;
+    kept = true;
+    window.addEventListener("pagehide", function () {
+      try { sessionStorage.setItem("hv-y:" + location.pathname, String(Math.round(window.scrollY))); } catch (e) { /* private mode */ }
+    });
+    if (!again || came.at !== file || page === "weapons.html" || page === "changelog.html") return; // these two do it themselves
+    var y = 0, stop = false, until = Date.now() + 1500;
+    try { y = Number(sessionStorage.getItem("hv-y:" + file)) || 0; } catch (e) { return; }
+    if (!y) return;
+    ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (t) {
+      window.addEventListener(t, function () { stop = true; }, { once: true, passive: true });
+    });
+    (function hold() {
+      if (stop || Date.now() > until) return;
+      if (Math.abs(window.scrollY - y) > 2) window.scrollTo({ top: y, behavior: "instant" });
+      requestAnimationFrame(hold);
+    })();
+  }
+
+  // A link to a section of this very page, written with its real address, only scrolls there, as before.
+  document.addEventListener("click", function (event) {
+    var a = event.target.closest ? event.target.closest("a[href]") : null;
+    if (!a || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (a.target || a.origin !== location.origin || !a.hash || location.pathname.indexOf("/s/") !== 0) return;
+    if (a.pathname + a.search !== real().split("#")[0]) return;
+    event.preventDefault();
+    location.hash = a.hash;
+  });
+
+  // The changelog: the day (and topic) of the #d- anchor. Any other anchor or none: the page itself.
+  if (page === "changelog.html") {
+    var changelogAddress = function () {
+      var day = /^#d-(\d{4}-\d\d-\d\d)(-[a-z0-9-]+)?$/.exec(location.hash);
+      if (day || location.pathname !== "/changelog.html") {
+        write(new URL("/changelog.html" + location.search + location.hash, location.origin), "changelog", day && day[1], []);
+      }
+    };
+    changelogAddress();
+    window.addEventListener("hashchange", changelogAddress);
+  }
+
+  // ---------- Copy link ----------
 
   // The leaderboard's API share link for the board in the hash (as js/leaderboards.js reads it: no hash is
   // this week's top hunters; #hr, #gr and #guilds are old links), or null for a past Road rotation, which
@@ -48,29 +155,31 @@
   function target() {
     var digits = function (v) { return /^\d+$/.test(v || "") ? v : null; };
     // read now, not at load: these pages change their address (?name= becomes ?id=, boards change the hash)
-    var current = new URLSearchParams(location.search);
-    if (page === "hunters.html" && digits(current.get("id"))) return Promise.resolve({ url: API + "/share/hunter/" + current.get("id") });
-    if (page === "guilds.html" && digits(current.get("id"))) return Promise.resolve({ url: API + "/share/guild/" + current.get("id") });
+    var current = new URLSearchParams(new URL(real(), location.origin).search);
+    var id = digits(current.get("id"));
+    if (page === "hunters.html" && id) return Promise.resolve({ url: API + "/share/hunter/" + id });
+    if (page === "guilds.html" && id) return Promise.resolve({ url: API + "/share/guild/" + id });
     // a community set: the API's share link names the set (title, weapon, skills) and opens it on community-sets.html
-    if (page === "community-sets.html" && digits(current.get("id"))) return Promise.resolve({ url: API + "/share/set/" + current.get("id") });
+    if (page === "community-sets.html" && id) return Promise.resolve({ url: API + "/share/set/" + id });
     if (page === "leaderboards.html") {
       var board = boardLink(location.hash.slice(1));
       return Promise.resolve(board ? { url: API + board } : null);
     }
-    if (page === "monster.html" && /^[a-z0-9-]+$/.test(params.get("m") || "")) {
-      return monsterSlug(params.get("m")).then(function (slug) {
+    if (page === "monster.html" && /^[a-z0-9-]+$/.test(current.get("m") || "")) {
+      return monsterSlug(current.get("m")).then(function (slug) {
         return slug ? { file: "/s/monster/" + slug + ".html", query: "" } : null;
       });
     }
-    if (page === "quest.html" && digits(params.get("id"))) return Promise.resolve({ file: "/s/quest/" + params.get("id") + ".html", query: "" });
-    if (page === "item.html" && digits(params.get("id"))) return Promise.resolve({ file: "/s/item/" + params.get("id") + ".html", query: "" });
-    if (page === "skill.html" && digits(params.get("id"))) return Promise.resolve({ file: "/s/skill/" + params.get("id") + ".html", query: "" });
+    if (page === "quest.html" && id) return Promise.resolve({ file: "/s/quest/" + id + ".html", query: "" });
+    if (page === "item.html" && id) return Promise.resolve({ file: "/s/item/" + id + ".html", query: "" });
+    if (page === "skill.html" && id) return Promise.resolve({ file: "/s/skill/" + id + ".html", query: "" });
+    if (page === "source.html" && /^[a-z0-9-]+$/.test(current.get("id") || "")) {
+      return Promise.resolve({ file: "/s/source/" + current.get("id") + ".html", query: "" });
+    }
     if (page === "weapons.html") {
-      // read now, not at load: the weapon page changes its address as weapons are opened
-      var now = new URLSearchParams(location.search);
-      var type = /^[a-z-]+$/.test(now.get("type") || "") ? now.get("type") : "great-sword";
-      var w = digits(now.get("w"));
-      return Promise.resolve({ file: "/s/weapon/" + type + ".html", query: w ? "?w=" + w : "" });
+      var type = /^[a-z-]+$/.test(current.get("type") || "") ? current.get("type") : "great-sword";
+      var w = digits(current.get("w"));
+      return Promise.resolve({ file: "/s/weapon/" + type + (w ? "-" + w : "") + ".html", query: "" });
     }
     var day = /^#d-(\d{4}-\d\d-\d\d)(-[a-z0-9-]+)?$/.exec(location.hash);
     if (page === "changelog.html" && day) return Promise.resolve({ file: "/s/changelog/" + day[1] + ".html", query: location.hash });
@@ -83,12 +192,12 @@
   function named(url) { return window.HvNames ? window.HvNames.link(url) : url; }
 
   function shareUrl() {
-    var own = named(location.href);
+    var own = named(location.origin + real());
     return target().then(function (t) {
       if (!t) return own;
       if (t.url) return t.url; // the API answers every id, a 404 page included, so no check is needed
-      return fetch(t.file, { method: "HEAD" }).then(function (r) {
-        return r.ok ? named(location.origin + t.file + t.query) : own;
+      return ask(t.file).then(function (ok) {
+        return ok ? named(location.origin + t.file + t.query) : own;
       });
     }).catch(function () { return own; });
   }
@@ -127,5 +236,11 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 
-  window.HvShare = { url: shareUrl };
+  window.HvShare = {
+    url: shareUrl, write: write, real: real,
+    /* whether this page was reached by Back or a reload that went through its share page */
+    again: function () { return again; },
+    /* the page the reader came from (document.referrer, also through the share page) */
+    from: function () { return came && came.from ? came.from : document.referrer; }
+  };
 })();

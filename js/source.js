@@ -116,6 +116,8 @@
   function render(src, groups, items, place) {
     document.title = src.name + " · Hunsterverse";
     if (window.HvCrumbs) window.HvCrumbs.item(src.name);
+    // the address bar shows the source's share page, which previews as this source (js/share.js)
+    if (window.HvShare) window.HvShare.write(new URL(location.href), "source", src.id, ["id"]);
     var placeholder = document.getElementById("source-head");
     if (placeholder) placeholder.hidden = true;
     view.textContent = "";
@@ -233,7 +235,7 @@
       count.textContent = q ? shown + " of " + trs.length + " rows" : trs.length + (trs.length === 1 ? " row" : " rows");
       var p = new URLSearchParams(location.search);
       if (q) p.set("q", input.value.trim()); else p.delete("q");
-      history.replaceState(null, "", location.pathname + "?" + p.toString() + location.hash);
+      history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p.toString() : "") + location.hash);
     }
     input.addEventListener("input", filter);
     filter();

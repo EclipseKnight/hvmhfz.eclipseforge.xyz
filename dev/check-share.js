@@ -1,9 +1,15 @@
 #!/usr/bin/env node
 /* Checks, in headless Chromium, the share links (dev/make-share-pages.py, js/share.js):
 
+   - the address bar: an item, monster, quest, skill, source, weapon or changelog day shows its share page's address,
+     and that survives a reload (with the place on the page), Back and Forward, a new tab, anchors, filters, a
+     monster's rank and tab, ?names=, the weapon window's own history entry; no loop, one history entry per page, no
+     file or link under /s/, the canonical link and robots tag unharmed, search engines keep the real address, and
+     a thing without a share page keeps its own;
+
    - each share page opens the real page: /s/monster/akantor.html -> /monster.html?m=akantor,
-     /s/weapon/lance.html?w=<id> -> /weapons.html?type=lance&w=<id> (the weapon id passed on, anything
-     else in the query dropped), /s/changelog/<day>.html#d-<day>-<topic> -> the changelog at that topic;
+     /s/weapon/lance.html?w=<id> -> /weapons.html?type=lance&w=<id> (nothing in the query can
+     change what the page is for), /s/changelog/<day>.html#d-<day>-<topic> -> the changelog at that topic;
    - the "Copy link" button copies the share page's address: a monster opened by its old slug gives the
      current slug's share page, a quest and an item theirs, the weapon page the type's share page with the
      open weapon, the changelog the day of its #d- anchor; an item without a share page (no sources) and
@@ -32,14 +38,22 @@ const server = http.createServer((req, res) => {
   let file = path.join(root, decodeURIComponent(req.url.split("?")[0]));
   if (file.endsWith(path.sep)) file += "index.html";
   fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404); res.end(); return; }
+    if (err) {   // as GitHub Pages: 404.html
+      res.writeHead(404, { "Content-Type": "text/html" });
+      res.end(req.method === "HEAD" ? undefined : fs.readFileSync(path.join(root, "404.html")));
+      return;
+    }
     res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" });
     res.end(req.method === "HEAD" ? undefined : data);
   });
 });
 
 const failures = [];
-const check = (label, ok, detail) => { if (!ok) failures.push(label + (detail ? ": " + detail : "")); };
+const check = (label, ok, detail) => {
+  if (ok) return;
+  failures.push(label + (detail ? ": " + detail : ""));
+  console.log("FAIL " + failures[failures.length - 1]);
+};
 
 const monsters = JSON.parse(fs.readFileSync(path.join(root, "data/monsters/index.json"), "utf8"));
 const old = monsters.find((m) => m.oldSlug && m.oldSlug !== m.slug);
@@ -62,13 +76,192 @@ async function main() {
   // the pages also call the live API (quest stats, standings): answer nothing, quickly
   await context.route(/api\.hvmhfz\.eclipseforge\.xyz/, (route) => route.fulfill({ status: 404, body: "" }));
 
-  async function lands(from, want) {
+  const item = "/s/item/" + itemWith + ".html";
+
+  /* from opens the real page want (the request that was made) and the address bar ends as shows */
+  async function lands(from, want, shows) {
     const page = await context.newPage();
-    await page.goto(base + from);
-    await page.waitForURL((u) => u.pathname !== new URL(base + from).pathname, { timeout: 5000 }).catch(() => {});
-    const got = page.url().replace(base, "");
-    check("share page " + from + " opens " + want, got === want, "landed on " + got);
+    const asked = [];
+    page.on("request", (q) => { if (q.isNavigationRequest() && q.frame() === page.mainFrame()) asked.push(q.url().replace(base, "")); });
+    await page.goto(base + from).catch(() => {});
+    await at(page, shows);
+    const last = asked[asked.length - 1].split("#")[0];
+    check("share page " + from + " opens " + want, last === want.split("#")[0], "opened " + asked.join(" then "));
+    check("no loop on " + from, asked.length === 2, asked.join(" then "));
+    check(from + " shows " + shows, here(page) === shows, "shows " + here(page));
     await page.close();
+  }
+
+  const here = (page) => page.url().replace(base, "");
+  const at = (page, want) => page.waitForFunction((w) => location.pathname + location.search + location.hash === w && document.readyState === "complete",
+    want, { timeout: 12000 }).catch(() => {});
+  const title = (page) => page.evaluate(() => document.title);
+
+  /* The address bar on the pages of one thing (js/share.js write()). */
+  async function address() {
+    const other = "/s/item/" + itemIds[7] + ".html";
+    const { page, errors, missing, shows } = await newPage();
+    await page.goto(base + "/item.html?id=" + itemWith);
+    await shows("an item shows its share page's address", item);
+    const name = await title(page);
+    const head = await page.evaluate(() => ({ robots: (document.querySelector('meta[name="robots"]') || {}).content || "",
+      canonical: document.querySelector('link[rel="canonical"]').href }));
+    check("canonical is not a share page", /\/(db\/item\/\d+|item)\.html/.test(head.canonical) && !/\/s\//.test(head.canonical), head.canonical);
+    await page.goto(base + "/item.html?id=" + itemWith, { waitUntil: "commit" });
+    const before = await page.evaluate(() => (document.querySelector('meta[name="robots"]') || {}).content || "").catch(() => "");
+    check("the page's robots tag is its own", head.robots === before || !before, head.robots);
+    await shows("the item again", item);
+
+    // reload, with the page scrolled
+    await page.waitForFunction(() => document.documentElement.scrollHeight > innerHeight + 300, null, { timeout: 8000 }).catch(() => {});
+    await page.evaluate(() => window.scrollTo(0, 250));
+    const y = await page.evaluate(() => Math.round(scrollY));
+    await page.reload();
+    await shows("a reload keeps the address", item);
+    await page.waitForTimeout(900);
+    check("a reload keeps the item", (await title(page)) === name, await title(page));
+    check("a reload keeps the place on the page", Math.abs((await page.evaluate(() => scrollY)) - y) < 5, y + " became " + (await page.evaluate(() => scrollY)));
+
+    // back and forward between two things and a list
+    const length = await page.evaluate(() => history.length);
+    await page.evaluate((u) => { location.href = u; }, other.replace("/s/item/", "/item.html?id=").replace(/\.html$/, ""));
+    await shows("a link to another item", other);
+    await page.evaluate(() => { location.href = "/items.html"; });
+    await at(page, "/items.html");
+    check("one history entry per page", (await page.evaluate(() => history.length)) === length + 2, length + " to " + (await page.evaluate(() => history.length)));
+    await page.goBack(); await shows("Back to the second item", other);
+    await page.goBack(); await shows("Back to the first item", item);
+    await page.waitForFunction((n) => document.title === n, name, { timeout: 8000 }).catch(() => {});
+    check("Back shows the first item", (await title(page)) === name, await title(page));
+    await page.goForward(); await shows("Forward to the second item", other);
+    await page.goForward(); await shows("Forward to the list", "/items.html");
+
+    // the address in a new tab (a bookmark, a shared link), anchors, ?name=, the report form, the sign-in link
+    const tab = await context.newPage();
+    await tab.goto(base + item + "#uses");
+    await at(tab, item + "#uses");
+    check("a shared address with an anchor", here(tab) === item + "#uses" && (await title(tab)) === name, here(tab));
+    check("a share page's address leaves the real one for scripts", (await tab.evaluate(() => HvShare.real())) === "/item.html?id=" + itemWith + "#uses",
+      await tab.evaluate(() => HvShare.real()));
+    await tab.evaluate(() => { window.stays = true; const a = document.createElement("a"); a.href = HvShare.real().split("#")[0] + "#where"; document.body.appendChild(a); a.click(); });
+    check("a link to a section of this page only scrolls", here(tab) === item + "#where" && (await tab.evaluate(() => window.stays === true)), here(tab));
+    const real = await tab.evaluate(() => Array.from(document.querySelectorAll("a[href], img[src], link[href], script[src]"))
+      .map((n) => n.href || n.src).filter((u) => u.startsWith(location.origin + "/s/") && u.indexOf("#") < 0));
+    check("no link or file under /s/ on the page", !real.length, real.slice(0, 3).join(", "));
+    await tab.close();
+    const itemName = JSON.parse(fs.readFileSync(path.join(root, "data/items/" + itemWith + ".json"), "utf8")).name;
+    await page.goto(base + "/item.html?name=" + encodeURIComponent(itemName));
+    await page.waitForFunction(() => /^\/s\/item\//.test(location.pathname), null, { timeout: 8000 }).catch(() => {});
+    check("an old ?name= link", /^\/s\/item\/\d+\.html$/.test(here(page)), here(page));
+
+    // an item without a share page keeps its address; a share page that is gone opens the real page
+    await page.goto(base + "/item.html?id=" + itemWithout);
+    await page.waitForTimeout(1500);
+    check("no share page: the address stays", here(page) === "/item.html?id=" + itemWithout, here(page));
+    await page.goto(base + "/s/item/" + itemWithout + ".html").catch(() => {});
+    await shows("a share page that is gone opens the item", "/item.html?id=" + itemWithout);
+
+    await done(page, errors, missing);
+  }
+
+  async function newPage() {
+    const page = await context.newPage(), errors = [], missing = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("response", (r) => { if (r.status() === 404 && r.url().startsWith(base)) missing.push(r.url().replace(base, "")); });
+    const shows = async (label, want) => { await at(page, want); check(label, here(page) === want, "shows " + here(page)); };
+    return { page, errors, missing, shows };
+  }
+
+  async function done(page, errors, missing) {
+    check("no script errors", !errors.length, errors.slice(0, 3).join(" | "));
+    const odd = missing.filter((m) => m.startsWith("/s/") && m !== "/s/item/" + itemWithout + ".html");
+    check("nothing asked for under /s/ that is not there", !odd.length, odd.slice(0, 5).join(", "));
+    await page.close();
+  }
+
+  async function addressOfMonsters() {
+    const { page, errors, missing, shows } = await newPage();
+    // a monster: the old slug, the rank and the tab stay through a reload
+    await page.goto(base + "/monster.html?m=" + old.oldSlug);
+    await shows("a monster by its old name", "/s/monster/" + old.slug + ".html");
+    await page.goto(base + "/monster.html?m=akantor");
+    await shows("a monster", "/s/monster/akantor.html");
+    await page.locator(".mg-ranks .chip, .chip").filter({ hasText: /^(LR|HR|Low|High|G Rank)/ }).first().click().catch(() => {});
+    await page.locator('[data-tab="drops"]').click();
+    const ranked = here(page);
+    check("rank and tab in the address", /^\/s\/monster\/akantor\.html(\?rank=[a-z0-9-]+)?#drops$/.test(ranked), ranked);
+    await page.reload();
+    await shows("a reload keeps rank and tab", ranked);
+    check("the tab is open after a reload", (await page.locator('[data-tab="drops"]').getAttribute("aria-selected").catch(() => "")) === "true");
+    const crumb = await page.evaluate(() => Array.from(document.querySelectorAll("nav.breadcrumbs a")).map((a) => a.getAttribute("href")).join(" "));
+    check("the breadcrumbs link no share page", crumb.indexOf("/s/") < 0, crumb);
+
+    await done(page, errors, missing);
+  }
+
+  async function addressOfWeapons() {
+    const { page, errors, missing, shows } = await newPage();
+    // weapons: beside the list (wide) and in the modal (narrow), which has its own history entry
+    for (const width of [1400, 800]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(base + "/items.html");
+      await page.goto(base + "/weapons.html?type=lance&rarity=5");
+      await page.locator("#wp-body .wp-pick").nth(3).waitFor();
+      await page.locator("#wp-body .wp-pick").nth(3).click();
+      await page.waitForFunction(() => /^\/s\/weapon\/lance-\d+\.html$/.test(location.pathname), null, { timeout: 8000 }).catch(() => {});
+      const open = here(page);
+      check(width + " px: a picked weapon with the list's filter", /^\/s\/weapon\/lance-\d+\.html\?rarity=5$/.test(open), open);
+      await page.reload();
+      await shows(width + " px: a reload keeps the weapon", open);
+      check(width + " px: a reload keeps the filter", (await page.locator("#wp-rarity").inputValue()) === "5");
+      if (width < 1200) await page.keyboard.press("Escape");
+      else await page.locator(".db-detail-x").click();
+      await shows(width + " px: closing the weapon gives the list's address", "/weapons.html?type=lance&rarity=5");
+    }
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.goto(base + "/items.html");
+    await page.goto(base + "/weapons.html?type=lance&rarity=5");
+    await page.locator("#wp-body .wp-pick").nth(3).click();
+    await page.waitForFunction(() => /^\/s\/weapon\//.test(location.pathname), null, { timeout: 8000 }).catch(() => {});
+    await page.goBack();
+    await shows("Back closes the weapon's window", "/weapons.html?type=lance&rarity=5");
+    check("Back closed the window", (await page.locator("dialog[open]").count()) === 0);
+    await page.goBack();
+    await shows("Back again leaves the page", "/items.html");
+
+    await done(page, errors, missing);
+  }
+
+  async function addressElsewhere() {
+    const { page, errors, missing, shows } = await newPage();
+    // the changelog follows its anchor
+    await page.goto(base + "/changelog.html");
+    check("the changelog's own address", here(page) === "/changelog.html", here(page));
+    await page.evaluate((t) => { location.hash = t; }, topic);
+    await shows("a changelog topic", "/s/changelog/" + day + ".html#" + topic);
+    await page.evaluate(() => { location.hash = "live"; });
+    await shows("another anchor of the changelog", "/changelog.html#live");
+    await page.goBack();
+    await shows("Back to the topic", "/s/changelog/" + day + ".html#" + topic);
+
+    await done(page, errors, missing);
+
+    // a search engine that runs scripts keeps the real address
+    const google = await browser.newContext({ userAgent: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" });
+    await google.route(/api\.hvmhfz\.eclipseforge\.xyz/, (route) => route.fulfill({ status: 404, body: "" }));
+    const seen = await google.newPage();
+    await seen.goto(base + "/item.html?id=" + itemWith);
+    await seen.waitForTimeout(2000);
+    check("Googlebot keeps the real address", here(seen) === "/item.html?id=" + itemWith, here(seen));
+    await google.close();
+
+    // without scripts the share page still opens the thing
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    const quiet = await plain.newPage();
+    await quiet.goto(base + item).catch(() => {});
+    await quiet.waitForURL(/\/item\.html\?id=/, { timeout: 5000 }).catch(() => {});
+    check("a share page without scripts", here(quiet) === "/item.html?id=" + itemWith, here(quiet));
+    await plain.close();
   }
 
   async function copies(from, want, width) {
@@ -99,18 +292,27 @@ async function main() {
     await page.close();
   }
 
-  await lands("/s/monster/akantor.html", "/monster.html?m=akantor");
-  await lands("/s/quest/" + quest.id + ".html", "/quest.html?id=" + quest.id);
-  await lands("/s/weapon/lance.html?w=" + lanceId, "/weapons.html?type=lance&w=" + lanceId);
-  await lands("/s/weapon/lance.html?w=1%26type%3Dbow&x=2", "/weapons.html?type=lance");
-  await lands("/s/changelog/" + day + ".html#" + topic, "/changelog.html#" + topic);
+  const lanceShare = "/s/weapon/lance-" + lanceId + ".html";
+  async function links() {
+  await lands("/s/monster/akantor.html", "/monster.html?m=akantor", "/s/monster/akantor.html");
+  await lands("/s/quest/" + quest.id + ".html", "/quest.html?id=" + quest.id, "/s/quest/" + quest.id + ".html");
+  await lands(lanceShare, "/weapons.html?type=lance&w=" + lanceId, lanceShare);
+  // links posted before each weapon had its page
+  await lands("/s/weapon/lance.html?w=" + lanceId, "/weapons.html?type=lance&w=" + lanceId, lanceShare);
+  await lands("/s/weapon/lance.html?w=1%26type%3Dbow", "/weapons.html?type=lance", "/weapons.html?type=lance");
+  await lands("/s/weapon/lance.html?type=bow", "/weapons.html?type=lance", "/weapons.html?type=lance");
+  await lands("/s/changelog/" + day + ".html#" + topic, "/changelog.html#" + topic, "/s/changelog/" + day + ".html#" + topic);
+  await lands("/s/skill/65.html?names=official", "/skill.html?id=65&names=official", "/s/skill/65.html?names=official");
+  await lands("/s/source/general-store.html", "/source.html?id=general-store", "/s/source/general-store.html");
+  }
 
+  async function copyLinks() {
   await copies("/monster.html?m=" + old.oldSlug, "/s/monster/" + old.slug + ".html");
   await copies("/monster.html?m=akantor", "/s/monster/akantor.html", 375);
   await copies("/quest.html?id=" + quest.id, "/s/quest/" + quest.id + ".html");
   await copies("/item.html?id=" + itemWith, "/s/item/" + itemWith + ".html");
   await copies("/item.html?id=" + itemWithout, "/item.html?id=" + itemWithout);
-  await copies("/weapons.html?type=lance&w=" + lanceId, "/s/weapon/lance.html?w=" + lanceId);
+  await copies("/weapons.html?type=lance&w=" + lanceId, lanceShare);
   await copies("/changelog.html#" + topic, "/s/changelog/" + day + ".html#" + topic);
   await copies("/changelog.html", "/changelog.html");
 
@@ -149,9 +351,16 @@ async function main() {
     await page.close();
   }
 
+  }
+
+  // each part has its own page; only one at a time uses the clipboard. A name after the script runs that part alone.
+  const parts = { links, address, addressOfMonsters, addressOfWeapons, addressElsewhere, copyLinks };
+  const wanted = process.argv.slice(2);
+  await Promise.all(Object.keys(parts).filter((k) => !wanted.length || wanted.includes(k)).map((k) =>
+    parts[k]().catch((e) => check(k + " stopped", false, String(e.message).split("\n")[0]))));
+
   await browser.close();
   server.close();
-  failures.forEach((f) => console.log("FAIL " + f));
   console.log(failures.length ? failures.length + " failure(s)" : "share links OK");
   process.exit(failures.length ? 1 : 0);
 }

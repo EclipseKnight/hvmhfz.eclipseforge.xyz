@@ -76,8 +76,10 @@
 
   // Read now, not at load: pages change their address (the weapon page as weapons are opened).
   function pageInfo() {
-    var file = location.pathname.replace(/^.*\//, "") || "index.html";
-    var q = new URLSearchParams(location.search);
+    // the page's own address: the address bar may show its share page (js/share.js)
+    var here = new URL(window.HvShare ? window.HvShare.real() : location.href, location.origin);
+    var file = here.pathname.replace(/^.*\//, "") || "index.html";
+    var q = here.searchParams;
     var kind = KINDS[file] || "page";
     var id = "";
     if (kind === "item" || kind === "quest" || kind === "skill" || kind === "source") id = cleanId(q.get("id"));
@@ -91,7 +93,7 @@
       var h1 = document.querySelector("main h1");
       name = h1 ? h1.textContent.replace(/\s+/g, " ").trim() : "";
     }
-    var url = location.pathname + location.search + location.hash;
+    var url = here.pathname + here.search + here.hash;
     if (url.length > 500) url = url.slice(0, 500);
     return { kind: kind, id: id, name: name.slice(0, 200), url: url };
   }
@@ -215,7 +217,7 @@
   }
 
   function signInHref() {
-    return "/?next=" + encodeURIComponent(location.pathname + location.search) + "#login-form";
+    return "/?next=" + encodeURIComponent(window.HvShare ? window.HvShare.real().split("#")[0] : location.pathname + location.search) + "#login-form";
   }
 
   function build() {

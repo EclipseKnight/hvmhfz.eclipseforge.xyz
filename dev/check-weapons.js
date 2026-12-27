@@ -433,9 +433,10 @@ async function page() {
       // A piece of the tree opens in the same panel, the address follows.
       await pg.click("#wp-detail .eq-n:not(:has(.is-here)) .eq-n-toggle");
       await pg.click("#wp-detail .eq-n-open");
-      await pg.waitForFunction(function () { return new URLSearchParams(location.search).get("w") !== "1"; });
+      await pg.waitForFunction(function () { return new URL(HvShare.real(), location.origin).searchParams.get("w") !== "1"; });
       await pg.waitForSelector("#wp-detail-body .eq-tree-box");
-      const nextW = new URL(pg.url()).searchParams.get("w");
+      // the address bar shows the weapon's share page (js/share.js): real() is the page's own address
+      const nextW = await pg.evaluate(function () { return new URL(HvShare.real(), location.origin).searchParams.get("w"); });
       check(nextW === "2" && await pg.textContent("#wp-detail-h") === "Iron Sword+" && await pg.$eval("#wp-detail .eq-n-card.is-here .eq-n-name", function (n) { return n.textContent; }) === "Iron Sword+",
         view.name + ": Show this piece in the tree opens Iron Sword+ in the same detail: w=" + nextW);
       // Closing the detail (the panel's ×, or the sheet's Back) drops w and keeps the list.

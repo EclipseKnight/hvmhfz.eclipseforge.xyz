@@ -309,7 +309,8 @@ def monster_page(entry, shell, assets):
     slug, name = entry["slug"], entry["name"]
     detail = json.loads((ROOT / "data" / "monsters" / f"{slug}.json").read_text())
     game = make_og.game_data(entry)
-    subtitle, extra, _ = make_og.monster_summary(entry)
+    subtitle, facts, _ = make_og.monster_summary(entry)
+    extra = " · ".join(facts)
     rel = f"db/monster/{slug}.html"
     url = f"{BASE}/{rel}"
     title = f"{name} hitzones, HP and drops · MHF-ZZ"

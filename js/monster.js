@@ -434,10 +434,17 @@
       // Search engines get the static page of the monster (dev/make-db-pages.py), which has the same tables.
       if (entry && window.HvCrumbs) window.HvCrumbs.canonical("/db/monster/" + entry.slug + ".html");
       var id = entry && entry.ids && entry.ids[0];
-      if (!id || !window.HvMonsterGame) return render(detail, null);
+      // after the page is drawn: the address bar shows the monster's share page, which previews as it (js/share.js)
+      function address() {
+        if (!entry || !window.HvShare) return;
+        var own = new URL(location.href);
+        own.searchParams.set("m", entry.slug);
+        window.HvShare.write(own, "monster", entry.slug, ["m"]);
+      }
+      if (!id || !window.HvMonsterGame) { render(detail, null); address(); return; }
       return fetch("/data/monsters/game/" + id + ".json").then(function (r) { return r.ok ? r.json() : null; })
         .catch(function () { return null; })
-        .then(function (game) { render(detail, game && game.ranks ? game : null); });
+        .then(function (game) { render(detail, game && game.ranks ? game : null); address(); });
     }
     function entryOf(list, s) { return (list || []).filter(function (m) { return m.slug === s; })[0]; }
     load(slug).then(function (detail) {

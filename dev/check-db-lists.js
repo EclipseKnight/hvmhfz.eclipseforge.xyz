@@ -70,7 +70,8 @@ async function main() {
     const rows = (page) => page.$$eval("#quest-body tr", (trs) => trs.filter((tr) => tr.querySelector("td a")).length);
     const pageText = (page) => page.textContent("#quest-page");
     const settle = (page) => page.waitForFunction(() => /Page \d+ of/.test((document.getElementById("quest-page") || {}).textContent || ""));
-    const query = (page) => page.evaluate(() => location.search);
+    // the page's own address: the bar shows the share page of what is open (js/share.js)
+    const query = (page) => page.evaluate(() => new URL(window.HvShare ? HvShare.real() : location.href, location.origin).search);
     // The first cell of a table's first body row: sticky on the phone and still at the wrap's left edge after
     // a sideways swipe; static on the desktop.
     const stickyFirst = async (page, table, tag) => {

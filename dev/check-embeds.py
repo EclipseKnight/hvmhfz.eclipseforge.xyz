@@ -3,14 +3,18 @@
 
 They read the page's HTML without running scripts, so only the static tags count. For every page in the
 site root and every share page under s/ (dev/make-share-pages.py):
-  - a <title>, a meta description, og:title, og:description (each under 300 characters), og:site_name;
+  - a <title>, a meta description, og:title, og:description (200 characters at most), og:site_name;
   - og:url: the page's own address on https://frontier.hunsterverse.net;
-  - og:image: a picture on the site that exists, 1200x630 for twitter:card summary_large_image (and
-    og:image:width/height saying so), square and at least 144 px for summary;
+  - og:image: a picture on the site that exists, or for a share page the API's card of that very thing, its ?v= the
+    hash of the facts in the page (the API draws them: dev/make-share-pages.py) and the facts' pictures existing;
+    1200x630 for twitter:card summary_large_image (and og:image:width/height saying so), square and at least 144 px
+    for summary;
   - twitter:card and theme-color set;
+  - the pages that put a share page's address in the address bar (js/share.js) have no relative links, which would
+    point into /s/;
   - a public page has a picture of its own, not the plain brand card (GENERIC_OK lists the exceptions);
-  - a share page sends people to a page and a thing that exist (monster, quest, item, weapon type,
-    skill, changelog day), and s/ is what dev/make-share-pages.py writes now;
+  - a share page sends people to a page and a thing that exist (monster, quest, item, weapon, weapon type,
+    skill, source, changelog day), and s/ is what dev/make-share-pages.py writes now;
   - a static database page (db/, dev/make-db-pages.py) names itself as canonical, is not noindex, and db/ is
     what that script writes now.
 Hunters, guilds and leaderboards are API data: their pages here keep the page's card, and their share links
@@ -25,6 +29,7 @@ so this script does not check them; dev/check-share.js checks that Copy link cop
 Exit code 0 = all good, 1 = problems, listed one per line.
 """
 import functools
+import hashlib
 import http.server
 import importlib
 import json
@@ -39,6 +44,9 @@ from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASE = "https://frontier.hunsterverse.net"
+API_CARD = "https://api.hvmhfz.eclipseforge.xyz/share/card/"
+# js/share.js write(): these change their address
+MOVING = ("monster.html", "quest.html", "item.html", "skill.html", "source.html", "weapons.html", "changelog.html")
 GENERIC = "/assets/og/hunsterverse.png"
 # Pages nobody shares for their content (sign-in, admin, error, legal): the brand card is right for them.
 GENERIC_OK = {"404.html", "account.html", "admin.html", "privacy.html", "bot-terms.html", "rules.html"}
@@ -50,10 +58,14 @@ class Head(HTMLParser):
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
+        self.card = None   # the facts for the API's card (<script id="card">, a share page)
+        self._in_card = False
         self.meta, self.title, self.refresh, self.canonical = {}, None, None, None
         self._in_title, self._done = False, False
 
     def handle_starttag(self, tag, attrs):
+        if tag == "script" and ("id", "card") in attrs:
+            self._in_card, self.card = True, ""
         if self._done:
             return
         a = dict(attrs)
@@ -71,10 +83,14 @@ class Head(HTMLParser):
     def handle_data(self, data):
         if self._in_title:
             self.title += data
+        if self._in_card:
+            self.card += data
 
     def handle_endtag(self, tag):
         if tag == "title":
             self._in_title = False
+        elif tag == "script":
+            self._in_card = False
         elif tag == "head":
             self._done = True
 
@@ -103,14 +119,20 @@ def check_tags(rel, head, problems):
                 "twitter:card", "theme-color"):
         if not head.meta.get(key, "").strip():
             say(f"no {key}")
-    for key in ("description", "og:description", "og:title"):
-        if len(head.meta.get(key, "")) > 300:
-            say(f"{key} longer than 300 characters")
+    for key, most in (("description", 300), ("og:description", 200), ("og:title", 120)):
+        if len(head.meta.get(key, "")) > most and not rel.startswith("db/"):
+            say(f"{key} longer than {most} characters")
+    for key in ("description", "og:title", "og:description"):
+        if re.search(r"\['|'\]|\bNone\b(?=[,.·]|$)|\bundefined\b|\bNaN\b", head.meta.get(key, "")):
+            say(f"{key} carries a script's raw value: {head.meta[key][:80]}")
     url = head.meta.get("og:url", "")
     own = BASE + "/" + ("" if rel == "index.html" else rel)
     if url and url != own:
         say(f"og:url is {url}, not {own}")
     image = head.meta.get("og:image", "")
+    if rel.startswith("s/") and image.startswith(API_CARD):
+        check_api_card(rel, head, image, say)
+        return
     if image and not image.startswith(BASE + "/"):
         say(f"og:image {image} is not on {BASE}")
         return
@@ -136,6 +158,40 @@ def check_tags(rel, head, problems):
         say(f"twitter:card {card} is not summary or summary_large_image")
 
 
+@functools.lru_cache(maxsize=None)
+def models():
+    known = json.loads((ROOT / "dev" / "share-models.json").read_text())
+    return ({f"models/thumb/monster/{k}.webp" for pair in known["monsters"].values() for k in pair}
+            | {f"models/thumb/weapon/{n}.webp" for slot in ("melee", "ranged") for n in known[slot] if n})
+
+
+@functools.lru_cache(maxsize=None)
+def picture_exists(path):
+    return path in models() if path.startswith("models/") else (ROOT / path.lstrip("/")).is_file()
+
+
+def check_api_card(rel, head, image, say):
+    """The API's card: of this page, with the hash of the facts the page holds."""
+    if not head.card:
+        say("og:image is the API's card, but the page holds no facts for it")
+        return
+    want = f"{API_CARD}{rel[2:-5]}.png?v={hashlib.sha256(head.card.encode()).hexdigest()[:12]}"
+    if image != want:
+        say(f"og:image is {image}, not {want}")
+    facts = json.loads(head.card)
+    if not facts.get("t") or not facts.get("k"):
+        say("the card has no title or kind")
+    for path in facts.get("p") or []:
+        if not picture_exists(path):
+            say(f"the card's picture {path} does not exist")
+
+
+def check_relative_links(problems):
+    for name in MOVING:
+        for m in re.finditer(r'\s(?:href|src|action)="(?!https?:|/|#|mailto:|data:|javascript:)([^"]*)"', (ROOT / name).read_text()):
+            problems.append(f'{name}: relative link "{m.group(1)}": this page changes its address (js/share.js), start it with /')
+
+
 def check_root_pages(problems):
     pages = sorted(p for p in ROOT.glob("*.html") if not re.fullmatch(r"google[0-9a-f]+\.html", p.name))
     for path in pages:
@@ -146,6 +202,13 @@ def check_root_pages(problems):
     return len(pages)
 
 
+@functools.lru_cache(maxsize=None)
+def weapon_ids(slug):
+    path = ROOT / "data" / "weapons" / f"{slug}.json"
+    data = json.loads(path.read_text()) if path.is_file() else {"fields": ["id"], "weapons": []}
+    return {w[data["fields"].index("id")] for w in data["weapons"]}
+
+
 def share_target_exists(kind, key, target):
     """Whether the real page a share page opens shows something."""
     if kind == "monster":
@@ -154,6 +217,11 @@ def share_target_exists(kind, key, target):
         return target == f"/quest.html?id={key}" and int(key) in share_target_exists.quests
     if kind == "item":
         return target == f"/item.html?id={key}" and (ROOT / "data" / "items" / f"{key}.json").is_file()
+    if kind == "weapon" and re.search(r"-\d+$", key):
+        slug, wid = key.rsplit("-", 1)
+        return target == f"/weapons.html?type={slug}&w={wid}" and int(wid) in weapon_ids(slug)
+    if kind == "source":
+        return target == f"/source.html?id={key}" and (ROOT / "data" / "sources" / f"{key}.json").is_file()
     if kind == "weapon":
         return target == f"/weapons.html?type={key}" and (ROOT / "data" / "weapons" / f"{key}.json").is_file()
     if kind == "skill":
@@ -166,11 +234,18 @@ def share_target_exists(kind, key, target):
 def check_share_pages(problems):
     share_target_exists.quests = {q["id"] for q in json.loads((ROOT / "data" / "quests.json").read_text())["quests"]}
     share_target_exists.changelog = (ROOT / "changelog.html").read_text()
-    count = 0
+    # s/ must be what the generator writes now (the data or the changelog may have changed since)
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(ROOT / "dev"))
+    made = importlib.import_module("make-share-pages").build()
+    on_disk = set()
     for path in sorted((ROOT / "s").glob("*/*.html")):
-        count += 1
         rel = str(path.relative_to(ROOT))
-        head = parse(path.read_text())
+        on_disk.add(rel[2:])
+        text = path.read_text()
+        if rel[2:] in made and text != made[rel[2:]]:
+            problems.append(f"{rel}: out of date: run python3 dev/make-share-pages.py")
+        head = parse(text)
         check_tags(rel, head, problems)
         m = re.fullmatch(r"0; url=(.+)", head.refresh or "")
         target = m.group(1).replace("&amp;", "&") if m else None
@@ -178,17 +253,9 @@ def check_share_pages(problems):
             problems.append(f"{rel}: the meta refresh and canonical link do not name the same page")
         elif not share_target_exists(path.parent.name, path.stem, target):
             problems.append(f"{rel}: opens {target}, which does not show that {path.parent.name}")
-    # s/ must be what the generator writes now (the data or the changelog may have changed since)
-    sys.dont_write_bytecode = True
-    sys.path.insert(0, str(ROOT / "dev"))
-    made = importlib.import_module("make-share-pages").build()
-    on_disk = {str(p.relative_to(ROOT / "s")) for p in (ROOT / "s").glob("*/*.html")}
     for rel in sorted(set(made) ^ on_disk):
         problems.append(f"s/{rel}: {'missing' if rel in made else 'no longer made'}: run python3 dev/make-share-pages.py")
-    for rel in sorted(set(made) & on_disk):
-        if (ROOT / "s" / rel).read_text() != made[rel]:
-            problems.append(f"s/{rel}: out of date: run python3 dev/make-share-pages.py")
-    return count
+    return len(on_disk)
 
 
 def check_db_pages(problems):
@@ -235,7 +302,7 @@ def serve_and_fetch(problems):
     first_item = min(int(p.stem) for p in (ROOT / "data" / "items").glob("*.json") if p.stem.isdigit())
     sample = ["/", "/play.html", "/guide-frontier-zenith.html", "/weapons.html", "/monster.html?m=akantor",
               "/s/monster/akantor.html", "/db/monster/akantor.html", "/faq.html", f"/s/quest/{first_quest}.html", f"/s/item/{first_item}.html",
-              "/s/weapon/lance.html?w=812", f"/s/changelog/{newest}.html#d-{newest}",
+              "/s/weapon/lance.html", "/s/weapon/lance-108.html", "/s/skill/65.html", "/s/source/general-store.html", f"/s/changelog/{newest}.html#d-{newest}",
               # API data: the page's own card here; the preview of one hunter is the API's /share/hunter/<id>
               "/hunters.html?id=1"]
     handler = functools.partial(Quiet, directory=str(ROOT))
@@ -250,6 +317,12 @@ def serve_and_fetch(problems):
                 continue
             head = parse(body.decode("utf-8"))
             image = head.meta.get("og:image", "")
+            if image.startswith(API_CARD):   # the API draws it; here only what it will say
+                facts = json.loads(head.card)
+                print(f"\n{path}\n  [{head.meta.get('og:site_name')}] {head.meta.get('og:title')}\n  {head.meta.get('og:description')}"
+                      f"\n  picture: drawn by the API: {facts.get('k')} | {facts.get('t')} | {facts.get('s', '')} | "
+                      + " | ".join(": ".join(r) for r in facts.get("r") or []))
+                continue
             istatus, itype, ibody = fetch(local + image[len(BASE):]) if image.startswith(BASE) else (0, "", b"")
             if istatus != 200 or not itype.startswith("image/"):
                 problems.append(f"{path}: its og:image {image} answered {istatus} {itype}")
@@ -263,6 +336,7 @@ def serve_and_fetch(problems):
 def main():
     problems = []
     pages = check_root_pages(problems)
+    check_relative_links(problems)
     shares = check_share_pages(problems)
     shares += check_db_pages(problems)
     if "--serve" in sys.argv[1:]:

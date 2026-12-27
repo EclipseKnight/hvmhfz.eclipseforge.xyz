@@ -4,19 +4,24 @@
     dev/make-og.py              every page card, every monster card and every weapon type card
     dev/make-og.py index play   only the page cards named (so the others are not rewritten)
 
-Each image shares the brand: near-black background, gold frame, the logo, the page title in serif, a one
-line subtitle, and the domain. Written to assets/og/<slug>.png; the page's own meta tags are updated by
-dev/set-og.py. Monster cards (assets/og/monster/<slug>.png: the monster's icon, name, kind and weak
-elements) and weapon type cards (assets/og/weapon/<type>.png) are the pictures of the share pages from
-dev/make-share-pages.py; they are saved with 128 colours to keep them small.
+A page card (assets/og/<slug>.png): the title and one line on the left, on the right the picture of PICTURES below, the
+site's address and logo at the foot. Monster cards (assets/og/monster/<slug>.png) and weapon type cards
+(assets/og/weapon/<type>.png) are the pictures of the share pages from dev/make-share-pages.py; thing() draws them in
+the look of the cards the API draws for items, quests and the rest (its share/ShareCard.java: change both together).
+Discord shows a card about 400 px wide, a third of its size: few words, nothing under 28 px. dev/set-og.py puts the
+page cards in the pages. After new place pictures (assets/guide/places) run this again: PICTURES names the files.
 
-Fonts: the DejaVu Condensed faces (Debian/Ubuntu package fonts-dejavu-extra, or /usr/share/fonts/TTF).
+Monster and weapon pictures come from the models site (dev/share-models.json): read from its checkout when HV_MODELS
+names one, else over the network. Fonts: the DejaVu faces (Debian/Ubuntu package fonts-dejavu-extra, or /usr/share/fonts/TTF).
 """
+import io
 import json
+import os
 import pathlib
 import sys
+import urllib.request
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "og"
@@ -27,6 +32,9 @@ BG = (21, 14, 9)
 FRAME = (201, 162, 39)
 INK = (245, 235, 214)
 SOFT = (188, 168, 132)
+GOLD = (232, 200, 119)
+INNER = (70, 55, 28)
+MODELS = "https://eclipseknight.github.io/hv-models/"
 
 
 
@@ -39,11 +47,14 @@ def font_file(name):
     sys.exit(f"font {name} not found: install fonts-dejavu-extra")
 
 
-SERIF_BOLD = font_file("DejaVuSerifCondensed-Bold.ttf")
-SANS = font_file("DejaVuSansCondensed.ttf")
+SERIF_BOLD = font_file("DejaVuSerif-Bold.ttf")
+SANS = font_file("DejaVuSans.ttf")
+SANS_BOLD = font_file("DejaVuSans-Bold.ttf")
 
 PAGES = {
     "index": ("Hunsterverse", "Monster Hunter Frontier ZZ private server in English"),
+    # the plain card of pages without their own (dev/check-embeds.py GENERIC): account, rules, privacy, 404...
+    "hunsterverse": ("Hunsterverse", "Monster Hunter Frontier ZZ private server in English"),
     "faq": ("Questions and answers", "Cost, systems, the client patch, backups, Japanese mode"),
     "monster-hunter-frontier-english": ("Frontier ZZ in English", "What is translated, and what is still Japanese"),
     "diva-defense-guide": ("Diva Defense", "How the event works on Hunsterverse"),
@@ -61,6 +72,12 @@ PAGES = {
     "guilds": ("Guilds", "Guild rosters, halls and applications"),
     "events": ("Events", "What is running on the server right now"),
     "road-vote": ("Hunting Road", "Vote for the next rotation"),
+    "skills": ("Skills", "Every skill, what each level does and what gives it"),
+    "skill": ("Skill", "Its levels, what they do and what gives it"),
+    "monster": ("Monster", "Hitzones, HP, status and drops"),
+    "equipment": ("Equipment", "One piece: stats, skills, materials and upgrades"),
+    "community-sets": ("Community sets", "Armour sets other hunters shared"),
+    "holidays": ("Holiday events", "Christmas, New Year and the rest: dates and quests"),
     "items": ("Items", "Every item and piece of equipment, and where it comes from"),
     "sources": ("Sources", "Shops, gacha, events, the Sky Corridor and crafting: every item each gives"),
     "source": ("Source", "Every item one shop, gacha, event or recipe table gives"),
@@ -118,73 +135,199 @@ PAGES = {
     "guide-frontier-zenith": ("Zenith", "GR300 and up here: Zenith monsters, armour and weapons"),
 }
 
+# The picture of each page card: "place <name>" (assets/guide/places/<name>.webp), "monster <slug>" (its model; "z" after
+# it: the Zenith form's), "weapon <type> <id>", "icons <key> ..." (assets/icons/2x), "file <path>" or "logo". A page with
+# none here stops the script. Look at a place picture large before naming it: no floating or missing parts, and none of
+# the Caravan ones (27 Dec 2026: they are being drawn again).
+PICTURES = {
+    "index": "place square", "hunsterverse": "logo", "faq": "place guide-lady", "monster-hunter-frontier-english": "monster rathalos",
+    "diva-defense-guide": "place diva-counter", "about": "place square-counters", "features": "monster duremudira-musou",
+    "hunters": "place series-counter", "leaderboards": "place match-counter", "achievements": "place bounty-board",
+    "worlds": "place depart-gate", "quests": "place general-counter", "quest": "place general-counter",
+    "item": "place item-box", "quest-editor": "monster yian-kut-ku", "monsters": "monster rathian",
+    "guilds": "place guild-counter", "events": "place festival-counter", "road-vote": "place road-counter",
+    "items": "place item-box", "sources": "place general-store", "source": "place general-store",
+    "skills": "icons item-43-10 item-43-4-g item-43-1 item-43-3", "skill": "icons item-43-10 item-43-4-g item-43-1 item-43-3",
+    "monster": "monster rathalos", "equipment": "icons head-9 chest-8 arms-6 legs-7", "community-sets": "icons head-4 chest-5 waist-7 legs-6",
+    "holidays": "place mezfes", "currencies": "place grocer", "food": "icons item-3-7-f item-3-1 item-32-7", "database": "monster akantor",
+    "set-builder": "icons head-9 chest-8 arms-6 legs-7", "changelog": "place square-shops", "api": "logo",
+    "guide-frontier": "monster tigrex", "guide-frontier-basics": "place guild-master",
+    "guide-frontier-equipment": "place smithy-assistant", "guide-frontier-activities": "place mezfes",
+    "guide-frontier-reference": "place general-store", "guide-game-options": "file assets/guide/patch/free-camera-clean.webp",
+    "guide-mezeporta": "place square-counters", "guide-mezeporta-rooms": "place smithy-assistant",
+    "guide-mezeporta-house": "place my-house-1", "guide-mezeporta-guild-hall": "place hall-3",
+    "guide-mezeporta-caravan": "place mezfes", "guide-roads": "place road-counter", "play": "place depart-gate",
+    "ps3": "file assets/guide/patch/free-camera-clean.webp", "diagnostics-data": "logo", "weapons": "weapon long-sword 3846",
+    "damage": "weapon great-sword 4425", "armor": "icons head-9 chest-8 arms-6 waist-5", "balance": "weapon hammer 4615",
+    "tournaments": "place match-counter", "sky-corridor": "monster duremudira-musou", "tower-weapons": "weapon tonfa 14367",
+    "road-data": "place road-counter", "road-history": "place road-counter", "road": "place road-counter",
+    "report": "place guide-lady", "guide-frontier-armour": "icons head-9 chest-8 arms-6 legs-7",
+    "guide-frontier-events": "place festival-counter", "guide-frontier-g-rank-start": "place g-rank-counter",
+    "guide-frontier-g-rank": "place g-rank-counter", "guide-frontier-guild": "place guild-counter",
+    "guide-frontier-house": "place garden", "guide-frontier-hunsterverse": "place square",
+    "guide-frontier-hunter-rank": "place guild-master", "guide-frontier-hunters-road": "place road-counter",
+    "guide-frontier-item-box": "place item-box", "guide-frontier-items": "place general-store",
+    "guide-frontier-menus": "place general-counter", "guide-frontier-systems": "place garden",
+    "guide-frontier-monsters": "monster rathalos", "guide-frontier-progression": "place guild-master",
+    "guide-frontier-quests-food": "place general-counter", "guide-frontier-tools": "file assets/guide/tools/jungle-map.webp",
+    "guide-frontier-transcend": "monster zinogre", "guide-frontier-weapons": "weapon dual-swords 4913",
+    "guide-frontier-zenith": "monster midogaron z",
+}
+
 ELEMENTS = ("fire", "water", "thunder", "ice", "dragon")
+SHARE_MODELS = json.loads((ROOT / "dev" / "share-models.json").read_text())
 
 
-def fit(draw, text, font_path, size, max_width):
+def model_picture(path):
+    """thumb/<path>.webp of the models site."""
+    if os.environ.get("HV_MODELS"):
+        return Image.open(pathlib.Path(os.environ["HV_MODELS"]) / "thumb" / f"{path}.webp").convert("RGBA")
+    with urllib.request.urlopen(f"{MODELS}thumb/{path}.webp", timeout=60) as r:
+        return Image.open(io.BytesIO(r.read())).convert("RGBA")
+
+
+def weapon_picture(kind, wid):
+    slot = "ranged" if kind in ("bow", "light-bowgun", "heavy-bowgun") else "melee"
+    return model_picture(f"weapon/{SHARE_MODELS[slot][wid]}")
+
+
+def fit(draw, text, font_path, size, max_width, smallest=28):
     """The largest size at or below `size` at which `text` fits `max_width`."""
-    while size > 28:
+    while size > smallest:
         font = ImageFont.truetype(font_path, size)
         if draw.textlength(text, font=font) <= max_width:
             return font
-        size -= 4
-    return ImageFont.truetype(font_path, 28)
+        size -= 2
+    return ImageFont.truetype(font_path, smallest)
 
 
-def build(slug, title, subtitle, icon=None, extra=None, out=None, small=False):
-    """One card. icon: a picture shown large on the right (a monster); extra: a second, smaller line;
-    out: the file (default assets/og/<slug>.png); small: save with 128 colours."""
+def wrap(draw, text, font, width, most):
+    """The text in lines of `width`, or None when it needs more than `most`."""
+    lines = [""]
+    for word in text.split():
+        longer = f"{lines[-1]} {word}".strip()
+        if draw.textlength(longer, font=font) <= width:
+            lines[-1] = longer
+        elif draw.textlength(word, font=font) > width:
+            return None
+        else:
+            lines.append(word)
+    return lines if len(lines) <= most else None
+
+
+def canvas():
     img = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(img)
+    for y in range(H):  # a soft wash so the card is not a flat rectangle
+        k = y / H
+        draw.line([(0, y), (W, y)], fill=tuple(int(a + (b - a) * k) for a, b in zip((38, 27, 16), BG)))
+    return img, draw
 
-    # soft vertical wash so the card is not a flat rectangle
-    for y in range(H):
-        shade = int(8 * (y / H))
-        draw.line([(0, y), (W, y)], fill=(BG[0] + shade, BG[1] + shade, BG[2] + shade))
 
-    draw.rectangle([28, 28, W - 28, H - 28], outline=FRAME, width=3)
-    draw.rectangle([44, 44, W - 44, H - 44], outline=(70, 55, 28), width=1)
+def foot(img, draw):
+    draw.rectangle([12, 12, W - 13, H - 13], outline=FRAME, width=4)
+    draw.text((56, H - 40), "frontier.hunsterverse.net", font=ImageFont.truetype(SANS, 28), fill=SOFT, anchor="ls")
 
-    if LOGO.exists():
-        logo = Image.open(LOGO).convert("RGBA")
-        logo.thumbnail((360, 160))
-        img.paste(logo, (80, 70), logo)
 
-    text_w = W - 200
-    if icon is not None:
-        # a gold-framed square on the right, the icon scaled up into it
-        box = 330
-        x0, y0 = W - 80 - box, 150
-        draw.rectangle([x0 - 4, y0 - 4, x0 + box + 4, y0 + box + 4], outline=(70, 55, 28), width=2)
-        pic = icon.convert("RGBA")
-        scale = min((box - 20) / pic.width, (box - 20) / pic.height)
-        pic = pic.resize((max(1, int(pic.width * scale)), max(1, int(pic.height * scale))), Image.LANCZOS)
-        img.paste(pic, (x0 + (box - pic.width) // 2, y0 + (box - pic.height) // 2), pic)
-        text_w = x0 - 40 - 80
+def put_logo(img, height, right, bottom):
+    logo = Image.open(LOGO).convert("RGBA")
+    logo = logo.crop(logo.getbbox())
+    logo = logo.resize((logo.width * height // logo.height, height), Image.LANCZOS)
+    img.paste(logo, (right - logo.width, bottom - logo.height), logo)
 
-    title_font = fit(draw, title, SERIF_BOLD, 96, text_w)
-    draw.text((80, 300), title, font=title_font, fill=INK)
 
-    sub_font = fit(draw, subtitle, SANS, 34, text_w)
-    draw.text((80, 300 + title_font.size + 26), subtitle, font=sub_font, fill=SOFT)
-    if extra:
-        extra_font = fit(draw, extra, SANS, 30, text_w)
-        draw.text((80, 300 + title_font.size + 26 + sub_font.size + 18), extra, font=extra_font, fill=SOFT)
+def put(img, pic, box):
+    """The picture as large as fits the box (left, top, right, bottom), centred; a 64 px icon at most 3.5 times its size."""
+    w, h = box[2] - box[0], box[3] - box[1]
+    scale = min(w / pic.width, h / pic.height, 3.5)
+    pic = pic.resize((int(pic.width * scale), int(pic.height * scale)), Image.LANCZOS)
+    img.paste(pic, (box[0] + (w - pic.width) // 2, box[1] + (h - pic.height) // 2), pic)
 
-    small = ImageFont.truetype(SANS, 24)
-    draw.text((80, H - 96), "frontier.hunsterverse.net", font=small, fill=SOFT)
-    # right-aligned and measured, so the label never crosses the frame
-    label = "MONSTER HUNTER FRONTIER ZZ"
-    label_font = ImageFont.truetype(SANS, 22)
-    label_w = draw.textlength(label, font=label_font)
-    draw.text((W - 80 - label_w, H - 94), label, font=label_font, fill=(120, 98, 52))
 
-    path = out or OUT / f"{slug}.png"
+def save(img, path, colors, dither=Image.Dither.NONE):
     path.parent.mkdir(parents=True, exist_ok=True)
-    if small:
-        img = img.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    img.save(path, optimize=True)
+    img.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=dither).save(path, optimize=True)
     return path
+
+
+def build(slug, title, subtitle):
+    """A page's card: the words on the left, its picture on the right half."""
+    img, draw = canvas()
+    what = PICTURES[slug].split()
+    kind, args = what[0], what[1:]
+    left, area = 590, (610, 40, W - 40, H - 110)
+    if kind in ("place", "file"):
+        path = ROOT / args[0] if kind == "file" else ROOT / "assets" / "guide" / "places" / f"{args[0]}.webp"
+        photo = ImageOps.fit(Image.open(path).convert("RGB"), (W - left, H), Image.LANCZOS)
+        fade = Image.linear_gradient("L").rotate(90).resize((160, H))   # dark at the words, clear at the picture
+        mask = Image.new("L", photo.size, 255)
+        mask.paste(fade, (0, 0))
+        img.paste(photo, (left, 0), mask)
+    elif kind == "monster":
+        plain, zenith = SHARE_MODELS["monsters"][args[0]]
+        put(img, model_picture(f"monster/{zenith if args[1:] else plain}"), area)
+    elif kind == "weapon":
+        put(img, weapon_picture(args[0], int(args[1])), area)
+    elif kind == "icons":
+        cells = [(620, 60), (890, 60), (620, 310), (890, 310)] if len(args) == 4 else [(755, 60), (620, 310), (890, 310)]
+        for key, (x, y) in zip(args, cells):
+            put(img, Image.open(ROOT / "assets" / "icons" / "2x" / f"{key}.png").convert("RGBA"), (x, y, x + 230, y + 230))
+    else:
+        put_logo(img, 330, W - 70, 480)
+    foot(img, draw)
+    if kind != "logo":
+        put_logo(img, 62, 560, H - 24)
+
+    width = 520
+    for size in range(76, 40, -4):
+        font = ImageFont.truetype(SERIF_BOLD, size)
+        lines = wrap(draw, title, font, width, 1 if size > 64 else 3)
+        if lines:
+            break
+    small = ImageFont.truetype(SANS, 36)
+    under = wrap(draw, subtitle, small, width, 4) or wrap(draw, subtitle, ImageFont.truetype(SANS, 32), width, 5)
+    y = 64 + max(0, 460 - len(lines) * size * 1.15 - 30 - len(under) * 48) / 2
+    for line in lines:
+        draw.text((56, y), line, font=font, fill=INK)
+        y += size * 1.15
+    y += 30
+    for line in under:
+        draw.text((56, y), line, font=small, fill=SOFT)
+        y += 48
+    return save(img, OUT / f"{slug}.png", 160, Image.Dither.FLOYDSTEINBERG)
+
+
+def thing(path, kind, title, subtitle, picture, rows):
+    """A monster's or weapon type's card, as the API's ShareCard.java draws the others."""
+    img, draw = canvas()
+    if picture:
+        draw.rounded_rectangle([56, 56, 344, 344], 20, fill=(12, 8, 5), outline=INNER, width=3)
+        put(img, picture, (64, 64, 336, 336))
+    x = 384 if picture else 56
+    width = W - 56 - x
+    draw.text((x, 84), kind.upper(), font=ImageFont.truetype(SANS_BOLD, 32), fill=GOLD, anchor="ls")
+    for size in range(76, 40, -4):
+        font = ImageFont.truetype(SERIF_BOLD, size)
+        lines = wrap(draw, title, font, width, 1 if size > 60 else 2)
+        if lines:
+            break
+    y = 96
+    for line in lines or [title]:
+        y += int(size * 1.1)
+        draw.text((x, y), line, font=font, fill=INK, anchor="ls")
+    y += 60
+    draw.text((x, y), subtitle, font=fit(draw, subtitle, SANS, 38, width), fill=SOFT, anchor="ls")
+    y = max(y + 34, 366)
+    draw.line([(56, y), (W - 56, y)], fill=INNER, width=2)
+    label = ImageFont.truetype(SANS_BOLD, 30)
+    left = 56 + max((draw.textlength(r[0].upper(), font=label) for r in rows), default=0) + 28
+    for name, value in rows[:(H - 88 - y) // 56]:
+        y += 56
+        draw.text((56, y), name.upper(), font=label, fill=GOLD, anchor="ls")
+        draw.text((left, y), value, font=fit(draw, value, SANS, 40, W - 56 - left), fill=INK, anchor="ls")
+    foot(img, draw)
+    put_logo(img, 62, W - 56, H - 24)
+    return save(img, path, 128)
 
 
 def weak_elements(detail):
@@ -222,7 +365,7 @@ def game_zones(game):
 
 
 def monster_summary(entry):
-    """(subtitle, extra line) for a monster's card and share page: the game's own data when the monster has it
+    """(subtitle, more facts, its data) for a monster's card and share page: the game's own data when the monster has it
     (weak elements and best cut spot at its highest rank, base HP), else data/monsters/<slug>.json."""
     detail = json.loads((ROOT / "data" / "monsters" / f"{entry['slug']}.json").read_text())
     kind = entry.get("category") or detail.get("category") or "Monster"
@@ -247,42 +390,57 @@ def monster_summary(entry):
     forms = [v for v in entry.get("variants") or []]
     if forms:
         extra.append("forms: " + ", ".join(forms))
-    return subtitle, " · ".join(extra), detail
+    return subtitle, extra, detail
 
 
-def monster_icon(entry):
-    """The monster's picture: its render when it has one (bigger), else its icon; None when neither exists."""
+def monster_picture(entry):
+    """The monster's model picture (large), else its icon; None when neither exists."""
+    keys = SHARE_MODELS["monsters"].get(entry["slug"]) or ["", ""]
+    if keys[0] or keys[1]:
+        return model_picture(f"monster/{keys[0] or keys[1]}")
     for name in (entry.get("render"), entry.get("icon")):
         path = ROOT / "assets" / "monsters" / "icons" / name if name else None
         if path and path.exists():
-            return Image.open(path)
+            return Image.open(path).convert("RGBA")
     return None
+
+
+def monster_rows(extra):
+    """monster_summary's facts as rows: "Base HP 12,000" -> HP, "best cut Head 40" -> Hit it at, "forms: GR" -> Forms."""
+    rows = []
+    for fact in extra:
+        for start, label in (("Base HP ", "Base HP"), ("HP ", "HP"), ("best ", "Best spot"), ("forms: ", "Forms")):
+            if fact.startswith(start):
+                rows.append((label, fact[len(start):]))
+                break
+    return rows
 
 
 def build_monsters():
     for entry in json.loads((ROOT / "data" / "monsters" / "index.json").read_text()):
         subtitle, extra, _ = monster_summary(entry)
-        yield build(entry["slug"], entry["name"], subtitle, icon=monster_icon(entry), extra=extra,
-                    out=OUT / "monster" / f"{entry['slug']}.png", small=True)
+        kind, _, weak = subtitle.partition(" · weak to ")
+        rows = ([("Weak to", weak)] if weak else []) + monster_rows(extra)
+        yield thing(OUT / "monster" / f"{entry['slug']}.png", "Monster", entry["name"], kind, monster_picture(entry), rows)
 
 
 def build_weapon_types():
-    index = json.loads((ROOT / "data" / "weapons" / "index.json").read_text())
-    for kind in index.get("types") or []:
-        yield build(kind["slug"], kind["name"], f"{kind['weapons']:,} weapons: attack, sharpness, slots, element",
-                    extra="Motion values per style and a damage calculator",
-                    out=OUT / "weapon" / f"{kind['slug']}.png", small=True)
+    for kind in json.loads((ROOT / "data" / "weapons" / "index.json").read_text()).get("types") or []:
+        rows = [("Shows", "Attack, element, affinity and slots")] + ([("Moves", f"Motion values of {kind['moves']}")] if kind.get("moves") else [])
+        slot = "ranged" if kind["kind"] != "melee" else "melee"
+        data = json.loads((ROOT / "data" / "weapons" / f"{kind['slug']}.json").read_text())
+        wid = next(w[0] for w in data["weapons"][40:] if SHARE_MODELS[slot][w[0]])
+        yield thing(OUT / "weapon" / f"{kind['slug']}.png", "Weapons", kind["name"], f"{kind['weapons']:,} weapons",
+                    weapon_picture(kind["slug"], wid), rows)
 
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]
+    total = 0
     for slug, (title, subtitle) in PAGES.items():
-        if wanted and slug not in wanted:
-            continue
-        path = build(slug, title, subtitle)
-        print("wrote", path.relative_to(ROOT), path.stat().st_size)
+        if not wanted or slug in wanted:
+            total += build(slug, title, subtitle).stat().st_size
     if not wanted:
-        total = 0
         for path in list(build_monsters()) + list(build_weapon_types()):
             total += path.stat().st_size
-        print("wrote the monster and weapon type cards,", total // 1024, "KB")
+    print("wrote", f"{len(wanted)} page cards," if wanted else "every page, monster and weapon type card,", total // 1024, "KB")

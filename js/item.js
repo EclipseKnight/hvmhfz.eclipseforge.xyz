@@ -813,6 +813,13 @@
     var page = staticPage(id, detail, facts);
     if (page && window.HvCrumbs) window.HvCrumbs.canonical(page);
     if (window.HvCrumbs) window.HvCrumbs.item(N.item(name));
+    // the address bar shows the item's share page, which previews as this item (js/share.js); ?name= becomes ?id=
+    if (window.HvShare) {
+      var own = new URL(location.href);
+      own.searchParams.delete("name");
+      own.searchParams.set("id", id);
+      window.HvShare.write(own, "item", String(id), ["id"]);
+    }
     var placeholder = document.getElementById("item-head");
     if (placeholder) placeholder.hidden = true;
     view.textContent = "";

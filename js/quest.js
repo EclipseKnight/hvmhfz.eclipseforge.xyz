@@ -213,6 +213,8 @@
     // address search engines should keep
     if (quest.where && quest.where.status === "offered" && window.HvCrumbs) window.HvCrumbs.canonical("/db/quest/" + quest.id + ".html");
     if (window.HvCrumbs) window.HvCrumbs.item(N.show(quest.name));
+    // the address bar shows the quest's share page, which previews as this quest (js/share.js)
+    if (window.HvShare) window.HvShare.write(new URL(location.href), "quest", String(quest.id), ["id"]);
 
     var head = el("header", "page-head");
     head.appendChild(el("h1", null, quest.name));
@@ -489,7 +491,7 @@
     // From a filtered catalog the way back keeps its search, filters and page (the list writes them to its address).
     var list = "/quests.html";
     try {
-      var from = new URL(document.referrer);
+      var from = new URL(window.HvShare ? window.HvShare.from() : document.referrer);
       if (from.origin === location.origin && from.pathname === "/quests.html") list += from.search;
     } catch (error) { /* no referrer */ }
     link.href = list;

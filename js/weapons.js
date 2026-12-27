@@ -197,7 +197,8 @@
      so a reload or a shared link shows the same list. Replaces the entry; no history is added. */
   function syncUrl() {
     if (!doc) return;
-    var u = new URL(location.href), sp = u.searchParams;
+    // real(): with a weapon open the address bar shows its share page, which previews as that weapon (js/share.js)
+    var u = new URL(window.HvShare ? window.HvShare.real() : location.href, location.origin), sp = u.searchParams;
     function put(name, value) { if (value) sp.set(name, value); else sp.delete(name); }
     sp.set("type", doc.type);
     put("w", state.weapon ? String(field(state.weapon, "id")) : "");
@@ -207,7 +208,8 @@
     put("sort", state.sort !== "id" || state.dir < 0 ? state.sort : "");
     put("dir", state.dir < 0 ? "desc" : "");
     put("page", state.page > 0 ? String(state.page + 1) : "");
-    history.replaceState(history.state, "", u);
+    if (window.HvShare) window.HvShare.write(u, "weapon", state.weapon ? doc.type + "-" + field(state.weapon, "id") : "", ["type", "w"]);
+    else history.replaceState(history.state, "", u);
   }
 
   /* The list state from the URL (after the type's filters are filled): only values that exist are taken. */

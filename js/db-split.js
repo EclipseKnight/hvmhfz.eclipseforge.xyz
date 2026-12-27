@@ -139,6 +139,7 @@
     }, { passive: true });
     var nav = window.performance && performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
     var back = nav ? nav.type === "back_forward" : false;
+    if (window.HvShare && window.HvShare.again()) back = true;   // Back through the weapon's share page (js/share.js)
     return back && saved ? saved.y : null;
   }
 

@@ -23,6 +23,16 @@
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" />
     <link rel="stylesheet" href="/css/styles.css?v=46" />
     <script src="/js/loading.js?v=1"></script>
+    <script>
+      // a share page that is gone (an item with no source left, dev/make-share-pages.py): the page it opened
+      (function () {
+        var m = /^\/s\/(monster|quest|item|skill|source|weapon|changelog)\/([a-z0-9-]+?)(?:-(\d+))?\.html$/.exec(location.pathname);
+        if (!m) return;
+        var whole = m[2] + (m[3] ? "-" + m[3] : "");
+        location.replace(m[1] === "monster" ? "/monster.html?m=" + whole : m[1] === "changelog" ? "/changelog.html" + location.hash :
+          m[1] === "weapon" ? "/weapons.html?type=" + m[2] + (m[3] ? "&w=" + m[3] : "") : "/" + m[1] + ".html?id=" + whole + location.hash);
+      })();
+    </script>
     <script src="/js/nav.js?v=7" defer></script>
     <script src="/js/background.js" defer></script>
     <script src="/js/consent.js" defer></script>

@@ -254,7 +254,7 @@ async function run() {
       const after = await pg.evaluate(function () {
         var a = document.activeElement;
         return { focus: a ? a.className : "", detail: !document.getElementById("wp-detail").hidden,
-          sheet: !!document.querySelector("#wp-detail-modal[open]"), canvas: !!document.querySelector("#hvm-modal canvas"), w: new URL(location.href).searchParams.get("w") };
+          sheet: !!document.querySelector("#wp-detail-modal[open]"), canvas: !!document.querySelector("#hvm-modal canvas"), w: new URL(HvShare.real(), location.origin).searchParams.get("w") };
       });
       check(/hvm-view-btn/.test(after.focus), V2 + " weapons: focus back on View in 3D: " + after.focus);
       check(after.detail && after.w === "1", V2 + " weapons: the weapon's detail still open after the 3D window closed (w=" + after.w + ")");
