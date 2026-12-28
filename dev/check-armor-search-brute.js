@@ -9,8 +9,10 @@
    best first, is the brute-force top N (N = maxResults: so no better set is missed, whichever tied set the engine
    lists); when no set gives every skill, the engine says so only after the whole search (relaxed results).
    Also: no result puts an SP decoration in a piece that is not SP (hvmhfz_re part 404).
+   With "levels": worlds of HR pieces whose level-ups need made-up ranks, searched with levels "rank" (an HR999
+   hunter); the brute force has each piece at the last level before one that needs G Rank or an unknown material.
 
-     node dev/check-armor-search-brute.js [cases]      (default 12 cases, top 20 / 3 / 1 in turn; a few minutes)
+     node dev/check-armor-search-brute.js [cases] [levels]   (default 12 cases, top 20 / 3 / 1 in turn; a few minutes)
 
    Exit code 0 = all as expected. */
 "use strict";
@@ -20,6 +22,7 @@ const ROOT = path.resolve(__dirname, "..");
 const Calc = require(path.join(ROOT, "js/armor-calc.js"));
 const Rules = require(path.join(ROOT, "js/armor-rules.js"));
 const Search = require(path.join(ROOT, "js/armor-search.js"));
+const Rank = require(path.join(ROOT, "js/armor-rank.js"));
 function readJson(rel) { return JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8")); }
 let failed = 0;
 function check(ok, msg) { if (!ok) { failed++; console.log("FAIL " + msg); } }
@@ -33,6 +36,7 @@ const F = {};
 files.head.fields.forEach(function (n, i) { F[n] = i; });
 const spDeco = new Set(index.spDecorations);
 
+const LEVELS = process.argv[3] === "levels";
 let seed = 12345;
 function rand(n) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >>> 12) % n; }   // high bits: the low ones repeat soon
 function pick(list) { return list[rand(list.length)]; }
@@ -47,7 +51,25 @@ function someSkill(tree) {
   const l = pick(pos);
   return { skill: l[1], need: l[0] };
 }
-const decoRows = index.decorations.filter(function (d) { return d[5] && (d[2] === "d" || d[2] === "c"); });
+const decoRows = index.decorations.filter(function (d) {
+  return d[5] && (d[2] === "d" || d[2] === "c") && !(LEVELS && Rank.gItem({ kind: d[2], name: d[1], zenith: d[6], gCuff: d[10] }));   // an HR hunter's
+});
+/** Made-up ranks for a world's level-ups (data/armor/level-ranks.json), and on each piece's row the level they allow. */
+function levelRanks(pieces) {
+  const out = { patterns: [], pieces: {}, unknown: { levels: {}, make: {} }, items: {} };
+  SLOTS.forEach(function (s) {
+    out.pieces[s] = {};
+    pieces[s].pieces.forEach(function (r) {
+      let text = "";
+      for (let k = 1; k < r[F.maxLevel]; k++) text += rand(8) ? String(1 + rand(7)) : pick(["8", "c", "h"]);
+      out.pieces[s][r[F.id]] = out.patterns.push(text) - 1;
+      const stop = text.search(/[8a-h]/);
+      levelOf[s + ":" + r[F.id]] = stop < 0 ? r[F.maxLevel] : stop + 1;
+    });
+  });
+  return out;
+}
+let levelOf = {};
 
 /** A small world: 2 wanted trees, 4 pieces per slot, a few decorations and cuffs. */
 function world() {
@@ -74,7 +96,8 @@ function world() {
     const pieces = {};
     let ok = true;
     SLOTS.forEach(function (s) {
-      const rows = files[s].pieces.filter(function (r) { return r[F.obtainable] && !r[F.auto] && (r[F.flags] & 3) === 3 && (r[F.flags] & 12) === 12 && !r[F.zenith]; });
+      const rows = files[s].pieces.filter(function (r) { return r[F.obtainable] && !r[F.auto] && (r[F.flags] & 3) === 3 && (r[F.flags] & 12) === 12 && !r[F.zenith] &&
+        (!LEVELS || (r[F.craft] && Rank.pieceCraft(r[F.craft], r[F.rarity], r[F.limitKind])[0] === "hr" && r[F.craft].length < 5)); });
       const useful = rows.filter(function (r) { return r[F.skills].some(function (p) { return trees.indexOf(p[0]) >= 0 && p[1] > 0; }); });
       const spRows = rows.filter(function (r) { return r[F.sp]; });
       const chosen = [];
@@ -143,7 +166,8 @@ function brute(w) {
     const ids = combo.slice();
     const bins = SLOTS.map(function (s, k) {
       const p = byId[s][ids[k]];
-      return { slot: s, cap: R.slotsAt(Calc.armourRow(p), p.maxLevel), sp: p.sp, level: p.maxLevel };
+      const level = LEVELS ? levelOf[s + ":" + p.id] : p.maxLevel;
+      return { slot: s, cap: R.slotsAt(Calc.armourRow(p), level), sp: p.sp, level: level };
     });
     const capacity = bins.reduce(function (a, b) { return a + b.cap; }, 0);
     // the wanted trees' points of the pieces, then of a fill: below a need, the calculator is not asked (it could
@@ -189,12 +213,15 @@ function brute(w) {
 }
 
 const cases = Number(process.argv[2]) || 12;
-let compared = 0, none = 0;
+let compared = 0, none = 0, held = 0;
 for (let n = 0; n < cases; n++) {
   const w = world(), t0 = Date.now();
-  Search.setData({ rules: rulesJson, index: w.index, pieces: w.pieces });
+  levelOf = {};
+  Search.setData({ rules: rulesJson, index: w.index, pieces: w.pieces, levelRanks: LEVELS ? levelRanks(w.pieces) : null });
+  held += Object.keys(levelOf).filter(function (k) { const x = k.split(":"); return levelOf[k] < Search.data().byId[x[0]][x[1]].maxLevel; }).length;
   const max = [20, 3, 1][n % 3];   // top 1: the worst kept result bounds the search the most
-  const res = Search.search({ wanted: w.wanted.map(function (x) { return { skill: x.skill, level: x.need }; }), maxResults: max });
+  const res = Search.search({ wanted: w.wanted.map(function (x) { return { skill: x.skill, level: x.need }; }), maxResults: max,
+                              levels: LEVELS ? "rank" : undefined, rankMax: LEVELS ? { band: 7, gr: 0 } : null });
   const name = "case " + n + " (" + w.wanted.map(function (x) { return R.skillName(x.skill); }).join(", ") + ", top " + max + ")";
   check(res.stats.complete && !res.truncated, name + ": the search finished");
   const tEngine = Date.now() - t0;
@@ -229,5 +256,5 @@ for (let n = 0; n < cases; n++) {
   check(got === want, name + ": top list (defence/free) " + got + " vs brute force " + want);
 }
 console.log((failed ? "FAILED " + failed : "exhaustive search OK") + ": " + cases + " cases, " + compared + " compared with brute force, " +
-  none + " with no valid set");
+  none + " with no valid set" + (LEVELS ? ", " + held + " pieces held below their top level" : ""));
 process.exit(failed ? 1 : 0);

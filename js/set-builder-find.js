@@ -46,7 +46,7 @@
 (function () {
   "use strict";
 
-  var WORKER_URL = "/js/armor-search-worker.js?v=14";
+  var WORKER_URL = "/js/armor-search-worker.js?v=15";
   var MAX_RESULTS = 50;
   var MAX_COMPARE = 3;
   var PAGE = 12;                // result cards shown before "Show more"
@@ -127,6 +127,7 @@
       ownedOnly: false,
       weaponSlots: 3,     // the decoration slots of the weapon used when none is kept (Athena's "weapon slots")
       tiers: null,        // gear tiers allowed (js/armor-rank.js TIERS ids), null = every tier
+      levels: "rank",     // armour levels: "rank" = what the search's HR band can reach, "full" = fully upgraded
       exSources: [],      // the SOURCES unticked: their decorations and cuffs are left out
       fixed: {},          // {slot: piece id} kept in every search; weapon: true keeps the builder's weapon
       cuffs: [],          // skill cuff item ids kept in every search (the engine's fixedCuffs), in the order kept
@@ -390,6 +391,7 @@
         exclude: f.exclude.map(function (x) { return x.key; }),
         weaponSlots: keptWeapon() ? 0 : f.weaponSlots,
         tiers: f.tiers ? f.tiers.slice() : null,
+        levels: f.levels,
         excludeSources: f.exSources.filter(function (x) { return x !== "tower"; }),
         maxResults: MAX_RESULTS
       };
@@ -925,6 +927,7 @@
       parts.push(g ? (g === "male" ? "Male" : "Female") : "Any gender");
       if (cls < 0 && f.hunterType !== "any") parts.push(f.hunterType === "gunner" ? "Gunner" : "Blademaster");
       if (f.tiers) parts.push(f.tiers.length ? "only " + TIERS.filter(function (t) { return f.tiers.indexOf(t[0]) !== -1; }).map(function (t) { return t[1]; }).join(", ") : "no gear tier");
+      if (levelBand()) parts.push(f.levels === "rank" ? "levels at your rank" : "fully upgraded");
       var h = host.rank();
       if (host.canGet && host.canGet()) parts.push("what I can get");
       if (h && h.gr) parts.push("up to GR " + h.gr);
@@ -934,6 +937,29 @@
       if (!keptWeapon()) parts.push(f.weaponSlots + " weapon slot" + (f.weaponSlots === 1 ? "" : "s"));
       parts = parts.concat(sourcesSummary());
       return parts.join(" · ");
+    }
+
+    /** The HR band that sets the armour levels of a search with these filters (js/armor-rank.js), 0 = no such band. */
+    function levelBand() { return window.ArmorRank.levelBand(f.tiers, host.rank()); }
+
+    /** "At your rank" or "Fully upgraded": shown only when the filters are before G Rank (player request 26 Dec 2026). */
+    function levelChoice(band) {
+      var box = el("div");
+      var chips = el("div", "sb-chips sb-tier-chips");
+      chips.id = "sb-find-levels";
+      chips.setAttribute("role", "group");
+      chips.setAttribute("aria-label", "Armour levels");
+      [["rank", "At your rank"], ["full", "Fully upgraded"]].forEach(function (l) {
+        var b = chip(l[1], f.levels === l[0], "find|levels|" + l[0], function () { f.levels = l[0]; filterChanged(); });
+        b.setAttribute("data-levels", l[0]);
+        chips.appendChild(b);
+      });
+      box.appendChild(chips);
+      box.appendChild(el("p", "sb-levels-note", f.ownedOnly && imp() ? "Pieces you own count at the level they have now."
+        : f.levels === "rank" ? "Each piece counts at the highest level you can reach with materials from quests and shops up to HR" +
+          host.data.index.rank.bands[band - 1][0] + "."
+        : "Each piece counts at its top level, even when the materials for it only come at a higher rank."));
+      return box;
     }
 
     /** The fold's line: the rank set (HR band or GR, GSR), or "any". */
@@ -1061,8 +1087,10 @@
       });
       var tg = group("Gear tiers", tiers, "is-wide");
       tg.title = "Only pieces of the tiers picked (pieces you keep always count). With only Low, High, HR5 or HR6, the sets " +
-        "also use only decorations and cuffs you can get at that rank. All = no tier filter.";
+        "also use only decorations and cuffs you can get at that rank, and pieces count at the level you can reach there. All = no tier filter.";
       box.appendChild(tg);
+      var band = levelBand();
+      if (band) box.appendChild(group("Armour levels", levelChoice(band), "is-wide"));
 
       // What I can get, with the old "Rank (up to)" row (band chips, GR, GSR) folded under it: a loaded character
       // fills it; the fold's line says the rank when one is set (owner, 22 Dec 2026)
@@ -1504,6 +1532,24 @@
       return n;
     }
 
+    /** Pieces the search shows below their top level, with what the next one needs, and pieces with a material whose
+        rank is not known (js/armor-search.js levelNotes). */
+    function levelNote(r) {
+      var notes = r.engine.levels || {}, lines = [], bands = host.data.index.rank.bands;
+      r.set.armour.forEach(function (a) {
+        var x = notes[a[0]], p = x && host.piece(a[0], a[1]);
+        if (!p) return;
+        if (x.why) lines.push(p.name + " Lv " + a[2] + " of " + x.max + ": Lv " + (a[2] + 1) + " needs " + (x.why === "rank"
+          ? "materials from " + (bands[x.band - 1] ? bands[x.band - 1][1] : "G Rank")
+          : (x.items.join(", ") || "materials") + ", and we don't know the rank for that") + ".");
+        if (x.make.length) lines.push(p.name + " is made with " + x.make.join(", ") + ", and we don't know the rank for that.");
+      });
+      if (!lines.length) return null;
+      var ul = el("ul", "sb-result-levels");
+      lines.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+      return ul;
+    }
+
     function resultCard(r) {
       var c = r.calc, i = r.rank;
       var missing = r.engine.missing || [];
@@ -1562,6 +1608,8 @@
       card.appendChild(ul);
       var gsrNote = gsrWarning(r.set);
       if (gsrNote) card.appendChild(gsrNote);
+      var lvNote = levelNote(r);
+      if (lvNote) card.appendChild(lvNote);
 
       var bars = el("ul", "sb-result-bars");
       asked().forEach(function (w) {

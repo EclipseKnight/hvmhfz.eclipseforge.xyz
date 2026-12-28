@@ -13,6 +13,8 @@ use (A: decoded rules in `hvmhfz_re`; C: the API's `/builder` and "missing" endp
 | `dev/fake-armor-search-worker.js` | A stand-in for `js/armor-search-worker.js` with the same messages, for the fast page checks; `dev/check-set-builder.js` also runs the real worker |
 | `js/armor-calc.js` | The calculator and the set format (encode, decode, normalize; `calc` = the game's recompute, `compute` = the page's set checked and calculated). No page code; node runs it too |
 | `js/armor-rank.js` | The rank the smithy needs (a piece's or weapon's `craft`) and whether the hunter's rank reaches it; the list texts. Page, worker and node (see "Rank needed to craft") |
+| `dev/make-level-ranks.py`, `data/armor/level-ranks.json`, `dev/quest-gathering.tsv` | The rank each armour level-up needs ("Armour levels at your rank"); `--check` says whether the file is current, `--why "<piece>"` shows where each material comes from, `--extract` reads the live quest files again (read only) |
+| `dev/check-armor-search-levels.js` | The levels at a rank: six Low pieces worked out by hand from the game's data, searches at each rank, and G Rank and fully upgraded searches equal to the engine before |
 | `js/armor-rules.js` | The game's rules for one row at a time (activation, weapon gate, Zenith, limit parts, defence and slot growth, gender), read from `data/armor/rules.json` |
 | `dev/make-armor-data.py` | Writes `data/armor/` from `hvmhfz_re` `data/armor_rules.json`, `data/armor_builder.json` and `data/armor_craft_rank.json`; stops when their data version is not the patch zip's `mhfdat.bin` |
 | `dev/armor_upgrade_rank.py` | Used by `dev/make-armor-data.py`: the rank of upgraded pieces from where their upgrade materials can be obtained (see "Upgraded pieces"); writes `dev/armor-upgrade-rank.tsv` (the material that decides each raised piece, and the zenny-only upgrades to check in game) and `dev/armor-upgrade-unknown.tsv` (the upgrade materials with no source that has a rank). `python3 dev/armor_upgrade_rank.py --why "Gravios LX Helm"` explains one piece |
@@ -171,7 +173,8 @@ character panel keeps its pickers.
     decoration, sigil or cuff: kind, size, effect), skill points (each tree linked), and materials: the recipes of
     `data/equipment/<slot>/<id // 1024>.json` drawn by `js/equipment-materials.js` (loaded when shown), with a link
     to the equipment page for the upgrade line.
-  - **Piece** of a filled card: its facts at its level, the level pips, its decorations (sockets), Change piece (or
+  - **Piece** of a filled card: its facts at its level, the level pips, under them what the next level gives (defence,
+    slots) with its materials and zenny (`js/equipment-levels.js`, `data/levels/`), its decorations (sockets), Change piece (or
     Change weapon / Change class) and Remove.
   - **Filters** (the main view's Filters button) and **Missing for this set** (the summary's button; it checks the
     first time it opens, after that it shows the last answer and says when the set changed since).
@@ -765,6 +768,36 @@ the player named.
 Checks: `dev/check-armor-search.js` "decorations of the gear tiers" (the engine before, from git, against this one),
 `dev/check-armor-search-proof.js` worlds 10, 13 and 14 (brute force with the rule), `dev/check-set-builder.js` (Low only).
 
+## Armour levels at your rank (28 Dec 2026, task `set-search-rank`)
+
+Player request 26 Dec 2026 (.itsfred): Low and High sets came out fully upgraded, with materials from HR100 and up.
+With only gear before G Rank asked for, Find sets now has **Armour levels**: **At your rank** (default) or **Fully
+upgraded** (as before). It shows with only Low, High, HR5 or HR6 ticked, or with an HR hunter's rank set; with any
+G Rank tier and no such rank it is not there and nothing changes.
+
+- **Band** (`ArmorRank.levelBand`): the last band of the highest tier ticked (Low HR2-30, High HR51-99, HR5 HR100-299,
+  HR6 HR999), or the hunter's own band when lower.
+- **Level** (`ArmorRank.levelAt`): the level-ups in order until one needs a material from a later band. A level changes
+  defence and slots only; **skill points and resistances are the same at every level** (hvmhfz_re
+  `docs/armor-builder.md` items 11 and 12).
+- **Data** (`data/armor/level-ranks.json`): one character per level-up, `1`-`7` the HR band of its hardest material,
+  `8` G Rank, `a`-`h` the same with a material whose rank is not known. A material's rank is the lowest of all its
+  sources (`dev/armor_upgrade_rank.py`), with two stricter rules:
+  1. Gathering counts only where a gathering point of the quest uses the drop list (`dev/quest-gathering.tsv`). The
+     quest files also hold lists no point uses, and `hvmhfz_re` `tools/items/quest_snapshot.py` reads those too, so
+     the item pages say True Armor Sphere can be mined at HR1. **Still to fix there:** the item pages' "gathered in",
+     the upgraded pieces' ranks and `deco-sources.json` `hr` use that data. Fixing it moves ranks in every list.
+  2. High Rank quests count from HR31 and HR100 quests from HR100, whatever their file says.
+- **Unknown materials** are named on the card, never guessed. Today they are only in what a piece is made with (about
+  507 obtainable HR pieces, e.g. BOF tickets); no obtainable HR piece has an unknown one in a level-up.
+- **Kept pieces** follow the choice; **owned pieces** ("Only what I own") stay at the level owned.
+- A card says why a piece is below its top level. The level is part of the set (`#s=`), so the builder, a link and a
+  saved set keep it.
+- If `level-ranks.json` does not load, the search uses top levels and says so in a note.
+
+After a client patch or a shop, quest or recipe change: `python3 dev/make-level-ranks.py` (after `dev/make-levels-data.py`
+and `dev/make-armor-data.py`); after changed quest files first `--extract`. Then `node dev/check-armor-search-levels.js`.
+
 ## Not built yet
 
 Upgrade lines on this page (each piece links to its equipment page, which shows the line and materials).
@@ -810,6 +843,7 @@ Query (every field but `wanted` optional):
 | `exclude: [...]` | A number = that piece id in every slot; `"head:123"` = one slot's piece; `"item:5803"` = a decoration or cuff |
 | `weaponSlots` | 0-3 (default 0): with no weapon kept, the decoration slots of the weapon the hunter will use (Athena's "weapon slots"). The set keeps weapon id 0 with those decorations; `ArmorCalc.compute` reads them as "any weapon with N slots" when its ctx has `anyWeaponSlots` (`ArmorCalc.anyWeapon`: no defence, no Zenith or automatic skill; inside a calculation its id is `ArmorCalc.ANY_WEAPON`). A kept weapon uses its own slots. The page sends 3 by default. A result opened in the builder keeps them (`anyWeaponSlots` in `js/set-builder.js`, 26 Dec 2026): they count, the weapon card shows them, and the weapon picked takes the ones that fit; such a set cannot be posted to Community Sets before a weapon is picked (the API refuses it) |
 | `tiers` | Gear tier ids (`ArmorRank.TIERS`, below), null = all: pieces of other tiers are left out (kept pieces always count). Only tiers before G Rank: also the decorations, Road gems and cuffs such a hunter cannot get ("Decorations before G Rank") |
+| `levels` | `"rank"` = with only tiers before G Rank, or an HR hunter's band, each piece counts at the level that rank can reach ("Armour levels at your rank"); anything else = the top level. The page sends `"rank"` by default |
 | `excludeSources` | Decoration source ids of `data/armor/deco-sources.json` (`raviente`, `festival`, `road`, `musou`, `tech`, `pz`, `fatalis`): their decorations and cuffs are left out (owned ones too; kept cuffs still count) |
 | `maxResults` | Default 50, at most 200 |
 | `timeLimitMs` | None by default (owner, 18 Dec 2026: the search runs until every set is ruled in or out). Tests may set one: a search that hits it returns what it has with `truncated: true`, `stats.timedOut` |
@@ -818,14 +852,17 @@ Result: `{results: [...], stats, truncated}`. Each result: `set` (the set format
 version), `skills` (the active skills as `ArmorCalc.compute` lists them, dropped ones left out), `extraSkills` (the
 positive working ones of other trees), `defence` (pieces + weapon), `res` (`{fire, water, thunder, dragon, ice}`),
 `freeSlots` (decoration slots left on the pieces and the weapon), `score` (one number in the ranking order, for
-display), `met` (every wanted skill met), `missing` (wanted skill ids not met). `stats`: `ms`, `wanted` (each skill's
+display), `met` (every wanted skill met), `missing` (wanted skill ids not met), `levels` (at a rank only: `{slot: {max,
+why, band, items, make}}` for the pieces held below their top level and those with a material of unknown rank). `stats`: `ms`, `wanted` (each skill's
 tree and points needed), `impossible`, `notes`, `relaxed`, `timedOut`, `gems` (Road gems chosen), `invalid` (sets
-the calculator refused; always 0 unless the search has a bug) and per pass the pieces kept per slot, decorations
+the calculator refused; always 0 unless the search has a bug), `levelBand` (the HR band the levels went by, 0 = top
+levels) and per pass the pieces kept per slot, decorations
 tried, nodes, sets "crowded" (below), checked and rejected (a pass cut by the time limit is listed too). `truncated` = the time limit was hit (or a decoration search gave up early),
 so better sets may exist.
 
 Ranking: all wanted skills met, then defence, free slots, fewer negative skills, more other skills (automatic ones
-too). Pieces are used at their highest level (the owned level with "only what I own"); only pieces players can get
+too). Pieces are used at their highest level, or the highest one the searched rank can reach ("Armour levels at your
+rank"; the owned level with "only what I own"); only pieces players can get
 (`obtainable`) unless owned.
 
 How it works (the comment at the top of `js/armor-search.js` has the same in short):

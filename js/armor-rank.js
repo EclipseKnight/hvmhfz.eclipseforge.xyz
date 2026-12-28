@@ -121,6 +121,28 @@
     return { band: Math.max.apply(null, tiers.map(function (t) { return TIER_BAND[t]; })), gr: 0, gsr: null };
   }
 
+  /** The HR band whose materials set the armour levels of a search ("At your rank"): the highest ticked gear tier's
+      when all are before G Rank, and an HR hunter's own (a band, no GR); the lower of the two when both are set. 0 =
+      neither, so every level counts (no such filter, a G Rank search). h: hunter() above or null. */
+  function levelBand(tiers, h) {
+    var t = tierHunter(tiers);
+    var own = h && h.band && !h.gr ? h.band : 0;
+    return t && own ? Math.min(t.band, own) : t ? t.band : own;
+  }
+
+  /** The highest level of a piece whose level-up materials a hunter of an HR band can get here. steps: one character
+      per level-up (data/armor/level-ranks.json: "1"-"7" the band it needs, "8" G Rank, "a"-"h" the same with a
+      material whose rank is not known). {level, why, band}: why it stops there: "" (the top level), "rank" (the next
+      level needs `band`) or "unknown" (the next level needs a material nobody can place: never guessed). */
+  function levelAt(steps, band) {
+    for (var i = 0; i < steps.length; i++) {
+      var known = steps.charCodeAt(i) < 58, need = steps.charCodeAt(i) - (known ? 48 : 96);
+      if (need > band) return { level: i + 1, why: "rank", band: need };
+      if (!known) return { level: i + 1, why: "unknown", band: need };
+    }
+    return { level: steps.length + 1, why: "", band: 0 };
+  }
+
   /** Sets hrBand on the decorations and cuffs of items ({id: item}) from deco-sources.json: the HR band a hunter can
       first get it in, 0 = G Rank. An item nobody can get here keeps none (itemFits then goes by its name). */
   function setHrBands(items, decoSources) {
@@ -199,7 +221,8 @@
 
   var api = { G_BAND: G_BAND, ZENITH_GR: ZENITH_GR, G_CUFF_GR: G_CUFF_GR, bandOfHr: bandOfHr, hunter: hunter, fits: fits, gsrOf: gsrOf,
               pieceCraft: pieceCraft, gItem: gItem, itemFits: itemFits, text: text, title: title, order: order,
-              bandLabel: bandLabel, TIERS: TIERS, tier: tier, tierHunter: tierHunter, setHrBands: setHrBands };
+              bandLabel: bandLabel, TIERS: TIERS, tier: tier, tierHunter: tierHunter, setHrBands: setHrBands,
+              levelBand: levelBand, levelAt: levelAt };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ArmorRank = api;
 })(typeof self !== "undefined" ? self : this);

@@ -922,6 +922,25 @@
     return row;
   }
 
+  /** What the next level of a worn piece gives and needs (data/levels/, js/equipment-levels.js). */
+  function nextLevel(slot, info, piece) {
+    var box = el("div", "sb-next-level"), next = info.level + 1;
+    var def = data.rules.defenceAt(info.row, next), slots = data.rules.slotsAt(info.row, next);
+    box.appendChild(el("p", "note-text", "Lv " + next + " gives defence " + def + " (+" + (def - info.defence.value) + ")" +
+      (slots !== info.slots.value ? " and " + slotWord(slots) + " (+" + (slots - info.slots.value) + ")" : "") + "."));
+    if (!window.HvLevels || !window.HvMaterials) return box;
+    window.HvLevels.armourSteps(slot, piece.id, piece.maxLevel).then(function (got) {
+      var mats = got.steps && got.steps[info.level - 1];
+      if (!box.isConnected || !mats) return;
+      var line = el("div", "sb-next-needs", "Needs ");
+      if (mats.length) line.appendChild(window.HvMaterials.mats({ items: got.items }, mats));
+      else line.appendChild(document.createTextNode("no materials"));
+      if (got.zenny) line.appendChild(document.createTextNode(" and " + got.zenny[info.level - 1].toLocaleString("en-US") + " zenny"));
+      box.appendChild(line);
+    }, function () { /* the level data did not load: what the level gives still shows */ });
+    return box;
+  }
+
   function cuffCard() {
     var c = card("cuffs", "Skill cuffs", itemIcon(state.set.cuffs[0]) || UI.PLACEHOLDER);
     if (!state.set.cuffs.length) c.box.classList.add("is-empty");
@@ -1823,6 +1842,7 @@
     box.appendChild(actions);
     box.appendChild(factList([["Defence now", String(info.defence.value)], ["Slots now", slotWord(info.slots.value)]]));
     if (piece.maxLevel > 1) box.appendChild(levelRow(index, info, piece));
+    if (info.level < piece.maxLevel) box.appendChild(nextLevel(where, info, piece));
     box.appendChild(el("h4", "sb-group", "Decorations"));
     box.appendChild(sockets(where, state.set.armour[index][3], info.slots.value, false, SLOT_NAMES[where], "sheet|" + where, true));
     aboutBody(box, a);

@@ -7,7 +7,8 @@
 
    Method, in short:
    1. Pieces per slot: the ones the query allows (gender, blademaster/gunner, Zenith, rank, owned, excluded), at
-      their highest level (or the owned level). No plain dominance cut (a beaten piece can still be in the top
+      their highest level (or the owned one, or with query levels "rank" the highest one whose materials can be
+      had at the search's HR band: topLevel). No plain dominance cut (a beaten piece can still be in the top
       list); only k-dominance in step 2.
    2. Exhaustive branch and bound (makePass) over piece classes per slot (pieces that need the very same
       decorations), in defence bands from the best down: a branch stops when the pieces left, the decorations their
@@ -71,9 +72,11 @@
 
   /** Takes the site's files as parsed JSON: {rules: data/armor/rules.json, index: data/armor/index.json,
       pieces: {head: data/armor/head.json, ...}, weaponTypes: data/weapons/index.json (optional),
-      weapons: {class: data/weapons/<type>.json} (optional, needed for a query with a weapon id)}. */
+      weapons: {class: data/weapons/<type>.json} (optional, needed for a query with a weapon id), levelRanks:
+      data/armor/level-ranks.json (optional, needed for a query with levels "rank")}. */
   function setData(src) {
     var R = Rules.make(src.rules);
+    var ranks = src.levelRanks || null;
     var pieces = {}, byId = {};
     SLOTS.forEach(function (slot) {
       var f = {};
@@ -91,6 +94,11 @@
         if (p.craft) p.craft = Rank.pieceCraft(p.craft, p.rarity, p.limitKind);
         p.tier = Rank.tier(p);   // gear tier (query tiers)
         p.row = Calc.armourRow(p);
+        // the HR band each level-up needs (Rank.levelAt); a piece the file does not know: its materials are not known
+        if (ranks) {
+          p.steps = ranks.patterns[ranks.pieces[slot][p.id]];
+          if (p.steps === undefined || p.steps.length !== Math.max(1, p.maxLevel) - 1) p.steps = new Array(Math.max(1, p.maxLevel)).join("a");
+        }
         pieces[slot].push(p);
         byId[slot][p.id] = p;
       });
@@ -123,7 +131,7 @@
     });
     Rank.setHrBands(items, src.decoSources);
     D = { R: R, index: src.index, version: src.index.version || "", pieces: pieces, byId: byId, items: items,
-          craft: SLOTS.every(function (s) { return src.pieces[s].fields.indexOf("craft") !== -1; }),
+          craft: SLOTS.every(function (s) { return src.pieces[s].fields.indexOf("craft") !== -1; }), levelRanks: ranks,
           decos: decos, types: src.weaponTypes ? src.weaponTypes.types : null, weapons: {} };
     Object.keys(src.weapons || {}).forEach(function (cls) { addWeapons(Number(cls), src.weapons[cls]); });
     return D;
@@ -149,10 +157,12 @@
     var base = D ? Promise.resolve(D) : Promise.all([
       getJson("data/armor/rules.json"), getJson("data/armor/index.json"), getJson("data/weapons/index.json")
     ].concat(SLOTS.map(function (s) { return getJson("data/armor/" + s + ".json"); }),
-             [getJson("data/armor/deco-sources.json").catch(function () { return null; })])).then(function (all) {
+             [getJson("data/armor/deco-sources.json").catch(function () { return null; }),
+              getJson("data/armor/level-ranks.json").catch(function () { return null; })])).then(function (all) {
       var pieces = {};
       SLOTS.forEach(function (s, i) { pieces[s] = all[3 + i]; });
-      return setData({ rules: all[0], index: all[1], weaponTypes: all[2], pieces: pieces, decoSources: all[3 + SLOTS.length] });
+      return setData({ rules: all[0], index: all[1], weaponTypes: all[2], pieces: pieces, decoSources: all[3 + SLOTS.length],
+                       levelRanks: all[4 + SLOTS.length] });
     });
     return base.then(function () {
       var cls = query ? int(query.weaponClass, -1) : -1;
@@ -317,6 +327,12 @@
       Q.notes.push("The game data has no craft ranks, so the rank filter was not applied");
       Q.rank = null;
     }
+    // levels "rank": pieces count at the highest level whose materials can be had at this HR band (0 = at their top level)
+    Q.levelBand = q.levels === "rank" ? Rank.levelBand(q.tiers, Q.rank) : 0;
+    if (Q.levelBand && !D.levelRanks) {
+      Q.notes.push("The list of what each armour level needs did not load, so pieces are shown fully upgraded");
+      Q.levelBand = 0;
+    }
     var weaponId = int(q.weaponId, 0);
     if (cls >= 0 && weaponId) {
       Q.weapon = (D.weapons[cls] || {})[weaponId] || null;
@@ -456,12 +472,12 @@
     if (Q.fixed[slot] !== undefined) {
       if (!Q.fixed[slot]) return [emptyPiece(slot)];
       var fp = D.byId[slot][Q.fixed[slot]];
-      return [pieceAt(fp, Q.ownedOnly && Q.inv.pieces[slot][fp.id] ? Q.inv.pieces[slot][fp.id] : fp.maxLevel)];
+      return [pieceAt(fp, Q.ownedOnly && Q.inv.pieces[slot][fp.id] ? Q.inv.pieces[slot][fp.id] : topLevel(Q, fp))];
     }
     var out = [], anyEx = Object.keys(Q.exPiece).length > 0;
     D.pieces[slot].forEach(function (p) {
       if (anyEx && Q.exPiece[slot + ":" + p.id]) return;
-      var level = p.maxLevel || 1;
+      var level = Q.ownedOnly ? p.maxLevel || 1 : topLevel(Q, p);   // what the character owns counts as it is
       if (Q.ownedOnly) {
         var own = Q.inv.pieces[slot][p.id];
         if (!own) return;
@@ -475,6 +491,28 @@
       out.push(pieceAt(p, level));
     });
     if (!out.length) out.push(emptyPiece(slot));
+    return out;
+  }
+
+  /** The highest level a piece counts at: its top one, or with levels "rank" what the search's HR band can reach. */
+  function topLevel(Q, p) {
+    return Q.levelBand ? Rank.levelAt(p.steps, Q.levelBand).level : p.maxLevel || 1;
+  }
+
+  /** With levels "rank", what the page says about a set's pieces: {slot: {max, why, band, items, make}} for a piece
+      below its top level (why "rank": the next level needs HR band `band`, 8 = G Rank; "unknown": it needs `items`,
+      materials with no known rank) and for one that is made with such materials (make: their names). */
+  function levelNotes(Q, set) {
+    var out = {}, U = D.levelRanks.unknown;
+    var names = function (part, a) {
+      return (((U[part] || {})[a[0]] || {})[a[1]] || []).map(function (id) { return D.levelRanks.items[id] || "Item " + id; });
+    };
+    set.armour.forEach(function (a) {
+      var p = a[1] ? D.byId[a[0]][a[1]] : null;
+      if (!p || (Q.ownedOnly && Q.inv.pieces[a[0]][a[1]])) return;
+      var at = Rank.levelAt(p.steps, Q.levelBand), make = names("make", a);
+      if (at.why || make.length) out[a[0]] = { max: p.maxLevel || 1, why: at.why, band: at.band, items: at.why === "unknown" ? names("levels", a) : [], make: make };
+    });
     return out;
   }
 
@@ -3083,9 +3121,11 @@
     var side = sideSkills(c, Q.wanted);
     var score = (Q.visible.length - missing.length) * 1e8 + r.defence.total * 1e3 + e.freeSlots * 20 -
       side.negatives * 5 + side.extras;
-    return { set: r.set, skills: skills, extraSkills: extraSkills, defence: r.defence.total, res: r.res,
-             freeSlots: e.freeSlots, score: score, met: missing.length === 0, missing: missing,
-             problems: r.problems };
+    var out = { set: r.set, skills: skills, extraSkills: extraSkills, defence: r.defence.total, res: r.res,
+                freeSlots: e.freeSlots, score: score, met: missing.length === 0, missing: missing,
+                problems: r.problems };
+    if (Q.levelBand) out.levels = levelNotes(Q, r.set);
+    return out;
   }
 
   /**
@@ -3217,7 +3257,7 @@
       var kr = keptResults();
       return { results: kr.results, partial: true, truncated: true,
                stats: { ms: Math.round(now() - t0), partial: true, relaxed: relaxed, found: found(), invalid: kr.invalid,
-                        impossible: Q.impossible, notes: Q.notes, unreachable: cannot } };
+                        impossible: Q.impossible, notes: Q.notes, unreachable: cannot, levelBand: Q.levelBand } };
     }
 
     function result() {
@@ -3235,7 +3275,7 @@
           // the Skill Slots Up the wanted normal skills need at best (13 skills or more), and how many they are
           slotsUp: slotsUpNeed(Q.wanted, gem),
           impossible: Q.impossible, notes: Q.notes, relaxed: relaxed, unreachable: cannot, complete: complete, stopped: stopped,
-          timedOut: timedOut, cancelled: cancelled, unsettled: unsettled, found: found(), gems: gem.gems, invalid: invalid,
+          levelBand: Q.levelBand, timedOut: timedOut, cancelled: cancelled, unsettled: unsettled, found: found(), gems: gem.gems, invalid: invalid,
           passes: allStats
         },
         // not every set was ruled in or out, so better ones may exist

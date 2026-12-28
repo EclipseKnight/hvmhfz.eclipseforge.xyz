@@ -38,7 +38,7 @@ importScripts("armor-rules.js" + SCRIPT_V, "armor-calc.js" + SCRIPT_V, "armor-ow
 
   function getJson(rel) {
     // the filter lists go with the page's filters: this file's ?v= keeps an old cached copy out
-    var v = rel === "data/armor/deco-sources.json" ? SCRIPT_V : "";
+    var v = rel === "data/armor/deco-sources.json" || rel === "data/armor/level-ranks.json" ? SCRIPT_V : "";
     return fetch(new URL("../" + rel + v, self.location.href).href).then(function (res) {
       if (!res.ok) throw new Error(rel + ": " + res.status);
       return res.json();

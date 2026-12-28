@@ -70,6 +70,9 @@
    "Skill Slots Up+4 ... 1 from the kept cuff" and "Zenith 7 of 7"; Keep on the Hiden cuff Tonfa・S. Attack gives a
    wanted Tonfa Tech skill its slot ("1 of 20"), not a Long Sword one ("of 19"); every card wears both kept cuffs with
    Skill Slots Up+4 lit and the Hiden slot on; un-keep brings the chips back and the search picks its own cuffs.
+   Armour levels: at High every piece is at the level an HR99 hunter can reach (data/armor/level-ranks.json) and the
+   card says why, "Fully upgraded" gives the top levels, the level stays in the opened set and its link, and the piece's
+   view says what the next level gives and needs; no choice for G Rank gear.
    No sideways scrolling and no script errors. SHOTS=<dir> saves screenshots
    (the Find sets ones with the real engine's results).
 
@@ -1307,6 +1310,7 @@ async function run(chromium) {
       await pg.waitForSelector(".sb-result");
       check(q3.weaponSlots === 3 && q3.tiers === null && Array.isArray(q3.excludeSources) && !q3.excludeSources.length,
             V + " the query asks for 3 weapon slots, every tier and source by default " + JSON.stringify([q3.weaponSlots, q3.tiers, q3.excludeSources]));
+      check(q3.levels === "rank", V + " the query asks for the levels at the hunter's rank by default: " + q3.levels);
 
       // an automatic skill above the wanted level meets it (the stand-in gives the Gore Helm, automatic Focus+2, for
       // Focus+1): the card's bar agrees with the calculator and the engine (js/armor-search.js meets)
@@ -1972,6 +1976,7 @@ async function realSearch(browser, base, view, shots) {
   // Sword list has a Musou decoration, a Weapon Tech item and a PZ cuff in every one of its 50 sets with all ticked.
   await leaveOutCase(pg, V, { want: want, searched: searched, lastQuery: lastQuery, cards: cards, zPick: zPick, byName: byName, shot: shot });
   await openAnyWeaponCase(pg, V, { want: want, searched: searched, cards: cards, byName: byName, shot: shot });
+  await levelsCase(pg, V, { want: want, searched: searched, lastQuery: lastQuery, cards: cards, setInAddress: function () { return setInAddressOf(pg); }, shot: shot });
 
   const over = await pg.evaluate(function () {
     const m = document.querySelector("main") || document.body;
@@ -1986,7 +1991,10 @@ async function realSearch(browser, base, view, shots) {
     weapon keeps the decorations that fit (Fred, 26 Dec 2026: Strong Attack 50 on the card, 47 in the opened set). */
 async function openAnyWeaponCase(pg, V, h) {
   // (leaveOutCase cleared the wanted skills) Low gear: small decorations, so the sets need the weapon's slots, and the search is quick
+  // fully upgraded: at a Low hunter's level the pieces have fewer slots, and no set of the list uses the weapon's
   await pg.click('[data-focus="find|tier|low"]');
+  check(await pg.getAttribute('#sb-find-levels [data-levels="rank"]', "aria-pressed") === "true", V + " levels: Low starts at your rank");
+  await pg.click('#sb-find-levels [data-levels="full"]');
   const names = [level("Attack", 25), level("Sharpness", 10)];
   for (const w of names) await h.want(w);
   await h.searched();
@@ -2030,6 +2038,84 @@ async function openAnyWeaponCase(pg, V, h) {
   check(picked.weapon[1] > 0 && JSON.stringify(picked.weapon[3]) === JSON.stringify(want.weapon[3]),
         V + " a weapon with 3 slots takes the decorations " + JSON.stringify(picked.weapon) + " " + name);
   check(bars.every(function (b) { return after.indexOf(" +" + b[1]) !== -1; }), V + " the points stay with the weapon " + after.slice(0, 160));
+}
+
+/** Armour levels (player request 26 Dec 2026, .itsfred): at High each piece is shown at the level an HR99 hunter can reach,
+    "Fully upgraded" gives the top levels; the level goes with the set into the builder, its link and a reload, and
+    the piece's view says what the next level gives and needs. No choice with G Rank gear. */
+async function levelsCase(pg, V, h) {
+  await pg.click("#sb-tab-find");
+  await pg.click('[data-focus="find|clear"]');
+  await pg.click('[data-focus="find|tier|all"]');
+  check(!(await pg.$("#sb-find-levels")), V + " levels: no choice without a tier before G Rank");
+  await pg.click('[data-focus="find|tier|gx"]');
+  check(!(await pg.$("#sb-find-levels")), V + " levels: no choice for GX");
+  await pg.click('[data-focus="find|tier|all"]');
+  await pg.click('[data-focus="find|tier|high"]');
+  await pg.click('#sb-find-levels [data-levels="rank"]');   // openAnyWeaponCase chose the other one
+  const pressed = function () { return pg.$$eval("#sb-find-levels [data-levels]", function (l) { return l.map(function (b) { return b.textContent + ":" + b.getAttribute("aria-pressed"); }).join(" "); }); };
+  check(await pressed() === "At your rank:true Fully upgraded:false" && /up to HR99\./.test(await pg.textContent(".sb-levels-note")),
+        V + " levels: High at your rank goes up to HR99: " + await pressed() + " " + await pg.textContent(".sb-levels-note"));
+  const high = await pg.evaluate(function () {
+    const of = function (s) { return Math.min.apply(null, Array.from(document.querySelectorAll(s), function (b) { return b.getBoundingClientRect().height; })); };
+    return { levels: of("#sb-find-levels button"), tiers: of('[data-focus^="find|tier|"]') };
+  });
+  check(high.levels >= (/phone/.test(V) ? 40 : high.tiers), V + " levels: the two buttons are as big as the tier buttons, 40 px on a phone " + JSON.stringify(high));
+  for (const w of [level("Attack", 25), level("Evasion", 20)]) await h.want(w);
+  await h.searched();
+  const ranks = readJson("data/armor/level-ranks.json");
+  const reach = function (a) {   // the level-ups whose materials come up to HR99 (bands 1-4), from the data file
+    const p = ranks.patterns[ranks.pieces[a[0]][a[1]]], stop = p.search(/[^1-4]/);
+    return stop < 0 ? p.length + 1 : stop + 1;
+  };
+  const armour = function (c) { return Calc.decode(c.set).armour.filter(function (a) { return a[1]; }); };
+  const topOf = function (a) { return pieceById[a[0]][a[1]][8]; };
+  let list = await h.cards();
+  check((await h.lastQuery()).levels === "rank" && list.length > 0 && list.every(function (c) { return !c.unmet && armour(c).every(function (a) { return a[2] === reach(a); }); }),
+        V + " levels: every piece of " + list.length + " High cards at the level an HR99 hunter can reach");
+  const at = list.findIndex(function (c) { return armour(c).some(function (a) { return a[2] < topOf(a); }); });
+  check(at >= 0, V + " levels: a High card has a piece below its top level");
+  if (at < 0) return;
+  const sel = '.sb-result[data-index="' + at + '"]', held = armour(list[at]).find(function (a) { return a[2] < topOf(a); });
+  const note = await pg.textContent(sel + " .sb-result-levels");
+  check(note.indexOf(pieceById[held[0]][held[1]][1] + " Lv " + held[2] + " of 7: Lv " + (held[2] + 1) + " needs materials from HR100-299.") !== -1, V + " levels: the card says why: " + note);
+  const ink = await pg.evaluate(function (s) {   // dark text on the card's parchment
+    return getComputedStyle(document.querySelector(s + " .sb-result-levels li")).color.match(/\d+/g).slice(0, 3).map(Number);
+  }, sel);
+  check(Math.max.apply(null, ink) < 130, V + " levels: the reason is readable on the card " + ink);
+  await h.shot("find-levels-rank");
+  // fully upgraded: searched again at once, top levels
+  await pg.click('#sb-find-levels [data-levels="full"]');
+  await pg.waitForFunction(function () {
+    const s = window.__sbSent.filter(function (m) { return m.type === "search"; }).pop(), c = document.querySelector("#sb-find-results .sb-find-count");
+    return s.query.levels === "full" && c && !/so far/.test(c.textContent) && !document.querySelector("#sb-find-cancel:not([hidden])");
+  }, null, { timeout: 60000 });
+  list = await h.cards();
+  check(list.length > 0 && list.every(function (c) { return armour(c).every(function (a) { return a[2] === topOf(a); }); }) && !(await pg.$(".sb-result-levels")) &&
+        /fully upgraded/.test(await pg.textContent(".sb-find-filters-now")), V + " levels: Fully upgraded gives the top levels in " + list.length + " cards");
+  await pg.click('#sb-find-levels [data-levels="rank"]');
+  await h.searched();
+  await pg.waitForSelector(sel + " .sb-result-levels");
+  // into the builder: the level is in the address and stays after a reload; the piece says what the next level needs
+  await pg.click(sel + " .sb-result-load");
+  await pg.waitForFunction(function () { return document.getElementById("sb-app").getAttribute("data-view") === "equip"; });
+  const same = function (set) { const a = set.armour.find(function (x) { return x[0] === held[0]; }); return a[1] === held[1] && a[2] === held[2]; };
+  check(same(await h.setInAddress()), V + " levels: the opened set keeps Lv " + held[2]);
+  await pg.reload({ waitUntil: "load" });
+  await pg.waitForSelector("#sb-app[data-ready]");
+  check(same(await h.setInAddress()), V + " levels: the link keeps Lv " + held[2]);
+  await pg.click('[data-focus="' + held[0] + '|piece"]');
+  await pg.waitForSelector(".sb-next-needs");
+  const next = await pg.textContent(".sb-next-level"), row = pieceById[held[0]][held[1]];
+  const def = rules.defenceAt({ defence: row[3], def_growth: row[12] }, held[2] + 1);
+  const li = readJson("data/levels/armour-" + held[0] + ".json").list[held[1]], lists = readJson("data/levels/armour-lists.json");
+  const needs = lists.lists[li][held[2] - 1].map(function (m) { return lists.items[m[0]][0]; });
+  check(next.indexOf("Lv " + (held[2] + 1) + " gives defence " + def + " ") === 0 && needs.length && needs.every(function (n) { return next.indexOf(n) !== -1; }) && /zenny/.test(next),
+        V + " levels: the next level: " + next + " (" + needs.join(", ") + ")");
+  await h.shot("next-level");
+  await pg.keyboard.press("Escape");
+  await pg.waitForFunction(function () { return !document.querySelector("dialog[open]"); });
+  await pg.click("#sb-tab-find");
 }
 
 /** The decoration and cuff ticks with the real engine (see the call in realSearch). h: realSearch's helpers. */
