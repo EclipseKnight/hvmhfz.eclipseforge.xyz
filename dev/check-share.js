@@ -7,17 +7,20 @@
      file or link under /s/, the canonical link and robots tag unharmed, search engines keep the real address, and
      a thing without a share page keeps its own;
 
+   - armour: a piece beside the list, in the list of all slots and on its own page, and a weapon on its own page, show
+     the share page with ?in= and a reload opens that same page again; Back in the upgrade tree;
+
    - each share page opens the real page: /s/monster/akantor.html -> /monster.html?m=akantor,
      /s/weapon/lance.html?w=<id> -> /weapons.html?type=lance&w=<id> (nothing in the query can
      change what the page is for), /s/changelog/<day>.html#d-<day>-<topic> -> the changelog at that topic;
    - the "Copy link" button copies the share page's address: a monster opened by its old slug gives the
      current slug's share page, a quest and an item theirs, the weapon page the type's share page with the
-     open weapon, the changelog the day of its #d- anchor; an item without a share page (no sources) and
+     open weapon, the changelog the day of its #d- anchor; an unused item without a share page and
      the changelog without an anchor copy the page's own address;
    - on the hunter, guild and leaderboard pages (API data) it copies the API's share link
      (https://api.hvmhfz.eclipseforge.xyz/share/...; the API README's "Share links"): a hunter or guild by
      id, a community set by id (/share/set/<id>), the board in the hash (no hash: this week's top hunters; old #guilds: Guild RP), the live Road's
-     board; a past Road rotation and the hunter list copy the page's own address. The hunter profile's own
+     board, the Sky Corridor's; a past Road rotation and the hunter list copy the page's own address. The hunter profile's own
      "Copy profile link" copies the hunter's share link too;
    - the button fits beside the breadcrumbs at 375 px.
 
@@ -62,8 +65,16 @@ const lance = JSON.parse(fs.readFileSync(path.join(root, "data/weapons/lance.jso
 const lanceId = lance.weapons[5][lance.fields.indexOf("id")];
 const itemIds = fs.readdirSync(path.join(root, "data/items")).filter((f) => /^\d+\.json$/.test(f)).map((f) => parseInt(f, 10));
 const itemWith = itemIds[0];
+// an item no source gives has a share page too; an unused entry of the game's list has none
+const shared = (id) => fs.existsSync(path.join(root, "s/item/" + id + ".html"));
+let itemUnsourced = 1;
+while (itemIds.includes(itemUnsourced) || !shared(itemUnsourced)) itemUnsourced += 1;
 let itemWithout = 1;
-while (itemIds.includes(itemWithout)) itemWithout += 1;
+while (shared(itemWithout)) itemWithout += 1;
+const armourHead = JSON.parse(fs.readFileSync(path.join(root, "data/armor/head.json"), "utf8"));
+const field = (row, name) => row[armourHead.fields.indexOf(name)];
+const headId = field(armourHead.pieces.find((p) => field(p, "obtainable") && field(p, "rarity") === 5), "id");
+const headNone = field(armourHead.pieces.find((p) => !field(p, "obtainable")), "id");
 const changelog = fs.readFileSync(path.join(root, "changelog.html"), "utf8");
 const day = /id="d-(\d{4}-\d\d-\d\d)"/.exec(changelog)[1];
 const topic = new RegExp('href="#(d-' + day + '-[a-z0-9-]+)"').exec(changelog)[1];
@@ -174,7 +185,7 @@ async function main() {
 
   async function done(page, errors, missing) {
     check("no script errors", !errors.length, errors.slice(0, 3).join(" | "));
-    const odd = missing.filter((m) => m.startsWith("/s/") && m !== "/s/item/" + itemWithout + ".html");
+    const odd = missing.filter((m) => m.startsWith("/s/") && m !== "/s/item/" + itemWithout + ".html" && m !== "/s/armor/head-" + headNone + ".html");
     check("nothing asked for under /s/ that is not there", !odd.length, odd.slice(0, 5).join(", "));
     await page.close();
   }
@@ -228,6 +239,58 @@ async function main() {
     check("Back closed the window", (await page.locator("dialog[open]").count()) === 0);
     await page.goBack();
     await shows("Back again leaves the page", "/items.html");
+
+    await done(page, errors, missing);
+  }
+
+  async function addressOfArmour() {
+    const { page, errors, missing, shows } = await newPage();
+    const own = "/s/armor/head-" + headId + ".html", real = () => page.evaluate(() => HvShare.real());
+    await page.goto(base + "/equipment.html?slot=head&id=" + headId);
+    await shows("an armour piece's own page", own);
+    await page.reload();
+    await shows("a reload keeps the piece", own);
+    check("the piece's real address", (await real()) === "/equipment.html?slot=head&id=" + headId, await real());
+
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.goto(base + "/armor.html?slot=head&rarity=5");
+    await page.locator("#ar-body .wp-pick").first().click();
+    await page.waitForFunction(() => /^\/s\/armor\/head-\d+\.html$/.test(location.pathname), null, { timeout: 8000 }).catch(() => {});
+    const open = here(page);
+    check("a piece beside the list, with its filter", open === own + "?in=list&rarity=5", open);
+    await page.reload();
+    await shows("a reload keeps the piece in the list", open);
+    check("a reload keeps the Armour page and its filter", (await real()) === "/armor.html?slot=head&a=" + headId + "&rarity=5"
+      && (await page.locator("#ar-rarity").inputValue()) === "5", await real());
+    await page.locator(".db-detail-x").click();
+    await shows("closing the piece gives the list's address", "/armor.html?slot=head&rarity=5");
+    await page.goto(base + "/armor.html?slot=all&a=head-" + headId);
+    await shows("a piece in the list of all slots", own + "?in=all");
+    await page.reload();
+    await shows("a reload keeps the list of all slots", own + "?in=all");
+    check("all slots after a reload", (await real()) === "/armor.html?slot=all&a=head-" + headId, await real());
+    await page.goto(base + "/equipment.html?slot=head&id=" + headNone);
+    await page.waitForTimeout(1500);
+    check("a piece nobody can get keeps its address", here(page) === "/equipment.html?slot=head&id=" + headNone, here(page));
+
+    // a weapon's own page is not the page its share page opens
+    const weapon = "/s/weapon/lance-" + lanceId + ".html?in=page";
+    await page.goto(base + "/equipment.html?slot=melee&id=" + lanceId);
+    await shows("a weapon's own page", weapon);
+    await page.reload();
+    await shows("a reload keeps the weapon's own page", weapon);
+    check("still its own page", (await real()) === "/equipment.html?slot=melee&id=" + lanceId, await real());
+    // the tree shows another piece in place; Back returns to the first
+    const first = await title(page);
+    const next = page.locator("#tree .eq-n-card:not(.is-here)").first();
+    await next.click();
+    await page.locator("#tree .eq-n-show, #tree a", { hasText: "Show this piece" }).first().click();
+    await page.waitForFunction((t) => document.title !== t && /^\/s\/weapon\//.test(location.pathname), first, { timeout: 8000 }).catch(() => {});
+    check("another piece of the tree has its own address", here(page) !== weapon && /^\/s\/weapon\/lance-\d+\.html\?in=page/.test(here(page)), here(page));
+    await page.goBack();
+    await page.waitForFunction((t) => document.title === t, first, { timeout: 8000 }).catch(() => {});
+    check("Back shows the first piece", (await title(page)) === first, await title(page));
+    await shows("Back gives its address", weapon);
 
     await done(page, errors, missing);
   }
@@ -299,6 +362,9 @@ async function main() {
   await lands(lanceShare, "/weapons.html?type=lance&w=" + lanceId, lanceShare);
   // links posted before each weapon had its page
   await lands("/s/weapon/lance.html?w=" + lanceId, "/weapons.html?type=lance&w=" + lanceId, lanceShare);
+  await lands("/s/armor/head-" + headId + ".html", "/equipment.html?slot=head&id=" + headId, "/s/armor/head-" + headId + ".html");
+  await lands("/s/item/" + itemUnsourced + ".html", "/item.html?id=" + itemUnsourced, "/s/item/" + itemUnsourced + ".html");
+  await lands("/s/skill/65.html?in=page", "/skill.html?id=65", "/s/skill/65.html");
   await lands("/s/weapon/lance.html?w=1%26type%3Dbow", "/weapons.html?type=lance", "/weapons.html?type=lance");
   await lands("/s/weapon/lance.html?type=bow", "/weapons.html?type=lance", "/weapons.html?type=lance");
   await lands("/s/changelog/" + day + ".html#" + topic, "/changelog.html#" + topic, "/s/changelog/" + day + ".html#" + topic);
@@ -313,6 +379,9 @@ async function main() {
   await copies("/item.html?id=" + itemWith, "/s/item/" + itemWith + ".html");
   await copies("/item.html?id=" + itemWithout, "/item.html?id=" + itemWithout);
   await copies("/weapons.html?type=lance&w=" + lanceId, lanceShare);
+  await copies("/equipment.html?slot=melee&id=" + lanceId, lanceShare);
+  await copies("/equipment.html?slot=head&id=" + headId, "/s/armor/head-" + headId + ".html", 375);
+  await copies("/armor.html?slot=head&a=" + headId, "/s/armor/head-" + headId + ".html");
   await copies("/changelog.html#" + topic, "/s/changelog/" + day + ".html#" + topic);
   await copies("/changelog.html", "/changelog.html");
 
@@ -327,6 +396,8 @@ async function main() {
   await copies("/leaderboards.html#monsters-all", share + "/leaderboard/monsters/all");
   await copies("/leaderboards.html#guilds", share + "/leaderboard/rp");
   await copies("/leaderboards.html#road-solo", share + "/leaderboard/road/solo");
+  await copies("/leaderboards.html#tower", share + "/leaderboard/tower");
+  await copies("/leaderboards.html#tower-floors-3", share + "/leaderboard/tower/floors-3");
   await copies("/leaderboards.html#road-open-12", "/leaderboards.html#road-open-12");
 
   // the hunter profile's own button: a stand-in profile, since the live API is not called here
@@ -354,7 +425,7 @@ async function main() {
   }
 
   // each part has its own page; only one at a time uses the clipboard. A name after the script runs that part alone.
-  const parts = { links, address, addressOfMonsters, addressOfWeapons, addressElsewhere, copyLinks };
+  const parts = { links, address, addressOfMonsters, addressOfWeapons, addressOfArmour, addressElsewhere, copyLinks };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.keys(parts).filter((k) => !wanted.length || wanted.includes(k)).map((k) =>
     parts[k]().catch((e) => check(k + " stopped", false, String(e.message).split("\n")[0]))));

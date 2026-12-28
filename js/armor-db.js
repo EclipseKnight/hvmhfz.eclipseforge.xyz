@@ -245,7 +245,8 @@
   /* ---------- the address ---------- */
 
   function syncUrl() {
-    var u = new URL(location.href), sp = u.searchParams;
+    // real(): with a piece open the address bar shows its share page, which previews as that piece (js/share.js)
+    var u = new URL(window.HvShare ? window.HvShare.real() : location.href, location.origin), sp = u.searchParams;
     function put(name, value) { if (value) sp.set(name, value); else sp.delete(name); }
     sp.set("slot", state.slot);
     put("q", $("ar-search").value.trim());
@@ -255,7 +256,8 @@
     put("dir", state.dir < 0 ? "desc" : "");
     put("page", state.page > 0 ? String(state.page + 1) : "");
     put("a", state.open ? (state.slot === "all" ? state.open.slot + "-" + state.open.id : String(state.open.id)) : "");
-    history.replaceState(history.state, "", u);
+    if (window.HvShare) window.HvShare.write(u, "armor", state.open ? state.open.slot + "-" + state.open.id : "", ["slot", "a"], state.slot === "all" ? "all" : "list");
+    else history.replaceState(history.state, "", u);
   }
 
   function applyUrlState(params) {

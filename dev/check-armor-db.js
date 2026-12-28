@@ -197,7 +197,7 @@ async function run(chromium) {
     const noSideways = async function (what) {
       check(await pg.evaluate(function () { return document.documentElement.scrollWidth <= innerWidth + 1; }), V + ": " + what + " scrolls sideways");
     };
-    const params = function () { return new URL(pg.url()).searchParams; };
+    const params = async function () { return new URL(await pg.evaluate(function () { return HvShare.real(); }), base).searchParams; };
     const cellOf = async function (row, label) {
       return pg.evaluate(function (a) {
         const ths = Array.from(document.querySelectorAll("#ar-head th")).map(function (t) { return t.textContent; });
@@ -209,7 +209,7 @@ async function run(chromium) {
     /* armor.html */
     await pg.goto(base + "/armor.html", { waitUntil: "load" });
     await pg.waitForSelector("#ar-body .wp-pick");
-    check(params().get("slot") === "head", V + ": the head list by default");
+    check((await params()).get("slot") === "head", V + ": the head list by default");
     const heads = await pg.$$eval("#ar-head th", function (ths) { return ths.map(function (t) { return t.textContent; }); });
     ["Name", "Rar", "Rank", "Def Lv1", "Def max", "Max Lv", "Slots", "Fire", "Water", "Thunder", "Dragon", "Ice", "Skill points", "Worn by", "Players can get it"]
       .forEach(function (h) { check(heads.indexOf(h) >= 0, V + ": column " + h); });
@@ -232,10 +232,10 @@ async function run(chromium) {
     // sort, search, filters, reload
     await pg.click('#ar-head button:text-is("Def max")');
     const d1 = Number((await cellOf(0, "Def max")).replace(/,/g, "")), d2 = Number((await cellOf(1, "Def max")).replace(/,/g, ""));
-    check(d1 >= d2 && params().get("sort") === "defMax" && params().get("dir") === "desc", V + ": sort by Def max, best first, in the address");
+    check(d1 >= d2 && (await params()).get("sort") === "defMax" && (await params()).get("dir") === "desc", V + ": sort by Def max, best first, in the address");
     await pg.fill("#ar-search", "rathalos");
     await pg.selectOption("#ar-rank", "g");
-    await pg.waitForFunction(function () { return new URLSearchParams(location.search).get("rank") === "g"; });
+    await pg.waitForFunction(function () { return new URL(HvShare.real(), location.origin).searchParams.get("rank") === "g"; });
     const names1 = await pg.$$eval("#ar-body .wp-pick", function (b) { return b.map(function (x) { return x.textContent; }); });
     check(names1.length > 0 && names1.every(function (n) { return /rathalos/i.test(n); }), V + ": search and rank filter: " + names1.slice(0, 3).join(", "));
     const pickBtn = pg.locator('#ar-body .wp-pick:text-is("Rathalos G Helm")');
@@ -253,10 +253,10 @@ async function run(chromium) {
     check(pickTop !== null && Math.abs(pickAfter - pickTop) <= 3, V + ": the picked row stays where it was (" + pickTop + " -> " + pickAfter + ")");
     const arJumps = await pg.$$eval("#ar-detail .eq-jump li:not([hidden])", function (l) { return l.map(function (x) { return x.textContent; }); });
     check(JSON.stringify(arJumps) === JSON.stringify(["Stats", "Levels", "Upgrade tree", "Materials"]), V + ": the detail's jump links: " + arJumps);
-    check(params().get("a") === String(G.id), V + ": the open piece in the address (a=" + params().get("a") + ")");
+    check((await params()).get("a") === String(G.id), V + ": the open piece in the address (a=" + (await params()).get("a") + ")");
     await pg.reload({ waitUntil: "load" });
     await pg.waitForSelector("#pd-levels .lv-table");
-    check(await pg.inputValue("#ar-search") === "rathalos" && await pg.inputValue("#ar-rank") === "g" && params().get("sort") === "defMax",
+    check(await pg.inputValue("#ar-search") === "rathalos" && await pg.inputValue("#ar-rank") === "g" && (await params()).get("sort") === "defMax",
       V + ": a reload keeps the search, filter and sort");
     const lvRows = await pg.$$eval("#pd-levels .lv-table tbody tr", function (t) { return t.map(function (r) { return Array.from(r.cells).map(function (c) { return c.textContent; }); }); });
     check(lvRows.length === 7 && Number(lvRows[6][1].replace(/,/g, "")) === defenceAt(G, 7) && Number(lvRows[0][1].replace(/,/g, "")) === defenceAt(G, 1),
@@ -280,13 +280,13 @@ async function run(chromium) {
     await pg.screenshot({ path: path.join(SHOTS, "armor-" + (phone ? "phone-detail" : "desktop") + ".png") });
     await pg.click("#pd-tree .eq-n:not(:has(.is-here)) .eq-n-toggle");
     await pg.click("#pd-tree .eq-n-open");
-    await pg.waitForFunction(function (id) { return new URLSearchParams(location.search).get("a") !== String(id); }, LR.id);
+    await pg.waitForFunction(function (id) { return new URL(HvShare.real(), location.origin).searchParams.get("a") !== String(id); }, LR.id);
     await pg.waitForSelector("#pd-tree .eq-grid");
-    const nextA = Number(params().get("a"));
+    const nextA = Number((await params()).get("a"));
     check(names[nextA] && names[nextA][2] === LR.id && await pg.textContent("#ar-detail-h") === names[nextA][0]
       && /Bone Helm/.test(await pg.textContent("#pd-tree .eq-from")), V + ": Show this piece opens " + (names[nextA] || [])[0] + " in the same detail, Bone Helm in its Comes from");
     if (phone) await pg.goBack(); else await pg.click("#ar-detail .db-detail-x");
-    await pg.waitForFunction(function () { return !new URLSearchParams(location.search).has("a") && !document.querySelector("dialog[open]"); });
+    await pg.waitForFunction(function () { return !new URL(HvShare.real(), location.origin).searchParams.has("a") && !document.querySelector("dialog[open]"); });
     check(await pg.isHidden("#ar-detail"), V + ": closing the piece hides it and drops a=");
     if (phone) {   // the list: its four phone columns, nothing to swipe
       await pg.$eval("#ar-head", function (h) { window.scrollTo(0, h.getBoundingClientRect().top + scrollY - 70); });
@@ -307,7 +307,7 @@ async function run(chromium) {
     const rowBack = await rowAt();
     check(listY > 1000 && rowBefore && rowBack === rowBefore && Math.abs(await pg.evaluate(function () { return scrollY; }) - listY) < 40, V + ": Back from a piece's page shows the list where it was (" + rowBefore + " at the same place, y " + listY + "): " + rowBack + ", y " + await pg.evaluate(function () { return scrollY; }));
     await pg.click('#ar-slots .chip:text-is("All")');
-    await pg.waitForFunction(function () { return /pieces/.test(document.getElementById("ar-count").textContent) && new URLSearchParams(location.search).get("slot") === "all"; });
+    await pg.waitForFunction(function () { return /pieces/.test(document.getElementById("ar-count").textContent) && new URL(HvShare.real(), location.origin).searchParams.get("slot") === "all"; });
     const total = SLOTS.reduce(function (n, s) { return n + armour[s].size; }, 0);
     check(await pg.textContent("#ar-count") === total.toLocaleString("en-US") + " pieces", V + ": All lists every piece (" + await pg.textContent("#ar-count") + ")");
     check(heads.length + 1 === (await pg.$$eval("#ar-head th", function (t) { return t.length; })), V + ": All adds the Slot column");
@@ -405,14 +405,14 @@ async function run(chromium) {
     const firstKid = readJson("data/equipment/melee/names.json").names.map(function (n, i) { return n && n[2] === BIG ? i : 0; }).filter(Boolean)[0];
     await pg.click('#tree .eq-n[data-id="' + firstKid + '"] .eq-n-toggle');
     await pg.click('#tree .eq-n[data-id="' + firstKid + '"] .eq-n-open');
-    await pg.waitForFunction(function (k) { return new URLSearchParams(location.search).get("id") === String(k); }, firstKid);
+    await pg.waitForFunction(function (k) { return new URL(HvShare.real(), location.origin).searchParams.get("id") === String(k); }, firstKid);
     await pg.waitForSelector("#tree .eq-n-card.is-here");
     const hereOn = await pg.$eval("#tree .eq-n-card.is-here", function (c) { const r = c.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; });
     check(hereOn && /Iron Lance/.test(await pg.textContent("#tree .eq-from")), V + ": Show this piece shows it in place, the tree still on screen around it");
     await pg.goBack();
     await pg.waitForFunction(function (b) {
       const here = document.querySelector("#tree .eq-n-card.is-here .eq-n-name");
-      return new URLSearchParams(location.search).get("id") === String(b) && here && here.textContent === "Iron Lance";
+      return new URL(HvShare.real(), location.origin).searchParams.get("id") === String(b) && here && here.textContent === "Iron Lance";
     }, BIG, { timeout: 8000 }).catch(function () {});
     check(await pg.$eval("#tree .eq-n-card.is-here .eq-n-name", function (n) { return n.textContent; }) === "Iron Lance", V + ": Back shows Iron Lance again");
     await noSideways("equipment.html (Iron Lance)");

@@ -64,6 +64,11 @@
     }
     document.title = name + " · Hunsterverse";
     listCrumb(slot, type);
+    // the address bar shows the piece's share page, which previews as this piece (js/share.js)
+    if (window.HvShare) {
+      window.HvShare.write(new URL("/equipment.html?slot=" + slot + "&id=" + id + extra() + location.hash, location.origin),
+        type ? "weapon" : "armor", ARMOUR[slot] ? slot + "-" + id : type ? type + "-" + id : "", ["slot", "id"], type ? "page" : "");
+    }
     if (window.HvCrumbs) window.HvCrumbs.item(name);
     var placeholder = document.getElementById("equipment-head");
     if (placeholder) placeholder.hidden = true;
@@ -114,9 +119,18 @@
   }
 
   window.addEventListener("popstate", function () {
-    var p = new URLSearchParams(window.location.search);
-    if (p.get("slot") === slot && /^\d+$/.test(p.get("id") || "") && Number(p.get("id")) !== id) show(Number(p.get("id")));
+    // the entry's address is the piece's real one or its share page's
+    var m = /^\/s\/(?:armor|weapon)\/[a-z-]+-(\d+)\.html$/.exec(location.pathname);
+    var next = m ? m[1] : new URLSearchParams(location.search).get("id");
+    if (/^\d+$/.test(next || "") && Number(next) !== id) show(Number(next));
   });
+
+  // what else the address holds (?names=)
+  function extra() {
+    var q = new URLSearchParams(location.search);
+    ["slot", "id", "in"].forEach(function (k) { q.delete(k); });
+    return q.toString() ? "&" + q.toString() : "";
+  }
 
   var params = new URLSearchParams(window.location.search);
   var slot = params.get("slot") || "";

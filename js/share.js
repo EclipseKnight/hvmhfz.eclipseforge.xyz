@@ -8,6 +8,8 @@
      (js/share-open.js). Only when the share page exists (asked once with HEAD), and never for a search engine, which
      must keep the real address (s/ is noindex). These pages must not use relative links: the base address changes
      (dev/check-embeds.py checks). Code that needs the page's real address asks HvShare.real().
+     A weapon and an armour piece are shown on two pages (the list with it open, its own page): the share page opens
+     the first of them, and ?in= after its address the other (js/share-open.js), so a reload stays on the same page.
    - The "Copy link" button at the end of the breadcrumbs copies the same address. Hunters, guilds, leaderboards and
      community sets are API data, so their share links are the API's (/share/hunter/<id>, /share/guild/<id>,
      /share/set/<id>, /share/leaderboard/<board>[/<option>]; the API README's "Share links"). They are on another
@@ -26,7 +28,8 @@
 
   var CRAWLER = /bot|crawl|spider|slurp|google|bingpreview|yandex|baidu|lighthouse|facebookexternalhit/i;
   var exists = {};      // share page -> true, false, or a promise while asked
-  var now = null;       // what the page shows: { file, page, own } (own: the parameters the share page stands for)
+  // what the page shows: { file, page, own, where } (own: the parameters the share page stands for; where: its ?in=)
+  var now = null;
 
   function ask(file) {
     if (exists[file] === undefined) {
@@ -36,16 +39,21 @@
     return Promise.resolve(exists[file]);
   }
 
+  function query(rest, where) {
+    var text = (where ? "in=" + where : "") + (where && rest.toString() ? "&" : "") + rest.toString();
+    return text ? "?" + text : "";
+  }
+
   /* Puts the address of what the page shows in the address bar. url: the real address (a URL object); kind and key:
      its share page /s/<kind>/<key>.html (no key: none, the real address is written); own: the url's parameters that
-     the share page stands for (the rest, such as filters, stay in the address). */
-  function write(url, kind, key, own) {
+     the share page stands for (the rest, such as filters, stay in the address); where: which page of the thing this is,
+     when it is not the one the share page opens. */
+  function write(url, kind, key, own, where) {
     var real = url.pathname + url.search + url.hash;
-    var me = now = { file: key ? "/s/" + kind + "/" + key + ".html" : null, page: url.pathname, own: new URLSearchParams() };
+    var me = now = { file: key ? "/s/" + kind + "/" + key + ".html" : null, page: url.pathname, own: new URLSearchParams(), where: where };
     var rest = new URLSearchParams(url.search);
     (own || []).forEach(function (k) { if (rest.has(k)) { me.own.set(k, rest.get(k)); rest.delete(k); } });
-    var text = rest.toString();
-    var share = me.file + (text ? "?" + text : "");
+    var share = me.file + query(rest, where);
     function put(address) {
       if (address !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", address);
     }
@@ -57,7 +65,7 @@
       if (!ok || now !== me) return;
       var q = new URLSearchParams(location.search);
       me.own.forEach(function (v, k) { q.delete(k); });
-      put(me.file + (q.toString() ? "?" + q.toString() : "") + location.hash);
+      put(me.file + query(q, where) + location.hash);
       keepPlace(me.file);
     });
   }
@@ -66,7 +74,7 @@
   function real() {
     if (!now || !now.file || location.pathname !== now.file) return location.pathname + location.search + location.hash;
     var q = new URLSearchParams(now.own.toString());
-    new URLSearchParams(location.search).forEach(function (v, k) { if (!q.has(k)) q.set(k, v); });
+    new URLSearchParams(location.search).forEach(function (v, k) { if (!q.has(k) && !(now.where && k === "in")) q.set(k, v); });
     return now.page + (q.toString() ? "?" + q.toString() : "") + location.hash;
   }
 
@@ -84,7 +92,7 @@
     window.addEventListener("pagehide", function () {
       try { sessionStorage.setItem("hv-y:" + location.pathname, String(Math.round(window.scrollY))); } catch (e) { /* private mode */ }
     });
-    if (!again || came.at !== file || page === "weapons.html" || page === "changelog.html") return; // these two do it themselves
+    if (!again || came.at !== file || page === "weapons.html" || page === "armor.html" || page === "changelog.html") return; // these do it themselves
     var y = 0, stop = false, until = Date.now() + 1500;
     try { y = Number(sessionStorage.getItem("hv-y:" + file)) || 0; } catch (e) { return; }
     if (!y) return;
@@ -133,6 +141,10 @@
     var parts = hash.split("-");
     if (TIMED[parts[0]]) return "/share/leaderboard/" + parts[0] + "/" + (PERIOD[parts[1]] ? parts[1] : "week");
     if (parts[0] === "rp") return "/share/leaderboard/rp";
+    if (parts[0] === "tower") {   // the Sky Corridor's: points, or #tower-kills-all, #tower-floors-3
+      if (!/^(kills|floors|clears)$/.test(parts[1] || "")) return "/share/leaderboard/tower";
+      return "/share/leaderboard/tower/" + parts[1] + "-" + (/^[1-4]$/.test(parts[2] || "") ? parts[2] : "all");
+    }
     if (parts[0] === "road") {
       if (/^(\d+|original)$/.test(parts[2] || "")) return null;
       return "/share/leaderboard/road/" + (parts[1] === "solo" ? "solo" : "open");
@@ -172,6 +184,8 @@
     }
     if (page === "quest.html" && id) return Promise.resolve({ file: "/s/quest/" + id + ".html", query: "" });
     if (page === "item.html" && id) return Promise.resolve({ file: "/s/item/" + id + ".html", query: "" });
+    // js/equipment.js and js/armor-db.js write the address of the piece they show
+    if ((page === "equipment.html" || page === "armor.html") && now && now.file) return Promise.resolve({ file: now.file, query: "" });
     if (page === "skill.html" && id) return Promise.resolve({ file: "/s/skill/" + id + ".html", query: "" });
     if (page === "source.html" && /^[a-z0-9-]+$/.test(current.get("id") || "")) {
       return Promise.resolve({ file: "/s/source/" + current.get("id") + ".html", query: "" });

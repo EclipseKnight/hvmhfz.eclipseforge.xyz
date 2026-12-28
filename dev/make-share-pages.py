@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Write the share pages: one small static page per monster, quest, item, weapon, skill, source and changelog day,
-whose preview tags (og:/twitter:) describe that one thing, and which send a person on to the real page.
+"""Write the share pages: one small static page per monster, quest, item, weapon, armour piece, skill, source and
+changelog day, whose preview tags (og:/twitter:) describe that one thing, and which send a person on to the real page.
 
     python3 dev/make-share-pages.py           rewrites s/ (run after the data or the changelog changes); only the
                                               files that differ are written
@@ -14,15 +14,17 @@ without JavaScript, a visible link last). The pages put these addresses in the a
 
     s/monster/<slug>.html     every monster of data/monsters/index.json
     s/quest/<id>.html         every quest of data/quests.json
-    s/item/<id>.html          every item with sources (data/items/<id>.json, including dev/make-source-data.py's
-                              "where" and "gather"; the others have no item data)
+    s/item/<id>.html          every item of data/items/index.json but the unused entries of the game's list; one without a
+                              source (no data/items/<id>.json) says so and what it is for
     s/weapon/<type>.html      every weapon type (old links with ?w=<id> still open that weapon)
     s/weapon/<type>-<id>.html every weapon
+    s/armor/<slot>-<id>.html  every armour piece players can get (38,300; the other 29,600 of data/armor/ have none: they
+                              would add half as much again for pieces nobody can make)
     s/skill/<tree id>.html    every skill tree of data/skills/index.json (dev/make-skill-data.py)
     s/source/<id>.html        every source of data/sources/index.json (a shop, a gacha, an event)
     s/changelog/<date>.html   every day on changelog.html; a #d-<date>-<topic> anchor is passed on
 
-The card: monsters and weapon types have a picture in assets/og/ (dev/make-og.py). The others are 36,000 things, too
+The card: monsters and weapon types have a picture in assets/og/ (dev/make-og.py). The others are 80,000 things, too
 many for a picture each, so their og:image is the API's /share/card/<kind>/<name>.png?v=<hash>: the API reads this very
 page, draws the facts in its <script id="card"> (JSON: k kind, t title, s line under it, b badge, p pictures, r up to
 three [label, text] rows) and keeps the result. The hash is of those facts, so a new card has a new address and an
@@ -30,14 +32,16 @@ unchanged one is never drawn or fetched again. The API's README, "Cards of the w
 the title and description still show, without a picture.
 
 X reads the og: tags when the twitter: ones are missing, so only twitter:card is repeated.
-About 36,500 files of about 1.5 KB. They are noindex: search engines keep the real pages and the static pages of
+About 80,000 files of about 1.6 KB. They are noindex: search engines keep the real pages and the static pages of
 dev/make-db-pages.py (sitemap.xml, dev/make-sitemap.py). dev/check-embeds.py checks them.
 """
 import hashlib
 import html
 import json
+import math
 import pathlib
 import re
+import struct
 import sys
 
 sys.dont_write_bytecode = True  # no __pycache__ from importing make-og.py
@@ -51,7 +55,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "s"
 BASE = "https://frontier.hunsterverse.net"
 API = "https://api.hvmhfz.eclipseforge.xyz"
-KINDS = ("monster", "quest", "item", "weapon", "skill", "source", "changelog")
+KINDS = ("monster", "quest", "item", "weapon", "armor", "skill", "source", "changelog")
 
 
 def clip(text, limit=200):
@@ -280,17 +284,35 @@ def item_use(item, info):
     return f"Sells for {info['sell']:,}z" if info.get("sell") else ""
 
 
+NO_SOURCE = "No source on this server yet"
+
+
+def real_item(iid):
+    """Not an unused entry of the game's list: those are "Dummy 6591", "None" and the like."""
+    name = K.items_index[iid][1]
+    return not (K.info.get(iid) or {"status": 1}).get("status") and not re.fullmatch(r"(?i)none|item|\W*dummy\W*", name)
+
+
 def items():
-    for iid in sorted((int(p.stem) for p in (ROOT / "data" / "items").glob("*.json") if p.stem.isdigit()), key=str):
-        item, info = K.item_detail(iid), K.info.get(iid) or {}
+    known = {int(p.stem) for p in (ROOT / "data" / "items").glob("*.json") if p.stem.isdigit()}
+    for iid in sorted(known | {i for i in K.items_index if real_item(i)}, key=str):
+        info = K.info.get(iid) or {}
+        item = K.item_detail(iid) if iid in known else {"id": iid, "name": K.items_index[iid][1]}
         name, kind = item["name"], kinds_mod.KINDS.get(info.get("kind"))
         icon = (K.items_index.get(iid) or [0, 0, ""])[2]
         ways, use = item_ways(item), item_use(item, info)
         what = [kind, info.get("r") and f"Rarity {info['r']}"]
         rows = [list(w) for w in ways[:2 if use else 3]] + ([["Use", use]] if use else [])
+        about = [f"{a}: {b}" for a, b in ways[:3]] + [use]
+        if iid not in known:   # the same words as js/item.js
+            desc = " ".join((info.get("desc") or "").split())
+            rows = [["About", desc]] if desc else []
+            if use and len(desc) < 45:     # a longer one takes two of the card's three lines
+                rows.append(["Use", use])
+            rows.append(["Source", "None on this server yet"])
+            about = [desc, use, NO_SOURCE]
         yield f"item/{iid}.html", page(
-            f"item/{iid}.html", name,
-            sentence(", ".join(x for x in what if x).capitalize(), *(f"{a}: {b}" for a, b in ways[:3]), use),
+            f"item/{iid}.html", name, sentence(", ".join(x for x in what if x).capitalize(), *about),
             f"/item.html?id={iid}",
             card={"k": "Item", "t": name, "s": " · ".join(x for x in what if x),
                   "p": [f"/assets/icons/2x/{icon}.png"] if icon else [], "r": rows})
@@ -324,6 +346,77 @@ def weapons():
                 card={"k": kind["name"], "t": name, "s": f"Rarity {w['rarity']}",
                       "p": [f"models/thumb/weapon/{model}.webp" if model else f"/assets/icons/2x/{'dual-blades' if slug == 'dual-swords' else slug}-0.png"],
                       "r": [f for f in facts if f[1]][:3]})
+
+
+ARMOUR = {"head": "Head", "chest": "Chest", "arms": "Arm", "waist": "Waist", "legs": "Leg"}
+RES = ("Fire", "Water", "Thunder", "Ice", "Dragon")
+
+
+def f32(x):
+    return struct.unpack("f", struct.pack("f", x))[0]
+
+
+def armour_levels(growth, p):
+    """(defence, slots) at level 1 and at the top one, as js/armor-rules.js defenceAt and slotsAt (the game's own sums)."""
+    def at(level):
+        d, row = f32(p["defence"]), growth["defence"][min(p["defGrowth"], 31)]
+        for k in range(1, level):
+            d = f32(math.ceil(f32(f32(row[k]) * d)))
+        extra = growth["slots"][min(p["slotGrowth"], 15)][min(level - 1, 6)]
+        return int(d), min(p["maxSlots"], extra + p["slots"])
+    return at(1), at(max(1, p["maxLevel"]))
+
+
+def smithy_rank(p, bands):
+    """The rank the smithy needs, short, as on the Armour page: js/armor-rank.js pieceCraft, js/armor-db.js rankShort."""
+    craft = p["craft"]
+    kind, value, band, how = craft[:4]
+    zenith = p["limitKind"] & 2 or (kind == "hr" and p["rarity"] >= 12)
+    if kind == "gr":
+        raised = zenith and value < 200 and how != "U"
+    else:
+        raised = zenith or p["limitKind"] & 1 or p["rarity"] >= 8
+    if raised:
+        kind, value = "gr", 200 if zenith else 1
+    gsr = f"GSR{craft[5]}" if len(craft) > 5 else ""
+    if gsr and kind == "hr" and band == 1:
+        return gsr
+    lowest = f"GR{value}" if kind == "gr" else f"HR{bands[band - 2][0] + 1 if band > 1 else 1}"
+    return f"{lowest} {gsr}".strip()
+
+
+def armour():
+    rules = json.loads((ROOT / "data" / "armor" / "rules.json").read_text())
+    bands = json.loads((ROOT / "data" / "armor" / "index.json").read_text())["rank"]["bands"]
+    trees, zenith = {t["id"]: t["name"] for t in rules["trees"]}, rules["zenith"]["skills"]
+    for slot, word in ARMOUR.items():
+        data = json.loads((ROOT / "data" / "armor" / f"{slot}.json").read_text())
+        for row in data["pieces"]:
+            p = dict(zip(data["fields"], row))
+            if not p["obtainable"] or not p["craft"]:
+                continue
+            (low, slots), (high, most) = armour_levels(rules["growth"], p)
+            points = {}
+            for tree, n in p["skills"]:
+                points[tree] = points.get(tree, 0) + n
+            gives = [f"{trees.get(t, 'Skill')} {n:+d}" for t, n in points.items() if n]
+            if p["zenith"] and p["zenith"] < len(zenith):
+                gives.insert(0, zenith[p["zenith"]]["name"])
+            defence = f"{low:,}" + (f" → {high:,} at Lv{p['maxLevel']}" if p["maxLevel"] > 1 else "")
+            holes = str(slots) if slots == most else f"{slots} → {most}"
+            res = ", ".join(f"{n} {v:+d}" for n, v in zip(RES, p["res"]) if v)
+            wears = {4: "Blademaster", 8: "Gunner"}.get(p["flags"] & 12, "")
+            rank = "Smithy from " + smithy_rank(p, bands)
+            model = MODELS[slot][p["id"]] if p["id"] < len(MODELS[slot]) else 0
+            what = [f"{word} armour", f"rarity {p['rarity']}", wears]
+            yield f"armor/{slot}-{p['id']}.html", page(
+                f"armor/{slot}-{p['id']}.html", p["name"],
+                sentence(", ".join(x for x in what if x), f"Defence {defence}", f"Slots {holes}" if most else "",
+                         rank, ", ".join(gives[:5]), res),
+                f"/equipment.html?slot={slot}&id={p['id']}",
+                card={"k": f"{word} armour", "t": p["name"], "s": " · ".join(x for x in (f"Rarity {p['rarity']}", wears, rank) if x),
+                      "p": [f"models/thumb/armour/{model[0]}/{slot}/{model[1:]}.webp" if model else f"/assets/icons/2x/{slot}-0.png"],
+                      "r": [r for r in (["Defence", defence + (f" · Slots {holes}" if most else "")], ["Skills", ", ".join(g.replace(" ", "\u00a0") for g in gives)] if gives else ["Resist", res]) if r[1]]})
 
 
 def skills():
@@ -392,7 +485,7 @@ def build():
         if entry.get("icon"):
             MONSTER_ICONS[entry["slug"]] = "/assets/monsters/icons/" + entry["icon"]
     files = {}
-    for made in (monsters, quests, items, weapons, skills, sources, changelog_days):
+    for made in (monsters, quests, items, weapons, armour, skills, sources, changelog_days):
         files.update(made())
     return files
 

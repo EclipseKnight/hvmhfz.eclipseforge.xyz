@@ -14,7 +14,7 @@ site root and every share page under s/ (dev/make-share-pages.py):
     point into /s/;
   - a public page has a picture of its own, not the plain brand card (GENERIC_OK lists the exceptions);
   - a share page sends people to a page and a thing that exist (monster, quest, item, weapon, weapon type,
-    skill, source, changelog day), and s/ is what dev/make-share-pages.py writes now;
+    armour piece, skill, source, changelog day), and s/ is what dev/make-share-pages.py writes now;
   - a static database page (db/, dev/make-db-pages.py) names itself as canonical, is not noindex, and db/ is
     what that script writes now.
 Hunters, guilds and leaderboards are API data: their pages here keep the page's card, and their share links
@@ -46,7 +46,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BASE = "https://frontier.hunsterverse.net"
 API_CARD = "https://api.hvmhfz.eclipseforge.xyz/share/card/"
 # js/share.js write(): these change their address
-MOVING = ("monster.html", "quest.html", "item.html", "skill.html", "source.html", "weapons.html", "changelog.html")
+MOVING = ("monster.html", "quest.html", "item.html", "skill.html", "source.html", "weapons.html", "armor.html",
+          "equipment.html", "changelog.html")
+ARMOUR = ("head", "chest", "arms", "waist", "legs")
 GENERIC = "/assets/og/hunsterverse.png"
 # Pages nobody shares for their content (sign-in, admin, error, legal): the brand card is right for them.
 GENERIC_OK = {"404.html", "account.html", "admin.html", "privacy.html", "bot-terms.html", "rules.html"}
@@ -162,7 +164,8 @@ def check_tags(rel, head, problems):
 def models():
     known = json.loads((ROOT / "dev" / "share-models.json").read_text())
     return ({f"models/thumb/monster/{k}.webp" for pair in known["monsters"].values() for k in pair}
-            | {f"models/thumb/weapon/{n}.webp" for slot in ("melee", "ranged") for n in known[slot] if n})
+            | {f"models/thumb/weapon/{n}.webp" for slot in ("melee", "ranged") for n in known[slot] if n}
+            | {f"models/thumb/armour/{n[0]}/{slot}/{n[1:]}.webp" for slot in ARMOUR for n in known[slot] if n})
 
 
 @functools.lru_cache(maxsize=None)
@@ -209,6 +212,13 @@ def weapon_ids(slug):
     return {w[data["fields"].index("id")] for w in data["weapons"]}
 
 
+@functools.lru_cache(maxsize=None)
+def armour_ids(slot):
+    """The pieces players can get."""
+    data = json.loads((ROOT / "data" / "armor" / f"{slot}.json").read_text()) if slot in ARMOUR else {"fields": [], "pieces": []}
+    return {p[data["fields"].index("id")] for p in data["pieces"] if p[data["fields"].index("obtainable")]}
+
+
 def share_target_exists(kind, key, target):
     """Whether the real page a share page opens shows something."""
     if kind == "monster":
@@ -216,10 +226,13 @@ def share_target_exists(kind, key, target):
     if kind == "quest":
         return target == f"/quest.html?id={key}" and int(key) in share_target_exists.quests
     if kind == "item":
-        return target == f"/item.html?id={key}" and (ROOT / "data" / "items" / f"{key}.json").is_file()
+        return target == f"/item.html?id={key}" and int(key) in share_target_exists.items
     if kind == "weapon" and re.search(r"-\d+$", key):
         slug, wid = key.rsplit("-", 1)
         return target == f"/weapons.html?type={slug}&w={wid}" and int(wid) in weapon_ids(slug)
+    if kind == "armor":
+        slot, pid = key.rsplit("-", 1)
+        return target == f"/equipment.html?slot={slot}&id={pid}" and int(pid) in armour_ids(slot)
     if kind == "source":
         return target == f"/source.html?id={key}" and (ROOT / "data" / "sources" / f"{key}.json").is_file()
     if kind == "weapon":
@@ -233,6 +246,7 @@ def share_target_exists(kind, key, target):
 
 def check_share_pages(problems):
     share_target_exists.quests = {q["id"] for q in json.loads((ROOT / "data" / "quests.json").read_text())["quests"]}
+    share_target_exists.items = {r[0] for r in json.loads((ROOT / "data" / "items" / "index.json").read_text())["items"]}
     share_target_exists.changelog = (ROOT / "changelog.html").read_text()
     # s/ must be what the generator writes now (the data or the changelog may have changed since)
     sys.dont_write_bytecode = True
@@ -302,7 +316,7 @@ def serve_and_fetch(problems):
     first_item = min(int(p.stem) for p in (ROOT / "data" / "items").glob("*.json") if p.stem.isdigit())
     sample = ["/", "/play.html", "/guide-frontier-zenith.html", "/weapons.html", "/monster.html?m=akantor",
               "/s/monster/akantor.html", "/db/monster/akantor.html", "/faq.html", f"/s/quest/{first_quest}.html", f"/s/item/{first_item}.html",
-              "/s/weapon/lance.html", "/s/weapon/lance-108.html", "/s/skill/65.html", "/s/source/general-store.html", f"/s/changelog/{newest}.html#d-{newest}",
+              "/s/weapon/lance.html", "/s/weapon/lance-108.html", "/s/armor/head-29.html", "/s/item/8837.html", "/s/skill/65.html", "/s/source/general-store.html", f"/s/changelog/{newest}.html#d-{newest}",
               # API data: the page's own card here; the preview of one hunter is the API's /share/hunter/<id>
               "/hunters.html?id=1"]
     handler = functools.partial(Quiet, directory=str(ROOT))

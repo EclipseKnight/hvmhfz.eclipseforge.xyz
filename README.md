@@ -398,7 +398,7 @@ dev/check-hunter-card.js checks the hunter card for four made-up hunters (new, H
 dev/check-embeds.py   checks every page's and share page's preview tags and pictures (--serve: also fetches a sample as Discordbot from a local server and prints each preview)
 dev/check-share.js    checks in headless Chromium the share pages, the share address in the address bar (reload, Back, anchors, filters) and the Copy link button (NODE_PATH=/root/work/pw-tools/node_modules node dev/check-share.js [part ...])
 js/share.js           puts the share page's address in the address bar and adds "Copy link" to the breadcrumbs (see "Link previews"); js/share-open.js is the script of the share pages
-s/                    share pages (generated, noindex): s/monster/, s/quest/, s/item/, s/weapon/, s/skill/, s/source/, s/changelog/
+s/                    share pages (generated, noindex): s/monster/, s/quest/, s/item/, s/weapon/, s/armor/, s/skill/, s/source/, s/changelog/
 dev/make-db-pages.py  writes db/monster/<slug>.html, the indexable static monster pages (see "Search engines"; --check: db/ up to date)
 db/                   static database pages (generated, indexable): db/monster/
 dev/make-sitemap.py   writes sitemap.xml with lastmod from git (see "Search engines"; --check: same pages, no lastmod older than the last commit)
@@ -981,8 +981,9 @@ preview as "Item". So each thing of the site's own data has a share page with it
 |---|---|---|
 | `/s/monster/<slug>.html` | kind, weak elements, HP, best spot, forms | `/monster.html?m=<slug>` |
 | `/s/quest/<id>.html` | rank, goal, place, time, which counter from which rank, money; the monsters' pictures. "Zenith" or "Hardcore" only as the quest file says (`form`) | `/quest.html?id=<id>` |
-| `/s/item/<id>.html` (items with sources) | type, rarity, the best two or three ways to get it, what it is for | `/item.html?id=<id>` |
+| `/s/item/<id>.html` | type, rarity, the best two or three ways to get it, what it is for; without a source here: what the game says of it and "None on this server yet". The game's empty and reserved entries have none | `/item.html?id=<id>` |
 | `/s/weapon/<type>-<id>.html` | attack, element, affinity, slots; the weapon's model | `/weapons.html?type=<type>&w=<id>` |
+| `/s/armor/<slot>-<id>.html[?in=list]` (pieces players can get) | rarity, who wears it, the rank its smithy needs, defence, slots, skills; the piece's model | `/equipment.html?slot=<slot>&id=<id>`, with `?in=list` the Armour list with it open |
 | `/s/weapon/<type>.html[?w=<id>]` | the weapon type (old links with `?w=` still open the weapon) | `/weapons.html?type=<type>[&w=<id>]` |
 | `/s/skill/<tree id>.html` | levels with their points, the effect in one line | `/skill.html?id=<id>` |
 | `/s/source/<id>.html` | what it is, how many items, the first three with prices | `/source.html?id=<id>` |
@@ -992,7 +993,7 @@ preview as "Item". So each thing of the site's own data has a share page with it
 puts `/s/item/3510.html` in the address bar with `history.replaceState`, so the address people copy previews right. A
 reload, a bookmark, Back or a new tab goes through the share page (`js/share-open.js`, one script for all of them) to
 the real page, which shows the share page's address again. What that asks of these pages (`item`, `quest`, `monster`,
-`skill`, `source`, `weapons`, `changelog`):
+`skill`, `source`, `weapons`, `equipment`, `armor`, `changelog`):
 
 - no relative links or fetches, they would point into `/s/` (`dev/check-embeds.py` checks the HTML);
 - a script that needs the page's own address asks `HvShare.real()`, not `location` (parameters the share page does not
@@ -1000,29 +1001,33 @@ the real page, which shows the share page's address again. What that asks of the
 - the page's script runs after `js/share.js`.
 
 The address changes only when the share page exists, and never for a search engine: `s/` is noindex, and the real pages
-keep their canonical link. A share page that is gone (an item with no source left) lands on `404.html`, which opens
+keep their canonical link. A share page that is gone lands on `404.html`, which opens
 the real page. `dev/check-share.js` proves all of it in Chromium. Hunter, guild and community set pages keep their own
 address, which previews as the page: their share pages are on the API's host, and an address bar cannot show another
-host. Their Copy link button copies the API's link. Equipment pages (`/equipment.html`) have no share page yet.
+host. Their Copy link button copies the API's link. The 29,600 armour pieces nobody
+can get have no share page (30,000 more files for things few people link): they preview as "Equipment".
 
 **Cards.** Pages, monsters and weapon types have a picture in the repo (`python3 dev/make-og.py`, then
 `dev/set-og.py`; `PICTURES` in it names each page's picture, so after new place pictures just run it again; look at a
-place picture large before naming it). The other 36,000 things would be 3 GB of pictures, so the API draws a card
+place picture large before naming it). The other 80,000 things would be 7 GB of pictures, so the API draws a card
 when a preview first asks for it: og:image is `https://api.hvmhfz.eclipseforge.xyz/share/card/<kind>/<name>.png?v=<hash>`. The API
 knows nothing about items or quests: it reads the share page's `<script id="card">` facts, so what a card says is
 decided in `dev/make-share-pages.py` alone. The hash is of those facts: changed facts are a new address, which Discord
 fetches again. With the API down a preview still has its title and description, without a picture. Deploy an API
 that knows a new kind before the site that links it. `dev/share-models.json` (`dev/make-share-models.py`) says which
-picture of the models site shows each monster and weapon.
+picture of the models site shows each monster, weapon and armour piece (none for the few without a model of their own:
+those get their slot's icon).
 
-About 36,300 files of about 1.6 KB (16,220 weapons, 10,451 items, 9,152 quests). Run `python3 dev/make-share-pages.py`
+About 80,000 files of about 2 KB, 150 MB in all (38,300 armour pieces, 16,220 weapons, 15,738 items, 9,152 quests; the
+whole site is about 490 MB of the 1 GB GitHub Pages allows, so count before adding a kind). Run `python3 dev/make-share-pages.py`
 after the data (`data/monsters`, `data/quests.json`, `data/quest-where.json`, `data/items`, `data/sources`, `data/uses`,
-`data/skills`, `data/weapons`) or the changelog change: it writes only the files that differ. Run `python3 dev/make-og.py` after
+`data/skills`, `data/weapons`, `data/armor`) or the changelog change: it writes only the files that differ. Run `python3 dev/make-og.py` after
 the monster or weapon data change; `python3 dev/check-embeds.py` says when s/ is out of date.
 
 Hunters, guilds and leaderboards come from the API, so their share links are served by the API
-(its README, "Share links"): a small page with the preview tags and a card drawn for that hunter, guild or board,
-which then opens the page here. The Copy link button copies them, and so does the hunter profile's Copy profile
+(its README, "Share links"): a small page with the preview tags and a card drawn for that hunter, guild, board or
+community set, which then opens the page here. A set's card takes the names and pictures of its weapon and pieces from
+their share pages here. The Copy link button copies them, and so does the hunter profile's Copy profile
 link:
 
 | Page | Copy link copies |
@@ -1032,6 +1037,7 @@ link:
 | `/leaderboards.html#<board>-<period>` (no hash: `hunters-week`) | `.../share/leaderboard/<board>/<period>` (hunters, guilds, monsters) |
 | `/leaderboards.html#rp` (and the old `#guilds`) | `.../share/leaderboard/rp` |
 | `/leaderboards.html#road`, `#road-solo` | `.../share/leaderboard/road/open`, `.../road/solo` (the live rotation only) |
+| `/leaderboards.html#tower`, `#tower-<kills, floors or clears>-<all or 1-4>` | `.../share/leaderboard/tower`, `.../tower/<kind>-<district>` |
 
 A past Road rotation and the hunter and guild lists copy the page's own address.
 
