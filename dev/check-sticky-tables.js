@@ -44,22 +44,23 @@ const check = (label, ok, detail) => { if (!ok) failures.push(label + (detail ? 
 const SHOTS = process.env.SHOTS || "";
 
 // page: what to open; table: CSS selector of a long table on it (the first match with enough rows); sort: its header
-// has click-to-sort; shot: screenshot name; wait: selector to wait for (script-built tables)
+// has click-to-sort; shot: screenshot name; wait: selector to wait for (script-built tables; the sixth row, as "Loading..."
+// is a row too)
 const PAGES = [
-  { page: "items.html?tab=consumables", table: "table.data-table", wait: "table.data-table tbody tr", shot: "items" },
-  { page: "quests.html", table: "table.data-table", wait: "table.data-table tbody tr", shot: "quests" },
-  { page: "skills.html", table: "table.data-table", wait: "table.data-table tbody tr", sort: true, shot: "skills" },
-  { page: "sources.html", table: "table.data-table", wait: "table.data-table tbody tr" },
+  { page: "items.html?tab=consumables", table: "table.data-table", wait: "table.data-table tbody tr:nth-child(6)", shot: "items" },
+  { page: "quests.html", table: "table.data-table", wait: "table.data-table tbody tr:nth-child(6)", shot: "quests" },
+  { page: "skills.html", table: "table.data-table", wait: "table.data-table tbody tr:nth-child(6)", sort: true, shot: "skills" },
+  { page: "sources.html", table: "table.data-table", wait: "table.data-table tbody tr:nth-child(6)" },
   { page: "db/monster/akantor.html", table: "table.hitzone-table", shot: "db-monster" },
-  { page: "item.html?id=7", table: "table.item-drops", wait: "table.item-drops tbody tr" },
-  { page: "source.html?id=combiner", table: "table.source-table", wait: "table.source-table tbody tr", sort: true },
-  { page: "skill.html?id=10", table: "table.data-table", wait: "table.data-table tbody tr" },
-  { page: "monster.html?m=akantor", table: "table.hitzone-table", wait: "table.hitzone-table tbody tr" },
-  { page: "leaderboards.html", table: "table.data-table", wait: "table.data-table tbody tr", api: "leaderboards", shot: "leaderboards" },
+  { page: "item.html?id=7", table: "table.item-drops", wait: "table.item-drops tbody tr:nth-child(6)" },
+  { page: "source.html?id=combiner", table: "table.source-table", wait: "table.source-table tbody tr:nth-child(6)", sort: true },
+  { page: "skill.html?id=10", table: "table.data-table", wait: "table.data-table tbody tr:nth-child(6)" },
+  { page: "monster.html?m=akantor", table: "table.hitzone-table", wait: "table.hitzone-table tbody tr:nth-child(6)" },
+  { page: "leaderboards.html", table: "table.data-table", wait: "table.data-table tbody tr:nth-child(6)", api: "leaderboards", shot: "leaderboards" },
   { page: "guide-frontier-armour.html", table: "main table", shot: "guide-armour" },
   { page: "guide-frontier-weapons.html", table: ".hb-table table, main table" },
-  { page: "weapons.html", table: "#db-list table, table.data-table", wait: "table.data-table tbody tr", shot: "weapons" },
-  { page: "armor.html", table: "table.data-table", wait: "table.data-table tbody tr", shot: "armor" },
+  { page: "weapons.html", table: "#db-list table, table.data-table", wait: "table.data-table tbody tr:nth-child(6)", shot: "weapons" },
+  { page: "armor.html", table: "table.data-table", wait: "table.data-table tbody tr:nth-child(6)", shot: "armor" },
   { page: "api.html", table: "main table", optional: true },
   { page: "tower-weapons.html", table: "table", wait: "table tbody tr", optional: true },
   { page: "food.html", table: "table", wait: "table tbody tr", optional: true },
@@ -132,7 +133,7 @@ async function run(browser, spec, width) {
     return route.fulfill({ status: 404, body: "{}" });
   });
   await page.goto(base + "/" + spec.page, { waitUntil: "load" });
-  if (spec.wait) await page.waitForSelector(spec.wait, { timeout: 8000 }).catch(() => {});
+  if (spec.wait) await page.waitForSelector(spec.wait, { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(400);
   const g = await geometry(page, spec.table, 6);
   if (!g) { check(label + ": a long table", !!spec.optional, "none found for " + spec.table); if (spec.optional) skipped.push(label); await ctx.close(); return; }

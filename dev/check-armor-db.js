@@ -294,7 +294,8 @@ async function run(chromium) {
       await pg.screenshot({ path: path.join(SHOTS, "armor-phone.png") });
     }
     // Back from a piece's own page: the list where it was
-    await pg.evaluate(function () { window.scrollTo(0, 2000); });
+    // at once: the site scrolls smoothly, and on a busy machine that began only after the page had been taken for settled
+    await pg.evaluate(function () { window.scrollTo({ top: 2000, behavior: "instant" }); });
     // let the layout settle (a closed panel widens the list): the position kept is the one the page ends at
     await pg.waitForFunction(function () { const y = scrollY, w = window.__lastY; window.__lastY = y; return w === y; }, null, { polling: 400, timeout: 5000 }).catch(function () {});
     const listY = Math.round(await pg.evaluate(function () { return scrollY; }));
