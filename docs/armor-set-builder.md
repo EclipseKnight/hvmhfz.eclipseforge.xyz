@@ -1030,3 +1030,34 @@ Signed out, vote, report and post show "Sign in to ..." links that come back to 
 
 Checks: `NODE_PATH=/root/work/pw-tools/node_modules node dev/check-community-sets.js` and `dev/check-admin-sets.js`;
 `SHOTS=<folder>` on the first saves pictures.
+
+## Sets of the progression guide (`dev/rank-sets.json`)
+
+guide-frontier-progression.html has a "Sets for this rank" box at HR1, HR2, HR3 and HR5: 12 sets for hunters before
+G Rank. One list holds them, `dev/rank-sets.json`; nothing about a set is typed into the page.
+
+| Field | Meaning |
+| --- | --- |
+| `key`, `rank` | its name in the scripts and the section it stands in (`#hr3-sets` opens the box, `#set-hr3-bow` the set) |
+| `name`, `for`, `show` | the card: its name, what it is for, its main skills (names as the calculator writes them) |
+| `suits` | the weapon classes it works for |
+| `title`, `notes`, `band`, `stage`, `set` | what is posted as a community set (limits: "Community sets" above) |
+| `id` | its number on community-sets.html, `null` until it is posted |
+
+`node dev/make-rank-sets.js` writes the boxes and stops when a set has a problem or does not give a skill of `show`;
+`--check` compares only. After posting: `node dev/make-rank-sets.js --ids hr1-blade=12,hr2-guard=13,...` puts the numbers
+in the list and "See the set" on the cards. `node dev/check-rank-sets.js` checks list and page.
+
+Rules for a set in the list:
+
+- Every piece, its level, every decoration and the weapon can be had here at the rank the set stands in, whole upgrade
+  chain included: `craft` in data/armor, `js/armor-rank.js` for the level, dev/make-level-ranks.py's sources for the
+  materials. Kushala F has two rows per piece: the one made by upgrading (HR 22, zenny only) is used, not the crafted
+  one (HR 81).
+- Low and High Rank pieces cost one Armor Sphere per level. Gogomoa F stops at level 4 before HR 100 (Heaven Armor
+  Spheres).
+- G decorations (Fencing G, Survivability G, Artisan 1 G, ...) are sold by the Hunting Road shop only, so by G Rank.
+  Before that: Attack 4, Sharpness 2, Artisan, Guard 2, Precision and Loading Decos from the smithy.
+- The sets are based on "PRE G PROGRESSION SETS" by dedsonic, and each set's notes say so. That document shows skills
+  with Muscle Boost (Gou pieces raise some skills one level while health is high); the calculator does not add it, so
+  the same set shows "Attack Up Large" here and "Attack Up (XL)" there.

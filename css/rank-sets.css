@@ -1,0 +1,27 @@
+/* The "Sets for this rank" boxes of guide-frontier-progression.html (dev/make-rank-sets.js writes them; js/rank-sets.js
+   opens them on a wide screen). On a phone a box starts folded: one line under the stage. */
+main.sheet .rs-box{clear:both;margin:-.6em 0 1.4em;background:rgba(255,250,236,.55);border:1px solid var(--line);
+  border-left:6px solid var(--teal);border-radius:2px;scroll-margin-top:calc(var(--nav-h,64px) + 60px)}
+main.sheet .rs-box summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 16px;cursor:pointer;list-style:none}
+main.sheet .rs-box summary::-webkit-details-marker{display:none}
+main.sheet .rs-box summary::before{content:"";flex:none;width:.45em;height:.45em;border:solid var(--ink-soft);
+  border-width:0 2px 2px 0;transform:rotate(-45deg)}
+main.sheet .rs-box[open] summary::before{transform:rotate(45deg)}
+main.sheet .rs-box summary span{color:var(--ink-soft);font-size:.9rem}
+main.sheet .rs-box summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+main.sheet .rs-box ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin:0;
+  padding:2px 14px 14px;list-style:none}
+main.sheet .rs-card{display:flex;flex-direction:column;margin:0;padding:10px 12px;background:rgba(255,250,236,.7);
+  border:1px solid var(--line);border-radius:3px;scroll-margin-top:calc(var(--nav-h,64px) + 60px)}
+main.sheet .rs-card:target{border-color:var(--wax);box-shadow:0 0 0 1px var(--wax)}
+main.sheet .rs-card p{margin:0;font-size:.92rem;line-height:1.4}
+main.sheet .rs-name strong{display:block;font-size:1rem;color:#3a2a16}
+main.sheet .rs-card .rs-pics{display:flex;gap:4px;margin:6px 0}
+main.sheet .rs-pics img{width:32px;height:32px;margin:0;border:0}
+main.sheet .rs-card .rs-skills{margin-bottom:6px;font-size:.86rem;color:var(--ink-soft)}
+main.sheet .rs-links{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:auto}
+main.sheet .rs-links a{display:inline-flex;align-items:center;min-height:32px;border-bottom:0;text-decoration:underline dotted;text-underline-offset:4px}
+@media (max-width:720px){
+  main.sheet .rs-box ul{padding:0 8px 8px;gap:8px}
+  main.sheet .rs-links a{min-height:40px}
+}
