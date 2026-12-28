@@ -5,6 +5,12 @@
 """
 import pathlib
 import re
+import sys
+from importlib import import_module
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+make_og = import_module("make-og")
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -38,7 +44,7 @@ for name, slug in PAGE_CARD.items():
     if not path.exists():
         continue
     text = path.read_text()
-    image = f"{BASE}/assets/og/{slug}.png"
+    image = BASE + make_og.card_address(slug)
     text = re.sub(r'(<meta property="og:image" content=")[^"]*(")', r"\g<1>" + image + r"\g<2>", text, count=1)
     text = re.sub(r'(<meta name="twitter:image" content=")[^"]*(")', r"\g<1>" + image + r"\g<2>", text, count=1)
     path.write_text(text)

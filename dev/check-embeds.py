@@ -142,7 +142,7 @@ def check_tags(rel, head, problems):
         return
     if head.meta.get("twitter:image") and head.meta["twitter:image"] != image:
         say("twitter:image differs from og:image")
-    local = image[len(BASE):]
+    local = re.sub(r"\?v=\d+$", "", image[len(BASE):])   # the version of the monster picture on it (dev/make-og.py)
     size = image_size(local)
     if size is None:
         say(f"og:image {local} does not exist")

@@ -175,7 +175,17 @@ PICTURES = {
 }
 
 ELEMENTS = ("fire", "water", "thunder", "ice", "dragon")
+# One more when the models site's monster pictures are drawn again: then run this script, dev/set-og.py,
+# dev/make-share-pages.py and dev/make-db-pages.py. Browsers, Discord and the API keep the old ones by address
+# (js/models.js and js/hunter-card.js have the same number; dev/check-models.js compares them).
+MONSTER_PICTURES = 2
 SHARE_MODELS = json.loads((ROOT / "dev" / "share-models.json").read_text())
+
+
+def card_address(slug):
+    """The page or monster card's address on the site, with the version of the monster picture on it."""
+    shows = slug.startswith("monster/") or PICTURES.get(slug, "").startswith("monster ")
+    return f"/assets/og/{slug}.png" + (f"?v={MONSTER_PICTURES}" if shows else "")
 
 
 def model_picture(path):

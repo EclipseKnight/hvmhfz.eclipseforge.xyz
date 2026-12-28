@@ -325,7 +325,7 @@ def monster_page(entry, shell, assets):
                            + (f". {extra}" if extra else "") + ". "
                            + ("Hitzones of every rank, status, drops and HP from the game's data."
                               if game else "Hitzones, status, HP by level, stagger limits and drops."))
-    image = f"/assets/og/monster/{slug}.png"
+    image = make_og.card_address(f"monster/{slug}")
     interactive = f"/monster.html?m={slug}"
     quests_href = detail.get("questsHref") or f"/quests.html?monster={name}"
     quests_label = detail.get("questsLabel") or f"Quests with {name}"

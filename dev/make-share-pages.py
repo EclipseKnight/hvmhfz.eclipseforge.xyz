@@ -26,8 +26,8 @@ without JavaScript, a visible link last). The pages put these addresses in the a
 
 The card: monsters and weapon types have a picture in assets/og/ (dev/make-og.py). The others are 80,000 things, too
 many for a picture each, so their og:image is the API's /share/card/<kind>/<name>.png?v=<hash>: the API reads this very
-page, draws the facts in its <script id="card"> (JSON: k kind, t title, s line under it, b badge, p pictures, r up to
-three [label, text] rows) and keeps the result. The hash is of those facts, so a new card has a new address and an
+page, draws the facts in its <script id="card"> (JSON: k kind, t title, s line under it, b badge, p pictures, pv the
+monster pictures' version, which the API ignores, r up to three [label, text] rows) and keeps the result. The hash is of those facts, so a new card has a new address and an
 unchanged one is never drawn or fetched again. The API's README, "Cards of the website's own things". With the API down
 the title and description still show, without a picture.
 
@@ -74,6 +74,8 @@ def page(path, title, description, target, image=None, card=None, label=None):
     desc = clip(description)
     facts = ""
     if card:
+        if any(p.startswith("models/thumb/monster/") for p in card.get("p") or []):
+            card = {**card, "pv": make_og.MONSTER_PICTURES}   # drawn again: new facts, so a new card and address
         text = json.dumps({k: v for k, v in card.items() if v}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
         image = f"{API}/share/card/{path[:-len('.html')]}.png?v={hashlib.sha256(text.encode()).hexdigest()[:12]}"
         facts = f'<script type="application/json" id="card">{text}</script>\n'
@@ -158,7 +160,7 @@ def monsters():
         subtitle, extra, _ = make_og.monster_summary(entry)
         yield f"monster/{entry['slug']}.html", page(
             f"monster/{entry['slug']}.html", entry["name"], sentence(subtitle.replace(" · ", ", "), *extra),
-            f"/monster.html?m={entry['slug']}", image=f"/assets/og/monster/{entry['slug']}.png")
+            f"/monster.html?m={entry['slug']}", image=make_og.card_address(f"monster/{entry['slug']}"))
 
 
 def quests():

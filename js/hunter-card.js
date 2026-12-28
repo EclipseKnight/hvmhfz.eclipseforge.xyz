@@ -183,6 +183,7 @@
   /* ---------- pictures ---------- */
 
   var MODELS = root.HV_MODELS_BASE || "https://eclipseknight.github.io/hv-models/";
+  var PICTURES = 2;   // the monster pictures' version, as in js/models.js; not in data/card-art.json, which the API reads too
   var LOGO = "/assets/brand/hunsterverse-static.png";
   var images = {}, artList = null;
 
@@ -212,7 +213,7 @@
   }
   function places() { return list().then(function (a) { return a.places; }); }
 
-  function monsterImage(path) { return image(path && path.indexOf("models/") === 0 ? MODELS + path.slice(7) : path); }
+  function monsterImage(path) { return image(path && path.indexOf("models/") === 0 ? MODELS + path.slice(7) + "?v=" + PICTURES : path); }
 
   function loadArt(m) {
     return list().then(function (a) {

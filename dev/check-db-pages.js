@@ -152,7 +152,7 @@ for (const name of LANDING) {
   if (!/<title>[^<]+ · Hunsterverse<\/title>/.test(page)) bad.push("title");
   if (!/<meta name="description" content="[^"]{60,}"/.test(page)) bad.push("description");
   if (page.indexOf('<link rel="canonical" href="' + SITE + "/" + rel + '" />') === -1) bad.push("canonical");
-  if (page.indexOf('og:image" content="' + SITE + "/assets/og/" + name + '.png"') === -1 || !exists("assets/og/" + name + ".png")) bad.push("preview card");
+  if (!new RegExp('og:image" content="' + SITE + "/assets/og/" + name + '\\.png(\\?v=\\d+)?"').test(page) || !exists("assets/og/" + name + ".png")) bad.push("preview card");
   if (!inSitemap.has(SITE + "/" + rel)) bad.push("sitemap");
   if (footer.indexOf('href="/' + rel + '"') === -1) bad.push("footer link");
   if (/discord\.gg\/(?!NQrvRdRwU8)/.test(page) || /#mhfrontier/i.test(page)) bad.push("a Discord link other than our server's");

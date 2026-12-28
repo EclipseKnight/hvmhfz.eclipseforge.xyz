@@ -36,7 +36,8 @@
  *   removes them; a motion plays from the motions site's file (frame counter moving, Pause and the scrubber on), and
  *   "Open on the models site" carries it; the window does not scroll sideways (full width on the phone); Pause pauses;
  *   the form picker swaps the model; Escape closes it and disposes the viewer; opened again, one fresh viewer. A
- *   monster with no model shows no figure at all. In the reopened window Download for Blender saves "Zenith Rathalos
+ *   monster with no model shows no figure at all. The window opens with the idle loop playing (motion= not in the link), the still pose can be picked
+ *   (motion=still), another form keeps the motion, and with reduced motion the idle pose stands still. In the reopened window Download for Blender saves "Zenith Rathalos
  *   (em011_e)[ HG].glb" with one animation per motion of motion/em011_e.json, the button keeping the focus.
  *   The page does not scroll sideways, no script errors, three.js is not fetched before the first open.
  */
@@ -57,6 +58,12 @@ function check(ok, msg) { if (!ok) { failed++; console.log("FAIL " + msg); } }
 
 /* ---------- static ---------- */
 const src = fs.readFileSync(path.join(ROOT, "js/models.js"), "utf8");
+// the monster pictures' version: the same number in the three places that ask for one or draw one into a card
+const pictures = { "js/models.js": src, "js/hunter-card.js": fs.readFileSync(path.join(ROOT, "js/hunter-card.js"), "utf8"),
+  "dev/make-og.py": fs.readFileSync(path.join(ROOT, "dev/make-og.py"), "utf8") };
+const versions = Object.keys(pictures).map(function (f) { return (pictures[f].match(/^\s*(?:var |MONSTER_)PICTURES = (\d+)/m) || [])[1]; });
+check(versions[0] && versions.every(function (v) { return v === versions[0]; }), "the monster pictures' version differs: " + Object.keys(pictures) + " " + versions);
+const PIC = "?v=" + versions[0];
 const bases = src.match(/https:\/\/[a-z0-9.-]+\/hv-models\/|https:\/\/models\.hunsterverse\.net\//g) || [];
 check(bases.length === 1, "js/models.js names the models site once (BASE), found " + bases.length);
 const others = [];
@@ -338,7 +345,7 @@ async function run() {
       await pg.keyboard.press("Escape");
       await pg.waitForFunction(function () { return !document.getElementById("hvm-modal").open; }, null, { timeout: CLOSE_MS })
         .catch(function () { check(false, V2 + " page: Escape closes"); });
-      check(new URL(pg.url()).search === "?slot=head&id=29", V2 + " page: the address back to the piece after closing: " + pg.url());
+      check(/(\?slot=head&id=29|\/s\/armor\/head-29\.html)$/.test(pg.url()), V2 + " page: the address back to the piece after closing: " + pg.url());
 
       /* ----- Set builder ----- */
       const set = { v: 1, data: "", weapon: [0, 1, [], []], armour: [["head", 29, 1, []], ["chest", 32, 1, []], ["arms", 32, 1, []], ["waist", 36, 1, []], ["legs", 33, 1, []]], cuffs: [] };
@@ -380,7 +387,7 @@ async function run() {
         var p = t && t.querySelector(".hvm-pic"), i = p && p.querySelector("img"), b = p && p.getBoundingClientRect();
         return { src: i && i.src, tag: p && p.tagName, size: b && [Math.round(b.width), Math.round(b.height)] };
       });
-      check(ml.src === BASE + "thumb/monster/em011.webp" && ml.tag === "SPAN" && ml.size[0] === 48, V2 + " monsters: Rathalos' card has the plain 48 px picture of the normal model: " + JSON.stringify(ml));
+      check(ml.src === BASE + "thumb/monster/em011.webp" + PIC && ml.tag === "SPAN" && ml.size[0] === 48, V2 + " monsters: Rathalos' card has the plain 48 px picture of the normal model: " + JSON.stringify(ml));
       await pg.goto(SITE + "/monsters.html?q=cactus", { waitUntil: "load" });
       await pg.waitForSelector(".monster-tile");
       await pg.waitForTimeout(800);
@@ -405,10 +412,10 @@ async function run() {
         var f = document.querySelector(".hvm-figure-monster");
         return { src: f.querySelector("img").src, link: f.querySelector(".hvm-site-link").href, w: Math.round(f.querySelector(".hvm-pic").getBoundingClientRect().width) };
       });
-      check(mp.src === BASE + "thumb/monster/em011_e.webp", V2 + " monster page: Rathalos opens on the Zenith rank, so its Zenith model: " + mp.src);
+      check(mp.src === BASE + "thumb/monster/em011_e.webp" + PIC, V2 + " monster page: Rathalos opens on the Zenith rank, so its Zenith model: " + mp.src);
       check(mp.link === BASE + "monsters.html?m=em011_e", V2 + " monster page: the link to the models site: " + mp.link);
       await pg.click(".mg-ranks .chip:nth-child(4)");   // G rank
-      await pg.waitForFunction(function (u) { var i = document.querySelector(".hvm-figure-monster img"); return i && i.src === u; }, BASE + "thumb/monster/em011.webp", { timeout: 10000 })
+      await pg.waitForFunction(function (u) { var i = document.querySelector(".hvm-figure-monster img"); return i && i.src === u; }, BASE + "thumb/monster/em011.webp" + PIC, { timeout: 10000 })
         .catch(function () { check(false, V2 + " monster page: the G rank shows the normal model's picture"); });
       check(await pg.evaluate(function () { return document.querySelector(".hvm-site-link").href; }) === BASE + "monsters.html?m=em011", V2 + " monster page: the link follows the form");
       await pg.click(".mg-ranks .chip:nth-child(5)");   // Zenith again
@@ -431,6 +438,12 @@ async function run() {
       });
       check(mm.title === "Rathalos in 3D" && mm.canvas && mm.forms === 2 && mm.classes >= 1 && mm.parts > 0 && !mm.controls.length, V2 + " monster page: the window has every control of the models site: " + JSON.stringify(mm));
       check(mm.site === BASE + "monsters.html?m=em011_e", V2 + " monster page: Open on the models site: " + mm.site);
+      const now = function () { return pg.evaluate(function () { return window.HvModels.monsterViewer().current(); }); };
+      const siteMotion = async function () { return new URL(await pg.getAttribute("#hvm-monster-modal .hvm-site", "href")).searchParams.get("motion"); };
+      const i1 = await now();
+      await pg.waitForTimeout(700);
+      const i2 = await now();
+      check(i1 && i1.value === "idle" && !i1.paused && i2.time !== i1.time && (await pg.inputValue("#hvm-m-motion")) === "idle", V2 + " monster page: the window opens with the idle loop playing: " + JSON.stringify([i1, i2]));
       check((await drawn(pg, "monsterViewer")) > 50, V2 + " monster page: the canvas has drawn the model");
       // the motion list: every motion of motion/em011_e.json, the idle loop first
       const mlist = JSON.parse(fs.readFileSync(path.join(MOTIONS, "motion/em011_e.json"), "utf8"));
@@ -441,6 +454,12 @@ async function run() {
         return { n: o.length, first: o.slice(0, 2) };
       });
       check(mo.n === mlist.motions.length + 2 && mo.first[0] === "" && mo.first[1] === "idle", V2 + " monster page: the motion list has the still pose, the idle loop, then all " + mlist.motions.length + " motions: " + JSON.stringify(mo));
+      await pg.selectOption("#hvm-m-motion", "");
+      check(!(await now()) && (await siteMotion()) === "still", V2 + " monster page: the still pose can be picked, and the link carries it: " + (await siteMotion()));
+      await pg.selectOption("#hvm-m-motion", "idle");
+      await pg.waitForFunction(function () { return window.HvModels.monsterViewer().current(); }, null, { timeout: 20000 });
+      await pg.click("#hvm-m-play");   // held still for the pointer
+      check((await now()).paused && (await siteMotion()) === null, V2 + " monster page: back to the idle loop, the link plain again");
       // a part under the pointer (hover) or finger (tap) lights up and shows its hitzone values
       const cv = await pg.locator("#hvm-monster-modal .mv-stage canvas").boundingBox();
       let card = "";
@@ -484,8 +503,7 @@ async function run() {
       await pg.check("#hvm-m-boxes");
       check(caps1 > 0 && caps0 === 0 && (await capsules()) === caps1, V2 + " monster page: Show hit capsules toggles the capsules: " + caps1 + " / " + caps0);
       // a motion plays (its file from the motions site), the frame counter moves, Pause stops it, the link carries it
-      const pickM = mlist.motions.find(function (r) { return r[1] > 40 && r[0] !== mlist.idle; }) || mlist.motions[0];
-      motionFetched.length = 0;
+      const pickM = mlist.motions.find(function (r) { return r[1] > 40 && r[0] > 1; }) || mlist.motions[0];
       await pg.selectOption("#hvm-m-motion", String(pickM[0]));
       await pg.waitForFunction(function () { return document.getElementById("hvm-monster-modal").dataset.motion === "ok"; }, null, { timeout: 30000 })
         .catch(function () { check(false, V2 + " monster page: motion " + pickM[0] + " loaded"); });
@@ -522,6 +540,7 @@ async function run() {
       await pg.waitForFunction(function () { var d = document.getElementById("hvm-monster-modal"); return d.dataset.ready === "ok" && new URL(d.querySelector(".hvm-site").href).searchParams.get("m") === "em011"; }, null, { timeout: 30000 })
         .catch(function () { check(false, V2 + " monster page: the form picker swaps the model"); });
       check(hdFetched.indexOf("/hv-models-hd/monster/em011.glb") >= 0, V2 + " monster page: the normal form's glb loaded");
+      check(((await now()) || {}).value === String(pickM[0]), V2 + " monster page: the other form keeps the motion: " + JSON.stringify(await now()));
       await pg.screenshot({ path: path.join(SHOTS, "monster-modal-normal-" + view.width + ".png") });
       const pressed = Date.now();
       await pg.keyboard.press("Escape");
@@ -529,11 +548,12 @@ async function run() {
         .catch(function () { check(false, V2 + " monster page: Escape closes the 3D window"); });
       if (Date.now() - pressed > 5000) console.log("note: " + V2 + " monster page: the 3D window took " + (Date.now() - pressed) + " ms to close");
       check(!(await pg.evaluate(function () { return !!document.querySelector("#hvm-monster-modal canvas") || !!window.HvModels.monsterViewer(); })), V2 + " monster page: the viewer disposed on close");
-      // opened again: a fresh viewer on the Zenith model, still pose
+      // opened again by a visitor who asked for reduced motion: a fresh viewer on the Zenith model, in the idle pose, still
+      await pg.emulateMedia({ reducedMotion: "reduce" });
       await pg.click(".hvm-figure-monster .hvm-view-btn");
       await pg.waitForFunction(function () { var d = document.getElementById("hvm-monster-modal"); return d.open && d.dataset.ready === "ok"; }, null, { timeout: 30000 })
         .catch(function () { check(false, V2 + " monster page: the window opens again"); });
-      check(await pg.evaluate(function () { var v = window.HvModels.monsterViewer(); return v && v.entry().key === "em011_e" && !v.current() && document.querySelectorAll("#hvm-monster-modal canvas").length === 1; }), V2 + " monster page: opened again, one fresh viewer on the Zenith model");
+      check(await pg.evaluate(function () { var v = window.HvModels.monsterViewer(); return v && v.entry().key === "em011_e" && v.current() && v.current().value === "idle" && v.current().paused && document.querySelectorAll("#hvm-monster-modal canvas").length === 1; }), V2 + " monster page: opened again, one fresh viewer on the Zenith model, its idle pose standing still (reduced motion)");
       // Download for Blender (last: the export's work and garbage would slow the timed checks above on a busy machine)
       const mdl = await glbDownload(pg, "#hvm-m-export").catch(function (e) { return { name: "", error: e.message }; });
       check(/^Zenith Rathalos \(em011_e\)( HG)?\.glb$/.test(mdl.name) && plainGlb(mdl) && (mdl.json.animations || []).length === mlist.motions.length,

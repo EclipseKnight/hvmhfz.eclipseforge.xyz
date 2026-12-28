@@ -33,7 +33,8 @@
   var ARMOUR = { head: 1, chest: 1, arms: 1, waist: 1, legs: 1 };
   var manifests = {};    // manifest name -> Promise of its JSON (null when it cannot be loaded)
   var viewerModule = null;
-  var MONSTER_VIEWER = "js/monster-viewer.js?v=8";   // the models site's monster viewer (ES module; the same one its monsters.html uses)
+  var MONSTER_VIEWER = "js/monster-viewer.js?v=9";   // the models site's monster viewer (ES module; the same one its monsters.html uses)
+  var PICTURES = 2;   // one more when the models site's monster pictures are drawn again: browsers keep the old ones (js/hunter-card.js and dev/make-og.py have the same)
   var monsterModule = null;
   var mModal = null, mUi = null, mViewer = null, mSession = null, mReturnTo = null;
   var modal = null, viewer = null, current = null, currentTitle = "", returnTo = null;
@@ -183,7 +184,7 @@
       if (!m) return null;
       var entry = (wantZenith && m.zenith) || m.normal || m.zenith;
       return { entry: entry, entries: m.all, zenith: !!entry.form, hasZenith: !!m.zenith,
-        src: BASE + "thumb/monster/" + entry.key + ".webp" };
+        src: BASE + "thumb/monster/" + entry.key + ".webp?v=" + PICTURES };
     });
   }
 
