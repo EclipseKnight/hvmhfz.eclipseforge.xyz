@@ -1,0 +1,98 @@
+/* Quest records (js/quest-records.js): the boards on the quest, hunter, Leaderboards and Tournaments pages. A file of its
+   own, so css/styles.css (and its ?v= on every page) does not change for it. */
+
+/* the section folds; its summary is the panel's dark head */
+.qr-panel > summary{position:relative;cursor:pointer;list-style:none;min-height:48px;padding-right:calc(var(--pad-x) + 26px)}
+.qr-panel > summary::-webkit-details-marker{display:none}
+.qr-panel > summary::after{content:"";position:absolute;right:calc(var(--pad-x) - 2px);top:20px;width:.55em;height:.55em;
+  border:solid var(--gold);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.qr-panel[open] > summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.qr-panel > summary:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.qr-panel:not([open]){padding-bottom:0}
+.qr-panel:not([open]) > summary{margin-bottom:0;border-bottom:0;border-radius:3px}
+.qr-line{flex:1 1 100%;font-size:.9rem;color:var(--text-light)}
+.qr-panel[open] .qr-line{display:none}
+
+/* the boards, the weapon filter */
+.qr-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-bottom:14px}
+.qr-tools .chips{margin:0}
+.qr-filter{display:flex;align-items:center;gap:8px;font:600 .8rem var(--font-ui);color:var(--ink-soft)}
+.qr-filter[hidden]{display:none}
+.qr-filter select{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:3px;background:var(--parchment-2);color:var(--ink);font:inherit}
+
+/* rows */
+.qr-table td{vertical-align:top}
+.qr-table .rank{width:auto}
+.qr-narrow{display:none}
+.qr-hunter,.qr-guild{display:flex;align-items:flex-start;gap:8px;min-height:24px;line-height:24px}
+.qr-hunter .qr-class{flex:none;margin:2px 0 0}
+span.qr-class{display:inline-block;width:20px}
+.qr-name,.qr-quest{font-weight:600}
+.qr-more{padding-left:28px;color:var(--ink-soft)}
+.qr-sub{font-size:.8rem;line-height:1.4;color:var(--ink-soft)}
+.qr-viewer{margin-left:8px;padding:2px 5px;font-size:.56rem;vertical-align:1px}
+.qr-hunters{white-space:normal!important;overflow-wrap:anywhere}
+.qr-gear{text-align:right;width:1%}
+.qr-table th:last-child{text-align:right}
+.no-gear .qr-gear,.no-gear th:last-child{display:none}
+.qr-toggle{white-space:nowrap}
+.qr-toggle::after{content:"";display:inline-block;width:.4em;height:.4em;margin-left:.6em;vertical-align:.2em;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.qr-toggle[aria-expanded="true"]::after{transform:rotate(-135deg);vertical-align:-.05em}
+.qr-opens{cursor:pointer}
+.qr-table tr.is-open{background:rgba(183,138,51,.16)}
+.qr-table tr.is-off > td:not(.qr-gear){opacity:.45;text-decoration:line-through}
+.qr-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;margin:12px 0}
+.qr-foot .note-text,.qr-unknown{margin:0}
+
+/* the opened row */
+.data-table tr.qr-drawer,.data-table tr.qr-drawer:hover{background:rgba(255,250,236,.7)}
+.data-table tr.qr-drawer > td{white-space:normal;border-top:0;padding:12px 14px 16px}
+.qr-drawer .chips{margin-bottom:12px}
+.qr-drawer .note-text{margin:0 0 10px}
+.qr-chip{display:inline-flex;align-items:center;gap:6px;text-transform:none;letter-spacing:.02em}
+.qr-chip .weapon-icon{margin:0;width:16px;height:16px}
+.qr-style{margin:0 0 10px;font-weight:600}
+.qr-pieces{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.qr-pieces .detail-name{font-weight:600}
+.qr-items{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.86rem}
+.qr-item{display:inline-flex;align-items:center;gap:6px;min-height:26px}
+.qr-builder{margin-bottom:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.qr-builder .note-text{margin:0}
+.qr-staff{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:.86rem}
+.qr-staff input{flex:0 1 340px;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:3px;background:var(--parchment-3);color:var(--ink);font:inherit}
+.qr-staff input[type="number"]{flex-basis:140px}
+.qr-staff-said:empty{display:none}
+.qr-staff-said.is-bad{color:var(--wax);font-weight:600}
+
+/* the Leaderboards tab: the quest search */
+.qr-search{position:relative;max-width:520px;margin-bottom:16px}
+.qr-search .search input{width:100%;min-width:0}
+.qr-results{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:3px;background:var(--parchment-3)}
+.qr-results li + li{border-top:1px solid rgba(189,166,122,.45)}
+.qr-results a{display:block;padding:9px 12px;border:0;font-weight:600}
+.qr-results a:hover,.qr-results a:focus-visible{background:rgba(183,138,51,.16)}
+.qr-results a .qr-sub{display:block;font-weight:400}
+.qr-none{padding:9px 12px;font-size:.86rem;color:var(--ink-soft)}
+.qr-rules p{margin:0 0 10px}
+
+@media (max-width:720px){
+  .qr-table .qr-wide{display:none}
+  .qr-narrow{display:block}
+  .qr-who{min-width:0}
+  .qr-who .qr-sub{line-height:1.3}
+  .qr-hunter{line-height:1.45}
+  .qr-hunter .qr-class{margin-top:1px}
+  .qr-viewer{display:table;margin:3px 0 0 auto}
+  .qr-table th,.qr-table td{padding:9px 6px}
+  .qr-table.data-table .qr-gear{white-space:normal}
+  .qr-gear .qr-sub{display:inline-block;max-width:4.6em}
+  .panel .ghost-btn.small.qr-toggle{padding:8px 7px;letter-spacing:.02em}
+  .qr-toggle::after{margin-left:.4em}
+  .qr-tools .chips,.qr-filter{flex:1 1 100%}
+  .qr-filter select{flex:1 1 auto}
+  .qr-table tr.qr-drawer > td{padding:10px 6px 14px}
+  .qr-pieces{grid-template-columns:1fr;gap:8px}
+  .qr-pieces .detail-piece{padding:8px 10px}
+  .qr-staff input{flex:1 1 100%}
+}

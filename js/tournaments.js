@@ -146,7 +146,11 @@
     var head = el("tr");
     // The guild board (event 200) lists every hunter of a run on one row.
     var party = board && board.eventId === 200;
-    ["Rank", party ? "Hunters" : "Hunter", "Guild", "Time"].forEach(function (h) { head.appendChild(el("th", null, h)); });
+    // a row whose run is known opens to the gear of that run (js/quest-records.js)
+    var records = window.HvQuestRecords;
+    var gear = !!records && entries.some(function (e) { return e.run > 0; });
+    if (gear) t.className += " qr-table";
+    ["Rank", party ? "Hunters" : "Hunter", "Guild", "Time"].concat(gear ? ["Gear"] : []).forEach(function (h) { head.appendChild(el("th", null, h)); });
     var thead = el("thead");
     thead.appendChild(head);
     t.appendChild(thead);
@@ -154,9 +158,11 @@
     entries.forEach(function (e) {
       var tr = el("tr");
       tr.appendChild(el("td", null, String(e.rank)));
-      tr.appendChild(el("td", null, e.name || "Hidden hunter"));
-      tr.appendChild(el("td", null, e.guild || "-"));
+      tr.appendChild(el("td", gear ? "qr-hunters" : null, e.name || "Hidden hunter"));
+      tr.appendChild(el("td", gear ? "qr-hunters" : null, e.guild || "-"));
       tr.appendChild(el("td", null, e.time || "-"));
+      if (gear && e.run > 0) records.opener(tr, 5, function () { return records.run(e.run); });
+      else if (gear) tr.appendChild(el("td"));
       tbody.appendChild(tr);
     });
     t.appendChild(tbody);

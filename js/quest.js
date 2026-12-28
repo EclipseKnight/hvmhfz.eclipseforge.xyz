@@ -349,6 +349,8 @@
     table.appendChild(body);
     facts.appendChild(table);
     main.appendChild(facts);
+    // "Fastest hunts": who cleared it fastest, with what gear (js/quest-records.js); nothing while the API has no board.
+    if (window.HvQuestRecords) window.HvQuestRecords.quest(main, quest.id, { offered: !!quest.where && quest.where.status === "offered" });
 
     // What the server has actually seen of this quest: attempts, outcomes and how long a clear takes.
     fetch("https://api.hvmhfz.eclipseforge.xyz/api/public/quests/" + quest.id + "/stats")
@@ -555,7 +557,11 @@
       fetch("/data/holidays.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (results) {
       var quest = (results[0].quests || {})[String(id)];
-      if (!quest) { fail("No quest with id " + id + " on this server."); return; }
+      if (!quest) {
+        fail("No quest with id " + id + " on this server.");
+        if (window.HvQuestRecords) window.HvQuestRecords.customQuest(main, id); // a published custom quest has a board
+        return;
+      }
       render(quest, quest.details, results[1], results[2], results[3]);
     }).catch(function (error) {
       fail("The quest could not be loaded (" + error.message + "). Check the connection and try again.",

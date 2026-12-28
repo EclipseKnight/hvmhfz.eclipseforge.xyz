@@ -46,6 +46,8 @@ kinds_mod = import_module("db-pages-kinds")
 # The scripts a static page loads: the site's own (nav, background, consent, the loading bar). Not the interactive
 # page's own script, which would draw the page again.
 BASE_SCRIPTS = ("/js/loading.js", "/js/nav.js", "/js/background.js", "/js/consent.js")
+# Styles of a part only the interactive page draws (the quest records board): not on the static pages.
+SKIP_STYLES = ("/css/quest-records.css",)
 
 COLS = ["cut", "impact", "shot", "fire", "water", "thunder", "dragon", "ice", "stun"]
 HEAD = ["Cut", "Impact", "Shot", "Fire", "Water", "Thndr", "Dragon", "Ice", "Stun"]
@@ -299,6 +301,7 @@ def head_assets(page="monster.html", scripts=None):
     head = text[:text.index("</head>")]
     lines = [line.strip() for line in head.splitlines()
              if re.match(r'\s*<(link rel="(icon|apple-touch-icon|stylesheet)"|script src=)', line)]
+    lines = [ln for ln in lines if not any(f'href="{css}?' in ln for css in SKIP_STYLES)]
     if scripts is not None:
         lines = [ln for ln in lines if not ln.startswith("<script") or
                  re.match(r'<script src="([^"?]+)', ln).group(1) in scripts]

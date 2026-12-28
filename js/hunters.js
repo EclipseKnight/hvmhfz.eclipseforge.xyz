@@ -614,6 +614,8 @@
         });
     });
 
+    if (window.HvQuestRecords) window.HvQuestRecords.hunter(view, hunter.id); // fastest clears (js/quest-records.js)
+
     view.appendChild(weaponPanel(hunter));
 
     if (window.QuestLog) window.QuestLog.mount(view, hunter.id);

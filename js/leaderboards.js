@@ -2,7 +2,8 @@
    week, this month, last month and all time, plus guild RP. The hunt boards come from one API call per
    period (/api/public/leaderboards/hunts); guild RP from the guild list sorted by RP; the Hunting Road
    clear board from /api/public/road/leaderboard, one board per rotation and per Road (open or solo); the Sky
-   Corridor board: tower points, or Duremudira kills, floors or tower clears for all districts or one.
+   Corridor board: tower points, or Duremudira kills, floors or tower clears for all districts or one; the
+   newest quest records with a quest search from js/quest-records.js, once the API has them.
    This page only picks the board, numbers the rows and shows them. */
 (function () {
   "use strict";
@@ -142,8 +143,11 @@
         }, "num"],
         ["Guild", function (e) { return e.guildName || "-"; }]
       ]
-    }
+    },
+    // drawn by js/quest-records.js in #records-view; the chip shows once the API answers (recordsReady)
+    records: { title: "Quest records", note: "the newest record of each quest, solo and party", records: true }
   };
+  var recordsReady = false, recordsDrawn = false;
 
   // The Sky Corridor board: tower points (#tower), or a hunter board of /api/public/sky/leaderboard for all
   // districts or one: #tower-kills-all, #tower-floors-3, #tower-clears-1 (all time).
@@ -274,7 +278,7 @@
     });
   }
 
-  // The address keeps the board and period: #hunters-week, #guilds-month, #monsters-all, #rp, #tower (Sky Corridor
+  // The address keeps the board and period: #hunters-week, #guilds-month, #monsters-all, #rp, #records, #tower (Sky Corridor
   // hunter boards: #tower-kills-all, #tower-floors-3, see skyBoard); for the
   // Road, the Road and the rotation: #road (open, current), #road-solo, #road-open-2, #road-open-original,
   // #road-solo-v50800947e8d2 (a Road that was never a rotation).
@@ -284,7 +288,7 @@
     hash = LEGACY[hash] || hash;
     var parts = hash.split("-");
     return {
-      board: BOARDS[parts[0]] ? parts[0] : "hunters",
+      board: BOARDS[parts[0]] && (parts[0] !== "records" || recordsReady) ? parts[0] : "hunters",
       period: PERIODS[parts[1]] ? parts[1] : "week",
       mode: MODES[parts[1]] ? parts[1] : "open",
       rotation: /^(\d+|original|v[0-9a-f]{12})$/.test(parts[2] || "") ? parts[2] : "current",
@@ -383,6 +387,13 @@
       board.title + (board.timed ? ", " + PERIODS[choice.period] : "") + (board.road ? ", " + MODES[choice.mode] : "")
       + (board.sky ? ", " + SKY_BOARDS[choice.sky] + ", " + SKY_DISTRICTS[choice.district] : "");
     document.getElementById("board-note").textContent = board.note || "";
+    document.getElementById("records-view").hidden = !board.records;
+    document.getElementById("board-table").hidden = !!board.records;
+    if (board.records) {
+      if (!recordsDrawn) window.HvQuestRecords.latest(document.getElementById("records-latest"));
+      recordsDrawn = true;
+      return;
+    }
 
     var head = document.getElementById("board-head");
     clear(head);
@@ -517,4 +528,12 @@
   window.addEventListener("hashchange", function () { show(window.location.hash.slice(1)); });
 
   show(window.location.hash.slice(1));
+
+  // Quest records: no chip and no tab until the API has them.
+  if (window.HvQuestRecords) window.HvQuestRecords.available().then(function (yes) {
+    if (!yes) return;
+    recordsReady = true;
+    document.querySelector('#board-chips [data-board="records"]').hidden = false;
+    if (window.location.hash === "#records") show("records");
+  });
 })();

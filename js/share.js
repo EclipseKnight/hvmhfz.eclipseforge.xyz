@@ -141,6 +141,7 @@
     var parts = hash.split("-");
     if (TIMED[parts[0]]) return "/share/leaderboard/" + parts[0] + "/" + (PERIOD[parts[1]] ? parts[1] : "week");
     if (parts[0] === "rp") return "/share/leaderboard/rp";
+    if (parts[0] === "records") return null;   // no share link of its own: the page's address
     if (parts[0] === "tower") {   // the Sky Corridor's: points, or #tower-kills-all, #tower-floors-3
       if (!/^(kills|floors|clears)$/.test(parts[1] || "")) return "/share/leaderboard/tower";
       return "/share/leaderboard/tower/" + parts[1] + "-" + (/^[1-4]$/.test(parts[2] || "") ? parts[2] : "all");
