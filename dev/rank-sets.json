@@ -92,12 +92,12 @@
    "stage": "",
    "id": null,
    "name": "Bow mix with Load UP",
-   "for": "Bow: one more charge level.",
+   "for": "Bow: faster charging and one more charge level.",
    "suits": ["Bow"],
-   "show": ["Attack Up Large", "Load UP", "High-Grade Earplugs", "Evasion+1"],
-   "title": "HR3 Bow: Load UP, Attack Up Large and earplugs",
-   "notes": "A bow set from four easy monsters: Yian Kut-Ku, Iodrome, Congalala and Rathian. Load UP lets you charge one level higher.\n\nWhat it gives: Load UP, Attack Up Large, High-Grade Earplugs and Evasion+1.\n\nHow to make it: make Kukubo Cap and Leggings (\"Beginner Armor Craft [Kukubo]\", Other Quests > Gear Acquisition Quests), Io Vest, Conga Guard and Rathian Coat. All are Low Rank. Then upgrade each one for zenny: 7,500z for a Kukubo piece, 1,575z for the vest, 8,000z for the other two.\n\nYou can wear it from HR 8. Load UP is there without any decoration, and Attack 2 Decos alone already give Attack Up Large.\n\nDecorations here: 4 Attack 4 Decos (smithy, or \"Tips: Crafting Siluk\" in Event Quests from HR 31), 3 Attack 2 Decos and 1 Evasion 2 Deco. Two slots stay free.\n\nThe bow is made from Rathalos parts.\n\nBased on a set by dedsonic, with cheaper decorations.",
-   "set": {"v":1,"data":"v1.29","weapon":[10,164,[],[]],"armour":[["head",1855,7,[883,883]],["chest",89,7,[883,887]],["arms",191,7,[13319,13319]],["waist",151,7,[13319,13319]],["legs",1512,7,[]]],"cuffs":[]}
+   "show": ["Attack Up Large", "Load UP", "Auto-Reload", "High-Grade Earplugs"],
+   "title": "HR3 Bow: Load UP, Auto-Reload, Attack Up Large",
+   "notes": "A bow set from four easy monsters: Yian Kut-Ku, Iodrome, Congalala and Rathian. Load UP lets you charge one level higher, and on a bow Auto-Reload makes charging faster.\n\nWhat it gives: Load UP, Auto-Reload, Attack Up Large and High-Grade Earplugs.\n\nHow to make it: make Kukubo Cap and Leggings (\"Beginner Armor Craft [Kukubo]\", Other Quests > Gear Acquisition Quests), Io Vest, Conga Guard and Rathian Coat. Then upgrade each one for zenny, 1,575z to 8,000z a piece.\n\nYou can wear it from HR 8. Load UP is there without any decoration, and Attack 2 Decos alone already give Attack Up Large.\n\nDecorations: 2 Artisan Decos first, they give Auto-Reload. Then 3 Attack 2 and 4 Attack 4 Decos (smithy, or \"Tips: Crafting Siluk\" in Event Quests from HR 31). One of them goes in the bow.\n\nThe bow is made from Rathalos parts.\n\nBased on a set by dedsonic, with cheaper decorations.",
+   "set": {"v":1,"data":"v1.29","weapon":[10,164,[],[13319]],"armour":[["head",1855,7,[827]],["chest",89,7,[827]],["arms",191,7,[883,883]],["waist",151,7,[883,13319]],["legs",1512,7,[13319,13319]]],"cuffs":[]}
   },
   {
    "key": "hr5-blade",
@@ -166,7 +166,7 @@
    "suits": ["Bow"],
    "show": ["Attack Up Large", "Precision+2", "Load UP", "Critical Eye +5", "Evasion+2"],
    "title": "HR5 Bow: Precision+2, Load UP, Critical Eye+5",
-   "notes": "A bow set from HR 100 until G Rank.\n\nWhat it gives: Attack Up Large, Critical Eye+5, Precision+2 (more damage at the right distance), Load UP, stronger Pierce arrows, Elemental Attack Up and Evasion+2.\n\nWhat to make first: Nargacuga Vest and Seregios Coat (Hunter Quests > ※ Exotic Quests). They bring Evasion+2 and Critical Eye+5 by themselves. Then Meraginasu Cap, Gasra Guard (Gasurabazura) and Varusa Leggings (Varusaburosu) from ★5. These three cost an Elder Dragon Gem each: the daily \"Carving Acme: Elder Dragon Gem\" can give one.\n\nDecorations: 3 Loading for Load UP, then 5 Precision, then 3 Attack 2. All from the smithy. One slot stays free, and the bow has two more.\n\nThe bow uses the Zerureusu parts from the HR 100 gift.\n\nBased on a set by dedsonic. The G decorations of that set come from the Hunting Road shop, so they are for G Rank here.",
+   "notes": "A bow set from HR 100 until G Rank.\n\nWhat it gives: Attack Up Large, Critical Eye+5, Precision+2 (more damage at the right distance), Load UP, stronger Pierce arrows, Elemental Attack Up and Evasion+2.\n\nWhat to make first: Nargacuga Vest and Seregios Coat (Hunter Quests > ※ Exotic Quests). They bring Evasion+2 and Critical Eye+5 by themselves. Then Meraginasu Cap, Gasra Guard (Gasurabazura) and Varusa Leggings (Varusaburosu) from ★5. These three cost an Elder Dragon Gem each: the daily \"Carving Acme: Elder Dragon Gem\" can give one.\n\nDecorations: 3 Loading for Load UP, then 5 Precision, then 3 Attack 2. All from the smithy. The bow has two free slots.\n\nSwap: 5 Artisan and 3 Loading Decos (one in the bow) give Auto-Reload, so you charge faster. You lose Precision+2 and get Attack Up Medium.\n\nThe bow uses the Zerureusu parts from the HR 100 gift.\n\nBased on a set by dedsonic. The G decorations of that set come from the Hunting Road shop, so they are for G Rank here.",
    "set": {"v":1,"data":"v1.29","weapon":[10,2102,[],[]],"armour":[["head",6283,7,[835,835]],["chest",9711,7,[835,837,837]],["arms",8837,7,[837,837]],["waist",12304,7,[837,883,883]],["legs",8236,7,[883]]],"cuffs":[]}
   }
  ]
