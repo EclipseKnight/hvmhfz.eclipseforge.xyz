@@ -36,6 +36,10 @@ details.sub-fold > summary:focus-visible{outline:2px solid var(--focus);outline-
 .backup-warnings summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .backup-warnings details ul{margin:0;padding-left:18px;overflow-wrap:anywhere}
 
+/* "For another server", beside "Download backup" in a hunter's row; under it on a phone (js/account-backup.js) */
+.other-server-download{margin-left:8px;white-space:nowrap}
+@media(max-width:560px){.other-server-download{display:flex;margin:8px 0 0}}
+
 /* ---------- inner tabs (js/subtabs.js data-inner-tabs): the character view's chip row, one section at a time ---------- */
 .chips.inner-tabs{margin:-8px 0 18px}
 .inner-tabs .chip{min-height:44px}

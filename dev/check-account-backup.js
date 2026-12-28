@@ -15,10 +15,14 @@
    - the PS3 note (save.ps3Warning, at 1280 and 375 px): a warning with its reasons folded under "Why", text
      only, said once more after the import; without the field (or null, or no reasons) the page is unchanged;
    - refusals in plain words: online, deleted, never played, a part that fails the checks (each problem
-     listed), not a zip; and a 404 in the middle of a preview switches to "coming soon".
+     listed), not a zip; and a 404 in the middle of a preview switches to "coming soon";
+   - "For another server": nothing shows or changes while the API says it is off, when the call fails and with
+     an older API; when on, the button in each row saves the API's zip under our name, the text in "What is in
+     your backup" changes, a refusal shows the API's message, and a Japanese browser gets it in Japanese.
 
-     NODE_PATH=/root/work/pw-tools/node_modules node dev/check-account-backup.js
-     SHOTS=<folder> ... also saves screenshots there (1280 and 375 px wide).
+     NODE_PATH=/root/work/pw-tools/node_modules node dev/check-account-backup.js [part ...]
+     Parts: missing, flows, ps3, other-server (none = all). They don't depend on each other.
+     SHOTS=<folder> ... also saves screenshots there (1280 and 375 px wide; other-server 1600 and 390).
 
    Exit code 0 = every case as expected, 1 = a difference. */
 "use strict";
@@ -60,6 +64,9 @@ const MANIFEST = JSON.stringify({ format: "hvmhfz-backup/1", server: "hunsterver
   accountId: 2, name: "Aldra", exportedAt: "2026-11-03T20:00:00Z", parts: [], tower: { skills: "5,3", tr: 0, trp: 0, tsp: 0 } });
 const BACKUP = { manifest: MANIFEST, signature: "ab12", parts: { savedata: b64("SAVE"), rengokudata: b64("R".repeat(95)) } };
 
+/* The API's zip for another server: the page saves these bytes as they are. */
+const OTHER_ZIP = Buffer.from(Files.zip([{ name: "READ-ME.txt", data: new TextEncoder().encode("read me") }]));
+
 /* The API's answer to a preview or import, as the README shows it. */
 function plan(body, applied) {
   const ours = body.manifest === MANIFEST && body.signature === "ab12";
@@ -92,9 +99,12 @@ const PS3 = { message: "You can play this character on PC, but your PS3 can't op
 
 /* A signed-in account page with the fake API. o.ps3: the answers' save.ps3Warning (absent when undefined);
    o.missing: the API has no backup endpoints (Spring's 404);
-   o.previewMissing: only the preview answers 404. Records every backup call with its body. */
+   o.previewMissing: only the preview answers 404;
+   o.otherServer: how GET other-server-export answers, {status, body} or "abort" (default: Spring's 404, an older
+   API); o.locale: the browser's language. Records every backup call with its body. */
 async function open(browser, o, width) {
-  const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: width || 1280, height: 900 } });
+  const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: width || 1280, height: 900 },
+    locale: o.locale || "en-US" });
   const page = await ctx.newPage();
   const errors = [];
   const calls = [];
@@ -110,7 +120,8 @@ async function open(browser, o, width) {
     const reply = (status, body) => route.fulfill({ status, contentType: "application/json", headers: CORS,
       body: body === undefined ? "" : JSON.stringify(body) });
     const springMissing = () => reply(404, { timestamp: "2026-11-03T21:00:00Z", status: 404, error: "Not Found", path: p });
-    const isBackup = /^\/api\/account\/characters\/(\d+\/backup|import(\/preview)?|imports)$/.test(p);
+    const isBackup = /^\/api\/account\/characters\/(\d+\/backup(\/other-server)?|import(\/preview)?|imports)$/.test(p)
+      || p === "/api/account/other-server-export";
     if (isBackup) {
       let body = null;
       try { body = req.postData() ? JSON.parse(req.postData()) : null; } catch (e) { body = "unparsable"; }
@@ -121,6 +132,19 @@ async function open(browser, o, width) {
     if (p === "/api/account/characters") return reply(200, CHARACTERS);
     if (p === "/api/account/discord") return reply(200, { linked: true });
     if (p === "/api/account/characters/imports") return reply(200, history);
+    if (p === "/api/account/other-server-export") {
+      if (o.otherServer === "abort") return route.abort();
+      return o.otherServer ? reply(o.otherServer.status, o.otherServer.body) : springMissing();
+    }
+    const other = p.match(/^\/api\/account\/characters\/(\d+)\/backup\/other-server$/);
+    if (other) {
+      if (req.headers().authorization !== "Bearer " + TOKEN) return reply(401, { message: "Unauthorized" });
+      if (other[1] === "10") return route.fulfill({ status: 200, contentType: "application/zip", headers: CORS, body: OTHER_ZIP });
+      if (other[1] === "11") return reply(409, { message: "This character was never played, so there is no save yet.", problems: [] });
+      if (other[1] === "12") return reply(409, { message: "This save can't be copied.", problems: ["head id 20000 is no client's", "<b>bold</b>"] });
+      if (other[1] === "13") return reply(404, { message: "The download for other servers is not available yet.", problems: [] });
+      return springMissing();
+    }
     const backup = p.match(/^\/api\/account\/characters\/(\d+)\/backup$/);
     if (backup) {
       if (backup[1] === "10") return reply(200, BACKUP);
@@ -356,6 +380,9 @@ async function ps3Note(browser, base, shots) {
         check(at + "confirm stays", await visible(page, "#import-confirm"));
         if (shots) await page.screenshot({ path: path.join(shots, "backup-ps3-" + width + ".png"), fullPage: true });
       } else {
+        // js/tablesort.js marks wide tables and adds the swipe hint 80 ms later: compare the finished page
+        await page.waitForFunction(() => [...document.querySelectorAll("#import-preview .table-wrap")]
+          .every((w) => w.scrollWidth <= w.clientWidth + 2 || w.classList.contains("is-scrollable")), null, { timeout: 5000 });
         const html = await page.innerHTML("#import-preview .preview-body");
         if (plain === null) plain = html;
         check(at + "page as without the field", html === plain && !/backup-warnings|PS3/.test(html), html);
@@ -373,16 +400,97 @@ async function ps3Note(browser, base, shots) {
   }
 }
 
+/* "For another server": the page without it, then with it. */
+async function otherServer(browser, base, shots) {
+  const load = async (o, width) => {
+    const r = await open(browser, o, width);
+    // the switch's answer (or its failure) must have reached the page before anything is called hidden
+    const asked = Promise.race(["requestfinished", "requestfailed"].map((e) => r.page.waitForEvent(e, { timeout: 15000,
+      predicate: (q) => q.method() === "GET" && q.url().endsWith("/api/account/other-server-export") })));
+    await r.page.goto(base + "/account.html#backups");
+    await r.page.waitForSelector("#backup-live:not([hidden])", { timeout: 15000 });
+    await asked;
+    await r.page.waitForTimeout(200);
+    await r.page.click("#backup-about > summary");
+    return r;
+  };
+  const BUTTON = ".other-server-download";
+  for (const [label, answer] of [["off", { status: 200, body: { enabled: false } }], ["older API", undefined],
+    ["error", { status: 500, body: { message: "boom" } }], ["no connection", "abort"],
+    ["not exactly true", { status: 200, body: { enabled: "true" } }]]) {
+    const at = "other server, " + label + ": ";
+    const r = await load({ otherServer: answer });
+    check(at + "no button", (await r.page.$$(BUTTON)).length === 0);
+    check(at + "one button a row", (await r.page.$$("#backup-characters button")).length === CHARACTERS.length);
+    check(at + "the old text", /Taking your character to another server: our backup works/.test(await text(r.page, "#backup-about")));
+    check(at + "no alert, tab stays", !(await visible(r.page, "#backup-alert")) && !(await visible(r.page, "#backup-soon")));
+    check(at + "page errors", r.errors.length === 0, r.errors.join("; "));
+    await r.ctx.close();
+  }
+
+  const ON = { status: 200, body: { enabled: true } };
+  for (const width of [1600, 390]) {
+    const at = "other server, on, " + width + " px: ";
+    const r = await load({ otherServer: ON }, width);
+    const page = r.page;
+    const button = (id) => '#backup-characters tr[data-character="' + id + '"] ' + BUTTON;
+    const labels = await page.$$eval("#backup-characters tr", (trs) => trs.map((tr) => [...tr.querySelectorAll("button")].map((b) => b.textContent).join("|")));
+    check(at + "both buttons in every row", labels.length === CHARACTERS.length
+      && labels.every((l) => l === "Download backup|For another server"), JSON.stringify(labels));
+    const about = await text(page, "#backup-about");
+    check(at + "the new text", about.endsWith("Taking your hunter to another server: use the button For another server. The zip has a text " +
+      "file that says what was changed, what can't move, and what the other server's staff have to do. Your hunter here stays as it is.")
+      && !/our backup works on servers/.test(about), about);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    check(at + "no sideways scroll", wide <= width, String(wide));
+
+    const [saved] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.click(button(10))]);
+    check(at + "file name", saved.suggestedFilename() === "hunter-10-for-another-server.zip", saved.suggestedFilename());
+    check(at + "the API's bytes", fs.readFileSync(await saved.path()).equals(OTHER_ZIP));
+    check(at + "no alert after a download", !(await visible(page, "#backup-alert")));
+    if (shots) {
+      await page.getByRole("button", { name: "Decline" }).click(); // the consent banner covers the text
+      await page.locator("#backup-panel").screenshot({ path: path.join(shots, "other-server-" + width + ".png") });
+      await page.locator("#backup-about").screenshot({ path: path.join(shots, "other-server-about-" + width + ".png") });
+    }
+    if (width === 1600) {
+      for (const [id, want] of [[11, "This character was never played, so there is no save yet."],
+        [12, "This save can't be copied.head id 20000 is no client's<b>bold</b>"],
+        [13, "The download for other servers is not available yet."],
+        [14, "The server refused it (HTTP 404). Try again in a moment."]]) {
+        await page.click(button(id));
+        await page.waitForSelector("#backup-alert:not([hidden])", { timeout: 15000 }).catch(() => {});
+        const said = await page.textContent("#backup-alert");
+        check(at + "refusal " + id + " shows its message", said === want, said);
+        check(at + "refusal " + id + ": tab stays, button back", (await visible(page, "#backup-live"))
+          && !(await visible(page, "#backup-soon")) && await page.isEnabled(button(id)));
+      }
+    }
+    check(at + "page errors", r.errors.length === 0, r.errors.join("; "));
+    await r.ctx.close();
+  }
+
+  const ja = await load({ otherServer: ON, locale: "ja-JP" }, 390);
+  check("other server, Japanese: button", (await ja.page.$$eval(BUTTON, (b) => b.map((x) => x.lang + x.textContent)))
+    .every((l) => l === "ja他のサーバー用"));
+  check("other server, Japanese: text", (await ja.page.textContent("#backup-other-server")) ===
+    "他のサーバーに移るときは、「他のサーバー用」ボタンをお使いください。zipの中の説明書に、変更した点、移行できないもの、移行先の管理者が行う作業が書かれています。当サーバーのハンターはそのまま残ります。");
+  await ja.ctx.close();
+}
+
+const PARTS = { missing, flows, ps3: ps3Note, "other-server": otherServer };
+
 (async () => {
+  const names = process.argv.slice(2);
+  const unknown = names.filter((n) => !PARTS[n]);
+  if (unknown.length) throw new Error("no such part: " + unknown.join(", ") + " (parts: " + Object.keys(PARTS).join(", ") + ")");
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = "http://127.0.0.1:" + server.address().port;
   const shots = process.env.SHOTS || "";
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const browser = await chromium.launch();
   try {
-    await missing(browser, base);
-    await flows(browser, base, shots);
-    await ps3Note(browser, base, shots);
+    for (const name of names.length ? names : Object.keys(PARTS)) await PARTS[name](browser, base, shots);
   } finally {
     await browser.close();
     server.close();

@@ -5,6 +5,9 @@
    Until the API has the account endpoints, GET /api/account/characters/imports answers 404 and the tab says
    backups are coming soon instead of showing errors.
 
+   "For another server" (a cleaned copy as a zip, made by the API) shows only while GET
+   /api/account/other-server-export answers {"enabled": true}; else the tab is as if it didn't exist.
+
    The transfer wizard (js/account-transfer.js) shows its previews with this tab's renderer and words:
    window.HvImportView. */
 (function () {
@@ -84,6 +87,19 @@
     restore: "They go back to what they were when the backup was made.",
     clear: "They are cleared: buy them again with the Road skill points (SP) in the save.",
     keep: "They stay as they are (the file has no save)."
+  };
+
+  /* "For another server": in Japanese for a browser set to Japanese. */
+  var OTHER_SERVER = /^ja\b/i.test(navigator.language || "") ? {
+    lang: "ja",
+    button: "他のサーバー用",
+    about: "他のサーバーに移るときは、「他のサーバー用」ボタンをお使いください。zipの中の説明書に、変更した点、移行できないもの、" +
+      "移行先の管理者が行う作業が書かれています。当サーバーのハンターはそのまま残ります。"
+  } : {
+    lang: "en",
+    button: "For another server",
+    about: "Taking your hunter to another server: use the button For another server. The zip has a text file that says " +
+      "what was changed, what can't move, and what the other server's staff have to do. Your hunter here stays as it is."
   };
 
   function partLabel(part) { return PART_LABELS[part] || part; }
@@ -260,6 +276,17 @@
     });
   }
 
+  function saveFile(blob, fileName) {
+    var url = URL.createObjectURL(blob);
+    var link = el("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+
   function download(character, button) {
     sayAlert(null);
     button.disabled = true;
@@ -268,14 +295,7 @@
       if (res.soon) return;
       if (!res.ok) { sayAlert(res.status ? refusal(res.status, res.body) : { text: "Could not reach the server. Try again in a moment." }); return; }
       var zip = Files.makeBackupZip(res.body, new Date());
-      var url = URL.createObjectURL(new Blob([zip.bytes], { type: "application/zip" }));
-      var link = el("a");
-      link.href = url;
-      link.download = zip.fileName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      saveFile(new Blob([zip.bytes], { type: "application/zip" }), zip.fileName);
       button.dataset.saved = zip.fileName;
     }).catch(function (error) {
       sayAlert({ text: error && error.player ? error.message : "Could not make the backup file." });
@@ -283,6 +303,53 @@
       button.disabled = false;
       button.textContent = "Download backup";
     });
+  }
+
+  /* ---------- the download for another server ---------- */
+
+  /* Not call(): a 404 here is an older API or the switch being off, never "backups are coming soon". */
+  function getOtherServer(path) {
+    return fetch(API + path, { headers: { Authorization: "Bearer " + token() }, cache: "no-store" });
+  }
+
+  /* Resolves true only for {"enabled": true}. */
+  function otherServerOffered() {
+    return getOtherServer("/api/account/other-server-export")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (body) { return !!body && body.enabled === true; })
+      .catch(function () { return false; });
+  }
+
+  function showOtherServer() {
+    Array.prototype.forEach.call(listBody.querySelectorAll("tr[data-character]"), function (tr) {
+      var button = el("button", "btn btn-small other-server-download", OTHER_SERVER.button);
+      button.type = "button";
+      button.lang = OTHER_SERVER.lang;
+      button.addEventListener("click", function () { downloadForOtherServer(tr.dataset.character, button); });
+      tr.lastElementChild.appendChild(button);
+    });
+    var about = $("backup-other-server");
+    about.lang = OTHER_SERVER.lang;
+    about.textContent = OTHER_SERVER.about;
+  }
+
+  function downloadForOtherServer(id, button) {
+    sayAlert(null);
+    button.disabled = true;
+    getOtherServer("/api/account/characters/" + encodeURIComponent(id) + "/backup/other-server").then(function (r) {
+      if (r.ok) {
+        // the browser can't read Content-Disposition from the API's domain, so the name is made here
+        return r.blob().then(function (blob) { saveFile(blob, "hunter-" + id + "-for-another-server.zip"); });
+      }
+      return r.json().catch(function () { return null; }).then(function (body) {
+        // the API's own reason: refusal()'s friendlier words are about imports
+        var own = r.status !== 401 && body && Array.isArray(body.problems) && body.message;
+        sayAlert(own ? { text: body.message, list: body.problems } : r.status === 401 ? refusal(401) :
+          { text: "The server refused it (HTTP " + r.status + "). Try again in a moment." });
+      });
+    }).catch(function () {
+      sayAlert({ text: "Could not reach the server. Try again in a moment." });
+    }).then(function () { button.disabled = false; });
   }
 
   /* ---------- import: file, preview, confirm ---------- */
@@ -624,12 +691,14 @@
     // the history doubles as the probe: no endpoint yet (404) = coming soon, nothing else is asked for
     loadHistory().then(function (there) {
       if (!there) return null;
+      var offered = otherServerOffered();
       return call("/api/account/characters").then(function (res) {
         if (res.soon) return;
         characters = res.ok && Array.isArray(res.body) ? res.body : [];
         renderCharacters();
         panel.hidden = false;
         note.textContent = characters.length + (characters.length === 1 ? " character" : " characters");
+        offered.then(function (yes) { if (yes) showOtherServer(); });
       });
     });
     fileInput.addEventListener("change", readChosenFile);
