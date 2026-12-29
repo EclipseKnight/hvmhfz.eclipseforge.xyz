@@ -4,6 +4,7 @@
 item	name	rank	source that gives the rank	pieces raised	from	example
 13063	Strong Armor Sphere	HR 100 (HR100-299)	reward of quest 22142 Daily: Strong & Heaven Spheres	5653	HR band 1 5653	head 3432 Zodic HS Helm・Blue
 14858	Absolute Armor Sphere	GR 1	reward of quest 23698 Easy Upgrade! Bonus Armor	4855	HR band 1 4855	head 4901 Secuti GP Helm・Black
+13061	Heaven Armor Sphere	HR 99 (HR51-99)	gathered in quest 21976	4427	HR band 1 4427	head 2771 Gauss HC Helm
 4920	Fermium Note	HR 100 (HR100-299)	reward of quest 21663 Cephadrome and Fermi Memo	750	HR band 1 750	head 2738 Harubadaa HC Head
 11420	UBW Tkt	GR 1	Hunting Road shop: Limited (GR1)	400	HR band 1 400	head 9261 CE Kevlar FZ BM Head Blue
 13404	Felyne Ticket	GR 1	Hunting Road shop: Limited (GR1)	400	HR band 1 400	head 10865 Melynx FZ Head
@@ -116,7 +117,7 @@ item	name	rank	source that gives the rank	pieces raised	from	example
 4915	Gallium Note	HR 31 (HR31-50)	reward of quest 21656 Daimyo Hermitaur and Garm Memo	44	HR band 1 44	head 7382 Coord FY Helm
 393	Rathian Scale+	HR 31 (HR31-50)	reward of quest 26168 Land Battle Queen Again	40	HR band 1 30, HR band 2 10	head 721 Rathian L Helm
 1006	Hypnoc Pelt+	HR 31 (HR31-50)	reward of quest 26224 Dream-Colored Orange Fur	40	HR band 1 40	head 8184 Kinioru FY Helm
-1314	F.Wyvern Wing+	HR 100 (HR100-299)	reward of quest 26388 Hunt Rathalos Variant [4P]	40	HR band 2 20, HR band 4 20	head 1149 Raviente FX Head
+1314	F.Wyvern Wing+	HR 100 (HR100-299)	reward of quest 50148 Sake Under the Moon	40	HR band 2 20, HR band 4 20	head 1149 Raviente FX Head
 3715	Cham.Speckled Skin	GR 1	Hunting Road shop: HR5-7 materials	40	HR band 5 40	head 3286 Wadatsumi FX【Eboshi】
 4320	Daora Desolate Shl	GR 1	Hunting Road shop: HR5-7 materials	40	HR band 5 40	head 3282 Wind FX Glare
 5727	Guren Rough Horn	GR 1	Hunting Road shop: HR5-7 materials	40	HR band 5 40	head 10839 Voljang FX Helm
@@ -133,25 +134,25 @@ item	name	rank	source that gives the rank	pieces raised	from	example
 14253	Giaorugu Frost Blood	GR 300	reward of quest 55692 Zenith Giaorugu Materials	40	GR 200 40	head 11932 Gear ZY Helm
 14531	Rukodiora Null Blood	GR 300	reward of quest 55694 Zenith Rukodiora Materials	40	GR 200 40	head 12325 Ruko ZY Helm
 14954	Anoru Silver Gem	GR 300	reward of quest 23718 Anorupatisu's Extreme Saw Horn	40	GR 200 40	head 13453 Anorupatisu ZY Helm
-16495	Taikun Orange Shl	GR 300	reward of quest 55923 Crab with Extreme Claws	40	GR 200 40	head 14320 Zamuza ZY Helm
+16495	Taikun Orange Shl	GR 300	reward of quest 55855 Remember That Doll Stand?	40	GR 200 40	head 14320 Zamuza ZY Helm
 4905	Yel. Festi Memento	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	36	HR band 1 36	head 3164 Breo HC Head
 401	P.Rathian Scale+	HR 31 (HR31-50)	reward of quest 21091 A Hundred Flowers Bloom	30	HR band 1 30	head 7424 Perce FY Helm
-409	Rathalos Scale+	HR 31 (HR31-50)	reward of quest 21134 The Dragons' Nest	30	HR band 1 20, HR band 2 10	head 609 Rathalos L Helm
 442	B.Gravios Carpace	HR 31 (HR31-50)	reward of quest 21116 Twin Threats	30	HR band 1 30	head 2513 Craft FX Head
 1366	Piscine Hvy Gill	HR 100 (HR100-299)	reward of quest 28090 Guild Request! Piscine Wyvern Carving	30	HR band 1 30	head 2350 Hermitaur RX Helm
-1381	B.Wyvern Riptalon	HR 100 (HR100-299)	reward of quest 26338 [Hunt] Jungle Yian Garuga	30	HR band 1 30	head 2223 Himeros FX Helm
+1381	B.Wyvern Riptalon	HR 100 (HR100-299)	reward of quest 58070 Continuous Intercept - Veteran 1	30	HR band 1 30	head 2223 Himeros FX Helm
 1400	E.Dragon Shell	HR 100 (HR100-299)	reward of quest 21136 Mighty Storm	30	HR band 1 20, HR band 3 10	head 2729 Eques HC Helm
 3513	Very Rubbery Hide	HR 300 (HR300-998)	reward of quest 50815 Endless Raid: Gasurabazura	30	HR band 1 10, HR band 5 20	head 5522 Oleum G Helm
 4460	Indigo Festi Mem.	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	30	HR band 1 30	head 7425 Perce HS Helm
 4461	Peach Festi Memory	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	30	HR band 1 30	head 7369 Nisuru HS Helm
 6711	Paria Supreme Hide	GR 1	reward of quest 23237 Appetite Like a Maelstrom	30	HR band 1 30	head 6317 Blize GF Helm
-6994	Blango Prime Fang	GR 1	reward of quest 23225 Blangonga Leaping on Silver Snow	30	HR band 1 30	head 8926 Rodokuru GF Head
+6994	Blango Prime Fang	GR 1	reward of quest 58054 Continuous Intercept - Fierce 3	30	HR band 1 30	head 8926 Rodokuru GF Head
 9075	S.Rath Cortex	GR 1	reward of quest 23307 The Tower's Majestic Silver Rathalos	30	HR band 1 30	head 10209 Otono GF Head
 12460	Raviente Blk Hide	GR 1	reward of quest 55796 Berserk!Solitude Depths	30	HR band 1 30	head 13617 Desutora ZP Helm
 1330	F.Wyvern Pureblood	HR 100 (HR100-299)	reward of quest 21146 Hardcore Feast	25	HR band 2 5, HR band 4 20	head 1619 Beru FX Helm
 14730	Inagami Bamboo Shell	GR 300	reward of quest 55696 Zenith Inagami Materials	24	GR 200 24	head 12611 Inagami ZY Helm
 2651	Dyuragaua Scale+	HR 51 (HR51-99)	reward of quest 21405 Poogie and Me: Dayflower	22	HR band 1 10, HR band 2 12	head 1563 Inari FX Kabuto
-9025	Kamu Hardfang	GR 1	reward of quest 55771 Counterattack！Kamu	22	HR band 1 22	head 8215 Yurisu GF Helm
+9025	Kamu Hardfang	GR 1	reward of quest 58099 Continuous Intercept - F 4	22	HR band 1 22	head 8215 Yurisu GF Helm
+409	Rathalos Scale+	HR 31 (HR31-50)	reward of quest 21134 The Dragons' Nest	20	HR band 1 10, HR band 2 10	head 609 Rathalos L Helm
 429	Khezu Pearl Hide	HR 31 (HR31-50)	reward of quest 21808 Pale Soft Hide in Ice	20	HR band 1 10, HR band 2 10	head 606 Khezu L Helm
 509	Blangonga Fang+	HR 31 (HR31-50)	reward of quest 26711 White, Black, Gold	20	HR band 1 10, HR band 2 10	head 728 Blango R Helm
 511	Blangonga Pelt+	HR 30 (HR2-30)	Blango drop (HR quests)	20	HR band 1 20	head 11135 Vakusu FY Head
@@ -177,13 +178,13 @@ item	name	rank	source that gives the rank	pieces raised	from	example
 6672	Rath.Glitter Scale	GR 1	reward of quest 23213 Queen Dancing in the Blue Sky	20	HR band 1 20	head 5551 Yupuk GF Helm
 6678	Hyuji Bristle Pelt	GR 1	reward of quest 23258 Needles Honed by Torrential Rain	20	HR band 1 20	head 8159 Brooke GF Head
 6887	Deviljho Ripper	GR 100	reward of quest 23498 Tyrant Who Came from That Land	20	HR band 5 20	head 9974 Vangis GF Helm
-6992	Rathian Shineshell	GR 1	reward of quest 23214 Queen Dwelling in the Desert	20	HR band 1 20	head 6303 Young Crimson Leaf GF【Horns】
-6996	Gravios Mega Shell	GR 1	reward of quest 23233 Gravios Charging Through Blaze	20	HR band 1 20	head 5509 Luxt GF Helm
+6992	Rathian Shineshell	GR 1	reward of quest 58052 Continuous Intercept - Fierce 1	20	HR band 1 20	head 6303 Young Crimson Leaf GF【Horns】
+6996	Gravios Mega Shell	GR 1	reward of quest 58059 Continuous Intercept - Final 4	20	HR band 1 20	head 5509 Luxt GF Helm
 6999	Volga Divine Fin	GR 1	reward of quest 23239 Lord of the Lava Sea	20	HR band 1 20	head 5523 Oleum GF Helm
-7002	Rajang Everhide	GR 1	reward of quest 23243 Lion Dancing on the Scorched Land	20	HR band 1 20	head 8884 Haragan GF Helm
-7003	Garuga Powerscale	GR 1	reward of quest 23245 Mad Cry Piercing the Canyon	20	HR band 1 20	head 7413 Suforu GF Helm
+7002	Rajang Everhide	GR 1	reward of quest 58057 Continuous Intercept - Final 2	20	HR band 1 20	head 8884 Haragan GF Helm
+7003	Garuga Powerscale	GR 1	reward of quest 58058 Continuous Intercept - Final 3	20	HR band 1 20	head 7413 Suforu GF Helm
 7004	Dyura Powerclaw	GR 1	reward of quest 23250 Tower of Dancing Ice Dust	20	HR band 1 20	head 8898 Rios GF Helm
-7005	Vashimu Mega Shell	GR 1	reward of quest 23247 Crystal Sinking in the Marsh	20	HR band 1 20	head 5537 Kuranto GF Helm
+7005	Vashimu Mega Shell	GR 1	reward of quest 58056 Continuous Intercept - Final 1	20	HR band 1 20	head 5537 Kuranto GF Helm
 8124	G.Rath Shard	GR 1	reward of quest 23275 Gold Rathian Dancing in the Tower	20	HR band 1 20	head 7343 Deliver GF Helm
 8151	Baru Purple Scale	GR 1	reward of quest 28086 Deepening Bonds: Blood Drinker	20	HR band 1 20	head 7357 Asaku GF Helm
 9036	Bulldrome Finepelt	GR 1	reward of quest 58116 Continuous Intercept - Dos War	20	HR band 1 20	head 11090 Rohokku GF Head
@@ -198,7 +199,7 @@ item	name	rank	source that gives the rank	pieces raised	from	example
 11343	Harudo.Sharp Scale	GR 1	reward of quest 23368 Flowing Silver in the Dark Night	20	HR band 1 20	head 9438 Meirida GF Helm
 11462	Heaven Book [BluPnk]	GR 1	reward of quest 23377 Secret Art of Twin Fire Wyverns	20	HR band 5 20	head 9524 Rath Duo GF Helm
 12374	Hvy Amber Tusks	GR 100	Barioth drop (G quests)	20	HR band 5 20	head 10275 Barioth GF Helm
-12411	Glowing Slime	GR 100	reward of quest 23497 Iron Fist Bursting in Polar Sea!	20	HR band 5 20	head 9994 Brachy GF Helm
+12411	Glowing Slime	GR 100	reward of quest 58121 Continuous Intercept - Final 12	20	HR band 5 20	head 9994 Brachy GF Helm
 12848	Uragaan Shard	GR 1	Hunting Road shop: G materials (gate 7)	20	HR band 5 20	head 10427 Uragaan GF Helm
 13051	Narga Heavy Fang	GR 100	reward of quest 55921 Speed to Rend the Heavens	20	HR band 5 20	head 10567 Nargacuga GF Helm
 13698	Daimyo Huge Feeler	GR 300	reward of quest 23675 Zenith Daimyo Hermitaur Materials	20	GR 200 20	head 11175 Hermitaur ZY Helm
@@ -248,6 +249,8 @@ item	name	rank	source that gives the rank	pieces raised	from	example
 12332	R. Volga Finblade	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 10495 Onyx FX Helm
 12381	Hypnoc Silver Hair	HR 100 (HR100-299)	reward of quest 22164 Secret Art F Mats [Blademaster]	15	HR band 1 15	head 10498 Rutile FX Helm
 4057	Pure Wht Star Iron	HR 100 (HR100-299)	reward of quest 63120 Stars in the Highlands	12	HR band 1 12	head 2918 Buran FY Piercing
+220	Carbalite Ore	HR 30 (HR2-30)	gathered in quest 21974	10	HR band 1 10	head 718 Kut-Ku L Helm
+226	Novacrystal	HR 31 (HR31-50)	reward of quest 26442 Hypnocatrice and Gypceros	10	HR band 1 10	head 464 Eques F Helm
 324	Wyvern Gem	HR 31 (HR31-50)	reward of quest 21102 Four Horns	10	HR band 2 10	head 724 Monoblos L Cap
 336	Bulldrome Hide+	HR 31 (HR31-50)	reward of quest 21080 Hunt the Boar Chief!	10	HR band 1 10	head 6300 Young Crimson Leaf FY【Horns】
 365	Kut-Ku Carapace	HR 31 (HR31-50)	reward of quest 21082 Chasing the Yian Kut-Ku's Cry	10	HR band 1 10	head 8895 Rios FY Helm
@@ -255,6 +258,7 @@ item	name	rank	source that gives the rank	pieces raised	from	example
 404	G.Rathian Scale+	HR 51 (HR51-99)	reward of quest 26152 Gold's Single Cry	10	HR band 1 10	head 5544 Yupuk FY Helm
 439	Gravios Carapace	HR 31 (HR31-50)	reward of quest 21837 Crimson-Mawed Armor	10	HR band 2 10	head 900 Gravios L Helm
 447	Diablos Carapace	HR 31 (HR31-50)	reward of quest 21102 Four Horns	10	HR band 2 10	head 899 Diablos L Helm
+461	Vespoid InnerWing	HR 2 (HR2-30)	gathered in quest 53284	10	HR band 1 10	head 1131 Vespoid R Cap
 465	HornetaurInnrWng	HR 30 (HR2-30)	Hornetaur drop (HR quests)	10	HR band 1 10	head 906 Hornetaur R Helm
 479	Kirin Hide+	HR 41 (HR31-50)	reward of quest 21821 Kirin Racing the Snow	10	HR band 2 10	head 897 Kirin L Horn
 518	Congalala Pelt+	HR 30 (HR2-30)	Conga drop (HR quests)	10	HR band 1 10	head 1815 Conga R Helm
@@ -264,7 +268,6 @@ item	name	rank	source that gives the rank	pieces raised	from	example
 1017	Volganos Carapace	HR 31 (HR31-50)	reward of quest 21833 Volganos	10	HR band 1 10	head 9025 Lucchese FY Head
 1037	R.Volganos Shell	HR 31 (HR31-50)	reward of quest 21835 Crimson Volganos	10	HR band 2 10	head 729 Lava Helm R
 1047	Espinas Carapace	HR 30 (HR2-30)	reward of quest 21974 [Urgent] Great Forest Lord Awakens	10	HR band 1 10	head 2519 Blue Sky Headguard・True
-1049	Espinas Scalp	HR 30 (HR2-30)	reward of quest 21974 [Urgent] Great Forest Lord Awakens	10	HR band 1 10	head 464 Eques F Helm
 1053	B.Espinas Scale	HR 51 (HR51-99)	reward of quest 28069 Tested Bonds: Black Brown	10	HR band 2 10	head 914 Espinas R Brain
 1071	S.Hypnoc Pelt	HR 71 (HR51-99)	reward of quest 21701 Pale Hypnocatrice Sighting Report	10	HR band 1 10	head 1542 Hypnoc L Cap
 1075	Porta Ore Red	HR 31 (HR31-50)	reward of quest 61345 Rajangs Dance in the Canyon	10	HR band 1 10	head 543 Requiem Head
@@ -281,6 +284,7 @@ item	name	rank	source that gives the rank	pieces raised	from	example
 1658	Firefly Stone	HR 31 (HR31-50)	reward of quest 26522 Twin Fire Wyverns Scorch the Canyon	10	HR band 1 10	head 5502 Luxt FY Helm
 1796	Paria Fang	HR 31 (HR31-50)	reward of quest 22152 Two Birds, One Stone! Pariapuria	10	HR band 1 10	head 8839 Quoiz FY Head
 3544	Guren Scale+	HR 71 (HR51-99)	reward of quest 26551 Furious Gurenzeburu!	10	HR band 2 10	head 1995 Guren FX Head
+3566	Alpine Grass	HR 31 (HR31-50)	gathered in quest 21286	10	HR band 1 10	head 6314 Blize FY Helm
 3990	Rukodiora Scale+	HR 50 (HR31-50)	Rukodiora drop (HR quests)	10	HR band 2 10	head 2542 Ruko FX Head
 3991	Rukodiora Claw+	HR 50 (HR31-50)	reward of quest 22045 [Urgent] Defense: Twin Threats	10	HR band 1 10	head 4878 Iriku FX Helm
 4906	Grn. Festi Memento	HR 100 (HR100-299)	reward of quest 51026 Festival Memory: Reminisce	10	HR band 1 10	head 10691 Valier HS Head
@@ -293,14 +297,14 @@ item	name	rank	source that gives the rank	pieces raised	from	example
 5423	Dora Sup. Scale	HR 300 (HR300-998)	reward of quest 21980 [Repel] Heaven-Shaking Thunder	10	HR band 5 10	head 7628 Elegance G【Charm】
 6113	Black Wyvern Claw	HR 300 (HR300-998)	reward of quest 21978 [Repel] Calamitous Hour	10	HR band 5 10	head 4863 Altera G Helm
 6437	Arugoru Fuse Shell	HR 300 (HR300-998)	reward of quest 21981 [Repel] Radiant Glory	10	HR band 5 10	head 4849 Stroma G Helm
-6717	Giaorugu Scale	GR 1	reward of quest 28052 Raging Dragon of the Polar Sea	10	HR band 1 10	head 8835 Anteka GF Head
-9612	Hypnoc Finehide	GR 1	reward of quest 23326 Fading Breaths in the Night Desert	10	HR band 5 10	head 8931 Noir GF Piercing
+6717	Giaorugu Scale	GR 1	reward of quest 58057 Continuous Intercept - Final 2	10	HR band 1 10	head 8835 Anteka GF Head
+9612	Hypnoc Finehide	GR 1	reward of quest 58050 Continuous Intercept - Heat 1	10	HR band 5 10	head 8931 Noir GF Piercing
 12007	Zinogre Cortex	GR 1	Hunting Road shop: G materials (gate 7)	10	HR band 5 10	head 9644 Zinogre GF Helm
 12010	Zinogre D.Shocker	GR 100	reward of quest 23499 Swift Thunder in Great Forest	10	HR band 5 10	head 9645 Zinogre GX Helm
 13383	S.Zin Cortex	GR 1	Hunting Road shop: G materials (gate 7)	10	HR band 5 10	head 10857 Stygian GF Helm
 13386	S.Zin Pulsing Shl	GR 100	reward of quest 23493 Dragon Thunder Rolls, Light Freed	10	HR band 5 10	head 10858 Stygian GX Helm
 8096	Gendrome Scale	GR 1	reward of quest 23272 Numbing Claws Menacing the Desert	6	HR band 1 6	head 12742 Elzelion GF Corsage
-230	Dosbiscus	HR 22 (HR2-30)	gathered in quest 21655	5	HR band 1 5	head 725 Melahoa R Vizor
+230	Dosbiscus	HR 31 (HR31-50)	gathered in quest 26690	5	HR band 1 5	head 725 Melahoa R Vizor
 405	G.Rathian Carpace	HR 51 (HR51-99)	reward of quest 26152 Gold's Single Cry	5	HR band 2 5	head 1807 G・Lune R Cap
 413	Rathalos Carpace	HR 31 (HR31-50)	reward of quest 26226 Crimson Racing Across Heaven	5	HR band 1 5	head 8149 Harokyu FY Head
 424	S.Rathalos Cpc	HR 51 (HR51-99)	reward of quest 26153 Silver's Single Cry	5	HR band 2 5	head 1808 S・Sol R Cap
@@ -311,17 +315,17 @@ item	name	rank	source that gives the rank	pieces raised	from	example
 1294	Carapaceon T.Pincr	HR 99 (HR51-99)	reward of quest 21976 [Urgent] Desert Crystal Scorpion	5	HR band 2 5	head 2925 Ceanataur RX Helm
 1306	F.Wyvern Riptalon	HR 100 (HR100-299)	reward of quest 26495 Co-op Capture: Wyvern Hardclaw	5	HR band 1 5	head 2233 High Metal LX Helm
 1312	F.Wyvern Finehide	HR 99 (HR51-99)	Remobra drop (HR100+ quests)	5	HR band 2 5	head 2231 Khezu LX Helm
-1342	F.Wyvern Hvy Liver	HR 100 (HR100-299)	reward of quest 21152 Hardcore Charge! Gurenzeburu	5	HR band 1 5	head 2234 High Metal RX Helm
+1342	F.Wyvern Hvy Liver	HR 100 (HR100-299)	reward of quest 58070 Continuous Intercept - Veteran 1	5	HR band 1 5	head 2234 High Metal RX Helm
 1354	Piscine Thck Scale	HR 99 (HR51-99)	Cephalos drop (HR100+ quests)	5	HR band 1 5	head 2572 Cepha LX Helm
 1372	B.Wyvern Finehide	HR 100 (HR100-299)	reward of quest 26349 [Hunt] Swamp Gypceros	5	HR band 2 5	head 2920 Gypceros LX Helm
 1384	B.Wyvern Hardbone	HR 100 (HR100-299)	reward of quest 28046 Bird Catchin'	5	HR band 1 5	head 2579 Bone RX Cap
 1387	B.Wyvern Fine Gem	HR 100 (HR100-299)	reward of quest 26417 Slay Hypnocatrice Variant [4P]	5	HR band 2 5	head 2924 Gypceros RX Helm
 1657	Evening Stone	HR 31 (HR31-50)	reward of quest 26519 Golden Leap Across the Canyon	5	HR band 1 5	head 2646 Jisutoreru F Head
 6708	Volg.Scoria Scale	GR 1	reward of quest 23238 Shadow Afloat on the Burning Sea	4	HR band 1 4	head 9923 Vol Yamato GF
-6987	Kut-Ku Fine Scale	GR 1	reward of quest 23202 Yian Kut-Ku Racing the Swamp	4	HR band 1 4	head 9917 Brooke Mask GF
+6987	Kut-Ku Fine Scale	GR 1	reward of quest 58050 Continuous Intercept - Heat 1	4	HR band 1 4	head 9917 Brooke Mask GF
 8092	Velocidrome Scale	GR 1	reward of quest 23270 Blue Shadow in the Moonlit Night	4	HR band 1 4	head 10782 Guan Beretta GF
+219	Dragonite Ore	HR 22 (HR2-30)	reward of quest 28029 Love the Swamp	3	HR band 1 3	chest 815 Steel L Mail
 1800	Paria Bone	HR 31 (HR31-50)	reward of quest 22040 Avatar of Gluttony	3	HR band 1 3	head 2220 Ocean Piercing
-719	Guild Coin	HR 31 (HR31-50)	reward of quest 10105 Fierce Fight! Two Horns, Two Tyrants!	2	HR band 1 2	chest 3550 Famitsu T Shirt FZ
 1420	E.Dragon Fellwing	HR 100 (HR100-299)	reward of quest 21136 Mighty Storm	2	HR band 1 2	head 9922 Vol Yamato G
 5239	Silken White Hair	HR 22 (HR2-30)	reward of quest 53311 We are Uruki, Good Luck Rookie	2	HR band 1 2	head 9919 Erupe Mask G
 6643	Kut-Ku Bone	GR 1	reward of quest 23199 Neighing Across the Azure Sea	2	HR band 1 2	head 9920 Erupe Mask GF
@@ -329,12 +333,13 @@ item	name	rank	source that gives the rank	pieces raised	from	example
 8100	Iodrome Scale	GR 1	reward of quest 23274 Red Wind Racing the Volcano	2	HR band 1 2	head 11314 Guan GF Corsage
 9037	Bulldrome Long Fur	GR 1	reward of quest 23304 Fierce Great Fang of the Jungle	2	HR band 1 2	head 12266 Elzelion GF Beretta
 9708	Nyananite	GR 1	Hunting Road shop: Special (GR1)	2	HR band 1 2	head 8400 Cat HS Piercing 【Reward】
-395	Rathian Ruby	HR 31 (HR31-50)	reward of quest 21090 Land Where the Queen Dwells	1	HR band 2 1	arms 1303 Shinobi Kote・R
-411	Rathalos Ruby	HR 31 (HR31-50)	reward of quest 21131 Land Where the Sky King Dwells	1	HR band 2 1	head 1548 Shinobi Mask・R
+319	Master's Skull	HR 31 (HR31-50)	gathered in quest 21078	1	HR band 2 1	head 1548 Shinobi Mask・R
 556	Daora Jewel	HR 31 (HR31-50)	reward of quest 21695 Defense Plan: Ice Storm Kushala	1	HR band 2 1	legs 1305 Shinobi Tabi・R
 567	Chameleos Jewel	HR 41 (HR31-50)	reward of quest 21768 Phantom of the Deep Forest	1	HR band 2 1	chest 1311 Shinobi Shozoku・R
 572	Fire Dragon Jewel	HR 41 (HR31-50)	reward of quest 21793 Blaze That Burns Hot Sand	1	HR band 2 1	waist 1396 Shinobi Obi・R
 599	Garuga Shell	HR 51 (HR51-99)	reward of quest 21771 Lawless Black-Purple	1	HR band 1 1	head 13652 Boga G Beretta
+607	Stone Fist	HR 31 (HR31-50)	gathered in quest 21134	1	HR band 2 1	arms 1303 Shinobi Kote・R
+719	Guild Coin	HR 31 (HR31-50)	reward of quest 10105 Fierce Fight! Two Horns, Two Tyrants!	1	HR band 1 1	chest 3550 Famitsu T Shirt FZ
 4914	Titanium Note	HR 22 (HR2-30)	reward of quest 21655 Rathalos and Titan Memo	1	HR band 1 1	head 13657 Boga G Corsage
 5240	Big Black Horn	HR 22 (HR2-30)	reward of quest 53323 Run Again！Brooke Tower	1	HR band 1 1	head 9916 Brooke Mask G
 

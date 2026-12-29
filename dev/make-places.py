@@ -30,12 +30,13 @@ from places import mentions, names, table  # noqa: E402
 
 PICTURES = ROOT / "assets/guide/places"
 SITE = "https://frontier.hunsterverse.net"
-CSS_VERSION = 2
+CSS_VERSION = 3
 PICTURE_VERSION = 2                                           # one more when pictures are drawn again: browsers keep the old ones
 CSS = '<link rel="stylesheet" href="/css/places.css?v=%d" />' % CSS_VERSION
 # what a page with chips needs for the card: the shared window (js/modal.js) and the card itself
 CARD = ('<link rel="stylesheet" href="/css/modal.css?v=1" />', '<script src="/js/modal.js?v=2" defer></script>', '<script src="/js/places.js?v=2" defer></script>')
-CHIPPED = ["guide-roads.html", "diva-defense-guide.html", "sky-corridor.html", "road.html", "food.html", "play.html", "faq.html"]   # and guide-frontier*.html
+CHIPPED = ["guide-roads.html", "diva-defense-guide.html", "sky-corridor.html", "road.html", "food.html", "play.html", "faq.html", "login-gifts.html",
+           "guild-missions.html"]   # and guide-frontier*.html
 MARK = re.compile(r"<!-- place:([a-z0-9: -]+?) -->.*?<!-- /place -->", re.S)
 e = lambda s: html.escape(html.unescape(s), quote=True)
 plain = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s))

@@ -130,6 +130,10 @@
     var n = Object.keys(distinct).length;
     head.appendChild(el("p", "page-sub", (src.about ? src.about + " " : "") + num(n) + (songs ? " Song Skills" : n === 1 ? " item" : " items") +
       (src.cur ? ", prices in " + src.cur : "") + "."));
+    if (src.guide) { // [address, words]: the page that explains it
+      var more = head.appendChild(el("p", "page-sub"));
+      more.appendChild(el("a", null, src.guide[1])).href = src.guide[0];
+    }
     view.appendChild(head);
     if (place) view.appendChild(placeBox(place));
     // the rows that differ on our server, before the list (js/hv-values.js, data/hv/sources.json)

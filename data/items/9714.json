@@ -1,1 +1,1 @@
-{"id":9714,"name":"Quick Max Potion","drops":[],"quests":[],"rewards":[],"where":[["guild-treasure-1",{}],["guild-treasure-2",{}]],"offered":[65017],"custom":[[65017,"main target",40,100.0]]}
+{"id":9714,"name":"Quick Max Potion","drops":[],"quests":[],"rewards":[],"where":[["guild-treasure-1",{}],["guild-treasure-2",{}],["welcome-card",{"qty":3,"when":"gift 4 of 7"}],["welcome-card",{"qty":3,"when":"gift 6 of 7"}],["weekly-card",{"qty":2,"when":"gift 4 of card 2","gate":"HR 1-30"}]],"offered":[65017],"custom":[[65017,"main target",40,100.0]]}

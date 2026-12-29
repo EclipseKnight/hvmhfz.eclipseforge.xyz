@@ -1,0 +1,21 @@
+/* The gift and mission tables (login-gifts.html, guild-missions.html), written by dev/make-gift-data.py. */
+main.sheet :is(.gift-table,.gift-nums) td{vertical-align:top;line-height:1.75}
+.gift-facts{font-size:.86rem;color:var(--ink-soft)}
+.gift-table .gift-now{display:block;width:fit-content;margin-top:4px}
+.gift-jump{line-height:2}
+main.sheet .gift-nums :is(th,td):not(:first-child){text-align:right;width:8em}
+/* A phone: a gift-table's rows are cards with their first cell as the title, a gift-nums stays a table; neither scrolls sideways. */
+@media (max-width:640px){
+  main.sheet .gift-table,main.sheet .gift-table tbody{display:block;overflow:visible}
+  main.sheet .gift-table{border:0;background:none}
+  main.sheet .gift-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  main.sheet .gift-table tr{display:block;margin:0 0 12px;border:1px solid var(--line);background:rgba(255,250,236,.4)}
+  main.sheet .gift-table td{display:grid;grid-template-columns:6em minmax(0,1fr);gap:0 10px;border:0;padding:5px 10px}
+  main.sheet .gift-table td::before{content:attr(data-label);font-weight:700;font-size:.82rem;color:var(--ink-soft)}
+  main.sheet .gift-table td:first-child{display:block;font-weight:700;background:rgba(183,138,51,.14);border-bottom:1px solid var(--line)}
+  main.sheet .gift-table td:first-child::before{content:none}
+  main.sheet .gift-nums{display:table;overflow:visible}
+  main.sheet .gift-nums :is(th,td){padding:7px 8px}
+  main.sheet .gift-nums :is(th,td):not(:first-child){width:4.6em}
+  main.sheet .gift-nums th{letter-spacing:0}
+}

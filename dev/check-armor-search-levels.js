@@ -98,9 +98,22 @@ const gives = {};
 fs.readFileSync(path.join(ROOT, "dev/quest-gathering.tsv"), "utf8").split("\n").forEach(function (l) {
   if (/^\d/.test(l)) l.split("\t")[0].split(",").forEach(function (q) { gives[q] = l.split("\t")[1].split(",").map(Number); });
 });
-const holds = function (item, q) { return readJson("data/items/" + item + ".json").gather.indexOf(q) !== -1; };
-check(holds(TRUE, 1) && holds(ADV, 1) && gives[1].indexOf(AS) !== -1 && gives[1].indexOf(ADV) === -1 && gives[1].indexOf(TRUE) === -1,
-      "quest 1 (HR1): its file lists Advanced and True Armor Spheres, its points give only the plain ones");
+check(gives[1].indexOf(AS) !== -1 && gives[1].indexOf(ADV) === -1 && gives[1].indexOf(TRUE) === -1,
+      "quest 1 (HR1): its points give plain Armor Spheres, no Advanced or True ones (its file holds lists with them that no point uses)");
+/* The item pages' "Gathering in quests" comes from hvmhfz_re's own reader (tools/items/quest_snapshot.py, part 559): both
+   read the same points, so no page may name a quest whose points do not give the item. */
+const levelItems = Object.keys(readJson("data/levels/armour-lists.json").items).map(Number), wrong = [];
+let pairs = 0;
+levelItems.forEach(function (item) {
+  const file = path.join(ROOT, "data/items/" + item + ".json");
+  if (!fs.existsSync(file)) return;
+  (JSON.parse(fs.readFileSync(file, "utf8")).gather || []).forEach(function (q) {
+    if (!gives[q]) return;
+    pairs++;
+    if (gives[q].indexOf(item) === -1) wrong.push(item + " in quest " + q);
+  });
+});
+check(pairs > 1000 && !wrong.length, "item pages name only quests whose points give the item (" + pairs + " looked at): " + wrong.length + " wrong, " + wrong.slice(0, 5).join("; "));
 check(gives[22008].indexOf(ADV) !== -1 && gives[22008].indexOf(HEAVEN) === -1, "quest 22008 (HR1, Volcano): its points give Advanced Armor Spheres, no Heaven ones");
 
 // ---- searches ----

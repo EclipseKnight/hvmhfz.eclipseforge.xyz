@@ -6,10 +6,10 @@ Why: Find sets counted every piece at its highest level, so a Low search showed 
 from HR5 quests (player report 26 Dec 2026). A level's rank = the highest rank among its materials (data/levels/, the
 live patch's own lists); a material's rank = the lowest rank of any of its sources, by the rule the upgraded pieces
 already use (dev/armor_upgrade_rank.py), with two differences that make it stricter:
-  - gathering: an item's "gather" list (hvmhfz_re tools/items/quest_snapshot.py) names every quest whose FILE holds the
-    item in a drop list. A Low Rank file also holds the High and G Rank lists of its map, which none of its gathering
-    points use: by that list True Armor Sphere could be mined at HR1. dev/quest-gathering.tsv (extract, below) holds
-    only what a point can really give (header +0x28 points -> the +0x38 list they name);
+  - gathering counts only in quests whose gathering points give the item, read here a second time and on its own
+    (dev/quest-gathering.tsv, extract below): a quest file also holds the lists of its map's other ranks, which none of
+    its points use. The items' "gather" lists follow the same rule since hvmhfz_re part 559; before it they named every
+    quest whose file held the item, and True Armor Sphere could be mined at HR1;
   - a High Rank quest counts from HR31 and an HR100+ quest from HR100, as G Rank ones count from GR 1. This moves only
     the promotion quests, which a hunter one band lower may take once (21974, 15013 at HR 30; 21976 at HR 99).
 

@@ -34,6 +34,8 @@
    Pre-release: a feature marked "preReleaseOnly" stands in the last group with its options; the keys go there when every
    feature they belong to is one. With a "lockedMessage" (the account is on Stable) its controls are greyed out and the message
    is shown. The card reloads when the Client patch box fires "hvmhfz:patch-channel".
+   The guide window's "show" has no such mark in the answer: its field says "minPatch", and the page compares that with
+   "stablePatch" and "channel" (drawGuide()).
 
    PlayStation 3: only while the answer has "ps3" with "player" true (a PS3 character or a linked PlayStation).
    - Marks: "PS3" on what works there too, "PC only" on an option under it that does not, "PS3 only" on a row of PS3_ROWS.
@@ -402,7 +404,11 @@
   var GUIDE = { key: "guide", path: "/guide", prefix: "qol-guide-", name: "Guide window", fields: [
     { id: "mode", type: "select", label: "Guide window", options: [["auto", "Auto"], ["on", "On"], ["off", "Off"]], fallback: "auto",
       hint: "Your next step in a small window in town. Auto: while you are new (before G Rank, or a new character)." },
-    { id: "size", type: "select", label: "Guide size", options: [["normal", "Normal"], ["small", "Small"], ["large", "Large"]], fallback: "normal", hint: "Size of the guide window." }
+    { id: "size", type: "select", label: "Guide size", options: [["normal", "Normal"], ["small", "Small"], ["large", "Large"]], fallback: "normal", hint: "Size of the guide window." },
+    // hvmhfz_re docs/guide-overlay.md, part 538: 20 s of the full window or 8 s of it, counted only while it is on the screen
+    { id: "show", type: "select", label: "Show", alone: "Guide window: Show", minPatch: "1.53-pre2", options: [["always", "Always"], ["brief", "A few seconds"]], fallback: "always",
+      hint: "A few seconds: when you arrive in town and on a new step, then it fades away.",
+      more: "Always: the full window for 20 seconds, then one small line that stays. A few seconds: the full window for 8 seconds, then nothing until you arrive in town again or get a new step." }
   ] };
 
   // The game's letters and menus (users.qol_extra), with the words of the game's panel.
@@ -434,7 +440,7 @@
     }
     var id = sub.prefix + o.id;
     var value = valueOf(o, values);
-    return item({ id: id, name: o.label, check: o.type === "check", help: o.hint, more: [o.more],
+    return item({ id: id, name: opts.name || o.label, check: o.type === "check", help: o.hint, more: [o.more, o.minPatch && patchLine(o.minPatch)], locked: opts.message,
       marks: [opts.mark || (o.newOnPs3 && ps3() && !ps3New() && "PC only")],
       lines: [o.ps3Note && ps3New() ? el("p", "note-text qol-on-ps3", o.ps3Note) : null],
       control: o.type === "check" ? checkbox(id, value, opts.locked, change) : select(id, o.options, value, opts.locked, change) });
@@ -471,6 +477,7 @@
     { part: "bounty", id: "popupSound", at: "guide", under: "popups", type: "select", label: "Popup sound", options: sounds("Notice (0x30)", ["off", "Off"]), fallback: "default", hint: "One of the game's own sounds, at your sound effect volume." },
     { part: "bounty", id: "goldSound", at: "guide", under: "popups", type: "select", label: "Gold and Frontier sound", options: sounds("Rank (0x72)", ["same", "Same"]), fallback: "default", hint: "The sound for Gold and Frontier badges. Same: the Popup sound." },
     { part: "bounty", id: "size", at: "guide", type: "select", label: "Bounty size", options: [["normal", "Normal"], ["small", "Small"], ["large", "Large"]], fallback: "normal", hint: "Size of the bounty list beside the Start menu and of the popups." },
+    { part: "meter", id: "bountyStyle", at: "guide", type: "select", label: "Bounty window", options: [["cards", "Cards"], ["board", "Quest board"]], fallback: "cards", hint: "How the bounties beside the Start menu and their popups look." },
     { part: "bounty", id: "menuButton", at: "keys", type: "select", label: "Bounty menu button", options: [["r1", "R1"], ["l1", "L1"], ["triangle", "Triangle"], ["r3", "R3"], ["l3", "L3"], ["none", "Off"]], fallback: "r1", hint: "The button that moves you into the bounty menu beside the Start menu." },
     { part: "buttons", id: "skipButton", at: "skipCompleteWait", type: "select", label: "Skip button", options: [["none", "None"], ["l3", "L3"], ["r3", "R3"], ["select", "Select"], ["start", "Start"]], fallback: "none", hint: "With a button chosen, the wait is skipped when you press it, no longer by itself." },
     { part: "meter", id: "smallMonsters", at: "damageMeter", type: "select", label: "Small monsters", options: [["auto", "Auto"], ["show", "Show"], ["hide", "Hide"]], fallback: "auto", hint: "Auto: only while 2 or fewer monsters were hit.",
@@ -519,8 +526,16 @@
       : "Do you play on a PC too? Until you change one of these, here or in the game, each PC keeps its own choice. After that, every PC uses what is saved on your account."));
   }
 
+  function patchLine(minPatch) { return el("p", "note-text qol-patch", "Needs client patch v" + minPatch + " or newer"); }
+
+  // "v1.53-pre2" as a number in release order (a release comes after its pre-releases); 0 when it is not a version.
+  function build(version) {
+    var m = /^v?(\d+)\.(\d+)(?:-pre(\d+))?$/.exec(version || "");
+    return m ? (Number(m[1]) * 1000 + Number(m[2])) * 1000 + (m[3] ? Number(m[3]) : 999) : 0;
+  }
+
   function longHelp(o) {
-    return [o.description, o.minPatch && el("p", "note-text qol-patch", "Needs client patch v" + o.minPatch + " or newer"),
+    return [o.description, o.minPatch && patchLine(o.minPatch),
       o.revealsHiddenInfo && el("p", "note-text qol-hidden", "Shows information the game normally hides"),
       (o.id === "iframeViewer" || o.id === "damageNumbers") && el("p", "note-text qol-event", VIEWER_EVENT_RULE)];
   }
@@ -610,7 +625,7 @@
     if (!byId.damageMeter) ps3Rows("damageMeter").forEach(function (row) { add("meter", row); });
 
     drawChat(data);
-    drawGuide(data);
+    drawGuide(data, tested);
     ps3Rows("guide").forEach(function (row) { add("guide", row); });
     ps3Rows("quest").forEach(function (row) { add("quest", row); });
     if (p && p.camera) count("quest", p.camera.freeCamera);
@@ -661,7 +676,7 @@
     count("chat", on);
   }
 
-  function drawGuide(data) {
+  function drawGuide(data, tested) {
     var g = data.guide;
     if (!isObject(g) || (onlyPs3() && !onPs3("guide"))) return;   // an API before the guide window
     var mode = GUIDE.fields[0], value = valueOf(mode, g);
@@ -669,6 +684,13 @@
     var box = el("div", "qol-sub");
     box.id = "qol-guide-options";
     box.appendChild(fieldRow(GUIDE, GUIDE.fields[1], g));
+    var show = GUIDE.fields[2], stable = build(data.stablePatch), pcOnly = onPs3("guide") && "PC only";
+    var here = g.show !== undefined && !onlyPs3();   // an older API without it; a PS3 does not have it
+    if (here && stable && stable < build(show.minPatch)) {
+      var message = String(data.channel || "").indexOf("pre:") === 0 ? "" : "Switch to a pre-release patch (v" + show.minPatch + " or newer) to try this";
+      add(tested("guide", {}), fieldRow(GUIDE, show, g, { name: show.alone, mark: pcOnly, locked: !!message, message: message }));
+      if (message) tally.pre.word = "locked";
+    } else if (here) box.appendChild(fieldRow(GUIDE, show, g, { mark: pcOnly }));
     row.appendChild(under(box, value !== "off"));
     add("guide", row);
     tally.guide.word = mode.options.filter(function (o) { return o[0] === value; })[0][1];

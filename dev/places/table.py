@@ -89,13 +89,15 @@ ROOMS = [
          places=[
              P("arrival", "Where you arrive", (10030, 11060), "The counters and shops are straight ahead, down the stairs.", pic="square"),
              P("guide-lady", "Guide", (10494, 7698),
-               "Her <b>Receive Items</b> menu gives you what was sent to you: event prizes, gifts and items to make up for a problem.", who="200-7e",
+               "Her <b>Receive Items</b> menu gives you what was sent to you: event prizes, gifts and items to make up for a problem. Your "
+               + a("login-gifts.html", "login gifts and seasonal gifts") + " wait here too.", who="200-7e",
                how="At the round red counter on the grass, a little to the right as you arrive."),
              P("instructor-cat", "Instructor Apprentice Felyne", (9555, 7728), "Stands on a red stool near the Guide.", who="200-c9"),
              P("caravan-road", "Road to the Caravan", (11833, 8534),
                "Follow the path past the Gatekeeper to the " + a(CARAVAN, "Pallone Caravan") + ". Open from HR 17.", who="200-c2"),
              P("guild-counter", "Clan Counter Officer", (13697, 5953),
-               "Start a guild here, or find one and ask to join. See " + a("guide-frontier-guild.html", "Guild and Guild Hall") + ".", who="200-7d",
+               "Start a guild here, or find one and ask to join. See " + a("guide-frontier-guild.html", "Guild and Guild Hall") + ". "
+               "Your guild also picks its " + a("guild-missions.html", "guild missions") + " here.", who="200-7d",
                how="Up on the east side, next to the Guild Hall."),
              P("hall-door", "Guild Hall", (13584, 5147), "The door to " + a(HALL, "your guild's hall") + ". You need to be in a guild.", pic=None),
              P("song-collector", "Song Collector", (14090, 6284), "His table is just south of the Clan Counter Officer.", who="200-c1", pic=None),
@@ -383,6 +385,7 @@ SOURCES = {"combo-shop": "combo-shop", "combiner": "combo-shop", "general-store"
            "gem-mixer": "tower-felyne", "tower-smithy": "tower-felyne", "tower-gems": "tower-felyne", "smithy-decorations": "master-blacksmith",
            "armour-refinement": "master-blacksmith", "series-exchange": "series-counter", "sky-present-box": "road-counter",
            "guild-treasure-0": "h3-treasure", "guild-treasure-1": "h3-treasure", "guild-treasure-2": "h3-treasure",
+           "welcome-card": "guide-lady", "weekly-card": "guide-lady", "seasonal-gifts": "guide-lady",
            "npc-kaiji-ito": "kaiji", "npc-man-in-coat": "man-in-coat", "npc-yorha-member": "yorha-member", "raviente": "kiel"}
 SOURCES.update({"road-shop-%d" % n: "road-counter" for n in range(9)})
 SOURCES.update({"gacha-%d" % n: "gacha-smithy" for n in range(101, 112)})

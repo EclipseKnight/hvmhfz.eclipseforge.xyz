@@ -7,8 +7,8 @@
      fake.refuse      { "/chat": [400, { message: "..." }] }  // that path's PUTs are refused
      fake.s           the stored values and what the answer sends; change it and reload the page
 
-   The option names, texts and fields are those of hvmhfz_rest_api's qol package (26 Dec 2026, with the
-   PS3's skip button and Wider menus). "today: true" with PS3_TODAY() is the API that was live on 25 Dec 2026, before them. */
+   The option names, texts and fields are those of hvmhfz_rest_api's qol package (29 Dec 2026, with the
+   PS3's skip button, Wider menus and the guide window's "show"; PS3_WINDOW() is what it sends with hvmhfz.ps3.bounty-style on). "today: true" with PS3_TODAY() is the API that was live on 25 Dec 2026, before them. */
 "use strict";
 
 const http = require("http");
@@ -48,6 +48,8 @@ const DEFAULTS = () => ({
   omit: [],                 // keys of the answer that are not sent (an older API): "viewer", "guide", "chatBubbles", ...
   pre: "off",               // "off": all in the stable patch; "locked": 1.22 is a pre-release and the account on Stable;
                             // "open": the account is on that pre-release
+  stable: "v1.53",          // the stable patch while "pre" is "off"; before v1.53 the guide window's "show" is a test option
+  slot: false,              // the account is on a pre-release slot, whatever "pre" says
   keys: { retireKey: "Ctrl+R", retireOnDeath: "off", retireCarts: 1, skipWaitKey: null, talkKeys: [null, null, null, null, null] },
   viewer: { iframeBar: true, iframeCount: false, hitstopBar: true, hitIndicator: false, position: "left", size: "large" },
   damageNumbers: { othersHits: true, size: "large", showMoveId: false, multiHit: "spread", weakSpotStar: true, elementsApart: false },
@@ -60,7 +62,7 @@ const DEFAULTS = () => ({
   extraStored: false,
   rebind: { select: { pad: "default", key: "none" }, l3: { pad: "default", key: "none" }, r3: { pad: "default", key: "none" } },
   rebindStored: false,
-  guide: { mode: "auto", size: "normal" },
+  guide: { mode: "auto", size: "normal", show: "always" },   // without "show": an API before 28 Dec 2026
   text: { preset: "game", previewYellow: false, widerMenus: true },
   today: false,             // the API before the PS3 update of parts 495 and 503: no "widerMenus", /rebind wants every "key"
   ps3: null                 // null: an API without "ps3"; else what it sends
@@ -69,6 +71,7 @@ const DEFAULTS = () => ({
 const PS3_TODAY = () => ({ player: true, bounty: { popups: true, size: "normal", popupSound: "default", goldSound: "same", menuButton: "r1" },
   meter: { smallMonsters: "auto", questSummary: true }, camera: { freeCamera: false, flySpeed: 4 } });
 const PS3 = () => Object.assign(PS3_TODAY(), { buttons: { skipButton: "none" } });
+const PS3_WINDOW = () => { const p = PS3(); p.meter.bountyStyle = "cards"; return p; };
 
 function create(options) {
   const s = Object.assign(DEFAULTS(), options || {});
@@ -84,12 +87,12 @@ function create(options) {
       takesEffect: "next login", keys: s.keys, viewer: s.viewer, damageNumbers: s.damageNumbers, damageMeter: s.damageMeter,
       sharpness: Object.assign({ hitsLeft: s.sharpness, name: "Show sharpness hits left", description: SHARPNESS, revealsHiddenInfo: true, minPatch: "1.22-pre1" }, lock(pre)),
       controller: Object.assign({ buttons: s.controller, name: "Controller buttons", description: CONTROLLER, minPatch: "1.22-pre1" }, lock(pre)),
-      stablePatch: pre ? "v1.20" : "v1.52", channel: s.pre === "open" ? "pre:mods" : "stable",
+      stablePatch: pre ? "v1.20" : s.stable, channel: s.pre === "open" || s.slot ? "pre:mods" : "stable",
       chatBubbles: s.chatBubbles, telemetry: s.telemetry, panel: s.panel, extraStored: s.extraStored,
       rebind: s.rebind, rebindStored: s.rebindStored, textPreset: s.text.preset, previewYellow: s.text.previewYellow, widerMenus: s.text.widerMenus, guide: s.guide, guideStored: false
     };
     if (s.ps3) out.ps3 = s.ps3;
-    if (s.today) delete out.widerMenus;
+    if (s.today) { delete out.widerMenus; out.guide = { mode: s.guide.mode, size: s.guide.size }; }
     s.omit.forEach((k) => { delete out[k]; });
     return JSON.parse(JSON.stringify(out));
   };
@@ -103,6 +106,7 @@ function create(options) {
     else if (where === "/damage-meter") s.damageMeter = Object.assign({}, s.damageMeter, body);
     else if (where === "/sharpness") s.sharpness = body.hitsLeft;
     else if (where === "/controller") s.controller = body.buttons;
+    else if (where === "/guide" && Object.keys(body).some((k) => !(k in s.guide))) return "Unknown guide window option";
     else if (where === "/guide") s.guide = Object.assign({}, s.guide, body);
     else if (where === "/rebind") {
       const rows = ["select", "l3", "r3"];
@@ -176,4 +180,4 @@ function serve() {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve({ base: "http://127.0.0.1:" + server.address().port, close: () => server.close() })));
 }
 
-module.exports = { create, serve, PS3, PS3_TODAY, FEATURES, SHARPNESS, CONTROLLER, LOCKED };
+module.exports = { create, serve, PS3, PS3_WINDOW, PS3_TODAY, FEATURES, SHARPNESS, CONTROLLER, LOCKED };

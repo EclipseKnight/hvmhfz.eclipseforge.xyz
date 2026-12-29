@@ -58,6 +58,8 @@ PAGES = {
     "faq": ("Questions and answers", "Cost, systems, the client patch, backups, Japanese mode"),
     "monster-hunter-frontier-english": ("Frontier ZZ in English", "What is translated, and what is still Japanese"),
     "diva-defense-guide": ("Diva Defense", "How the event works on Hunsterverse"),
+    "login-gifts": ("Login gifts", "A gift on every day you play, and one in every season"),
+    "guild-missions": ("Guild missions", "15 goals for your guild, and what each bonus does"),
     "about": ("About Hunsterverse", "Who runs it, backups, privacy and rules"),
     "features": ("What you get", "Events, Sky Corridor, Road, transmog, gachas, patch and tools"),
     "hunters": ("Hunters", "Profiles, playtime, weapons and Road placings"),
@@ -141,7 +143,8 @@ PAGES = {
 # the Caravan ones (27 Dec 2026: they are being drawn again).
 PICTURES = {
     "index": "place square", "hunsterverse": "logo", "faq": "place guide-lady", "monster-hunter-frontier-english": "monster rathalos",
-    "diva-defense-guide": "place diva-counter", "about": "place square-counters", "features": "monster duremudira-musou",
+    "diva-defense-guide": "place diva-counter", "login-gifts": "place guide-lady", "guild-missions": "place hall-quest",
+    "about": "place square-counters", "features": "monster duremudira-musou",
     "hunters": "place series-counter", "leaderboards": "place match-counter", "achievements": "place bounty-board",
     "worlds": "place depart-gate", "quests": "place general-counter", "quest": "place general-counter",
     "item": "place item-box", "quest-editor": "monster yian-kut-ku", "monsters": "monster rathian",

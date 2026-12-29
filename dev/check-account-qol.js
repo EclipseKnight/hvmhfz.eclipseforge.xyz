@@ -30,13 +30,16 @@
    ps3Skip    the PS3's skip button and the texts around it
    ps3Buttons Select, L3 and R3 for a PS3 player: no "key" in the body, the PC's keys stay; the per-PC notes
    ps3Today   a PS3 player on the API from before the PS3 update of parts 495 and 503: nothing new, the texts of then
+   guideShow  the guide window's Show: under Being tested while stable has no v1.53, greyed out on Stable, working on a slot;
+              under Guide size once stable has it; no row without the field; 1280 and 375 px
+   ps3Window  the PS3's bounty window look, only while the API sends it; 1280 and 375 px
    phone      375 px: nothing passes the screen in any group, controls are 44 px high
 
    Every part also fails on a page error. Exit code 0 = every case as expected, 1 = a difference. */
 "use strict";
 
 const { chromium } = require("playwright");
-const { create, serve, PS3, PS3_TODAY, SHARPNESS, CONTROLLER, LOCKED, FEATURES } = require("./account-qol-fake.js");
+const { create, serve, PS3, PS3_WINDOW, PS3_TODAY, SHARPNESS, CONTROLLER, LOCKED, FEATURES } = require("./account-qol-fake.js");
 
 const J = JSON.stringify;
 const GROUPS = ["combat", "meter", "chat", "guide", "quest", "keys", "controls", "look", "data"];
@@ -553,7 +556,7 @@ PARTS.pre = [{ pre: "locked", unknown: true, on: ["damageNumbers", "damageMeter"
   check("on Stable: everything there is greyed out", off.length > 35 && off.every((x) => !x), off.length + " " + off.filter(Boolean).length);
   check("the options under the switches too", (await t.enabled("#qol-dn-options input, #qol-dn-options select, #qol-dm-options input, #qol-dm-options select")).length === 12
     && (await t.enabled("#qol-viewer-options input, #qol-viewer-options select")).length === 6 && (await t.enabled("#qol-keys button:not(.help-tip)")).length === 15);
-  check("each says what to do", (await t.page.$$eval(PANEL + "pre .is-locked", (n, m) => n.length === 10 && n.every((x) => x.textContent.includes(m)), LOCKED)) && (await t.page.$$eval("#qol-keys .qol-keys > .qol-locked", (n) => n.length)) === 3);
+  check("each says what to do", (await t.page.$$eval(PANEL + "pre .is-locked", (n, m) => n.length === 11 && n.every((x) => x.textContent.includes(x.id === "qol-row-qol-guide-show" ? "Switch to a pre-release patch (v1.53-pre2 or newer) to try this" : m)), LOCKED)) && (await t.page.$$eval("#qol-keys .qol-keys > .qol-locked", (n) => n.length)) === 3);
   check("the stable ones do not", !(await t.text(PANEL + "look")).includes(LOCKED));
   await t.group("look");
   await t.saves("qol-trueRaw", undefined, "", { trueRaw: true });
@@ -684,7 +687,7 @@ PARTS.ps3 = [{ on: ["damageNumbers", "damageMeter", "iframeViewer"] }, async (t)
   check("its link opens Game options for them too", (await t.shown("#qol-panel")) && !(await t.shown("#qol-ps3")));
   const only = async (part) => { s.ps3 = { player: true, [part]: PS3()[part] }; await t.goto(); };
   await only("bounty");
-  await same("marks with the bounty part only", [].concat(NUMBERS_THEN, CHAT_THEN, "Guide window PS3", BOUNTY, QUEST, BUTTON, LOOK));
+  await same("marks with the bounty part only", [].concat(NUMBERS_THEN, CHAT_THEN, "Guide window PS3", "Show PC only", BOUNTY, QUEST, BUTTON, LOOK));
   await only("meter");
   await same("marks with the meter part only", [].concat(NUMBERS_THEN, METER, METER_ROWS, CHAT_THEN, QUEST, LOOK));
   await only("camera");
@@ -694,7 +697,7 @@ PARTS.ps3 = [{ on: ["damageNumbers", "damageMeter", "iframeViewer"] }, async (t)
 
   s.ps3 = PS3();
   await t.goto("#game-options-guide");
-  await same("marks with all parts", [].concat(NUMBERS, METER, METER_ROWS, CHAT, "Guide window PS3", BOUNTY, QUEST, "Free camera PS3 only", BUTTON, REBIND, LOOK, TEXT));
+  await same("marks with all parts", [].concat(NUMBERS, METER, METER_ROWS, CHAT, "Guide window PS3", "Show PC only", BOUNTY, QUEST, "Free camera PS3 only", BUTTON, REBIND, LOOK, TEXT));
   const legend = await t.text("#qol-ps3-legend");
   check("the legend", (await t.shown("#qol-ps3-legend")) && ["PS3 works on your PlayStation 3 too, with the options under it, except those marked PC only.", "PS3 only is for the PlayStation 3 and changes nothing on a PC.", "Without a mark: the PC game only.", "at your next login, or when you change land."].every((x) => legend.includes(x)), legend);
   const notes = await t.page.$$eval(".qol-item > .qol-on-ps3", (n) => n.map((p) => p.textContent));
@@ -847,7 +850,103 @@ PARTS.ps3Today = [{ today: true, ps3: PS3_TODAY(), on: ["damageNumbers", "skipCo
   check("but for the PC, without a mark", (await t.has("#qol-text-preset")) && !(await t.has("#qol-text-preset-name .qol-mark")));
 }];
 
-PARTS.phone = [{ on: FEATURES.map((f) => f[1]), unknown: true, ps3: PS3(), viewport: { width: 375, height: 812 } }, async (t) => {
+// nothing of the open group passes the window, its selects are easy to hit on a phone
+async function fits(t, label, group) {
+  const bad = await t.page.$$eval(PANEL + group + " *", (n) => n.filter((e) => e.offsetParent && (e.getBoundingClientRect().right > innerWidth + 1
+    || (innerWidth < 600 && e.tagName === "SELECT" && e.getBoundingClientRect().height < 43.5))).map((e) => e.tagName + "#" + e.id));
+  t.check(label + ": fits, and is easy to hit on a phone", (await t.shown(PANEL + group)) && !bad.length, bad.join(" "));
+}
+
+PARTS.guideShow = [{ stable: "v1.52", ps3: PS3() }, async (t) => {
+  const { check, s } = t;
+  const id = "qol-guide-show", ROW = "#qol-row-" + id;
+  const LOCK = "Switch to a pre-release patch (v1.53-pre2 or newer) to try this";
+  s.ps3.player = false;
+  for (const width of [1280, 375]) {
+    const at = " (" + width + " px)";
+    s.slot = false;
+    s.guide = { mode: "auto", size: "normal", show: "always" };
+    await t.goto("#game-options-pre", width);
+    check("on Stable: alone under Being tested, greyed out" + at, (await t.current()) === "pre" && J(await t.controls(PANEL + "pre")) === J([id]) && !(await t.page.isEnabled("#" + id)) && (await t.words()).pre === "locked", J(await t.words()));
+    check("it says what to do" + at, (await t.text(ROW + " .qol-locked")) === LOCK && (await t.text("#" + id + "-name")) === "Guide window: Show" && (await t.text(PANEL + "pre .qol-pre-note")) === "These work only on a pre-release patch on the Test land.", await t.text(ROW));
+    check("the choices, Always first" + at, J(await t.options(id)) === J([["always", "Always"], ["brief", "A few seconds"]]) && (await t.value(id)) === "always");
+    check("the help" + at, (await t.text(ROW + " .qol-desc")) === "A few seconds: when you arrive in town and on a new step, then it fades away.");
+    await t.page.focus(ROW + " .help-tip");
+    await t.page.keyboard.press("Enter");
+    check("more behind ?, by keyboard" + at, (await t.shown("#" + id + "-more")) && (await t.text("#" + id + "-more")).includes("for 8 seconds, then nothing until") && (await t.text("#" + id + "-more")).endsWith("Needs client patch v1.53-pre2 or newer"));
+    await fits(t, "Being tested" + at, "pre");
+    await t.group("guide");
+    check("its own group points there" + at, J(await t.controls(PANEL + "guide")) === J(["qol-guide-mode", "qol-guide-size"]) && (await t.text(PANEL + "guide .qol-tested")) === "Some of this group is being tested: see Being tested.");
+
+    s.slot = true;
+    await t.page.evaluate(() => document.dispatchEvent(new CustomEvent("hvmhfz:patch-channel", { detail: { channel: "pre:mods" } })));
+    await t.page.waitForFunction((x) => !document.getElementById(x).disabled, id);
+    await t.group("pre");
+    check("on the test patch: usable, no lock" + at, !(await t.has(ROW + " .qol-locked")) && !(await t.words()).pre, J(await t.words()));
+    await t.saves(id, "brief", "/guide", { show: "brief" }, SAVED("Guide window"));
+    check("mode and size stay" + at, J(s.guide) === J({ mode: "auto", size: "normal", show: "brief" }), J(s.guide));
+    await t.refused(id, "always", "/guide", [400, { error: "no" }], "Could not save the guide window options: no");
+    await t.page.focus("#" + id);
+    await t.page.keyboard.press("ArrowUp");
+    await t.page.waitForFunction(() => document.getElementById("qol-note").textContent.includes("saved"));
+    check("the keyboard changes it, and the focus stays" + at, s.guide.show === "always" && (await t.page.evaluate(() => document.activeElement.id)) === id, J(s.guide));
+  }
+
+  s.ps3.player = true;
+  await t.goto("#game-options-pre");
+  check("a PS3 player: PC only", (await t.text("#" + id + "-name")) === "Guide window: Show PC only");
+  await t.page.click("#qol-ps3-only");
+  check("Works on my PS3: not there, and nothing points to it", !(await t.has("#" + id)) && !(await t.shown("#qol-tab-pre")) && !(await t.has(".qol-tested")));
+  await t.page.click("#qol-ps3-only");
+  s.ps3.player = false;
+
+  for (const stable of ["v1.53", "v1.60", null]) {
+    s.stable = stable;
+    for (s.slot of [false, true]) {
+      await t.goto("#game-options-guide");
+      check("stable " + stable + ": under Guide size, usable", J(await t.controls("#qol-guide-options")) === J(["qol-guide-size", id]) && (await t.text("#" + id + "-name")) === "Show" && (await t.page.isEnabled("#" + id)) && !(await t.shown("#qol-tab-pre")));
+    }
+  }
+  await t.set("qol-guide-mode", "off");
+  check("window off: folded away with the size", !(await t.has("#" + id)) && (await t.text(PANEL + "guide .qol-folded")) === "Turn it on for 2 more options.");
+  s.guide = { mode: "auto", size: "normal" };
+  for (s.stable of ["v1.52", "v1.53"]) {
+    await t.goto("#game-options-guide");
+    check("an API without the field, stable " + s.stable + ": no row", J(await t.controls(PANEL + "guide")) === J(["qol-guide-mode", "qol-guide-size"]) && !(await t.shown("#qol-tab-pre")) && !(await t.has(".qol-tested")));
+  }
+}];
+
+PARTS.ps3Window = [{ ps3: PS3_WINDOW() }, async (t) => {
+  const { check, s } = t;
+  const id = "qol-ps3-meter-bountyStyle", ROW = "#qol-row-" + id;
+  for (const width of [1280, 375]) {
+    const at = " (" + width + " px)";
+    s.ps3 = PS3_WINDOW();
+    await t.goto("#game-options-guide", width);
+    const rows = await t.controls(PANEL + "guide");
+    check("right after the bounty size, PS3 only" + at, rows.indexOf(id) === rows.indexOf("qol-ps3-bounty-size") + 1 && rows.includes(id) && (await t.text("#" + id + "-name")) === "Bounty window PS3 only", J(rows));
+    check("Cards first, and one line of help" + at, J(await t.options(id)) === J([["cards", "Cards"], ["board", "Quest board"]]) && (await t.value(id)) === "cards" && (await t.text(ROW + " .qol-desc")) === "How the bounties beside the Start menu and their popups look.");
+    await t.saves(id, "board", "/ps3", { bountyStyle: "board" }, SAVED("PlayStation 3"));
+    check("it counts from a change of land too" + at, (await t.result(id)) === "Saved, from your next login or change of land");
+    await t.refused(id, "cards", "/ps3", [503, { error: "no" }], "Could not save the PlayStation 3 options: no");
+    await t.page.focus("#" + id);
+    await t.page.keyboard.press("ArrowUp");
+    await t.page.waitForFunction(() => document.getElementById("qol-note").textContent.includes("saved"));
+    check("the keyboard changes it, and the focus stays" + at, s.ps3.meter.bountyStyle === "cards" && (await t.page.evaluate(() => document.activeElement.id)) === id, J(s.ps3.meter));
+    await fits(t, "Guide & Bounties" + at, "guide");
+  }
+  await t.page.click("#qol-ps3-only");
+  check("it works on a PS3", await t.has("#" + id));
+  await t.page.click("#qol-ps3-only");
+  s.ps3.player = false;
+  await t.goto("#game-options-guide");
+  check("nothing without a PS3", !(await t.has("#" + id)));
+  s.ps3 = PS3();
+  await t.goto("#game-options-guide");
+  check("an API that does not send it: no row, the size stays", !(await t.has("#" + id)) && await t.has("#qol-ps3-bounty-size"));
+}];
+
+PARTS.phone = [{ on: FEATURES.map((f) => f[1]), unknown: true, ps3: PS3_WINDOW(), viewport: { width: 375, height: 812 } }, async (t) => {
   t.s.ps3.camera.freeCamera = true;
   t.s.keys.retireOnDeath = "cart";
   const wide = () => t.page.$$eval("#content *", (n) => n.filter((e) => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".tabs")).slice(0, 5).map((e) => e.tagName + "#" + e.id + "." + e.className));

@@ -784,9 +784,9 @@ G Rank tier and no such rank it is not there and nothing changes.
   `8` G Rank, `a`-`h` the same with a material whose rank is not known. A material's rank is the lowest of all its
   sources (`dev/armor_upgrade_rank.py`), with two stricter rules:
   1. Gathering counts only where a gathering point of the quest uses the drop list (`dev/quest-gathering.tsv`). The
-     quest files also hold lists no point uses, and `hvmhfz_re` `tools/items/quest_snapshot.py` reads those too, so
-     the item pages say True Armor Sphere can be mined at HR1. **Still to fix there:** the item pages' "gathered in",
-     the upgraded pieces' ranks and `deco-sources.json` `hr` use that data. Fixing it moves ranks in every list.
+     quest files also hold lists no point uses. The item pages' "gathered in" follows the same rule since 29 Dec 2026
+     (`hvmhfz_re` part 559, `docs/item-sources.md` 28), and with it the upgraded pieces' ranks and `deco-sources.json`
+     `hr`. The two readers are separate: `dev/check-armor-search-levels.js` compares them.
   2. High Rank quests count from HR31 and HR100 quests from HR100, whatever their file says.
 - **Unknown materials** are named on the card, never guessed. Today they are only in what a piece is made with (about
   507 obtainable HR pieces, e.g. BOF tickets); no obtainable HR piece has an unknown one in a level-up.

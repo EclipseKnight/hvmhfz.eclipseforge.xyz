@@ -231,3 +231,37 @@ details.sub-fold > summary:focus-visible{outline:2px solid var(--focus);outline-
 .road-pref-saved{margin:10px 0 0}
 #road-pref-rules{margin:16px 0}
 #road-pref-rules li{margin:0 0 6px;font-size:.92rem}
+
+/* Your gifts (js/account-login-gifts.js): the login gift card as a punch card, then the open seasonal gifts.
+   A stamp given is a filled seal with a check mark, one to come an empty ring with its number: told apart without colour. */
+.char-overview-side{min-width:0}
+.char-overview-side:not(:has(> .panel:not([hidden]))){display:none}
+.lg-card{padding:14px 16px;border:2px dashed var(--gold);border-radius:12px;background:var(--parchment-3)}
+.lg-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px}
+.login-gifts :is(h3,h4){margin:0;color:var(--ink)}
+.login-gifts h3{font-size:1.15rem;line-height:1.3}
+.login-gifts h4{font-size:1rem;line-height:1.35;overflow-wrap:anywhere}
+.lg-count{font:700 .95rem/1 var(--font-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lg-stamps{display:grid;grid-template-columns:repeat(var(--lg-of),minmax(0,58px));gap:8px;margin:12px 0 14px}
+.lg-stamp{position:relative;display:grid;place-items:center;box-sizing:border-box;aspect-ratio:1;border:2px dashed var(--line);border-radius:50%;
+  color:var(--ink-soft);font:700 1rem/1 var(--font-ui)}
+.lg-stamp.is-next{border:2px solid var(--gold-ink);color:var(--gold-ink)}
+.lg-stamp.is-given{border:2px solid var(--wax);background:var(--wax);box-shadow:inset 0 0 0 2px var(--wax),inset 0 0 0 3px var(--parchment-3);transform:rotate(-8deg)}
+.lg-stamp.is-given:nth-child(even){transform:rotate(6deg)}
+.lg-stamp.is-given::after{content:"";box-sizing:border-box;width:26%;height:50%;margin-top:-12%;border:solid var(--parchment-3);border-width:0 4px 4px 0;transform:rotate(42deg)}
+.lg-full{margin:0 0 10px;font-weight:700;color:var(--teal)}
+.lg-items{display:flex;flex-wrap:wrap;gap:2px 18px;margin:4px 0;padding:0;list-style:none}
+.lg-items li{display:flex;align-items:center;min-height:36px;font-weight:600;overflow-wrap:anywhere}
+.lg-items a{display:inline-flex;align-items:center;gap:8px;min-height:36px;border:0}
+.lg-items a > span:last-child{border-bottom:1px dotted currentColor}
+.lg-when{margin:2px 0 0;line-height:1.45}
+.lg-note{margin:8px 0 0;color:var(--ink-soft);font-size:.88rem;line-height:1.45;overflow-wrap:anywhere}
+.login-gifts .lg-seasons-title{margin:18px 0 8px}
+.lg-card + .lg-seasons-title{margin-top:20px}
+.lg-seasons{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.lg-season{padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:3px;background:rgba(255,255,255,.35)}
+.lg-season.is-given{border-left-color:var(--teal)}
+.lg-season-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px}
+.lg-until{color:var(--ink-soft);font-size:.88rem}
+.lg-foot{margin:16px 0 0;line-height:2}
+@media (max-width:480px){.lg-card{padding:12px}.lg-stamps{gap:6px}.lg-stamp{font-size:.9rem}}

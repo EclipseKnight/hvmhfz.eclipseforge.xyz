@@ -890,7 +890,8 @@
     cardLink.hidden = false;
     cardLink.href = hunterCardUrl(id);
     // The "Your next step" panel follows the character shown here (js/account-next-step.js).
-    document.dispatchEvent(new CustomEvent("hv:character", { detail: { id: String(id) } }));
+    // "own": false for an admin's look at another account's character (js/account-login-gifts.js hides then).
+    document.dispatchEvent(new CustomEvent("hv:character", { detail: { id: String(id), own: own } }));
     var path = "/api/account/characters/" + encodeURIComponent(id);
     // The Sky Corridor block (Tower Rank, districts open, records) from the public hunter answer
     // (js/sky.js); on its own so a slow or missing answer never holds up the view. A character the
@@ -1072,14 +1073,22 @@
       window.history.replaceState(null, "", "#characters");
       window.dispatchEvent(new PopStateEvent("popstate")); // js/subtabs.js reads the address again
     }
-    Promise.all([request("/api/account/characters"), request("/api/account").catch(function () { return null; })])
+    // The scripts after this one listen for "hv:character": a quick API answer must not send it before they have run.
+    var scriptsIn = new Promise(function (done) {
+      if (document.readyState !== "loading") done();
+      else document.addEventListener("DOMContentLoaded", done);
+    });
+    Promise.all([request("/api/account/characters"), request("/api/account").catch(function () { return null; }), scriptsIn])
       .then(function (results) {
         state.characters = results[0] || [];
         var account = results[1];
         if (account && (account.roles || []).indexOf("ROLE_ADMIN") !== -1 && adminFold) adminFold.hidden = false;
         var admin = !!(account && (account.roles || []).indexOf("ROLE_ADMIN") !== -1);
         state.ready = true;
-        if (!state.characters.length) return; // the cards say so (js/account.js)
+        if (!state.characters.length) { // the cards say so (js/account.js)
+          document.dispatchEvent(new CustomEvent("hv:no-characters")); // js/account-login-gifts.js has a card for it too
+          return;
+        }
         var asked = charParam();
         // another account's character only for an admin (the admin view); anyone else gets their own list
         if (asked && !state.requested && (isOwn(asked) || admin)) state.requested = asked;

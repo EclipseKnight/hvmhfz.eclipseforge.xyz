@@ -33,7 +33,7 @@ main.sheet .pl-people li{margin:0;background:rgba(255,250,236,.55);border:1px so
 main.sheet .pl-people img{display:block;width:100%;height:auto;margin:0;border:0;background:#2b1d12}
 .pl-people strong{display:block;padding:9px 11px 0;font-size:.95rem;line-height:1.25}
 .pl-people span{display:block;padding:3px 11px 11px;font-size:.86rem;line-height:1.4;color:var(--ink-soft)}
-.pl-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin:1.2em 0}
+.pl-steps{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin:1.2em 0}
 main.sheet .pl-steps figure.hb-fig{margin:0;width:auto}
 main.sheet .pl-people a{display:block;color:inherit;text-decoration:none;border:0}
 main.sheet .pl-people a:hover strong,main.sheet .pl-people a:focus-visible strong{color:var(--wax);text-decoration:underline}

@@ -44,6 +44,7 @@ Check: python3 dev/check-sources.py (every source page and item link resolves; t
 import json
 import pathlib
 import sys
+from importlib import import_module
 
 from item_sources import SOURCE_KEYS, count_sources  # dev/item_sources.py
 
@@ -51,6 +52,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 RE_DETAIL = pathlib.Path("/root/mhfz/hvmhfz_re/data/item_sources_detail.json")
 WHERE_INPUTS = ROOT / "dev" / "quest-where-inputs.json"   # dev/make-quest-where.py (quest_places)
+GIFTS = ROOT / "dev" / "gifts-missions.json"   # dev/make-gift-data.py (with_gifts)
 V132 = ROOT / "dev" / "weapon-progression-v132.json"   # dev/make-v132-data.py (apply_v132)
 
 GROUPS = [
@@ -87,6 +89,8 @@ def build(detail, names, places=None):
             continue  # the monster pages and the item page's "Dropped by" cover drops
         pages[sid] = {"id": sid, "name": s["name"], "group": s["group"], "cur": s.get("cur", ""),
                       "about": s.get("about", ""), "rows": []}
+        if s.get("guide"):
+            pages[sid]["guide"] = s["guide"]   # [address, words]: the guide that explains the source (js/source.js)
     for r in detail["rows"]:
         if r["item"] not in names:
             skipped += 1
@@ -231,6 +235,12 @@ def without_unknown_custom_quests(detail):
     return dict(detail, quests=quests)
 
 
+def with_gifts(detail):
+    """The detail with the login gifts and seasonal gifts (dev/gifts-missions.json), which hvmhfz_re's file has not."""
+    sources, rows = import_module("make-gift-data").gift_sources(json.loads(GIFTS.read_text(encoding="utf-8")))
+    return dict(detail, sources=dict(detail["sources"], **sources), rows=detail["rows"] + rows)
+
+
 def quest_places(inputs):
     """{event list type: "Counter > menu"} of the stable patch's counters (dev/quest-where-inputs.json, as
     dev/make-quest-where.py reads it): where the game lists a quest of that type. Two counters are joined by " or "."""
@@ -320,6 +330,7 @@ def main(argv):
         src = pathlib.Path(argv[argv.index("--re") + 1])
     detail = without_unknown_custom_quests(json.loads(src.read_text(encoding="utf-8")))
     detail = apply_v132(detail, json.loads(V132.read_text(encoding="utf-8")))
+    detail = with_gifts(detail)
     items = json.loads((DATA / "items" / "index.json").read_text(encoding="utf-8"))["items"]
     names = {r[0]: r[1] for r in items}
     index, pages, per_item = build(detail, names, quest_places(json.loads(WHERE_INPUTS.read_text(encoding="utf-8"))))

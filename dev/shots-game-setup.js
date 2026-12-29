@@ -7,7 +7,7 @@
 "use strict";
 const path = require("path");
 const { chromium } = require("playwright");
-const { create, serve, PS3 } = require("./account-qol-fake.js");
+const { create, serve, PS3, PS3_WINDOW } = require("./account-qol-fake.js");
 
 const [folder, prefix = "", only = ""] = process.argv.slice(2);
 if (!folder) { console.error("usage: shots-game-setup.js <folder> [prefix [name,name]]"); process.exit(2); }
@@ -22,6 +22,9 @@ const SHOTS = [
   ["controls", "#game-options-controls", some],
   ["look", "#game-options-look", some],
   ["ps3-guide", "#game-options-guide", Object.assign({ ps3: PS3() }, some)],
+  ["ps3-window", "#game-options-guide", Object.assign({ ps3: PS3_WINDOW() }, some)],
+  ["show-stable", "#game-options-pre", Object.assign({}, some, { stable: "v1.52" })],
+  ["show-test", "#game-options-pre", Object.assign({}, some, { stable: "v1.52", slot: true, guide: { mode: "auto", size: "normal", show: "brief" } })],
   ["ps3-filter", "#game-options-ps3", Object.assign({ ps3: PS3() }, some)],
   ["ps3-combat", "#game-options-combat", ps3],
   ["ps3-quest", "#game-options-quest", ps3],
