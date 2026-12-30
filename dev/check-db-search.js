@@ -50,6 +50,11 @@ const ids = {}; // page file -> its ids
 const problems = [];
 const check = (ok, text) => { if (!ok) problems.push(text); };
 const json = (rel) => JSON.parse(fs.readFileSync(path.join(root, rel), "utf8"));
+/* "source.html?id=general-counter": a page of js/source-quests.js, there when the counter's quest list is */
+const counterPage = (file) => {
+  const m = /^source\.html\?id=([a-z-]+)$/.exec(file);
+  return !!m && fs.existsSync(path.join(root, "data/sources/quests", m[1] + ".json"));
+};
 
 function staticChecks() {
   const index = childProcess.spawnSync("python3", [path.join(root, "dev/make-search-index.py"), "--check"], { encoding: "utf8" });
@@ -69,6 +74,10 @@ function staticChecks() {
   const pagesIndex = json("data/search/pages.json");
   
   pagesIndex.pages.forEach(([file, title, desc]) => {
+    if (file.includes("?")) {   // a quest counter's own page (dev/make-quest-counters.py)
+      check(counterPage(file) && title && desc, "pages.json: " + file + " does not exist, or has no title or description");
+      return;
+    }
     const text = fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), "utf8") : null;
     check(text !== null, "pages.json: " + file + " does not exist");
     if (text === null) return;
@@ -240,7 +249,7 @@ async function main() {
     await page.keyboard.press("Escape");
 
     // pages and their sections: the "Guides and pages" group is first, and these queries find these links
-    const wants = { "zenith": ["/guide-frontier-zenith.html", "/guide-frontier-zenith.html#zenith-skills"],
+    const wants = { "general quest counter": ["/source.html?id=general-counter"], "zenith": ["/guide-frontier-zenith.html", "/guide-frontier-zenith.html#zenith-skills"],
       "hunter rank": ["/guide-frontier-hunter-rank.html"], "japanese": ["/faq.html#japanese"],
       "install linux": ["/play.html", "/"], "linux": ["/play.html#linux-title"], "rules": ["/rules.html"],
       "appeal": ["/rules.html#appeals"], "set builder": ["/set-builder.html"], "road": ["/guide-roads.html"],
@@ -260,7 +269,7 @@ async function main() {
       for (const h of got) {
         const [file, id] = h.split("#");
         const f = file === "/" ? "index.html" : file.slice(1);
-        check(fs.existsSync(path.join(root, f)) && (!id || (ids[f] && ids[f].has(id))), tag + ": '" + q + "' links " + h + ", which does not exist");
+        check((counterPage(f) || fs.existsSync(path.join(root, f))) && (!id || (ids[f] && ids[f].has(id))), tag + ": '" + q + "' links " + h + ", which does not exist");
       }
       if (q === "zenith") {
         check(got[0] === "/guide-frontier-zenith.html", tag + ": 'zenith': the page's own row is first, got " + got[0]);

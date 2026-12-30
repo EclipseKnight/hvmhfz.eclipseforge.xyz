@@ -1,6 +1,6 @@
 /* Sources: /sources.html, every place items come from on Hunsterverse (data/sources/index.json, from
    dev/make-source-data.py), grouped (shops, gacha, events and gifts, Sky Corridor, crafting, exchanges, quests),
-   each with how many items it gives, who has it (data/places.json) and linking to its page /source.html?id=. The box filters by name and person as you type
+   after the counters and people that give quests ("counters", dev/make-quest-counters.py), each with how many items it gives, who has it (data/places.json) and linking to its page /source.html?id=. The box filters by name and person as you type
    (?q= stays in the address). */
 (function () {
   "use strict";
@@ -17,6 +17,7 @@
   }
 
   function num(n) { return Number(n).toLocaleString("en-US"); }
+  function plural(n, one) { return num(n) + " " + one + (n === 1 ? "" : "s"); }
 
   /* Who runs it: portrait and name, linked to the place in the guide (data/places.json, dev/make-places.py). */
   function whoCell(place) {
@@ -36,45 +37,47 @@
     return td;
   }
 
+  /* One table: a panel of rows {id, name, n: how many it gives, cur: currency (none: no such column), place, about}. */
+  function group(id, title, note, about, heads, list, rows) {
+    var panel = el("section", "panel sources-group");
+    panel.id = "group-" + id;
+    var head = el("div", "panel-head");
+    head.appendChild(el("h2", null, title));
+    head.appendChild(el("span", "panel-head-note", note));
+    panel.appendChild(head);
+    panel.appendChild(el("p", "note-text", about));
+    var table = panel.appendChild(el("div", "table-wrap")).appendChild(el("table", "data-table sticky-first sources-table"));
+    var tr = table.appendChild(el("thead")).appendChild(el("tr"));
+    heads.forEach(function (h) { tr.appendChild(el("th", h[1] || null, h[0])); });
+    var body = table.appendChild(el("tbody"));
+    list.forEach(function (s) {
+      var row = body.appendChild(el("tr"));
+      row.appendChild(el("td")).appendChild(el("a", null, s.name)).href = "/source.html?id=" + encodeURIComponent(s.id);
+      row.appendChild(el("td", "num", num(s.n))).dataset.sort = s.n;
+      if (s.cur !== undefined) row.appendChild(el("td", null, s.cur || "-"));
+      row.appendChild(whoCell(s.place));
+      row.appendChild(el("td", null, s.about || ""));
+      row.dataset.hay = (s.name + " " + title + " " + (s.cur || "") + " " + (s.place ? s.place.title : "")).toLowerCase();
+      rows.push([row, panel]);
+    });
+    view.appendChild(panel);
+  }
+
   function render(data, where) {
     view.textContent = "";
     var rows = [];
+    var counters = data.counters || [];
+    if (counters.length) {
+      group("counters", "Quest counters", plural(counters.length, "counter"), "Who gives quests, and every quest on their lists.",
+        [["Counter"], ["Quests", "num"], ["Who has it"], ["What it is"]],
+        counters.map(function (c) { return { id: c[0], name: c[1], n: c[2], about: c[3], place: where.places[c[0]] }; }), rows);
+    }
     (data.groups || []).forEach(function (g) {
       var mine = (data.sources || []).filter(function (s) { return s[2] === g[0]; });
       if (!mine.length) return;
-      var panel = el("section", "panel sources-group");
-      panel.id = "group-" + g[0];
-      var head = el("div", "panel-head");
-      head.appendChild(el("h2", null, g[1]));
-      head.appendChild(el("span", "panel-head-note", mine.length + (mine.length === 1 ? " source" : " sources")));
-      panel.appendChild(head);
-      panel.appendChild(el("p", "note-text", g[2]));
-      var wrap = el("div", "table-wrap");
-      var table = el("table", "data-table sticky-first sources-table");
-      var tr = el("tr");
-      [["Source"], ["Items", "num"], ["Currency"], ["Who has it"], ["What it is"]].forEach(function (h) { tr.appendChild(el("th", h[1] || null, h[0])); });
-      table.appendChild(el("thead")).appendChild(tr);
-      var body = el("tbody");
-      mine.forEach(function (s) {
-        var row = el("tr");
-        var name = el("td");
-        name.appendChild(el("a", null, s[1])).href = "/source.html?id=" + encodeURIComponent(s[0]);
-        row.appendChild(name);
-        var n = el("td", "num", num(s[4]));
-        n.dataset.sort = s[4];
-        row.appendChild(n);
-        row.appendChild(el("td", null, s[3] || "-"));
-        var place = where.places[where.sources[s[0]]];
-        row.appendChild(whoCell(place));
-        row.appendChild(el("td", null, s[5] || ""));
-        row.dataset.hay = (s[1] + " " + g[1] + " " + (s[3] || "") + " " + (place ? place.title : "")).toLowerCase();
-        body.appendChild(row);
-        rows.push([row, panel]);
-      });
-      table.appendChild(body);
-      wrap.appendChild(table);
-      panel.appendChild(wrap);
-      view.appendChild(panel);
+      group(g[0], g[1], plural(mine.length, "source"), g[2],
+        [["Source"], ["Items", "num"], ["Currency"], ["Who has it"], ["What it is"]],
+        mine.map(function (s) { return { id: s[0], name: s[1], n: s[4], cur: s[3], about: s[5], place: where.places[where.sources[s[0]]] }; }), rows);
     });
     if (data.taken) {
       view.appendChild(el("p", "note-text", "From the server's shops, events and quest lists as of " + data.taken +

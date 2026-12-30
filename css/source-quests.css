@@ -1,0 +1,34 @@
+/* The quests of a counter on /source.html?id=<counter> (js/source-quests.js): folds in folds, a table in each. */
+.sq-parts{margin:0 0 14px}
+.sq-parts .chip{text-decoration:none}
+.sq-quests .toolbar{align-items:flex-end}
+.sq-rank-filter select{min-width:150px}
+.sq-menu>.sq-folds>.sq-fold:first-child{margin-top:0;border-top:0}
+.sq-fold{margin-top:4px!important}
+.sq-fold .sq-body{padding:0 0 10px 16px}
+.sq-fold>summary h4{display:inline;margin:0;font:600 .95rem/1.3 var(--font-ui);color:var(--ink)}
+.sq-body>.note-text{margin:0 0 8px}
+.sq-table td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.sq-table .sq-name{width:46%}
+.sq-table .sq-rank{width:16%}
+.sq-table .sq-chapter{width:14%}
+.sq-more{display:block;margin-top:2px;font-size:.82rem;color:var(--ink-soft)}
+.sq-badge{margin-left:8px}
+.sq-also{margin:0 0 14px}
+.sq-custom{margin:18px 0 0}
+.sq-trades{columns:3 240px;margin:0;padding-left:18px;font-size:.9rem}
+.sq-items ul{margin:0;padding-left:18px;columns:2 280px}
+.sq-items li{break-inside:avoid;margin-bottom:8px}
+@media (max-width:640px){
+  .sq-fold .sq-body{padding-left:0}
+  .sq-fold .sq-fold{margin-left:10px}
+  .sq-fold .sq-fold .sq-body{margin-left:-10px}
+  .sq-table,.sq-table tbody,.sq-table tr,.sq-table td{display:block}
+  .sq-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .sq-table tr{padding:9px 8px;border-top:1px solid rgba(189,166,122,.45)}
+  .sq-table td,.sq-table .sq-name,.sq-table .sq-rank,.sq-table .sq-chapter{width:auto;padding:0;border:0}
+  .sq-table .sq-name a{display:inline-block;padding:4px 0;font-size:.95rem}
+  .sq-table .sq-chapter,.sq-table .sq-rank{font-size:.82rem;color:var(--ink-soft)}
+  .sq-table .sq-rank .sq-more{display:inline;margin-left:6px;font-size:inherit}
+  .sq-rank-filter select{width:100%;max-width:none}
+}

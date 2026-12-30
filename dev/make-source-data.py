@@ -38,6 +38,9 @@ Approved custom quests (made by players on this site, ids from 65000) have no qu
 quest data: their titles, ranks and places go into data/sources/index.json "custom", their reward rows into the item
 files. One the detail file has no title and rewards for is left out (without_unknown_custom_quests()).
 
+After that it runs dev/make-quest-counters.py: data/sources/quests/<counter>.json (the quests each counter gives) and
+"counters" in data/sources/index.json, from data/quest-where.json. So whoever runs this script gets both.
+
 Usage: python3 dev/make-source-data.py [--re /root/mhfz/hvmhfz_re/data/item_sources_detail.json]
 Check: python3 dev/check-sources.py (every source page and item link resolves; tests this script too).
 """
@@ -335,6 +338,7 @@ def main(argv):
     names = {r[0]: r[1] for r in items}
     index, pages, per_item = build(detail, names, quest_places(json.loads(WHERE_INPUTS.read_text(encoding="utf-8"))))
     write(index, pages, DATA / "sources")
+    import_module("make-quest-counters").write()   # the quest lists of the counters, and their rows in that index
     merge_items(DATA / "items", per_item, names)
     with_src = sum(1 for v in per_item.values() if any(v.get(k) for k in ("where", "offered", "gather", "fish", "supply")))
     print(f"{len(pages)} sources, {sum(len(p['rows']) for p in pages.values())} rows, {len(per_item)} items with "

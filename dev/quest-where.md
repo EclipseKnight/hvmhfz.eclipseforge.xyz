@@ -181,6 +181,33 @@ Open (not in the script):
 - A quest taken without the counter frame (an item, a Hunter Navi screen, an NPC that accepts a quest without
   `0x1036e7c0`) was not searched for. Every list found goes through `0x1036e7c0` and the frame's accept `0x1037b670`.
 
+## Who gives quests (2026-12-30)
+
+Each counter has one page with all its quests, `/source.html?id=<counter>` (`dev/make-quest-counters.py`, `js/source-quests.js`;
+who stands where: `QUESTS` in `dev/places/table.py`). Every person of `dev/places/table.py` was held against the NPC kinds that
+open a quest counter (the audit above). "Gives none" means: nothing in our data shows a quest list behind that person.
+
+| Person (kind) | Gives quests? | Page, or why not |
+|---|---|---|
+| General Quest Counter (0x28), G Rank Quest Counter (0xf3), Series Quest Counter (0xeb), Winner Quest Counter (0x77), Caravan Quest Counter (0xb6), H.Road/Sky Corridor counter (0x26), Guild Master (0x40), Felyne Attendant with the Diva Defense menu (0xf6) | yes | `general-counter`, `g-rank-counter`, `series-counter`, `winner-counter`, `caravan-counter`, `road-counter`, `guild-master`, `diva-counter` |
+| Quill Felyne (0x98) and the G Rank Quest Counter (0xf3) in the Guild Hall | yes, the town counters' lists | the same pages, named there under "in your Guild Hall" |
+| Rookie counter; a new character's opening | in the data, no place in the table | `rookie-counter`, `opening`; not checked in game |
+| Route Quest Counter (0x4f) | not shown | it opens type 0xf: the Caravan's ★ Rank and G Rank rows, which hold no quest ids, and the Pallone Festival screens |
+| Kaiji Ito, Man in Coat, YoRHa Member (0x29, 0x2a, 0x2b) | no | they hand over an item (hvmhfz_re `data/npc_gifts.tsv`); a quest needs it, a counter lists that quest |
+| Hiden Instructor S and R | not proven | the guides say they have quests; no list of theirs was found in the client's counters |
+| Felyne Attendants at the Prayer Fountain (0xf8) | not proven | they start the Diva's story; its chapters' quest gates were scanned only for the 154 series listed in November |
+| HS Match/Other (0x42), HS Equipment Counter (0xf0), HS Match Counter (0xf2) | not proven | kind 0xf0 opens the General Quest Counter's default rows from the house's code; not traced to the hall |
+| Everybody else in the table (shops, smiths, gacha, Rastas, chefs, garden, My Tore, Kiel, the Great Slaying Felyne...) | no | their kinds open no quest counter |
+
+Custom quests (ids from 65000) are not in these lists or their counts. Each page names the ones on its counter below the list
+(`custom` in `data/sources/index.json`) and links their boards, `/quest.html?id=<id>`.
+
+**What keeps the pages current.** `dev/make-source-data.py` runs `make-quest-counters.py`, so hvmhfz_ops' sources-auto rebuilds
+them on every run and commits them (`data/sources` is in its `GENERATED`). It does not read the live quest lists into
+`data/quest-where.json`: for that it would have to run `make-quest-where.py --live-only`, `make-quest-where.py` and
+`make-quest-pieces.py` before `make-source-data.py`, and have `dev/quest-where-inputs.json`, `data/quest-where.json` and
+`data/quests/pieces` in `GENERATED`. When hvmhfz_re's `data/series_quests.tsv` changes: `make-quest-counters.py --collect`.
+
 ## Counts (2026-11-28)
 
 Since v1.32 is stable (28 Nov): 1,946 offered (the 37 SR Guide Quests for everyone; the 6 Sky Corridor short maps

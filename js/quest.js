@@ -40,12 +40,15 @@
     return p.path + (more.length ? " (" + more.join("; ") + ")" : "");
   }
 
-  // The counter a path starts with, as a link to its picture and its number on the map (dev/places/table.py has the names).
+  // The counter a path starts with, as a link to its own page: every quest it has, who stands there and the way to it
+  // (dev/make-quest-counters.py; dev/check-quest-where.js compares this list with its COUNTERS).
   var COUNTERS = {
-    "General Quest Counter": "guide-mezeporta.html#general-counter", "G Rank Quest Counter": "guide-mezeporta.html#g-rank-counter",
-    "Series Quest Counter": "guide-mezeporta.html#series-counter", "Winner Quest Counter": "guide-mezeporta.html#winner-counter",
-    "Guild Master (Mezeporta)": "guide-mezeporta.html#guild-master", "H.Road/Sky Corridor": "guide-mezeporta.html#road-counter",
-    "Caravan Quest Counter": "guide-mezeporta-caravan.html#caravan-counter"
+    "General Quest Counter": "general-counter", "G Rank Quest Counter": "g-rank-counter",
+    "G Rank Quest Counter (My Missions menu)": "g-rank-counter", "Series Quest Counter": "series-counter",
+    "Rookie counter (Accepting the first quest)": "rookie-counter", "Diva Defense": "diva-counter",
+    "Caravan Quest Counter": "caravan-counter", "Winner Quest Counter": "winner-counter",
+    "Guild Master (Mezeporta)": "guild-master", "H.Road/Sky Corridor": "road-counter",
+    "New character's opening (Mezeporta)": "opening"
   };
 
   function placeLine(p) {
@@ -54,8 +57,8 @@
     var name = p.path.split(" > ")[0];
     if (COUNTERS[name]) {
       var link = el("a", null, name);
-      link.href = "/" + COUNTERS[name];
-      link.title = "See where it is";
+      link.href = "/source.html?id=" + COUNTERS[name];
+      link.title = "All its quests, and where it is";
       line.appendChild(link);
       text = text.slice(name.length);
     }
@@ -86,7 +89,10 @@
     }
     sure.forEach(function (p) { cell.appendChild(placeLine(p)); });
     unsure.forEach(function (p) {
-      cell.appendChild(el("div", "cell-sub muted", "Unconfirmed: " + wherePlaceText(p)));
+      var line = placeLine(p);
+      line.className = "cell-sub muted";
+      line.insertBefore(document.createTextNode("Unconfirmed: "), line.firstChild);
+      cell.appendChild(line);
     });
     return tr;
   }

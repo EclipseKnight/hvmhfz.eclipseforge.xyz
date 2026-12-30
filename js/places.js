@@ -1,5 +1,5 @@
 /* The small pictures at the names in the guides (a.pl-chip, written by dev/make-places.py): a click, tap or Enter opens a card
-   with the big picture, the way there and a link to the Mezeporta map, in the shared window (js/modal.js: Escape, the cross,
+   with the big picture, the way there, a link to the Mezeporta map and, at a quest counter, one to all its quests, in the shared window (js/modal.js: Escape, the cross,
    the dimmed page and Back close it). data/place-cards.json is read at the first one. Without this script, or when that file
    does not load, the chip is a plain link to the map. */
 (function () {
@@ -37,6 +37,9 @@
     if (card.who) text.appendChild(picture("people/" + card.who, card.title + ", up close", 320, 400, ""));
     words.appendChild(node("p", {}, card.how));
     words.appendChild(node("a", { href: href }, "See it on the Mezeporta map"));
+    (card.quests || []).forEach(function (c) {
+      words.appendChild(node("p", {})).appendChild(node("a", { href: "/source.html?id=" + c[0] }, c[1] + ", all quests"));
+    });
     words.appendChild(node("p", { "class": "pl-card-note" }, "Drawn from the game's files."));
     text.appendChild(words);
     body.appendChild(text);

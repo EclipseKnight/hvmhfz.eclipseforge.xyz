@@ -1,0 +1,799 @@
+{
+ "_about": "The Series Quest Counter's series in its own order, by dev/make-quest-counters.py --collect. steps: what each chapter asks for (0: clear a named quest, 1: hunt, 2: deliver, 4: pay; hvmhfz_re docs/series-quests.md); quests: [chapter, quest].",
+ "series": [
+  {
+   "tab": "Beginners",
+   "title": "【Rookie Hunter Charge Ahead!】",
+   "steps": [1, 1, 1, 5, 0, 6, 2, 6, 6, 6, 1, 6, 6, 6, 2, 0, 6, 1, 0, 0, 6, 6, 6, 2, 0, 6, 1, 6, 1, 6, 6, 6, 5, 0, 0, 0, 0, 0, 2],
+   "quests": [[5, 26009], [16, 26115], [19, 26175], [20, 21837], [25, 26428], [34, 26256], [35, 26348], [36, 26329], [37, 26238], [38, 26338]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Finale: Looking Back with Mizuki",
+   "steps": [0, 0, 1, 0],
+   "quests": [[1, 54244], [2, 23485], [4, 23590]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 12: Looking Back with Mizuki",
+   "steps": [0, 0, 1, 0],
+   "quests": [[1, 56148], [2, 51129], [4, 56149]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 11: Looking Back with Mizuki",
+   "steps": [1, 1, 1, 0],
+   "quests": [[4, 53314]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 10: Looking Back with Mizuki",
+   "steps": [1, 1, 1, 0],
+   "quests": [[4, 53324]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 9: Looking Back with Mizuki",
+   "steps": [6, 6, 0, 0],
+   "quests": [[3, 23424], [4, 56139]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 8: Looking Back with Mizuki",
+   "steps": [6, 6, 0, 0],
+   "quests": [[3, 56141], [4, 56142]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 7: Looking Back with Mizuki",
+   "steps": [0, 0, 6, 0],
+   "quests": [[1, 23492], [2, 56134], [4, 56138]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 6: Looking Back with Mizuki",
+   "steps": [0, 1, 6, 0],
+   "quests": [[1, 51128], [4, 56135]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 5: Looking Back with Mizuki",
+   "steps": [0, 0, 0, 0],
+   "quests": [[1, 53321], [2, 21156], [3, 21164], [4, 53320]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 4: Looking Back with Mizuki",
+   "steps": [6, 1, 0, 0],
+   "quests": [[3, 51127], [4, 53319]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 3: Looking Back with Mizuki",
+   "steps": [6, 6, 0, 0],
+   "quests": [[3, 51126], [4, 51125]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 2: Looking Back with Mizuki",
+   "steps": [6, 0, 0, 0],
+   "quests": [[2, 21141], [3, 53318], [4, 53317]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "Year 1: Looking Back with Mizuki",
+   "steps": [6, 6, 0, 0],
+   "quests": [[3, 53316], [4, 53315]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Old Uncanny Tales】",
+   "steps": [2, 6, 1, 6, 1, 6, 1, 2, 6, 1, 6, 1, 6, 1, 2, 6, 1, 1, 1, 6, 1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the B-Rank Monsters】",
+   "steps": [0, 0, 0, 0, 0],
+   "quests": [[1, 53303], [2, 53302], [3, 53304], [4, 53305], [5, 53306]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki's Awards Ceremony】",
+   "steps": [0],
+   "quests": [[1, 56081]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the b-Rank Monsters】",
+   "steps": [0, 0, 0, 0, 0],
+   "quests": [[1, 51124], [2, 53301], [3, 53298], [4, 53299], [5, 51123]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki's Foot Secret】",
+   "steps": [2],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Adept Hunter: Daimyo Hermitaur】",
+   "steps": [1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Adept Hunter: Gasurabazura】",
+   "steps": [1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Adept Hunter: Inagami】",
+   "steps": [1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Adept Hunter: Shining Thunderbird】",
+   "steps": [1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Adept Hunter: Apex Dragon】",
+   "steps": [1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the Crab Party!】",
+   "steps": [1, 1, 6, 6, 0],
+   "quests": [[5, 40242]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Old Uncanny Tales [Wind]】",
+   "steps": [2, 1, 1, 1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Old Uncanny Tales [Ring]】",
+   "steps": [2, 1, 1, 1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Old Uncanny Tales [Rain]】",
+   "steps": [2, 1, 1, 1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Old Uncanny Tales [Mtn/River/Cloud]】",
+   "steps": [2, 6, 2, 6, 2, 6],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the Secret Blueprint】",
+   "steps": [0, 0, 0, 0, 0, 0],
+   "quests": [[1, 53260], [2, 53260], [3, 53260], [4, 55759], [5, 55760], [6, 55761]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【The Receptionists' Memories】",
+   "steps": [0, 6, 0, 0, 0, 0, 0],
+   "quests": [[1, 21039], [3, 22038], [4, 22064], [5, 21821], [6, 22044], [7, 53267]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki's Hunt Marathon R!】",
+   "steps": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Uncanny Tales [Cloud]】",
+   "steps": [2, 6, 0, 6, 0, 6, 0],
+   "quests": [[3, 23520], [5, 23536], [7, 23472]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Uncanny Tales [River]】",
+   "steps": [2, 6, 0, 6, 0, 6, 0],
+   "quests": [[3, 23476], [5, 23540], [7, 23516]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Uncanny Tales [Mountain]】",
+   "steps": [2, 6, 0, 6, 0, 6, 0],
+   "quests": [[3, 23480], [5, 23468], [7, 55365]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mezeporta's 10-Year Journey】",
+   "steps": [6, 0, 6, 1, 0, 0, 1, 0, 6, 0],
+   "quests": [[2, 26402], [5, 21156], [6, 21988], [8, 23489], [10, 23480]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Musou Armor Boost: Deviljho】",
+   "steps": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   "quests": [[1, 23498], [2, 23498], [3, 23498], [4, 23498], [5, 23498], [6, 23498], [7, 23498], [8, 23498], [9, 23498], [10, 23498]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Musou Armor Boost: Gore Magala】",
+   "steps": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   "quests": [[1, 23513], [2, 23513], [3, 23513], [4, 23513], [5, 23513], [6, 23513], [7, 23513], [8, 23513], [9, 23513], [10, 23513]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Musou Armor Boost: Stygian Zinogre】",
+   "steps": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   "quests": [[1, 23493], [2, 23493], [3, 23493], [4, 23493], [5, 23493], [6, 23493], [7, 23493], [8, 23493], [9, 23493], [10, 23493]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Musou Armor Boost: Uragaan】",
+   "steps": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   "quests": [[1, 23495], [2, 23495], [3, 23495], [4, 23495], [5, 23495], [6, 23495], [7, 23495], [8, 23495], [9, 23495], [10, 23495]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Musou Armor Boost: Brachydios】",
+   "steps": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   "quests": [[1, 23497], [2, 23497], [3, 23497], [4, 23497], [5, 23497], [6, 23497], [7, 23497], [8, 23497], [9, 23497], [10, 23497]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Musou Armor Boost: Barioth】",
+   "steps": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   "quests": [[1, 23496], [2, 23496], [3, 23496], [4, 23496], [5, 23496], [6, 23496], [7, 23496], [8, 23496], [9, 23496], [10, 23496]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Musou Armor Boost: Zinogre】",
+   "steps": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   "quests": [[1, 23499], [2, 23499], [3, 23499], [4, 23499], [5, 23499], [6, 23499], [7, 23499], [8, 23499], [9, 23499], [10, 23499]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Musou Armor Boost: Nargacuga】",
+   "steps": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+   "quests": [[1, 23494], [2, 23494], [3, 23494], [4, 23494], [5, 23494], [6, 23494], [7, 23494], [8, 23494], [9, 23494], [10, 23494]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki & GR Variety Soul Infusion!】",
+   "steps": [0, 0, 0, 0, 0],
+   "quests": [[1, 55382], [2, 55383], [3, 55384], [4, 55385], [5, 55386]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki's Hunting Marathon!】",
+   "steps": [2, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the Foreign Blueprint】",
+   "steps": [2, 5, 6, 6],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the Mega Monster Survey!】",
+   "steps": [2],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki's Hotpot Party! 500-Hunt】",
+   "steps": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and Swimsuits: Hunting Spree!】",
+   "steps": [1, 1, 1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the Mystery Letter】",
+   "steps": [6, 1, 6, 6, 1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki's Mermaid Legend!?】",
+   "steps": [0, 0, 0, 0, 0],
+   "quests": [[1, 54684], [2, 54684], [3, 54684], [4, 54684], [5, 54684]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Ilmaris's Heavy Rotation】",
+   "steps": [6, 1, 2, 0, 1, 2],
+   "quests": [[4, 21167]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the Black Leader】",
+   "steps": [0, 2, 1, 5, 1],
+   "quests": [[1, 26170]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mezeporta Resort】",
+   "steps": [2, 6, 2, 1, 0],
+   "quests": [[5, 50126]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Scent of Memories】",
+   "steps": [0, 1, 2, 2, 0],
+   "quests": [[1, 50057], [5, 50058]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Spring Warmth and Sleep Secrets】",
+   "steps": [2, 2, 6, 2, 0],
+   "quests": [[5, 50045]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Song Offered on the Wind】",
+   "steps": [2, 6, 6, 6, 0],
+   "quests": [[5, 50024]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki's Thrilling Secret Talk】",
+   "steps": [4, 4, 4, 4, 4],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Feelings Added to Sweet Treats】",
+   "steps": [0, 2, 0, 2, 6],
+   "quests": [[1, 63380], [3, 63381]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Bond with a Little Friend】",
+   "steps": [2, 0, 6, 0, 1],
+   "quests": [[2, 63298], [4, 63299]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki's Hunter Training Camp?】",
+   "steps": [0, 0, 0, 0, 0],
+   "quests": [[1, 63256], [2, 63257], [3, 63258], [4, 63259], [5, 63260]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【The Carapace Dash Continues!!】",
+   "steps": [6, 6, 0, 6, 2],
+   "quests": [[3, 63218]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【The Road Beyond the Blast】",
+   "steps": [2, 2, 2, 5, 0],
+   "quests": [[5, 63182]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【The Miner and Rare Ores】",
+   "steps": [6, 1, 6, 6, 6],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【The Instructor's Elite Training】",
+   "steps": [6, 6, 6, 6, 0, 0],
+   "quests": [[5, 63062], [6, 63063]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki's Focus Training】",
+   "steps": [6, 6, 1, 0],
+   "quests": [[4, 63037]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Furniture Shop & Power Monsters】",
+   "steps": [6, 6, 6, 6, 6],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Aim for Tough! Secret Training】",
+   "steps": [6, 6, 6, 6, 6],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Super Wyvern Squad Hunter Five】",
+   "steps": [2, 0, 0, 0, 0, 0],
+   "quests": [[2, 63020], [3, 63021], [4, 63022], [5, 63023], [6, 63024]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【A Slightly Nice Favor】",
+   "steps": [6, 6, 6, 6, 6],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【First Variety Soul Infusion】",
+   "steps": [4],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Variety Soul Infusion】",
+   "steps": [6, 6, 6, 6, 0],
+   "quests": [[5, 62989]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Violet Cloud Thread】",
+   "steps": [6, 0, 6, 0, 0, 1, 0],
+   "quests": [[2, 62964], [4, 62965], [5, 62966], [7, 26228]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Rainbow Research】",
+   "steps": [6, 6, 1, 1, 6, 6, 2],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the Wandering Sculptor】",
+   "steps": [1, 1, 1, 1, 1, 6],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki's Thrilling Secret】",
+   "steps": [4, 4, 4, 4, 4],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Variety Soul Infusion for 2!】",
+   "steps": [0, 0, 0, 0, 0],
+   "quests": [[1, 62860], [2, 62861], [3, 62862], [4, 62863], [5, 62864]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Variety Soul Infusion for 4!】",
+   "steps": [0, 0, 0, 0],
+   "quests": [[1, 62865], [2, 62866], [3, 62867], [4, 62868]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【The Red Cat and the Golden Fish】",
+   "steps": [2, 0, 0, 2, 0, 2],
+   "quests": [[2, 62823], [3, 62824], [5, 62825]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Beyond The Sky】",
+   "steps": [6, 6, 6, 6, 6],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Princess of Genesis and Flux】",
+   "steps": [6, 1, 1, 1, 1, 0, 6],
+   "quests": [[6, 62717]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the Resonance Box】",
+   "steps": [5, 5, 2, 1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Crustacean Dash!】",
+   "steps": [1, 1, 6, 1, 6, 2, 1, 1],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Maze of Wisdom】",
+   "steps": [6, 6, 2, 6, 6],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Discovery Report】",
+   "steps": [2, 1, 1, 6, 0],
+   "quests": [[5, 62528]]
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the Fragrant Branch】",
+   "steps": [2, 1, 2, 6, 2],
+   "quests": []
+  },
+  {
+   "tab": "Veteran",
+   "title": "【Mizuki and the Hiden Book】",
+   "steps": [0, 0, 6],
+   "quests": [[1, 21494], [2, 63151]]
+  }
+ ],
+ "exchanges": [
+  {
+   "tab": "Item exchange",
+   "title": "【Sakura Porta Card (Rite Bk: Scarlet)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Sakura Porta Card (Rite Bk: Azure)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Sakura Porta Card (Rite Bk: Dark)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Sakura Porta Card (Art Bk: Scarlet)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Sakura Porta Card (Art Bk: Azure)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Sakura Porta Card (Art Bk: Dark)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Sakura Porta Card (5,000,000 Gz)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Tandre Unlock Ticket D】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Evol Ticket】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Evol Ticket D】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Harokyu Unlock Ticket D】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Sakura Porta Ticket (5,000,000z)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Sakura Porta Ticket (100 pcs)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Sakura Porta Ticket (40 pcs)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Letter to the Guild (50 pcs)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Large Armor Sphere】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Super Armor Sphere】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Ultimate Armor Sphere】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Paw Coin: Gold】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Paw Coin: Silver】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Paw Coin: Bronze】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Paw Coin: Lead】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Paw Coin: Iron】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Paw Coin: Steel】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Paw Medal (Dyuragaua)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Paw Medal (Gurenzeburu)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Paw Medal (Doragyurosu)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Paw Medal (Volganos)】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【HC Paw Medal】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Danshin P Ticket】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Ameniki P Ticket】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Kuroni P Ticket】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Ahabar P Ticket】"
+  },
+  {
+   "tab": "Item exchange",
+   "title": "【Famitsu Ticket】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Caravan Moon Box】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Caravan Star Box】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Caravan Flower Box】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Caravan Snow Box】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Caravan Sky Box】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Caravan Plum Box】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Caravan Chrysanthemum Box】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Caravan Cherry Blossom Box】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Caravan Camellia Box】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Caravan Hollyhock Box】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Caravan Orchid Box】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Reisei Petal】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Wanderer's Thread】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Kind Heart】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Phantom Dustshroom】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Oblivion Flute】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Precious Heart】"
+  },
+  {
+   "tab": "Pallone exchange",
+   "title": "【Forgotten Seashell】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Song Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Dancing Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Bloom Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Ren Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Praise Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Bullet Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【High Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Kan Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Tomo Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Rhyme Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Marked Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Poem Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Life Prayer Gem】"
+  },
+  {
+   "tab": "Diva exchange",
+   "title": "【Kind Prayer Gem】"
+  }
+ ]
+}

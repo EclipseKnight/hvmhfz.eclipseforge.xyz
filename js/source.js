@@ -2,7 +2,8 @@
    table...). Data from dev/make-source-data.py: data/sources/index.json (names, groups) and data/sources/<id>.json
    (every item it gives with quantity, price, chance, limits and materials); item names and icons from
    data/items/index.json. The table filters as you type (?q= stays in the address) and sorts by any column
-   (js/tablesort.js), 50 rows to a page (js/pager.js). A shop or counter shows who runs it and where (data/places.json). Each item links to its page, whose "Where to get it" links back here. */
+   (js/tablesort.js), 50 rows to a page (js/pager.js). A shop or counter shows who runs it and where (data/places.json).
+   The id of a quest counter ("counters" in the index) shows the quests it gives instead: js/source-quests.js. Each item links to its page, whose "Where to get it" links back here. */
 (function () {
   "use strict";
 
@@ -73,7 +74,8 @@
     return img;
   }
 
-  function placeBox(place) {
+  /* counter: the row of the quest counter this person also is, on the page of one of its item lists */
+  function placeBox(place, counter) {
     var box = el("section", "panel src-place");
     box.setAttribute("aria-labelledby", "src-place-title");
     if (place.pic) {
@@ -95,6 +97,7 @@
     text.appendChild(el("h2", null, place.title)).id = "src-place-title";
     text.appendChild(el("p", null, place.how));
     text.appendChild(el("p")).appendChild(el("a", null, "See it in the guide")).href = place.page;
+    if (counter) text.appendChild(el("p")).appendChild(el("a", null, "All " + num(counter[2]) + " quests of this counter")).href = "/source.html?id=" + counter[0];
     if (place.map) {
       var map = box.appendChild(el("div", "src-map"));
       map.appendChild(placePicture(place.map, "Map with a pin where to find " + place.title, "220px", [700, 1200], place.tall));
@@ -113,7 +116,7 @@
     ["badges", "Badge"]
   ];
 
-  function render(src, groups, items, place) {
+  function start(src) {
     document.title = src.name + " · Hunsterverse";
     if (window.HvCrumbs) window.HvCrumbs.item(src.name);
     // the address bar shows the source's share page, which previews as this source (js/share.js)
@@ -121,6 +124,10 @@
     var placeholder = document.getElementById("source-head");
     if (placeholder) placeholder.hidden = true;
     view.textContent = "";
+  }
+
+  function render(src, groups, items, place, counter) {
+    start(src);
     var head = el("header", "page-head");
     head.appendChild(el("p", "kicker", groups[src.group] || "Source"));
     head.appendChild(el("h1", null, src.name));
@@ -135,7 +142,7 @@
       more.appendChild(el("a", null, src.guide[1])).href = src.guide[0];
     }
     view.appendChild(head);
-    if (place) view.appendChild(placeBox(place));
+    if (place) view.appendChild(placeBox(place, counter));
     // the rows that differ on our server, before the list (js/hv-values.js, data/hv/sources.json)
     if (window.HvValues) view.appendChild(window.HvValues.mount("source", src.id));
 
@@ -257,16 +264,31 @@
   }
   // the place is an extra: without it the page shows everything else
   var places = json("/data/places.json").catch(function () { return { places: {}, sources: {} }; });
-  Promise.all([json("/data/sources/index.json"), json("/data/items/index.json"), places]).then(function (res) {
-    var known = (res[0].sources || []).some(function (s) { return s[0] === id; });
-    if (!known) {
-      fail("There is no source called " + id + ".");
-      return;
+  var index = json("/data/sources/index.json");
+  function counterOf(all, wanted) { return (all.counters || []).filter(function (c) { return c[0] === wanted; })[0]; }
+  index.then(function (all) {
+    if (counterOf(all, id)) {
+      return Promise.all([json("/data/sources/quests/" + id + ".json"), places]).then(function (res) {
+        start(res[0]);
+        window.HvSourceQuests.render(view, res[0], all, res[1], placeBox);
+      });
     }
-    var groups = {};
-    (res[0].groups || []).forEach(function (g) { groups[g[0]] = g[1]; });
-    var items = {};
-    (res[1].items || []).forEach(function (r) { items[r[0]] = r; });
-    return json("/data/sources/" + id + ".json").then(function (src) { render(src, groups, items, res[2].places[res[2].sources[id]]); });
+    return items(all);
   }).catch(function () { fail("The source could not be loaded.", true); });
+
+  function items(all) {
+    return Promise.all([all, json("/data/items/index.json"), places]).then(function (res) {
+      var known = (res[0].sources || []).some(function (s) { return s[0] === id; });
+      if (!known) {
+        fail("There is no source called " + id + ".");
+        return;
+      }
+      var groups = {}, rows = {}, at = res[2].sources[id];
+      (res[0].groups || []).forEach(function (g) { groups[g[0]] = g[1]; });
+      (res[1].items || []).forEach(function (r) { rows[r[0]] = r; });
+      return json("/data/sources/" + id + ".json").then(function (src) {
+        render(src, groups, rows, res[2].places[at], counterOf(res[0], ((res[2].quests || {})[at] || [])[0]));
+      });
+    });
+  }
 })();

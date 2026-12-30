@@ -20,7 +20,8 @@ file (1.4 MB):
   top-level pages (the pages dev/make-sitemap.py lists, so no noindex, admin, 404, forwarding or detail pages, and not
   the db/ static pages, which the monster kind covers): the <title> without " · Hunsterverse", the meta description,
   and every h2/h3 with an id (or in a section with one) (page is a position in "pages"). Pages open /<file>, a section /<file>#<id>.
-  Sections are searched as "<heading> - <page title>" (js/search.js, kind "pages").
+  Sections are searched as "<heading> - <page title>" (js/search.js, kind "pages"). After them the quest counters
+  (dev/make-quest-counters.py), each with its page /source.html?id=<counter>.
 
 Run it after data/quests.json, data/quest-gates.json, the weapon or the armour data change (make-quest-monsters.py,
 make-weapons-data.py, make-armor-data.py):
@@ -165,6 +166,8 @@ def pages():
                 seen.add(hid)
                 sections.append([len(rows), hid, text])
         rows.append([file, title, clean(o.description)])
+    for cid, name, _n, about in json.loads((ROOT / "data" / "sources" / "index.json").read_text(encoding="utf-8"))["counters"]:
+        rows.append(["source.html?id=" + cid, name + ": all its quests", about])
     return dump({
         "_about": "Pages for the site search, written by dev/make-search-index.py from the public top-level pages: "
                   "[file, title, description], and sections [page, id, heading] (h2/h3 with an id), page as a position in pages.",

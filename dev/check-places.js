@@ -3,7 +3,8 @@
 
    Mouse at 1280 px, touch at 390 px, and the keyboard (Enter): the card opens with the right title, a big picture that loads,
    a way there and the link to the Mezeporta map; Escape, the cross and the Back button close it and the focus is back at the
-   name; the card stays inside the screen. A click with Ctrl is left to the browser. Without scripts, and when
+   name; the card of a quest counter links its quests, and data/places.json and the guide pages lead to each counter's page
+   (/source.html?id=, dev/make-quest-counters.py); the card stays inside the screen. A click with Ctrl is left to the browser. Without scripts, and when
    data/place-cards.json does not load, the picture is a plain link to the map, and its #anchor exists there. The guides do not
    scroll sideways, and nothing moves while their pictures load (the browser's own layout shift count).
 
@@ -60,10 +61,12 @@ async function look(tab, chip, how) {
   const seen = await tab.locator("#place-card").evaluate(function (n) {
     const box = n.getBoundingClientRect();
     return { text: n.textContent, href: n.querySelector(".pl-card-text a").getAttribute("href"), alt: n.querySelector(".pl-card-pic").alt,
+      quests: [...n.querySelectorAll('a[href^="/source.html"]')].map(function (a) { return a.getAttribute("href"); }),
       inside: box.left >= 0 && box.top >= 0 && box.right <= innerWidth + 0.5 && box.bottom <= innerHeight + 0.5 };
   });
   check(seen.text.includes(card.title) && seen.text.includes(card.how), how + ": title and way there of " + id);
   check(seen.href === href && seen.alt === card.alt, how + ": map link and alt text of " + id);
+  check(JSON.stringify(seen.quests) === JSON.stringify((card.quests || []).map(function (c) { return "/source.html?id=" + c[0]; })), how + ": the quest lists of " + id);
   check(seen.inside, how + ": the card of " + id + " is inside the screen");
 }
 
@@ -98,6 +101,19 @@ let base = "";
     n.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }));
     return stopped;
   })), "a click with Ctrl is left to the browser");
+
+  /* a quest counter's card, and the way between the guide and the counter's page */
+  const counters = JSON.parse(fs.readFileSync(path.join(ROOT, "data/sources/index.json"), "utf8")).counters.map(function (c) { return c[0]; });
+  const places = JSON.parse(fs.readFileSync(path.join(ROOT, "data/places.json"), "utf8"));
+  for (const [id, mine] of Object.entries(places.quests)) {
+    const at = places.places[id], text = at ? fs.readFileSync(path.join(ROOT, at.page.split("#")[0]), "utf8") : "";
+    const section = text.split('id="' + id + '"')[1] || "";
+    for (const c of mine) check(counters.includes(c) && section.split('class="pl-place"')[0].includes('href="/source.html?id=' + c + '"'), id + " leads to the quests of " + c);
+  }
+  check(counters.filter(function (c) { return !places.quests[c]; }).join() === "rookie-counter,opening", "every counter but the rookie counter and the opening has a place");
+  const giver = tab.locator('main a.pl-chip[data-place="general-counter"]:visible, main a.pl-chip[data-place="g-rank-counter"]:visible, main a.pl-chip[data-place="guild-master"]:visible').first();
+  if (await giver.count()) { await giver.click(); await look(tab, giver, "a quest counter"); await tab.keyboard.press("Escape"); await closed(tab, giver, "a quest counter, Escape"); }
+  else check(false, "no quest counter with a picture in guide-frontier-basics");
 
   /* keyboard */
   await chip.focus(); await tab.keyboard.press("Enter"); await look(tab, chip, "keyboard");

@@ -234,7 +234,8 @@ def share_target_exists(kind, key, target):
         slot, pid = key.rsplit("-", 1)
         return target == f"/equipment.html?slot={slot}&id={pid}" and int(pid) in armour_ids(slot)
     if kind == "source":
-        return target == f"/source.html?id={key}" and (ROOT / "data" / "sources" / f"{key}.json").is_file()
+        return target == f"/source.html?id={key}" and any(
+            (ROOT / "data" / "sources" / f"{folder}{key}.json").is_file() for folder in ("", "quests/"))   # items, or a counter's quests
     if kind == "weapon":
         return target == f"/weapons.html?type={key}" and (ROOT / "data" / "weapons" / f"{key}.json").is_file()
     if kind == "skill":

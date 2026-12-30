@@ -11,6 +11,10 @@
      and a Sky Corridor short map v1.32 took off the counter (not offered); the three Magnet Spike questline quests
      under New Weapon Type Quests; the Guild Master's Goocoo Quests with their garden conditions, the GR 0
      Clan Request, the opening quest and a story chapter's gate unconfirmed);
+   - the counters' pages (/source.html?id=<counter>, data/sources/quests/ from dev/make-quest-counters.py, its --check): every
+     quest with a place is on the page of that place's counter, under that place's headings, and nothing else is there;
+     "Unconfirmed" where every such place is; the counts of every heading, of the page and of data/sources/index.json; no
+     quest link without a quest; js/quest.js links every counter's page;
    - in headless Chromium at 375 and 1280 px, with every request leaving the machine aborted: quest.html shows
      "Where to take it on Hunsterverse" with the counter path (22030), "Not offered on Hunsterverse" and the hidden
      G Deco Quests tab (21691), the Guild Master's Goocoo Quests with its "needs" condition (26590), an SR Guide quest with no patch label (live since v1.32) and an "Unconfirmed:" line;
@@ -54,8 +58,49 @@ const COUNTERS = ["General Quest Counter", "G Rank Quest Counter", "G Rank Quest
   "Guild Master (Mezeporta)", "New character's opening (Mezeporta)"];
 const STATUSES = ["offered", "unconfirmed", "not-offered"];
 
+/* The counters' pages against data/quest-where.json, both ways. */
+function counterPages() {
+  const listed = json("data/sources/index.json").counters, pageOf = {}, have = new Map(), names = new Map(quests.map((q) => [q.id, q.name]));
+  for (const [id, name, n] of listed) {
+    const data = json("data/sources/quests/" + id + ".json"), all = new Set();
+    data.menus.forEach((m) => { pageOf[m] = id; });
+    const walk = (part, above) => {
+      const path = above.concat(part.t), mine = new Set();
+      (part.parts || []).forEach((p) => walk(p, path).forEach((q) => mine.add(q)));
+      for (const r of part.rows || []) {
+        const q = Array.isArray(r) ? r[0] : r;
+        check(!mine.has(q), id + ": quest " + q + " twice under " + path.join(" > "));
+        mine.add(q);
+        have.set(id + "|" + q + "|" + path.join(" > "), !(r[1] && r[1].unsure));
+      }
+      check(mine.size === part.n, id + ": " + path.join(" > ") + " says " + part.n + " quests and has " + mine.size);
+      return mine;
+    };
+    data.parts.forEach((p) => walk(p, []).forEach((q) => all.add(q)));
+    check(all.size === n && data.n === n && data.name === name, id + ": the index says " + n + " quests, the page " + data.n + ", its lists " + all.size);
+    check(Object.keys(data.quests).length === n && [...all].every((q) => names.has(q) && data.quests[q][0] === names.get(q)), id + ": every quest has its name and a page");
+  }
+  const want = new Map();
+  for (const [q, e] of Object.entries(where.quests)) for (const p of e.places) {
+    const [menu, ...rest] = p.path.split(" > ");
+    if (!pageOf[menu]) { check(false, "quest " + q + ": no page for the counter " + menu); continue; }
+    const second = menu === "G Rank Quest Counter (My Missions menu)" ? ["My Missions menu"] : [];
+    const key = pageOf[menu] + "|" + q + "|" + second.concat(rest).join(" > ");
+    want.set(key, want.get(key) || p.sure !== false);
+  }
+  const lost = [...want.keys()].filter((k) => !have.has(k)), extra = [...have.keys()].filter((k) => !want.has(k));
+  check(!lost.length, lost.length + " places are on no counter's page, such as " + lost.slice(0, 3).join("; "));
+  check(!extra.length, extra.length + " listed quests are not in data/quest-where.json there, such as " + extra.slice(0, 3).join("; "));
+  check([...want].every(([k, sure]) => have.get(k) === sure), "a page and data/quest-where.json disagree on what is unconfirmed");
+  const linked = Object.fromEntries([...fs.readFileSync(path.join(root, "js/quest.js"), "utf8").split("var COUNTERS = {")[1].split("};")[0]
+    .matchAll(/"([^"]+)": "([a-z-]+)"/g)].map((m) => [m[1], m[2]]));
+  check(JSON.stringify(Object.entries(linked).sort()) === JSON.stringify(Object.entries(pageOf).sort()), "js/quest.js COUNTERS and the counters' pages differ");
+  return want.size;
+}
+
 function staticChecks() {
-  for (const [script, args] of [["make-quest-where.py", ["--check"]], ["make-quest-pieces.py", ["--check"]]]) {
+  counterPages();
+  for (const [script, args] of [["make-quest-where.py", ["--check"]], ["make-quest-pieces.py", ["--check"]], ["make-quest-counters.py", ["--check"]]]) {
     const run = childProcess.spawnSync("python3", [path.join(root, "dev", script)].concat(args), { encoding: "utf8" });
     check(run.status === 0, ((run.stdout || "") + (run.stderr || "")).trim() || "dev/" + script + " --check failed");
   }

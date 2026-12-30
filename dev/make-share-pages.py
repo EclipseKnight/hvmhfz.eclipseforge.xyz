@@ -21,7 +21,8 @@ without JavaScript, a visible link last). The pages put these addresses in the a
     s/armor/<slot>-<id>.html  every armour piece players can get (38,300; the other 29,600 of data/armor/ have none: they
                               would add half as much again for pieces nobody can make)
     s/skill/<tree id>.html    every skill tree of data/skills/index.json (dev/make-skill-data.py)
-    s/source/<id>.html        every source of data/sources/index.json (a shop, a gacha, an event)
+    s/source/<id>.html        every source of data/sources/index.json (a shop, a gacha, an event) and every quest counter
+                              (its "counters": how many quests, the biggest parts of its menu)
     s/changelog/<date>.html   every day on changelog.html; a #d-<date>-<topic> anchor is passed on
 
 The card: monsters and weapon types have a picture in assets/og/ (dev/make-og.py). The others are 80,000 things, too
@@ -463,6 +464,16 @@ def sources():
                   "r": [[r[1] or "Item", r[0][1]] for r in found[:3]]})
 
 
+def counters():
+    for cid, name, n, about in json.loads((ROOT / "data" / "sources" / "index.json").read_text())["counters"]:
+        parts = [p for p in json.loads((ROOT / "data" / "sources" / "quests" / f"{cid}.json").read_text())["parts"] if p["n"]]
+        big = sorted(parts, key=lambda p: -p["n"])[:3]
+        yield f"source/{cid}.html", page(
+            f"source/{cid}.html", name, sentence(plural(n, "quest"), about), f"/source.html?id={cid}",
+            card={"k": "Quest counter", "t": name, "s": plural(n, "quest"), "p": ["/assets/icons/2x/item-37-0.png"],
+                  "r": [[plural(p["n"], "quest"), p["t"]] for p in big]})
+
+
 def changelog_days():
     text = (ROOT / "changelog.html").read_text()
     starts = [(m.start(), m.group(1)) for m in re.finditer(r'<section class="cl-day" id="d-(\d{4}-\d\d-\d\d)"', text)]
@@ -487,7 +498,7 @@ def build():
         if entry.get("icon"):
             MONSTER_ICONS[entry["slug"]] = "/assets/monsters/icons/" + entry["icon"]
     files = {}
-    for made in (monsters, quests, items, weapons, armour, skills, sources, changelog_days):
+    for made in (monsters, quests, items, weapons, armour, skills, sources, counters, changelog_days):
         files.update(made())
     return files
 

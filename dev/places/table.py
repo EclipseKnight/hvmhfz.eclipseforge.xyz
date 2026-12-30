@@ -390,8 +390,16 @@ SOURCES = {"combo-shop": "combo-shop", "combiner": "combo-shop", "general-store"
 SOURCES.update({"road-shop-%d" % n: "road-counter" for n in range(9)})
 SOURCES.update({"gacha-%d" % n: "gacha-smithy" for n in range(101, 112)})
 
-# The counter a quest's path starts with (data/quest-where.json) -> page and place, for the static quest pages. js/quest.js has the same list.
+# The counter a quest's path starts with (data/quest-where.json) -> page and place, for the static quest pages
+# (db/quest). js/quest.js links the counter's own page instead, /source.html?id=<counter>.
 COUNTERS = {"General Quest Counter": MEZ + "#general-counter", "G Rank Quest Counter": MEZ + "#g-rank-counter",
             "Series Quest Counter": MEZ + "#series-counter", "Winner Quest Counter": MEZ + "#winner-counter",
             "Guild Master (Mezeporta)": MEZ + "#guild-master", "H.Road/Sky Corridor": MEZ + "#road-counter",
             "Caravan Quest Counter": CARAVAN + "#caravan-counter"}
+
+# place -> the counters whose quests it gives (/source.html?id=<counter>, COUNTERS in dev/make-quest-counters.py). The guild hall's
+# counters open the town counters' menus (dev/quest-where.md, "Who gives quests", which also has the people that give none).
+QUESTS = {id: [id] for id in ("general-counter", "g-rank-counter", "series-counter", "guild-master", "winner-counter", "road-counter",
+                              "diva-counter", "caravan-counter")}
+QUESTS.update({"hall-quest": ["general-counter"], "h2-quest": ["general-counter"], "h3-quest": ["general-counter"],
+               "h3-g-rank": ["g-rank-counter"], "hall-g-rank": ["g-rank-counter", "general-counter"]})

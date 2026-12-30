@@ -15,9 +15,13 @@
    "Rewarded by", and is never the best chance; so is one of the real data, when it has one; when the data has the Bounty milestones source, an item's milestone
    lines say what earns them and link their badges on the achievement board (/achievements.html#<code>), and its page
    lists every row with When and Badge columns; the Database search finds a source; no sideways scrolling and no
-   script errors. SHOTS=<dir> saves screenshots of each page at both widths.
+   script errors. The quest counters (dev/make-quest-counters.py): sources.html lists them first with their counts; each page
+   shows its headings with the data's counts, only the first open, no list over 50 rows, links to quests that exist, who
+   stands there and the way back; the search and the rank filter find what the data has; the Series Quest Counter's series
+   with their chapters, its trades and item list; the item list's page links the quests. SHOTS=<dir> saves screenshots of each page at both widths.
 
      NODE_PATH=/root/work/pw-tools/node_modules [SHOTS=dir] node dev/check-source-pages.js
+   VIEW=desktop or VIEW=phone checks one width only: run both at the same time to be done sooner.
 
    The data itself (every link resolves, both ways): python3 dev/check-sources.py. Exit code 0 = all as expected. */
 "use strict";
@@ -84,7 +88,8 @@ async function run(chromium) {
   const shots = process.env.SHOTS;
   const PAGE = 50;
   try {
-    for (const view of [{ name: "desktop", width: 1280, height: 900 }, { name: "phone", width: 390, height: 844 }]) {
+    for (const view of [{ name: "desktop", width: 1280, height: 900 }, { name: "phone", width: 390, height: 844 }]
+      .filter(function (v) { return !process.env.VIEW || v.name === process.env.VIEW; })) {
       const V = view.name;
       const ctx = await browser.newContext({ viewport: { width: view.width, height: view.height }, deviceScaleFactor: V === "phone" ? 2 : 1 });
       const pg = await ctx.newPage();
@@ -111,13 +116,18 @@ async function run(chromium) {
       await pg.goto(base + "/sources.html", { waitUntil: "load" });
       await pg.waitForSelector("#sources-view .sources-group");
       const listed = await pg.$$eval("#sources-view tbody td:first-child a, #sources-view tbody th a", function (a) { return a.map(function (x) { return x.getAttribute("href"); }); });
-      check(listed.length === index.sources.length, V + ": sources.html lists " + listed.length + " of " + index.sources.length);
+      const total_ = index.sources.length + index.counters.length;
+      check(listed.length === total_ && index.counters.every(function (c, i) { return listed[i] === "/source.html?id=" + c[0]; }),
+            V + ": sources.html lists the counters, then the sources: " + listed.length + " of " + total_);
+      const given = await pg.$$eval("#group-counters tbody td.num", function (t) { return t.map(function (x) { return Number(x.dataset.sort); }); });
+      check(given.join() === index.counters.map(function (c) { return c[2]; }).join(), V + ": the counters' quest counts: " + given);
       check(listed.every(function (h) { return /^\/source\.html\?id=[a-z0-9-]+$/.test(h); }), V + ": every source links its page");
       const who = await pg.$$eval("#sources-view .sources-who a", function (a) { return a.map(function (x) { return x.getAttribute("href"); }); });
-      check(who.length === Object.keys(places.sources).length && who.every(function (h) { return /^\/guide-mezeporta[a-z-]*\.html#[a-z0-9-]+$/.test(h); }),
-            V + ": who has it, for " + who.length + " of " + Object.keys(places.sources).length + " sources with a place");
+      const placed = Object.keys(places.sources).length + index.counters.filter(function (c) { return places.places[c[0]]; }).length;
+      check(who.length === placed && who.every(function (h) { return /^\/guide-mezeporta[a-z-]*\.html#[a-z0-9-]+$/.test(h); }),
+            V + ": who has it, for " + who.length + " of " + placed + " sources and counters with a place");
       const groups = await pg.$$eval("#sources-view .sources-group h2", function (h) { return h.map(function (x) { return x.textContent; }); });
-      check(groups.join("|") === index.groups.map(function (g) { return g[1]; }).join("|"), V + ": groups in order: " + groups.join(", "));
+      check(groups.join("|") === ["Quest counters"].concat(index.groups.map(function (g) { return g[1]; })).join("|"), V + ": groups in order: " + groups.join(", "));
       await noSideways("sources.html");
       await shot("sources");
       await pg.fill("#sources-q", "road shop");
@@ -162,6 +172,79 @@ async function run(chromium) {
       await pg.goto(base + "/source.html?id=no-such-source", { waitUntil: "load" });
       await pg.waitForSelector("#source-view .empty-state");
       check(/There is no source/.test(await pg.textContent("#source-view")), V + ": an unknown source says so");
+
+      /* the quests of each counter */
+      for (const [cid, name, n] of index.counters) {
+        const data = readJson("data/sources/quests/" + cid + ".json");
+        await pg.goto(base + "/source.html?id=" + cid, { waitUntil: "load" });
+        await pg.waitForSelector(".sq-menu .sq-table tbody tr");
+        const seen = await pg.evaluate(function () {
+          const all = function (q, f) { return [...document.querySelectorAll(q)].map(f); };
+          return {
+            h1: document.querySelector("#source-view h1").textContent, note: document.querySelector(".sq-quests .toolbar-note").textContent,
+            heads: all(".sq-menu > .sq-folds > .sq-fold > summary", function (s) { return s.firstChild.textContent + "=" + s.lastChild.textContent; }),
+            open: all(".sq-menu > .sq-folds > .sq-fold", function (d) { return d.open; }), rows: all(".sq-menu .sq-table", function (t) { return t.tBodies[0].rows.length; }),
+            links: all(".sq-menu .sq-name a", function (a) { return a.getAttribute("href"); }), faces: all(".src-place img", function (i) { return i.src; }).length,
+            guide: (document.querySelector(".src-place p a") || { getAttribute: function () { return null; } }).getAttribute("href"),
+            lists: all(".sq-items a", function (a) { return a.getAttribute("href"); })
+          };
+        });
+        const say = function (p) { const c = p.items ? p.names.length : p.n; return p.t + "=" + c.toLocaleString("en-US") + (p.items ? " trade" : " quest") + (c === 1 ? "" : "s"); };
+        check(seen.h1 === name && seen.note === n.toLocaleString("en-US") + (n === 1 ? " quest" : " quests"), V + ": " + cid + ": title and count (" + seen.h1 + ", " + seen.note + ")");
+        check(seen.heads.join("|") === data.parts.map(say).join("|"), V + ": " + cid + ": the menu's headings with their counts: " + seen.heads.join("|"));
+        check(seen.open.every(function (o, i) { return o === !i; }), V + ": " + cid + ": only the first heading is open");
+        check(seen.rows.length === 1 && seen.rows[0] <= PAGE, V + ": " + cid + ": one list open, " + seen.rows + " rows");
+        check(seen.links.length && seen.links.every(function (h) { return data.quests[(/^\/quest\.html\?id=(\d+)$/.exec(h) || [])[1]]; }), V + ": " + cid + ": every row links a quest of the counter");
+        const place = places.places[cid];
+        check(place ? seen.faces >= 2 && seen.guide === place.page : !seen.faces, V + ": " + cid + ": who stands there, and the way to the guide");
+        const lists = index.sources.filter(function (s) { return places.sources[s[0]] === cid; }).map(function (s) { return "/source.html?id=" + s[0]; });
+        check(seen.lists.join() === lists.join(), V + ": " + cid + ": its item lists (" + seen.lists.length + " of " + lists.length + ")");
+        await noSideways(cid);
+        if (/^(general|series)-counter$/.test(cid)) await shot(cid);
+      }
+      /* every fold of the biggest menu opens with the right number of rows and pages; search and rank */
+      await pg.goto(base + "/source.html?id=general-counter", { waitUntil: "load" });
+      await pg.waitForSelector(".sq-menu .sq-table tbody tr");
+      const general = readJson("data/sources/quests/general-counter.json");
+      const events = general.parts.find(function (p) { return p.t === "Event Quests"; });
+      await pg.click(".sq-menu > .sq-folds > .sq-fold:nth-child(" + (general.parts.indexOf(events) + 1) + ") > summary");
+      await pg.waitForSelector(".sq-menu .hv-pager .pager-note");
+      const note = await pg.textContent(".sq-menu .hv-pager .pager-note");
+      check(note.indexOf("1–50 of " + events.n + " quests") !== -1, V + ": a long list comes in pages: " + note);
+      await noSideways("general-counter with a long list open");
+      const hc = Object.keys(general.quests).filter(function (q) { return general.quests[q][3] === "Hardcore"; });
+      await pg.selectOption(".sq-rank-filter select", "Hardcore");
+      const byRank = await pg.textContent(".sq-quests .toolbar-note");
+      check(hc.length && byRank === hc.length + " of " + general.n.toLocaleString("en-US") + " quests", V + ": the filter finds the Hardcore quests: " + byRank);
+      check(await pg.$$eval(".sq-found .sq-name", function (t) { return t.length && t.every(function (x) { return /Hardcore/.test(x.textContent); }); }), V + ": each found row is marked Hardcore");
+      check(/rank=Hardcore/.test(pg.url()) && await pg.isHidden(".sq-menu"), V + ": the filter stays in the address and hides the menu");
+      await pg.selectOption(".sq-rank-filter select", "");
+      await pg.fill(".sq-quests input[type=search]", "no such quest");
+      check(/No quest here matches/.test(await pg.textContent(".sq-found")), V + ": a search with no hit says so");
+      await pg.goto(base + "/source.html?id=general-counter&q=22030", { waitUntil: "load" });
+      await pg.waitForSelector(".sq-found .sq-name");
+      check((await pg.$$(".sq-found .sq-name")).length === 1 && /Hunter Quests > /.test(await pg.textContent(".sq-found .sq-name")), V + ": ?q= finds a quest by number, with its place in the menu");
+      await noSideways("general-counter search");
+      /* the Series Quest Counter */
+      const series = readJson("data/sources/quests/series-counter.json"), veteran = series.parts[1], bare = veteran.parts.find(function (p) { return !p.n; });
+      await pg.goto(base + "/source.html?id=series-counter", { waitUntil: "load" });
+      await pg.waitForSelector(".sq-menu .sq-chapter");
+      check(/^Chapter 5$/.test(await pg.textContent(".sq-menu td.sq-chapter")), V + ": a series lists its quests by chapter");
+      await pg.click(".sq-menu > .sq-folds > .sq-fold:nth-child(2) > summary");
+      const tab2 = ".sq-menu > .sq-folds > .sq-fold:nth-child(2)";
+      await pg.waitForSelector(tab2 + " > .sq-body > .hv-pager .pager-note");   // a fold fills right after it opens
+      check((await pg.$$(tab2 + " > .sq-body > .sq-folds > .sq-fold")).length === 25 && (await pg.textContent(tab2 + " > .sq-body > .hv-pager .pager-note")).indexOf(" of " + veteran.parts.length + " series") !== -1, V + ": the Veteran series come in pages");
+      const at = veteran.parts.indexOf(bare) % 25 + 1;
+      await pg.click(tab2 + " .sq-fold:nth-child(" + at + ") > summary");
+      await pg.waitForSelector(tab2 + " .sq-fold:nth-child(" + at + ") .note-text");
+      check((await pg.textContent(tab2 + " .sq-fold:nth-child(" + at + ")")).indexOf(bare.say) !== -1, V + ": a series without quests says what it is: " + bare.t);
+      await pg.click(".sq-menu > .sq-folds > .sq-fold:nth-child(3) > summary");
+      await pg.waitForSelector(".sq-menu > .sq-folds > .sq-fold:nth-child(3) .sq-trades li");
+      check(await pg.getAttribute(".sq-menu > .sq-folds > .sq-fold:nth-child(3) .note-text a", "href") === "/source.html?id=series-exchange", V + ": the trades link their item list");
+      await noSideways("series-counter with folds open");
+      await pg.goto(base + "/source.html?id=series-exchange", { waitUntil: "load" });
+      await pg.waitForSelector(".source-table tbody tr");
+      check((await pg.$$(".src-place a[href='/source.html?id=series-counter']")).length === 1, V + ": the item list links the same person's quests");
 
       /* item.html */
       await pg.goto(base + "/item.html?id=" + both.id, { waitUntil: "load" });

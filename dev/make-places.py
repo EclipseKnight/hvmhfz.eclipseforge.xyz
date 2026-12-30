@@ -34,14 +34,16 @@ CSS_VERSION = 3
 PICTURE_VERSION = 2                                           # one more when pictures are drawn again: browsers keep the old ones
 CSS = '<link rel="stylesheet" href="/css/places.css?v=%d" />' % CSS_VERSION
 # what a page with chips needs for the card: the shared window (js/modal.js) and the card itself
-CARD = ('<link rel="stylesheet" href="/css/modal.css?v=1" />', '<script src="/js/modal.js?v=2" defer></script>', '<script src="/js/places.js?v=2" defer></script>')
+CARD = ('<link rel="stylesheet" href="/css/modal.css?v=1" />', '<script src="/js/modal.js?v=2" defer></script>', '<script src="/js/places.js?v=3" defer></script>')
 CHIPPED = ["guide-roads.html", "diva-defense-guide.html", "sky-corridor.html", "road.html", "food.html", "play.html", "faq.html", "login-gifts.html",
            "guild-missions.html"]   # and guide-frontier*.html
 MARK = re.compile(r"<!-- place:([a-z0-9: -]+?) -->.*?<!-- /place -->", re.S)
 e = lambda s: html.escape(html.unescape(s), quote=True)
 plain = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s))
 used, WHERE, CHIPS = set(), {}, set()
-SOURCE_NAMES = {s[0]: s[1] for s in json.loads((ROOT / "data/sources/index.json").read_text())["sources"]}
+INDEX = json.loads((ROOT / "data/sources/index.json").read_text())
+SOURCE_NAMES = {s[0]: s[1] for s in INDEX["sources"]}
+COUNTER_NAMES = {c[0]: c[1] for c in INDEX["counters"]}        # who gives quests (dev/make-quest-counters.py)
 for _room in table.ROOMS:                                     # places without a picture come last, so the cards leave no holes
     _room["places"].sort(key=lambda p: p.pic is None)
     for _n, _p in enumerate(_room["places"], 1):
@@ -144,11 +146,13 @@ def card(p):
 
 
 def lists(p):
-    """The item lists of a place that its text does not name yet, so every list has a way back to it."""
+    """The way to the quests a place gives, and the item lists its text does not name yet, so every list has a way back to it."""
+    quests = "".join('<p class="pl-lists">Quests: <a href="/source.html?id=%s">%s, all quests</a>.</p>' % (c, e(COUNTER_NAMES[c]))
+                     for c in table.QUESTS.get(p.id, []))
     own = [s for s in SOURCE_NAMES if table.SOURCES.get(s) == p.id and "source.html?id=%s\"" % s not in p.text]
     if not own:
-        return ""
-    return '<p class="pl-lists">%s: %s.</p>' % ("Lists" if len(own) > 1 else "List", ", ".join(
+        return quests
+    return quests + '<p class="pl-lists">%s: %s.</p>' % ("Lists" if len(own) > 1 else "List", ", ".join(
         '<a href="/source.html?id=%s">%s</a>' % (s, e(re.sub(r"^(Hunting Road shop|Tower smithy): ", "", SOURCE_NAMES[s]))) for s in own))
 
 
@@ -286,6 +290,8 @@ def cards():
         who = p.who if p else None
         if who:
             row["who"] = who
+        if id in table.QUESTS:
+            row["quests"] = [[c, COUNTER_NAMES[c]] for c in table.QUESTS[id]]
         out[id] = row
     return json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n"
 
@@ -366,10 +372,10 @@ def guides():
 
 
 def data():
-    """data/places.json for js/source.js: only the places an item source has."""
-    out = {"_about": "Written by dev/make-places.py from dev/places/table.py. places: the person or counter behind an item source; "
-                     "pin: per cent of the map's width and height.", "places": {}, "sources": table.SOURCES}
-    for id in sorted(set(table.SOURCES.values())):
+    """data/places.json for js/source.js: only the places an item source or a quest counter has."""
+    out = {"_about": "Written by dev/make-places.py from dev/places/table.py. places: the person or counter behind an item source or a list of quests; "
+                     "pin: per cent of the map's width and height.", "places": {}, "sources": table.SOURCES, "quests": table.QUESTS}
+    for id in sorted(set(table.SOURCES.values()) | set(table.QUESTS)):
         room, p, _n = WHERE[id]
         row = {"title": plain(p.title), "room": plain(room["title"]), "page": "/%s#%s" % (room["page"], id), "how": " ".join(v for v in (room["way"], p.how) if v)}
         if p.pic:
@@ -406,8 +412,8 @@ def check(text):
                 if anchor not in ids[page]:
                     bad.append("%s: %s has no place %s" % (file, page, anchor))
         for id in re.findall(r"/source\.html\?id=([a-z0-9-]+)", own):
-            if not (ROOT / "data/sources" / (id + ".json")).exists():
-                bad.append("%s: no item source %s" % (file, id))
+            if not any((ROOT / "data/sources" / (folder + id + ".json")).exists() for folder in ("", "quests/")):
+                bad.append("%s: no item source or quest counter %s" % (file, id))
         if re.search("[\u3040-\u30fa\u4e00-\u9fff]", own):
             bad.append("%s: Japanese text" % file)
         for tag in re.findall(r"<img [^>]*places/[^>]*>", own):
@@ -419,12 +425,10 @@ def check(text):
     bad += mentions.unnamed(list(ROOM) + list(WHERE))
     chips = {picture_of(i) for i in CHIPS}
     bad += ["small picture that no guide uses: " + p.stem for p in sorted((PICTURES / "chip").glob("*.webp")) if p.stem not in chips]
-    known = {s[0] for s in json.loads((ROOT / "data/sources/index.json").read_text())["sources"]}
-    bad += ["the table names an item source that is not there: " + s for s in table.SOURCES if s not in known]
+    bad += ["QUESTS: no such quest counter: " + c for c in {c for mine in table.QUESTS.values() for c in mine} - set(COUNTER_NAMES)]
+    bad += ["the table names an item source that is not there: " + s for s in table.SOURCES if s not in SOURCE_NAMES]
     bad += ["picture not on any page: " + p.stem for p in sorted(PICTURES.glob("*.webp"))
             if not re.search(r"-(400|700|800)$", p.stem) and not p.stem.startswith("map-") and p.stem not in used]
-    quest = dict(re.findall(r'"([^"]+)": "(guide-mezeporta[^"]*)"', (ROOT / "js/quest.js").read_text()))
-    bad += [] if quest == table.COUNTERS else ["js/quest.js COUNTERS and the table's COUNTERS differ"]
     bad += ["js/%s: its place pictures need ?v=%d" % (f, PICTURE_VERSION) for f in ("places.js", "source.js", "sources.js")
             if set(re.findall(r"\.webp(?:\?v=(\d+))?", (ROOT / "js" / f).read_text())) != {str(PICTURE_VERSION)}]
     bad += ["COUNTERS: no such place: " + at for at in table.COUNTERS.values() if 'id="%s"' % at.split("#")[1] not in text[at.split("#")[0]]]
