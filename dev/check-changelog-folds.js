@@ -62,8 +62,10 @@ async function main() {
     const days = await page.evaluate(() => [...document.querySelectorAll("section.cl-day")].map((d) => [d.id, d.closest("details").open]));
     check(days.length >= 4, `${tag}: expected several days, got ${days.length}`);
     check(days.every(([, o], i) => o === (i < 3)), `${tag}: only the newest 3 days should be open: ${JSON.stringify(days.map((d) => +d[1]))}`);
-    const months = await page.evaluate(() => [...document.querySelectorAll("section.cl-month")].map((m) => [m.id, m.closest("details").open]));
-    check(months[0][1] === true && months.slice(1).every((m) => !m[1]), `${tag}: only the newest month should be open: ${JSON.stringify(months)}`);
+    const months = await page.evaluate(() => [...document.querySelectorAll("section.cl-month")].map((m) =>
+      [m.id, m.closest("details").open, !!m.querySelector("details.cl-fold-day[open]")]));
+    // Early in a month the newest 3 days lie in two months, and both are open (as check-changelog.py wants it).
+    check(months[0][1] && months.every(([, open, hasOpenDay]) => open === hasOpenDay), `${tag}: a month should be open only when it holds an open day: ${JSON.stringify(months)}`);
     // (the page itself is 392px wide at 375 even before the folds; only the changelog's own content is checked)
     check(await page.evaluate(() => [...document.querySelectorAll("main .cl-fold, main .cl-fold *")].every((e) => !e.offsetParent || e.getBoundingClientRect().right <= innerWidth + 1)),
       `${tag}: a change sticks out of the screen`);
